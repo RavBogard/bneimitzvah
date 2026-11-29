@@ -17,7 +17,7 @@ export const MODERN_VERSIONS = ["2026-07-28"] as const;
 export const SUPPORTED_VERSIONS: readonly string[] = Object.freeze([...MODERN_VERSIONS, ...LEGACY_VERSIONS]);
 /** A protocol version's shape: a calendar date, YYYY-MM-DD. */
 export const VERSION_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
-const NEWEST_MODERN = [...MODERN_VERSIONS].sort().at(-1)!;
+const NEWEST_LEGACY = [...LEGACY_VERSIONS].sort().at(-1)!;
 
 export const META_PROTOCOL_VERSION = "io.modelcontextprotocol/protocolVersion";
 export const META_CLIENT_CAPABILITIES = "io.modelcontextprotocol/clientCapabilities";
@@ -60,32 +60,37 @@ export function hasModernClaim(body: unknown): boolean {
 
 /**
  * A mirrored header's value as the client meant it (streamable-http, "Value Encoding"): the Base64 sentinel
- * `=?base64?…?=` decoded as UTF-8, or a plain value of visible ASCII, space and tab. Null when malformed.
+ * `=?base64?…?=` decoded as UTF-8, or a plain value of visible ASCII, space and tab. Null when malformed: Base64
+ * that is not canonical (it would not re-encode to the same text), bytes that are not UTF-8, or a NUL. The decoder
+ * keeps a byte-order mark, so the comparison with the body is exact.
  */
 export function decodeHeaderValue(raw: string): string | null {
   if (raw.startsWith("=?base64?")) {
     const match = /^=\?base64\?([A-Za-z0-9+/]*={0,2})\?=$/.exec(raw);
     if (!match || match[1].length % 4 !== 0) return null;
-    try { return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(match[1], "base64")); } catch { return null; }
+    const bytes = Buffer.from(match[1], "base64");
+    if (bytes.toString("base64") !== match[1]) return null;
+    let text: string;
+    try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); } catch { return null; }
+    return text.includes("\u0000") ? null : text;
   }
   return /^[\x20-\x7e\t]*$/.test(raw) ? raw : null;
 }
 
-/** The 2025 rule for an MCP-Protocol-Version header on a request that makes no modern claim. */
+/**
+ * The 2025 rule for an MCP-Protocol-Version header on a request that makes no modern claim, exactly as before
+ * 2026-07-28 was served: a body without params._meta is a 2025 request whatever its header says. Absent, a 2025
+ * version, or a well-formed date later than the newest 2025 version (a client that negotiated 2025 but stamps a
+ * newer header keeps the connector, served as 2025) passes; malformed values, versions older than the oldest and
+ * unknown dates between 2025 versions are refused. The 2026 codes are kept for bodies that claim the 2026 era.
+ */
 function legacy(headers: Headers, body: unknown): Era {
   const version = headers.get("mcp-protocol-version");
-  // Absent: the client predates the header (the 2025 spec says to assume 2025-03-26, which is supported). initialize
-  // negotiates its version in the body, whatever header it carries (as in the MCP TypeScript SDK).
+  // initialize negotiates its version in the body, whatever header it carries (as in the MCP TypeScript SDK).
   if (version === null || (plain(body) && body.method === "initialize")) return { era: "legacy" };
-  if ((LEGACY_VERSIONS as readonly string[]).includes(version)) return { era: "legacy" };
-  // A version this server speaks as 2026-07-28 or later, without the _meta that revision requires: a malformed
-  // modern request. A later date than any served is a modern version this server does not speak.
-  if ((MODERN_VERSIONS as readonly string[]).includes(version))
-    return refuse(body, INVALID_PARAMS, `Invalid params: a ${version} request carries params._meta["${META_PROTOCOL_VERSION}"] and ["${META_CLIENT_CAPABILITIES}"].`);
-  if (VERSION_SHAPE.test(version) && version > NEWEST_MODERN) return unsupported(body, version);
-  // Malformed, older than the oldest supported, or an unknown date between supported ones.
-  // The 2025 refusal keeps its old shape exactly: code -32000 and a null id.
-  return refuse(null, LEGACY_HEADER_REFUSAL, `Bad Request: unsupported MCP-Protocol-Version (supported: ${SUPPORTED_VERSIONS.join(", ")}).`);
+  if ((LEGACY_VERSIONS as readonly string[]).includes(version) || (VERSION_SHAPE.test(version) && version > NEWEST_LEGACY)) return { era: "legacy" };
+  // The 2025 refusal keeps its old shape exactly: code -32000, a null id and the old message.
+  return refuse(null, LEGACY_HEADER_REFUSAL, `Bad Request: unsupported MCP-Protocol-Version (supported: ${LEGACY_VERSIONS.join(", ")} or later).`);
 }
 
 /** The modern era's checks, in the specification's order; the first that fails is the answer. */

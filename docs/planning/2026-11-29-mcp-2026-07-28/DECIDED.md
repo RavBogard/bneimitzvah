@@ -1,0 +1,12 @@
+# MCP protocol revision 2026-07-28 on the portal endpoint
+
+The portal MCP serves revision 2026-07-28 beside the 2025 revisions on the same `/api/mcp` (`src/server/mcp/era.ts`). A request is on the new revision when its body carries the protocol version in `params._meta`; any other body is a 2025 request. Both reach the same authentication, the same role, scope and attendance filter, the same tool calls and the same result guard.
+
+## Decided here
+
+- **The 2025 future-safe rule is kept.** A body with no `params._meta` protocol version is a 2025 request whatever its `MCP-Protocol-Version` header says. A well-formed date later than 2025-11-25, 2026-07-28 included, is served as 2025 exactly as before this revision was added (200, or 202 for a notification). Why: a client that negotiated a 2025 version but stamps a newer header must never lose the connector, and turning such a request away gains nothing, since the body shows which revision it speaks. Malformed values, versions older than 2025-03-26 and unknown dates between 2025 versions keep their old refusal (-32000). The 2026 codes (-32602, -32020, -32022, -32021) are used only for bodies that claim the 2026 era.
+- **server/discover is open.** Without a valid bearer it is the only request answered: the server's name, versions, capabilities and instructions, the same for every caller. The instructions are part of it; the repository is public and they name no family or student. Everything else gets the existing 401 challenge without its body being read.
+- **The signed-out read is narrow.** A discover body is read only when the `Mcp-Method` header names `server/discover` and a `content-length` of at most 8 KiB is declared, and for at most 1 second. A missing or larger length, a body that cannot be read in time, or one that does not parse is answered with the challenge, so a signed-out caller sees discover, the challenge, or a 2026 header or version refusal for a discover request (which a client needs to find a version both sides speak).
+- **Mcp-Name is compared exactly.** The Base64 sentinel is decoded as UTF-8 with the byte-order mark kept; non-canonical Base64, bytes that are not UTF-8 and a NUL are malformed (-32020).
+- **Caching:** `tools/list` is private for five minutes, because the list differs per person and role; discover is public for five minutes.
+- **Not in this change:** structured results, confirmations (`input_required`) and client ID metadata documents.

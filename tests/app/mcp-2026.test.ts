@@ -22,6 +22,8 @@ async function modern(t: Fixture, token: string | null, method: string, params: 
     ...(method === "tools/call" && typeof params.name === "string" ? { "mcp-name": params.name } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers };
   const sent = Object.fromEntries(Object.entries(all).filter((entry): entry is [string, string] => entry[1] !== null));
   const body = init.rawBody ?? JSON.stringify({ jsonrpc: "2.0", id, method, params: { _meta: meta(), ...params } });
+  // The declared length, as every HTTP client sends it for a fixed body (a signed-out discover needs it).
+  if (!Object.hasOwn(headers, "content-length")) sent["content-length"] = String(Buffer.byteLength(body));
   const response = await t.dispatch(new Request(`${init.host ?? ORIGIN}/api/mcp`, { method: "POST", headers: sent, body }));
   const text = await response.text();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -60,19 +62,37 @@ describe("MCP 2026-07-28: conformance", () => {
     }
     // An expired or unknown bearer is no bearer.
     expect((await modern(t, "y".repeat(43), "tools/list")).status).toBe(401);
-    // Unread: a body that is not even JSON is a 401, never a parse error, unless the headers say server/discover.
+    // Unread, or unreadable: a signed-out caller sees discover or the challenge, never a parse error.
     expect((await modern(t, null, "tools/list", {}, {}, { rawBody: "{not json" })).status).toBe(401);
-    expect((await modern(t, null, "server/discover", {}, {}, { rawBody: "{not json" })).status).toBe(400);
+    expect((await modern(t, null, "server/discover", {}, {}, { rawBody: "{not json" })).status).toBe(401);
     // A 2025 body behind a discover header is still a 2025 request: the challenge.
     expect((await modern(t, null, "server/discover", {}, {}, { rawBody: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover" }) })).status).toBe(401);
     // A discover notification (no id) answers nothing open.
     expect((await modern(t, null, "server/discover", {}, {}, { rawBody: JSON.stringify({ jsonrpc: "2.0", method: "server/discover", params: { _meta: meta() } }) })).status).toBe(401);
-    // The open read stops at 8 KiB; the same body with a valid bearer is read whole.
+    // The open read needs a declared length of at most 8 KiB: absent, unparseable or larger, the challenge, body unread.
+    expect((await modern(t, null, "server/discover", {}, { "content-length": null })).status).toBe(401);
+    expect((await modern(t, null, "server/discover", {}, { "content-length": "1e3" })).status).toBe(401);
     const padded = { padding: "p".repeat(9 * 1024) };
-    expect((await modern(t, null, "server/discover", padded)).status).toBe(413);
+    expect((await modern(t, null, "server/discover", padded)).status).toBe(401);
+    // A declared length the body does not match is unreadable: the challenge.
+    expect((await modern(t, null, "server/discover", {}, { "content-length": "100" })).status).toBe(401);
+    // The same oversized body with a valid bearer is read whole.
     await t.google("admin");
     const admin = (await t.connect("admin")).access_token;
     expect((await modern(t, admin, "server/discover", padded)).status).toBe(200);
+  });
+
+  it("gives a signed-out discover body one second to arrive, then the challenge", async () => {
+    const t = await fixture();
+    const text = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta() } });
+    // Part of the body, then nothing: the stream never ends.
+    const stalled = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new TextEncoder().encode(text.slice(0, 20))); } });
+    const started = Date.now();
+    const response = await t.dispatch(new Request(`${ORIGIN}/api/mcp`, { method: "POST", body: stalled, duplex: "half",
+      headers: { "content-type": "application/json", "content-length": String(Buffer.byteLength(text)), "mcp-protocol-version": VERSION, "mcp-method": "server/discover" } } as RequestInit));
+    const elapsed = Date.now() - started;
+    expect(response.status).toBe(401);
+    expect(elapsed).toBeGreaterThanOrEqual(900); expect(elapsed).toBeLessThan(4000);
   });
 
   it("never runs a tool for a caller without a token, whatever the headers claim", async () => {
@@ -141,7 +161,6 @@ describe("MCP 2026-07-28: conformance", () => {
       { _meta: { "io.modelcontextprotocol/protocolVersion": VERSION } },
       { _meta: { "io.modelcontextprotocol/protocolVersion": VERSION, "io.modelcontextprotocol/clientCapabilities": "all" } },
       { _meta: { ...meta(), "io.modelcontextprotocol/protocolVersion": 20260728 } },
-      {},
     ]) {
       const refused = await send(params);
       expect(refused.status).toBe(400); expect(refused.body!.error.code).toBe(-32602);
@@ -160,7 +179,10 @@ describe("MCP 2026-07-28: conformance", () => {
     // The sentinel decoder: plain visible ASCII passes, controls and broken Base64 do not.
     expect(decodeHeaderValue("list_students")).toBe("list_students");
     expect(decodeHeaderValue(`=?base64?${Buffer.from("שלום").toString("base64")}?=`)).toBe("שלום");
-    for (const bad of ["a\u0001b", "=?base64?abc?=", "=?base64?YQ==", "café"]) expect(decodeHeaderValue(bad)).toBeNull();
+    // Non-canonical Base64 ("YR==" also decodes to "a"), a NUL, broken UTF-8, controls, non-ASCII: malformed. A byte-order mark is kept.
+    for (const bad of ["a\u0001b", "=?base64?abc?=", "=?base64?YQ==", "caf\u00e9", "=?base64?YR==?=", "=?base64?AA==?=", `=?base64?${Buffer.from("a\u0000b").toString("base64")}?=`, "=?base64?/w==?="]) expect(decodeHeaderValue(bad)).toBeNull();
+    expect(decodeHeaderValue("=?base64?YQ==?=")).toBe("a");
+    expect(decodeHeaderValue(`=?base64?${Buffer.from("\ufeffa").toString("base64")}?=`)).toBe("\ufeffa");
   });
 
   it("does not serve initialize, ping or any other unserved method on 2026-07-28: 404 with -32601", async () => {

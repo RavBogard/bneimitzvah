@@ -48,6 +48,9 @@ const rpcRefusal = (status: 403, message: string) => json({ jsonrpc: "2.0", id: 
  */
 const originAllowed = (origin: string, own: string) => origin === own || CLAUDE_ORIGINS.includes(origin);
 
+/** The most a signed-out server/discover body may declare (body.ts, profile "mcpOpen"). */
+const OPEN_BODY_BYTES = 8 * 1024;
+
 const answer = (a: { status: number; body: Record<string, unknown> } | { redirect: string }) => "redirect" in a ? redirect(a.redirect) : json(a.body, a.status);
 
 // Only called after dispatcher resolves the actual exact incoming host.
@@ -72,22 +75,25 @@ export async function handleMcpRequest(request: Request, runtime: HttpRuntime): 
       uniqueQuery(request.url, []);
       const actor = await mcp.authenticate(request, resolved);
       // Reading the body: an over-large one is 413, an unreadable one the JSON-RPC parse error, never a diagnostic.
-      const read = async (profile: "mcp" | "mcpOpen", deadlineMs: number): Promise<{ parsed: unknown } | Response> => {
+      const read = async (profile: "mcp", deadlineMs: number): Promise<{ parsed: unknown } | Response> => {
         try { return { parsed: await readJsonBody(request, profile, deadlineMs) }; }
         catch (error) { body = null; if (error instanceof HttpBoundaryError && error.status === 413) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } }, 413); return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
       };
       if (!actor) {
         // Without a valid bearer only a 2026-07-28 server/discover is answered (the server's name, versions,
         // capabilities and instructions, the same for everyone). Everything else, including every 2025 request,
-        // gets the challenge without its body being read; a discover body is read only up to 8 KiB, within 2 s.
-        if (request.headers.get("mcp-method") !== "server/discover") return challenge(resolved.origin);
-        const open = await read("mcpOpen", 2000);
-        if (open instanceof Response) return open;
-        body = open.parsed;
-        if (!hasModernClaim(open.parsed)) return challenge(resolved.origin);
-        const era = classifyRequest(request.headers, open.parsed);
+        // gets the challenge without its body being read. A discover body is read only when it declares its length,
+        // at most 8 KiB, and only for 1 s; a body that cannot be read or parsed is answered with the challenge too.
+        const length = request.headers.get("content-length");
+        if (request.headers.get("mcp-method") !== "server/discover" || length === null || !/^\d{1,5}$/.test(length) || Number(length) > OPEN_BODY_BYTES)
+          return challenge(resolved.origin);
+        let opened: unknown;
+        try { opened = await readJsonBody(request, "mcpOpen", 1000); } catch { body = null; return challenge(resolved.origin); }
+        body = opened;
+        if (!hasModernClaim(opened)) return challenge(resolved.origin);
+        const era = classifyRequest(request.headers, opened);
         if ("refusal" in era) return json(era.refusal.body, era.refusal.status);
-        const discovered = era.era === "modern" && era.method === "server/discover" ? mcp.discover(open.parsed) : null;
+        const discovered = era.era === "modern" && era.method === "server/discover" ? mcp.discover(opened) : null;
         return discovered ? json(discovered, 200) : challenge(resolved.origin);
       }
       const whole = await read("mcp", 5000);
@@ -96,8 +102,9 @@ export async function handleMcpRequest(request: Request, runtime: HttpRuntime): 
       body = parsed;
       // The era (era.ts): a body whose params._meta carries a protocol version is 2026-07-28, and its headers must
       // agree with it (400 with the revision's own codes otherwise). Any other body is a 2025 request, whose
-      // MCP-Protocol-Version header, when present, must be a 2025 version (initialize is exempt: it negotiates in
-      // its body). Either way the request reaches the same tools, filtered for this connection.
+      // MCP-Protocol-Version header, when present, must be a 2025 version or a well-formed later date, as before
+      // (initialize is exempt: it negotiates in its body). Either way the request reaches the same tools, filtered
+      // for this connection.
       const era = classifyRequest(request.headers, parsed);
       if ("refusal" in era) return json(era.refusal.body, era.refusal.status);
       const reply = await mcp.answer(parsed, actor, era.era, request.signal);

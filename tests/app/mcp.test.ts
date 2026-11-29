@@ -329,38 +329,37 @@ describe("portal MCP", () => {
     expect(anonymous.status).toBe(403); expect(anonymous.headers.get("www-authenticate")).toBeNull();
   });
 
-  // Before 2026-07-28 this accepted any well-formed date newer than the newest version served ("future-safe"). With two
-  // eras the boundary is defined: a version later than 2025-11-25 is a modern one, which carries its version in
-  // params._meta (tests/app/mcp-2026.test.ts). So a 2025 request (no _meta) now passes only with a 2025 version or no
-  // header; 2026-07-28 itself without _meta is a malformed modern request (-32602), a later date a modern version this
-  // server does not speak (-32022), and anything else gets the 2025 refusal as before (-32000).
-  it("accepts on a 2025 request only the 2025 MCP-Protocol-Version values or none, and refuses others with 400", async () => {
+  // A body without params._meta is a 2025 request whatever its header says (src/server/mcp/era.ts), so the future-safe rule
+  // stands: a well-formed date later than 2025-11-25, 2026-07-28 included, is served as 2025. Bodies that claim 2026-07-28
+  // are tests/app/mcp-2026.test.ts.
+  it("accepts the MCP-Protocol-Version values it speaks or a well-formed later one, assumes one when absent and refuses others with 400", async () => {
     const t = await fixture();
     await t.google("admin");
     const tokens = await t.connect("admin");
     const send = (body: Record<string, unknown>, version?: string) => t.postJson("/api/mcp", { jsonrpc: "2.0", ...body },
       { authorization: `Bearer ${tokens.access_token}`, accept: "application/json, text/event-stream", ...(version === undefined ? {} : { "mcp-protocol-version": version }) });
-    for (const version of [undefined, "2025-11-25", "2025-06-18", "2025-03-26"]) expect((await send({ id: 1, method: "tools/list" }, version)).status).toBe(200);
-    // Malformed, older than the oldest supported, or an unknown date between supported ones (2025-11-26 and 2026-06-30 were accepted before).
-    for (const version of ["2024-11-05", "2025-03-25", "2025-10-01", "2025-11-26", "2026-06-30", "2026-13-01", "2026-02-32", "2026-1-01", "20260101", "", "2025-06-18, 2025-03-26", "latest", "2099-01-01T00:00"]) {
+    // Future-safe: a well-formed version newer than the newest 2025 one is handled as the newest.
+    for (const version of [undefined, "2025-11-25", "2025-06-18", "2025-03-26", "2025-11-26", "2026-06-30", "2026-07-28", "2099-01-01"]) {
+      const served = await send({ id: 1, method: "tools/list" }, version);
+      expect(served.status).toBe(200);
+      expect(Object.keys((await served.json()).result)).toEqual(["tools"]);
+    }
+    // Malformed, older than the oldest supported, or an unknown date between supported ones.
+    for (const version of ["2024-11-05", "2025-03-25", "2025-10-01", "2026-13-01", "2026-02-32", "2026-1-01", "20260101", "", "2025-06-18, 2025-03-26", "latest", "2099-01-01T00:00"]) {
       const refused = await send({ id: 1, method: "tools/list" }, version);
       expect(refused.status).toBe(400);
       expect((await refused.json()).error).toMatchObject({ code: -32000 });
     }
-    const malformedModern = await send({ id: 1, method: "tools/list" }, "2026-07-28");
-    expect(malformedModern.status).toBe(400); expect((await malformedModern.json()).error.code).toBe(-32602);
-    const later = await send({ id: 1, method: "tools/list" }, "2099-01-01");
-    expect(later.status).toBe(400); expect((await later.json()).error).toMatchObject({ code: -32022, data: { requested: "2099-01-01", supported: expect.arrayContaining(["2026-07-28", "2025-11-25"]) } });
-    // A notification with an unsupported version is refused too.
+    // A notification with an unsupported version is refused too; with a later well-formed one it is accepted.
     expect((await send({ method: "notifications/initialized" }, "2024-11-05")).status).toBe(400);
-    expect((await send({ method: "notifications/initialized" }, "2025-06-18")).status).toBe(202);
+    for (const version of ["2025-06-18", "2025-11-26", "2026-07-28", "2099-01-01"]) expect((await send({ method: "notifications/initialized" }, version)).status).toBe(202);
     // initialize negotiates in the body, whatever header it carries; an unknown version gets the default.
     const init = await send({ id: 2, method: "initialize", params: { protocolVersion: "2099-01-01" } }, "2099-01-01");
     expect(init.status).toBe(200); expect((await init.json()).result.protocolVersion).toBe("2025-06-18");
     const current = await send({ id: 3, method: "initialize", params: { protocolVersion: "2025-11-25" } });
     expect((await current.json()).result.protocolVersion).toBe("2025-11-25");
     // 2026-07-28 is not a 2025 version: initialize asking for it gets the 2025 default, as an unknown version always has.
-    const asksModern = await send({ id: 4, method: "initialize", params: { protocolVersion: "2026-07-28" } });
+    const asksModern = await send({ id: 4, method: "initialize", params: { protocolVersion: "2026-07-28" } }, "2026-07-28");
     expect((await asksModern.json()).result.protocolVersion).toBe("2025-06-18");
   });
 
