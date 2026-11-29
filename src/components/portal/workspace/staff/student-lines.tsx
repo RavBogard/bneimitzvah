@@ -39,9 +39,11 @@ export function StaffStudentLines({ mode, baseline }: { mode: "tutor" | "admin";
   const waiting = mode === "tutor" && waitingForDivisions(known?.kind, baseline.readings);
   const review = baseline.readings.filter(row => row.needsReview);
   const lines = known ? familyLine(known) : [];
+  const said = lines.length > 0 || waiting || review.length > 0 || Boolean(shown);
   return <>
     <PrivatePronouns subject={{ type: "student", studentId, mode }} />
-    {(lines.length > 0 || waiting || review.length > 0 || shown || pending) && <div className="staff-lines" data-testid="staff-student-lines" aria-busy={pending || undefined}>
+    {/* While the read is pending and there is nothing to say yet, the block is in the page only as a hidden busy marker, so it takes no room. */}
+    {(said || pending) && <div className="staff-lines" data-testid="staff-student-lines" aria-busy={pending || undefined} hidden={!said || undefined}>
     {shown && <p data-testid="admin-people-line"><bdi dir="auto">{[tutorLine(shown.tutors.find(row => row.effectiveRead)?.displayName ?? null, shown.tutors.filter(row => row.effectiveRead).length),
       shown.guardians.length || !shown.identities.length ? parentLine(shown.guardians.some(row => row.effectiveRead) ? "joined" : "none") : null].filter(Boolean).join(". ")}</bdi></p>}
     {lines.map(line => <p key={line} data-testid="family-line"><bdi dir="auto">{line}</bdi></p>)}

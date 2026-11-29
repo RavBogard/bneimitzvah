@@ -10,5 +10,9 @@ it("says a student's readings need review once, however many do", () => {
   const markup = render([reading("torah", true), reading("haftarah", true)]);
   expect(markup.match(/data-testid="reading-review"/g)).toHaveLength(1);
   expect(markup.match(/roster-chip/g)).toHaveLength(1);
-  expect(render([reading("torah", false), reading("haftarah", false)])).toBe("");
+  // With nothing to review the block says nothing: before its read answers it is only a hidden busy marker.
+  const quiet = render([reading("torah", false), reading("haftarah", false)]);
+  expect(quiet).not.toContain("reading-review");
+  expect(quiet).not.toContain("<p");
+  expect(quiet).toMatch(/^<div[^>]* hidden=""[^>]*><\/div>$/);
 });
