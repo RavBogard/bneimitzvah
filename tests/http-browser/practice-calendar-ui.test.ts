@@ -181,7 +181,7 @@ it("shows the student's week on the pinned card, reports explicit inline verse v
 
 it("re-reads after a stale day without resending, and the next explicit open uses the fresh day", async () => {
   const tab = await page("student"), seen = traffic(tab);
-  const day = await serverDay(tab, () => safe(() => tab.goto("/workspace/student?tab=reading", { waitUntil: "domcontentloaded" })));
+  const day = await serverDay(tab, () => safe(() => tab.goto("/mine/reading", { waitUntil: "domcontentloaded" })));
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
   let stale = true;
   await safe(() => tab.route("**/practice-events", async route => { if (!stale) return route.fallback(); stale = false; await route.fulfill({ status: 409, contentType: "application/json", body: '{"ok":false,"code":"stale-day"}' }); }));

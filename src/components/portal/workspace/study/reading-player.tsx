@@ -7,7 +7,7 @@ import { projectStudyVerse } from "../../../../lib/hebrew/study-tokens";
 import type { ReferenceShortResolution } from "../../../../lib/reference-audio/short-resolution";
 import type { ReadingPlaybackState, ReadingSelection } from "./main-playback";
 import { createPreferredReadingPlayback } from "./preferred-reading-playback";
-import { getShermetRecordingRefs, useShermetRecordings } from "./use-shermet-recordings";
+import { getShermetRecordingRefs, useShermetRecordingAvailability } from "./use-shermet-recordings";
 import { createShermetTimedAudio } from "../../../../lib/reference-audio/shermet-timed-audio";
 import type { StudyVerse } from "./api";
 import { createReadingPlayerIntent, readingAudioCurrent, readingPlayerPreview, createReadingPlayerTarget } from "./reading-player-intent";
@@ -45,7 +45,8 @@ export function ReadingPlayer({ scopeKey, verses, active, enabled = true, expire
   const [recording, setRecording] = useState(() => (audio && recordingPreferences.get(audio.coordinator)) || DEFAULT_READING_RECORDING);
   const [sourcePreview, setSourcePreview] = useState<number | null>(null);
   const verseRefs = useMemo(() => verses.map(verse => verse.ref), [verses]);
-  const shermetRefs = useShermetRecordings(verseRefs);
+  // Until the recording list answers, the Recording choice may still appear above the verse bar and push it down: the section says it is busy.
+  const { refs: shermetRefs, pending: recordingsPending } = useShermetRecordingAvailability(verseRefs);
   // The cantors' recordings this place may play (Karaite on any copy that keeps them on, Finkel on CRC only).
   const identity = useIdentity();
   const collectionTracks = useMemo(() => audio?.slot !== "lifted" ? humanTracksForVerses(verseRefs, availableHumanTracks(identity)) : [], [identity, audio?.slot, verseRefs]);
@@ -144,7 +145,7 @@ export function ReadingPlayer({ scopeKey, verses, active, enabled = true, expire
     </span>
     {transportStatus && <span role="status" className={styles.transportStatus}>{message}</span>}
   </span>;
-  return <section className={styles.player} aria-label="Reading playback">
+  return <section className={styles.player} aria-label="Reading playback" data-testid="reading-playback" aria-busy={recordingsPending || undefined}>
     {passageRef ? anchor?.dataset.versePlaybackSlot === selectedRef && anchor && transport && createPortal(transport, anchor) : transport}
     {selected && <p id={id + "-verse"} className={styles.selection} data-testid="player-selection" data-selected-ref={selected.ref} data-selected-part={String(preview.selection)}>
       <bdi>{selected.ref}</bdi> · {preview.selection === "verse" ? "Whole verse" : `Word ${(preview.selection as number) + 1}`}

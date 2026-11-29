@@ -8,11 +8,12 @@ import { expect as ui } from "@playwright/test";
 /**
  * Waits until the reading page has stopped moving. The text is drawn before the page's load finishes, and on a staff page the setup checklist and
  * the lines under the student's name only start reading once it has: when they answer they grow above the text and push it some 500px down.
- * A click aimed at the text in that moment lands on whatever slid under the pointer. Nothing to wait for on a page without them.
+ * The recording list answers on its own time too, and when the verses have a cantor's recording the Recording choice appears above the verse bar.
+ * A click aimed at the text in that moment lands on whatever slid under the pointer. Each of these says it is busy until it has answered.
  */
 export async function readingSettled(tab: Page) {
   await ui(tab.getByTestId("reading-loading")).toHaveCount(0);
-  await ui(tab.locator('[data-testid="student-setup"][aria-busy="true"], [data-testid="staff-student-lines"][aria-busy="true"]')).toHaveCount(0);
+  await ui(tab.locator(['student-setup', 'staff-student-lines', 'reading-playback'].map(id => `[data-testid="${id}"][aria-busy="true"]`).join(", "))).toHaveCount(0);
 }
 
 /** Brings the Service parts or Lessons section into view (they follow the text; there are no tabs to choose). */

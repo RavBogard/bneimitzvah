@@ -29,6 +29,3 @@ export function useShermetRecordingAvailability(refs: readonly string[]) {
   }, [refs]);
   return { refs: available, pending };
 }
-export function useShermetRecordings(refs: readonly string[]) {
-  return useShermetRecordingAvailability(refs).refs;
-}

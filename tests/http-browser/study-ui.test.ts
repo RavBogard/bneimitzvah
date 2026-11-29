@@ -143,7 +143,7 @@ it("keeps compact equal reading summaries and verse-bound English without changi
   const captures: { file: string; sha256: string; width: number; height: number }[] = [], captureRoot = join(process.cwd(), ".local-logs", "reading-companion-captures-v1");
   if (process.env.READING_COMPANION_CAPTURE === "1") await mkdir(captureRoot);
   for (const mobile of [false, true]) {
-    const tab = await page("student", mobile); await navigate(tab, "/workspace/student?tab=reading"); await loaded(tab, "Genesis 1:1");
+    const tab = await page("student", mobile); await navigate(tab, "/mine/reading"); await loaded(tab, "Genesis 1:1");
     // Held students intentionally do not prepare reference metadata; real text/colors are ready.
     await colorVerse(tab, "Genesis 1:1");
     // A student's page names the reading by the switch under the title (Hebrew first): no summaries above the text.
@@ -206,7 +206,7 @@ it("shows escaped structured Hebrew, qere/ketiv, paragraph and partial-English c
   await navigate(tutor, `/workspace/tutor/${fixture.student.id}`); await loaded(tutor, "Genesis 1:1");
   await safe(() => switchRole(tutor, "Parent")); await safe(() => goChild(tutor, fixture.student.id)); await loaded(tutor, "Genesis 1:1");
   expect(await tutor.getByTestId("reading-editor-title").count()).toBe(0);
-  const learner = await page("student", true); await navigate(learner, "/workspace/student?tab=reading"); await loaded(learner, "Genesis 1:1"); expect(await learner.getByLabel("Student", { exact: true }).count()).toBe(0);
+  const learner = await page("student", true); await navigate(learner, "/mine/reading"); await loaded(learner, "Genesis 1:1"); expect(await learner.getByLabel("Student", { exact: true }).count()).toBe(0);
   studentTab = learner;
   expect(await learner.getByTestId("aliyah-unrecorded").count()).toBe(0);
   expect(await learner.getByTestId("student-aliyah").count()).toBe(0);
@@ -334,7 +334,7 @@ it("wraps a synthetic long verse at Standard and Huge on a phone and keeps Start
 });
 
 it("retains Practice during a quiet unchanged access check", async () => {
-  const tab = await page("student", true); await navigate(tab, "/workspace/student?tab=reading"); await loaded(tab, "Genesis 1:1");
+  const tab = await page("student", true); await navigate(tab, "/mine/reading"); await loaded(tab, "Genesis 1:1");
   await safe(() => tab.getByTestId("study-verses").focus()); await ui(tab.getByTestId("study-verses")).toBeFocused(); await heldReading(tab);
   await ui(tab.getByRole("region", { name: "Reading playback", exact: true })).toHaveCount(0); await ui(tab.getByRole("dialog")).toHaveCount(0);
   await safe(() => upClose(tab, "Genesis 1:1")); const practice = tab.locator("[data-assigned-practice]"); await ui(practice).toBeVisible();
