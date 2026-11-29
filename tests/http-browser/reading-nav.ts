@@ -1,8 +1,19 @@
 import type { Page } from "playwright";
+import { expect as ui } from "@playwright/test";
 
 // Readings for everyone E2/E3: where the signed-in pages went. A student's reading is /mine/reading, a child's is /mine/child/<id>, the tutor's list is
 // Your students on /mine, Service parts and Lessons follow the text on one page, and every staff action is in the Manage sheet. These helpers say each
 // move once so a suite names what it wants and not the route.
+
+/**
+ * Waits until the reading page has stopped moving. The text is drawn before the page's load finishes, and on a staff page the setup checklist and
+ * the lines under the student's name only start reading once it has: when they answer they grow above the text and push it some 500px down.
+ * A click aimed at the text in that moment lands on whatever slid under the pointer. Nothing to wait for on a page without them.
+ */
+export async function readingSettled(tab: Page) {
+  await ui(tab.getByTestId("reading-loading")).toHaveCount(0);
+  await ui(tab.locator('[data-testid="student-setup"][aria-busy="true"], [data-testid="staff-student-lines"][aria-busy="true"]')).toHaveCount(0);
+}
 
 /** Brings the Service parts or Lessons section into view (they follow the text; there are no tabs to choose). */
 export async function toSection(tab: Page, section: "service" | "lessons") {

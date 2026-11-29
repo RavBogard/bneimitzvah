@@ -3,7 +3,7 @@ import { beforeAll, afterAll, it, expect, vi } from "vitest";
 import { expect as ui } from "@playwright/test";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { eq } from "drizzle-orm";
-import { toSection } from "./reading-nav";
+import { readingSettled, toSection } from "./reading-nav";
 import { browserFixture } from "./fixture";
 import { assertBrowserStartupAllowed, BROWSER_ORIGIN, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
@@ -54,7 +54,8 @@ it("a student on a phone taps a word and goes to its other places in the reading
   await context.route("**/*", async route => { if (new URL(route.request().url()).origin === BROWSER_ORIGIN) await route.continue(); else await route.abort(); });
   const tab = await context.newPage(); await tab.goto("/", { waitUntil: "domcontentloaded" });
   expect(await api(tab, "/api/auth/sign-in/magic-link", { email: "pg-student@example.test" })).toBe(200); await openAuthMail(tab, fixture.takeMail("pg-student@example.test"));
-  await tab.goto("/workspace/student?tab=reading", { waitUntil: "domcontentloaded" });
+  // The reading's own address: the old /workspace/student?tab=reading redirects in the browser, and on a cold dev server compiling both pages can outlast the wait.
+  await tab.goto("/mine/reading", { waitUntil: "domcontentloaded" });
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
   const tools = tab.getByRole("region", { name: "Word tools", exact: true }), elsewhere = tools.getByRole("region", { name: "This word elsewhere", exact: true });
   await tab.locator('.study-verses [data-verse-ref="Genesis 1:1"] [data-word-index="0"]').first().click();
@@ -83,6 +84,8 @@ it("staff switching tabs after a cross-page jump does not reopen the sheet on th
   expect(await api(tab, "/api/auth/sign-in/magic-link", { email: "pg-admin@example.test" })).toBe(200); await openAuthMail(tab, fixture.takeMail("pg-admin@example.test"));
   await tab.goto(`/workspace/admin/students/${fixture.student.id}/reading`, { waitUntil: "domcontentloaded" });
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
+  // The setup checklist arrives after the text and pushes it down; the disclosure is clicked where it ends up.
+  await readingSettled(tab);
   const tools = tab.getByRole("region", { name: "Word tools", exact: true }), disclosure = tools.getByRole("button", { name: "Word tools", exact: true });
   await disclosure.click(); await ui(tools).toContainText("Genesis 1:1 · Word 1 of 2");
   await tools.getByRole("button", { name: "Go to Genesis 4:24, word 1", exact: true }).click(); await ui(tools).toContainText("Genesis 4:24 · Word 1 of 2");

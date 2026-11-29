@@ -1,4 +1,5 @@
 import { expect as ui, type Locator, type Page } from "@playwright/test";
+import { readingSettled } from "./reading-nav";
 
 /**
  * The workspace's verse tools (1.9 N4): one Sheet for the selected verse, opened from the bar under the passage (or, in Study, from the verse's own
@@ -11,6 +12,7 @@ export const toolsBar = (tab: Page) => tab.getByTestId("study-verse-bar");
 /** Makes this verse the selected one: a tap on its first word (which plays or opens the word tools, never the sheet). Nothing to do when it already is. */
 export async function selectVerse(tab: Page, ref: string) {
   if (await toolsBar(tab).getAttribute("data-selected-verse") === ref) return;
+  await readingSettled(tab);
   await tab.locator(`[data-testid="study-verses"] [data-verse-ref="${ref}"] [data-word-index]`).first().click();
   await ui(toolsBar(tab)).toHaveAttribute("data-selected-verse", ref);
 }
@@ -35,13 +37,14 @@ async function studentPage(tab: Page) {
 /** Opens Up close at this verse: from the bar under the passage, or on a student's page from the verse's sheet. */
 export async function upClose(tab: Page, ref: string) {
   if (await studentPage(tab)) await (await openVerseTools(tab, ref)).getByRole("button", { name: `Practice ${ref}`, exact: true }).click();
-  else await tab.getByRole("button", { name: `Practice ${ref}`, exact: true }).click();
+  else { await readingSettled(tab); await tab.getByRole("button", { name: `Practice ${ref}`, exact: true }).click(); }
   await ui(tab.locator("[data-assigned-practice]")).toBeVisible();
 }
 
 /** Switches the reading to Study. There a verse's number selects it and the bar under the passage opens its tools without a sound (in Lein a verse number or a word plays the verse). */
 export async function inStudy(tab: Page) {
   if (await tab.getByRole("dialog", { name: /^Verse tools · / }).count()) await closeVerseTools(tab);
+  await readingSettled(tab);
   await tab.getByRole("button", { name: "Study", exact: true }).click();
   await ui(tab.locator("[data-study-rows]")).toBeVisible();
 }
@@ -52,6 +55,8 @@ export async function openVerseTools(tab: Page, ref: string): Promise<Locator> {
   if (await sheet.count() === 0) {
     // Another verse's sheet is modal: it is closed first, as a reader would.
     if (await tab.getByRole("dialog", { name: /^Verse tools · / }).count()) await closeVerseTools(tab);
+    // The opener is clicked where it is drawn, so the page must have stopped moving first.
+    await readingSettled(tab);
     const own = await studyVerseTools(tab, ref);
     if (own) await own.click();
     else if (await verseNumber(tab, ref).count()) await verseNumber(tab, ref).click();

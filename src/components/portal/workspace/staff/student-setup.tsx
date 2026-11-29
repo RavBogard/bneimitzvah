@@ -50,7 +50,8 @@ export function StudentSetupChecklist({ mode, baseline, openReading }: { mode: "
   }, [load]);
   useEffect(() => registerReload(load), [load, registerReload]);
   const current = result?.scope === scope ? result : undefined;
-  return <section className={styles.setup} aria-labelledby={STUDENT_SETUP_ID}>
+  // Busy until the check answers: the list arrives after the text is on screen and pushes it down, so a reader (or a test) can wait for it.
+  return <section className={styles.setup} aria-labelledby={STUDENT_SETUP_ID} aria-busy={!current || undefined} data-testid="student-setup">
     <h2 id={STUDENT_SETUP_ID} tabIndex={-1}>Student setup</h2>
     {current?.setup?.state === "active" ? <SetupItems setup={current.setup} openReading={openReading} />
       : current?.setup?.state === "ended" ? <p>Setup no longer applies to this ceremony.</p>

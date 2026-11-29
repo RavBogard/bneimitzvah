@@ -17,29 +17,31 @@ import { familyLine, parentLine, tutorLine, waitingForDivisions, waitingLine } f
  */
 export function StaffStudentLines({ mode, baseline }: { mode: "tutor" | "admin"; baseline: Assigned }) {
   const studentId = baseline.student.id, firstName = baseline.student.firstName;
-  const [family, setFamily] = useState<{ id: string; value: Family } | null>(null);
+  const [family, setFamily] = useState<{ id: string; value: Family | null } | null>(null);
   useEffect(() => {
     if (mode !== "tutor") return;
     const request = new AbortController();
-    staffApi.family("tutor", studentId, request.signal).then(value => { if (!request.signal.aborted) setFamily({ id: studentId, value }); }, () => undefined);
+    staffApi.family("tutor", studentId, request.signal).then(value => { if (!request.signal.aborted) setFamily({ id: studentId, value }); }, () => { if (!request.signal.aborted) setFamily({ id: studentId, value: null }); });
     return () => request.abort();
   }, [mode, studentId]);
   // The admin's header line: who teaches and whether a parent joined, from the same read the People page uses (no address is in it). The "People and access" link is the crumb above the page.
-  const [people, setPeople] = useState<{ id: string; value: Relationships } | null>(null);
+  const [people, setPeople] = useState<{ id: string; value: Relationships | null } | null>(null);
   useEffect(() => {
     if (mode !== "admin") return;
     const request = new AbortController();
-    relationshipApi.inspect(studentId, request.signal).then(value => { if (!request.signal.aborted) setPeople({ id: studentId, value }); }, () => undefined);
+    relationshipApi.inspect(studentId, request.signal).then(value => { if (!request.signal.aborted) setPeople({ id: studentId, value }); }, () => { if (!request.signal.aborted) setPeople({ id: studentId, value: null }); });
     return () => request.abort();
   }, [mode, studentId]);
   const known = family?.id === studentId ? family.value : null;
   const shown = mode === "admin" && people?.id === studentId ? people.value : null;
+  // Until this mode's read has answered (or failed), the lines may still grow and push the text below down: the block says it is busy.
+  const pending = mode === "tutor" ? family?.id !== studentId : people?.id !== studentId;
   const waiting = mode === "tutor" && waitingForDivisions(known?.kind, baseline.readings);
   const review = baseline.readings.filter(row => row.needsReview);
   const lines = known ? familyLine(known) : [];
   return <>
     <PrivatePronouns subject={{ type: "student", studentId, mode }} />
-    {(lines.length > 0 || waiting || review.length > 0 || shown) && <div className="staff-lines" data-testid="staff-student-lines">
+    {(lines.length > 0 || waiting || review.length > 0 || shown || pending) && <div className="staff-lines" data-testid="staff-student-lines" aria-busy={pending || undefined}>
     {shown && <p data-testid="admin-people-line"><bdi dir="auto">{[tutorLine(shown.tutors.find(row => row.effectiveRead)?.displayName ?? null, shown.tutors.filter(row => row.effectiveRead).length),
       shown.guardians.length || !shown.identities.length ? parentLine(shown.guardians.some(row => row.effectiveRead) ? "joined" : "none") : null].filter(Boolean).join(". ")}</bdi></p>}
     {lines.map(line => <p key={line} data-testid="family-line"><bdi dir="auto">{line}</bdi></p>)}
