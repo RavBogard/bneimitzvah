@@ -26,7 +26,7 @@ export function hostDenialEvent(frame: unknown, stage: unknown): HostDenialEvent
 // projection only: whether an Origin was sent; the Origin when it is exactly one of the allowed ones, else "other";
 // the MCP-Protocol-Version header when it has a version's shape, else "absent" or "malformed"; and the JSON-RPC
 // method from a fixed list, else a fixed class. Never a bearer, cookie, body, id, argument, IP or user.
-const MCP_METHODS = new Set(["initialize", "ping", "tools/list", "tools/call", "resources/list", "resources/templates/list", "resources/read",
+const MCP_METHODS = new Set(["initialize", "ping", "server/discover", "tools/list", "tools/call", "resources/list", "resources/templates/list", "resources/read",
   "prompts/list", "prompts/get", "logging/setLevel", "completion/complete",
   "notifications/initialized", "notifications/cancelled", "notifications/progress", "notifications/roots/list_changed"]);
 const MCP_VERSION_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;

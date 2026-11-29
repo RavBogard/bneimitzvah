@@ -6,7 +6,7 @@ import { HttpBoundaryError, privateHeaders, privateJson } from "./responses";
 import { requireCookieMutation } from "./mutations";
 import { AccessDenied } from "../access/errors";
 import { authorizationMetadata, resourceMetadata, CLAUDE_ORIGINS, MCP_PATH, SCOPES } from "../mcp/oauth";
-import { SUPPORTED_VERSIONS, protocolHeaderAccepted } from "../mcp/transport";
+import { classifyRequest, hasModernClaim } from "../mcp/era";
 import { createLogger, MCP_BODY_UNREAD } from "../logging/logger";
 
 // Every method reaches the handler, which answers 404 while the MCP is disabled and 405 otherwise,
@@ -38,7 +38,7 @@ function challenge(origin: string): Response {
   // Every scope: the server grants each staff member only what their role allows (a tutor, read; roster never to a routine).
   return json({ error: "invalid_token" }, 401, { "www-authenticate": `Bearer error="invalid_token", resource_metadata="${origin}/.well-known/oauth-protected-resource${MCP_PATH}", scope="${SCOPES.read} ${SCOPES.study} ${SCOPES.roster}"` });
 }
-const rpcRefusal = (status: 400 | 403, message: string) => json({ jsonrpc: "2.0", id: null, error: { code: -32000, message } }, status);
+const rpcRefusal = (status: 403, message: string) => json({ jsonrpc: "2.0", id: null, error: { code: -32000, message } }, status);
 /**
  * MCP Streamable HTTP, "Security Warning": an Origin, when present, must be one this server expects, so a
  * page reached through DNS rebinding cannot talk to it. Claude's connector calls from its servers and
@@ -47,8 +47,6 @@ const rpcRefusal = (status: 400 | 403, message: string) => json({ jsonrpc: "2.0"
  * them costs nothing and keeps the live connector working if Claude's servers ever add the header.
  */
 const originAllowed = (origin: string, own: string) => origin === own || CLAUDE_ORIGINS.includes(origin);
-/** An initialize request negotiates its version in the body; every other message carries the header. */
-const isInitialize = (body: unknown) => !!body && typeof body === "object" && !Array.isArray(body) && (body as Record<string, unknown>).method === "initialize";
 
 const answer = (a: { status: number; body: Record<string, unknown> } | { redirect: string }) => "redirect" in a ? redirect(a.redirect) : json(a.body, a.status);
 
@@ -73,19 +71,37 @@ export async function handleMcpRequest(request: Request, runtime: HttpRuntime): 
       if (origin !== null && !originAllowed(origin, resolved.origin)) return rpcRefusal(403, "Forbidden: this origin may not use the portal MCP.");
       uniqueQuery(request.url, []);
       const actor = await mcp.authenticate(request, resolved);
-      if (!actor) return challenge(resolved.origin);
-      let parsed: unknown;
-      try { parsed = await readJsonBody(request, "mcp", 5000); }
-      catch (error) { body = null; if (error instanceof HttpBoundaryError && error.status === 413) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } }, 413); return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
+      // Reading the body: an over-large one is 413, an unreadable one the JSON-RPC parse error, never a diagnostic.
+      const read = async (profile: "mcp" | "mcpOpen", deadlineMs: number): Promise<{ parsed: unknown } | Response> => {
+        try { return { parsed: await readJsonBody(request, profile, deadlineMs) }; }
+        catch (error) { body = null; if (error instanceof HttpBoundaryError && error.status === 413) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } }, 413); return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
+      };
+      if (!actor) {
+        // Without a valid bearer only a 2026-07-28 server/discover is answered (the server's name, versions,
+        // capabilities and instructions, the same for everyone). Everything else, including every 2025 request,
+        // gets the challenge without its body being read; a discover body is read only up to 8 KiB, within 2 s.
+        if (request.headers.get("mcp-method") !== "server/discover") return challenge(resolved.origin);
+        const open = await read("mcpOpen", 2000);
+        if (open instanceof Response) return open;
+        body = open.parsed;
+        if (!hasModernClaim(open.parsed)) return challenge(resolved.origin);
+        const era = classifyRequest(request.headers, open.parsed);
+        if ("refusal" in era) return json(era.refusal.body, era.refusal.status);
+        const discovered = era.era === "modern" && era.method === "server/discover" ? mcp.discover(open.parsed) : null;
+        return discovered ? json(discovered, 200) : challenge(resolved.origin);
+      }
+      const whole = await read("mcp", 5000);
+      if (whole instanceof Response) return whole;
+      const parsed = whole.parsed;
       body = parsed;
-      // MCP-Protocol-Version (2025-06-18 onward): absent means the client predates it (the spec says to assume
-      // 2025-03-26, which is supported); present, it must be a supported version or a well-formed newer one
-      // (protocolHeaderAccepted), or 400. The initialize request is exempt: its version is negotiated in the
-      // body (as in the MCP TypeScript SDK).
-      if (version !== null && !isInitialize(parsed) && !protocolHeaderAccepted(version))
-        return rpcRefusal(400, `Bad Request: unsupported MCP-Protocol-Version (supported: ${SUPPORTED_VERSIONS.join(", ")} or later).`);
-      const reply = await mcp.answer(parsed, actor, request.signal);
-      return reply ? json(reply, 200) : new Response(null, { status: 202, headers: privateHeaders() });
+      // The era (era.ts): a body whose params._meta carries a protocol version is 2026-07-28, and its headers must
+      // agree with it (400 with the revision's own codes otherwise). Any other body is a 2025 request, whose
+      // MCP-Protocol-Version header, when present, must be a 2025 version (initialize is exempt: it negotiates in
+      // its body). Either way the request reaches the same tools, filtered for this connection.
+      const era = classifyRequest(request.headers, parsed);
+      if ("refusal" in era) return json(era.refusal.body, era.refusal.status);
+      const reply = await mcp.answer(parsed, actor, era.era, request.signal);
+      return reply ? json(reply.body, reply.status) : new Response(null, { status: 202, headers: privateHeaders() });
     } finally {
       createLogger().mcpRequest({ origin, allowedOrigins: [resolved.origin, ...CLAUDE_ORIGINS], version, body });
     }

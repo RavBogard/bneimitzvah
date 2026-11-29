@@ -15,7 +15,7 @@ import type { Calendar, Snapshot } from "../../lib/readings/proposals";
 import { INSTRUCTIONS, SERVER_INFO } from "./instructions";
 import { createMcpAuthService, type McpActor } from "./service";
 import { createTools } from "./tools";
-import { answerRpc } from "./transport";
+import { answerOpenDiscover, answerRpc } from "./transport";
 import { createDiscussionService } from "../discussions/service";
 import { createSefariaPinnedSourceReader, type PinnedSourceReader } from "../study/source-text";
 
@@ -47,7 +47,9 @@ export function createMcpEndpoint<Q extends PgQueryResultHKT>(input: {
   return Object.freeze({
     register: mcp.register, authorize: mcp.authorize, describe: mcp.describe, approve: mcp.approve, deny: mcp.deny,
     token: mcp.token, revoke: mcp.revoke, authenticate: mcp.authenticate,
-    answer: (body: unknown, actor: McpActor, signal: AbortSignal) => answerRpc(body, { tools, instructions: INSTRUCTIONS, serverInfo: SERVER_INFO, signal,
+    /** The one answer open to a caller without a valid bearer: a checked 2026-07-28 server/discover, or null. */
+    discover: (body: unknown) => answerOpenDiscover(body, { instructions: INSTRUCTIONS, serverInfo: SERVER_INFO }),
+    answer: (body: unknown, actor: McpActor, era: "legacy" | "modern", signal: AbortSignal) => answerRpc(body, { era, tools, instructions: INSTRUCTIONS, serverInfo: SERVER_INFO, signal,
       ctx: { actor, mcp, guides, loadText: input.loadText, related: input.related, loadReading: input.loadReading, db: input.db, readings, sources, discussions, invitations } }),
   });
 }

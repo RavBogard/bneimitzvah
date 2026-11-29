@@ -1,5 +1,5 @@
 import { resolveIdentity } from "../../lib/site/identity";
-// The portal MCP's standing rules (spec 2026-10-21 §3), sent at initialize, in the haftarah connector's style.
+// The portal MCP's standing rules (spec 2026-10-21 §3), sent at initialize (2025) and in server/discover (2026-07-28), in the haftarah connector's style.
 export const INSTRUCTIONS = `${resolveIdentity().productName}: the ${resolveIdentity().name} portal where students prepare their Torah and haftarah readings. This connection acts as one signed-in staff member, with exactly that person's access.
 
 Tutors see their own students (list_students, get_student). The rabbi also drafts, reviews and publishes the study guides students read under their verses. Rules that always hold:
