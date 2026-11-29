@@ -1,6 +1,14 @@
 # State — CRC B'nei Mitzvah portal
 
-Updated 2026-11-25. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+Updated 2026-11-29. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+
+## Claude connection, November 29
+
+The portal MCP now also answers the 2026-07-28 revision of the protocol next to the three earlier ones, and tells a connecting client about itself through `server/discover` without a sign-in. Every other call still needs a signed-in staff member. Tools, results and access are unchanged. Decisions are in `docs/planning/2026-11-29-mcp-2026-07-28/DECIDED.md`; the auth and transport change had an adversarial pass and one fix round.
+
+The same release fixes three browser-test failures that came from the reading page moving while a test clicked: the staff setup list, the student's lines and the reading player now say they are busy until their reads answer (`readingSettled` in `tests/http-browser/reading-nav.ts` waits for all three), and fourteen suites open the student's reading at `/mine/reading`. Nothing a student sees changed.
+
+Production runs [1194ae03](https://github.com/RavBogard/bneimitzvah/commit/1194ae033e7a110ca12f99ec7aed2af2020f8895). All [15 CI jobs](https://github.com/RavBogard/bneimitzvah/actions/runs/46285197772) passed. Checked live: a call with no sign-in is refused, and `server/discover` answers with the four supported revisions. No migration. Not started: structured results, two-call confirmation on outward-facing tools, and sign-in registration by URL.
 
 ## The main address, November 25
 
