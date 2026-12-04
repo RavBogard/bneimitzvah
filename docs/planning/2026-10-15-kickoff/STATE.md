@@ -1,6 +1,15 @@
 # State — CRC B'nei Mitzvah portal
 
-Updated 2026-11-29. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+Updated 2026-12-04. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+
+## Admin link and print options, December 4
+
+Daniel asked for an easier way into the admin console and for trope colors and a side-by-side tikkun on the print sheet. Not yet on `main`: on `claude/adoring-mccarthy-velo27`, waiting on CI.
+
+- **Admin:** an admin's site bar shows **Admin** on every page outside the admin console (which has its own tabs); it opens This week. `/admin` is a short address for the same place. The link follows a per-browser hint set when a session answers with the admin role and cleared at sign-out; it grants nothing.
+- **Print sheet:** Languages gains **Tikkun, side by side** (Torah only: pointed text on the right, the scroll's letters on the left, no English) and a **Trope colors** checkbox (the reading page's phrase fills; needs vowels and trope). Both live in the address (`show=tikkun`, `colors=on`) and in the Claude print tool's format.
+
+Decided here: trope colors are off by default on the sheet, so existing links and black-and-white printers print as before (the booklet keeps color by default). A haftarah is not offered the tikkun, as on screen; a link that asks for one prints the Hebrew alone. In a tikkun "Letters only" is not offered, since the scroll column already is that.
 
 ## Claude connection, November 29
 
