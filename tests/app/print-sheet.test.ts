@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DEFAULT_FORMAT, describeFormat, formatEntries, formatFromRecord, parseFormat, SHEET_TYPE, type SheetFormat } from "../../src/lib/print/sheet-format";
+import { colorsApply, DEFAULT_FORMAT, describeFormat, hebrewScript, formatEntries, formatFromRecord, parseFormat, SHEET_TYPE, type SheetFormat } from "../../src/lib/print/sheet-format";
 import { parsePrintAddress, printAddress, printTargetFromRead, PRINT_PATH, readAddressOfPrint, refFromVerses } from "../../src/lib/print/print-address";
 import { aliyahStartsIn, parsePortions, portionRef, portionsOf, type WeekPortions } from "../../src/lib/print/portions";
 import { sheetHebrew } from "../../src/components/portal/print/hebrew";
@@ -33,9 +33,9 @@ const regular = (date: string): Snapshot => ({ date: parseCeremonyDate(date), ca
 
 test("the format lives in the address: defaults are left out, every field round-trips, unknown values fall back", () => {
   expect(formatEntries(DEFAULT_FORMAT)).toEqual([]);
-  const custom: SheetFormat = { show: "hebrew", script: "vowels", size: "huge", aliyot: "page", numbers: false, notes: "lined", paper: "a4", orientation: "landscape", spacing: "standing", edition: "jps2023", commentary: ["rashi", "womens", "ramban"], discussions: false };
+  const custom: SheetFormat = { show: "hebrew", script: "vowels", size: "huge", aliyot: "page", numbers: false, notes: "lined", paper: "a4", orientation: "landscape", spacing: "standing", edition: "jps2023", commentary: ["rashi", "womens", "ramban"], discussions: false, colors: true };
   const entries = formatEntries(custom);
-  expect(entries.map(([key]) => key)).toEqual(["show", "script", "size", "aliyot", "numbers", "notes", "paper", "orient", "spacing", "comm"]);
+  expect(entries.map(([key]) => key)).toEqual(["show", "script", "size", "aliyot", "numbers", "notes", "paper", "orient", "spacing", "colors", "comm"]);
   expect(entries.at(-1)).toEqual(["comm", "rashi,womens,ramban"]);
   expect(parseFormat(new URLSearchParams(entries))).toEqual(custom);
   // Commentary is off by default; the address names works in registry order, once each, registered works only.
@@ -243,4 +243,25 @@ test("on paper the qere is full size and flagged, the ketiv small after it, and 
   expect(letters).not.toMatch(/>read</);
   expect(letters).not.toContain("Chant this word");
   expect(letters).not.toMatch(/class="[^"]*alternative/);
+});
+
+test("a tikkun prints two Hebrew columns, the scroll's letters on the left of the pointed text, with no English; trope colors apply only where the trope prints", () => {
+  const verses = [verse("Genesis 1:1", 1), verse("Genesis 1:2", 2)];
+  const tikkun = render({ show: "tikkun" }, verses);
+  expect(tikkun).toMatch(/data-show="tikkun" data-script="full"/);
+  expect(tikkun).not.toContain("Synthetic English");
+  expect(tikkun).not.toContain("English: THE JPS");
+  expect(tikkun.match(/data-print-scroll/g)).toHaveLength(2);
+  // Left to right: the scroll column, the verse number, the pointed column.
+  expect(/<tr[^>]*data-verse-ref="Genesis 1:1"[^>]*>(.*?)<\/tr>/s.exec(tikkun)![1]).toMatch(/^<td[^>]*data-print-scroll[^>]*>.*<\/td><td[^>]*>.*1:1.*<\/td><td[^>]*lang="he"[^>]*>.*<\/td>$/s);
+  // "Letters only" would print the scroll twice, so the pointed column keeps its vowels and trope.
+  expect(render({ show: "tikkun", script: "letters" }, verses)).toMatch(/data-script="full"/);
+  expect(hebrewScript({ ...DEFAULT_FORMAT, show: "tikkun", script: "vowels" })).toBe("vowels");
+  expect(parseFormat(new URLSearchParams("show=tikkun&colors=on"))).toMatchObject({ show: "tikkun", colors: true });
+  expect(DEFAULT_FORMAT.colors).toBe(false);
+  expect(colorsApply({ ...DEFAULT_FORMAT, colors: true })).toBe(true);
+  expect(colorsApply({ ...DEFAULT_FORMAT, colors: true, show: "tikkun", script: "letters" })).toBe(true);
+  for (const off of [{ script: "vowels" }, { script: "letters" }, { show: "english" }] as const) expect(colorsApply({ ...DEFAULT_FORMAT, colors: true, ...off }), JSON.stringify(off)).toBe(false);
+  // The document marks colors only when it was handed colored Hebrew to set.
+  expect(render({ colors: true }, verses)).not.toContain("data-colors");
 });

@@ -6,7 +6,8 @@ import { COMMENTARY_WORKS } from "../readings/commentary";
  * Every field has a default; the address carries only what differs from it, under short fixed keys.
  * Pure and dependency-free: the page, the MCP tool and the tests share it.
  */
-export type SheetShow = "both" | "hebrew" | "english";
+/** "tikkun" is two Hebrew columns: the pointed text on the right and the scroll's own letters on the left, verse beside verse, with no English. */
+export type SheetShow = "both" | "hebrew" | "english" | "tikkun";
 export type SheetScript = "full" | "vowels" | "letters";
 export type SheetSize = "small" | "standard" | "large" | "huge";
 export type SheetAliyot = "marked" | "page";
@@ -24,12 +25,14 @@ export type SheetFormat = Readonly<{
   commentary: readonly string[];
   /** Curated discussions' sources (1.7 M6b) printed in the same appendix, grouped by verse under each discussion's title; off by default. Sefaria editions pass the same licence filter (appendix.ts). */
   discussions: boolean;
+  /** Trope colors: each trope phrase filled as the reading page colors it. Only "vowels and trope" has phrases to color; off by default, so a sheet prints in black unless asked. */
+  colors: boolean;
 }>;
 type EnumField = Exclude<keyof SheetFormat, "commentary">;
 
 const NO_WORKS: readonly string[] = Object.freeze([]);
 export const DEFAULT_FORMAT: SheetFormat = Object.freeze({ show: "both", script: "full", size: "standard", aliyot: "marked", numbers: true, notes: "none",
-  paper: "letter", orientation: "portrait", spacing: "normal", edition: "jps2023", commentary: NO_WORKS, discussions: false });
+  paper: "letter", orientation: "portrait", spacing: "normal", edition: "jps2023", commentary: NO_WORKS, discussions: false, colors: false });
 
 /** The registered commentary works, in registry order: the only values `commentary` takes. */
 export const COMMENTARY_CHOICES: readonly string[] = Object.freeze(Object.keys(COMMENTARY_WORKS));
@@ -43,7 +46,7 @@ export function normalizeCommentary(value: readonly unknown[]): readonly string[
 
 /** Each field's address key and allowed values, in the order the address writes them. */
 const FIELDS = Object.freeze([
-  ["show", "show", ["both", "hebrew", "english"]],
+  ["show", "show", ["both", "hebrew", "english", "tikkun"]],
   ["script", "script", ["full", "vowels", "letters"]],
   ["size", "size", ["small", "standard", "large", "huge"]],
   ["aliyot", "aliyot", ["marked", "page"]],
@@ -54,9 +57,10 @@ const FIELDS = Object.freeze([
   ["spacing", "spacing", ["normal", "standing"]],
   ["edition", "en", ["jps2023"]],
   ["discussions", "disc", ["on", "off"]],
+  ["colors", "colors", ["on", "off"]],
 ] as const);
 /** The two-valued fields kept as booleans: on or off in the address, true or false in the record. */
-const FLAGS: readonly EnumField[] = ["numbers", "discussions"];
+const FLAGS: readonly EnumField[] = ["numbers", "discussions", "colors"];
 /** The values each enumerated field takes (commentary is a list of works: COMMENTARY_CHOICES). */
 export const FORMAT_VALUES: Readonly<Record<EnumField, readonly string[]>> = Object.freeze(Object.fromEntries(FIELDS.map(([field, , values]) => [field, values])) as unknown as Record<EnumField, readonly string[]>);
 
@@ -101,6 +105,13 @@ export function formatEntries(format: SheetFormat): [string, string][] {
   return works.length ? [...entries, [COMMENTARY_PARAM, works.join(",")]] : entries;
 }
 
+/** The pointed column of a tikkun: "letters only" there would print the scroll twice, so it reads as vowels and trope. */
+export const tikkunScript = (format: SheetFormat): SheetScript => format.script === "letters" ? "full" : format.script;
+/** The script the sheet's main Hebrew column is set in. */
+export const hebrewScript = (format: SheetFormat): SheetScript => format.show === "tikkun" ? tikkunScript(format) : format.script;
+/** Whether trope colors print: asked for, Hebrew on the sheet, and set with its trope. */
+export const colorsApply = (format: SheetFormat): boolean => format.colors && format.show !== "english" && hebrewScript(format) === "full";
+
 /** Print sizes in points: the Hebrew is always larger than the English, and Huge is the large-print step. */
 export const SHEET_TYPE: Readonly<Record<SheetSize, Readonly<{ hebrew: number; english: number }>>> = Object.freeze({
   small: { hebrew: 15, english: 9.5 }, standard: { hebrew: 18, english: 11 }, large: { hebrew: 22, english: 13 }, huge: { hebrew: 28, english: 16 },
@@ -110,12 +121,14 @@ export const SHEET_TYPE: Readonly<Record<SheetSize, Readonly<{ hebrew: number; e
 export function describeFormat(format: SheetFormat): string {
   const script = { full: "vowels and trope", vowels: "vowels only", letters: "letters only" }[format.script];
   const what = format.show === "both" ? `Hebrew (${script}) and English (JPS 2023) side by side, Hebrew on the right`
+    : format.show === "tikkun" ? `a tikkun for a Torah reading: Hebrew (${tikkunScript(format) === "full" ? "vowels and trope" : "vowels only"}) on the right and the scroll's letters on the left, no English`
     : format.show === "hebrew" ? `Hebrew only (${script})` : "English only (JPS 2023)";
   const size = { small: "small type", standard: "standard type", large: "large type", huge: "large print" }[format.size];
   const parts = [what, size, format.numbers ? "verse numbers" : "no verse numbers",
     format.aliyot === "page" ? "each aliyah on a new page" : "aliyot marked in the text",
     format.notes === "none" ? "no notes column" : `a ${format.notes} notes column`,
     `${format.paper === "letter" ? "US Letter" : "A4"} ${format.orientation}`];
+  if (colorsApply(format)) parts.push("trope phrases in color");
   if (format.spacing === "standing") parts.push("extra spacing for reading standing");
   if (format.discussions) parts.push("curated discussions' sources on the same pages (only editions licensed for print, and Claude translations with their credit)");
   if (format.commentary.length) parts.push(`commentary on a new page after the reading (${format.commentary.map(work => COMMENTARY_WORKS[work]?.title ?? work).join(", ")}; only editions licensed for print)`);

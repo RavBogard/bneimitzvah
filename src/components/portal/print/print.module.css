@@ -91,6 +91,15 @@
 .hebrew { padding-inline: 0.5em 0; font-family: "CRC Taamey Frank", "Taamey Frank CLM", "CRC Noto Hebrew Fallback", "Noto Serif Hebrew", "Times New Roman", serif; font-size: var(--he-size); font-weight: var(--he-weight);
   line-height: var(--he-lh); font-synthesis: none; font-feature-settings: "mark", "mkmk"; text-align: right; text-wrap: pretty; overflow-wrap: anywhere; }
 .sheet[data-show="hebrew"] .hebrew { padding-inline: 0; }
+/* The tikkun: two Hebrew columns of one width, the scroll's letters on the left in the scroll's face. */
+.sheet[data-show="tikkun"] .col-scroll { width: 46%; }
+.sheet[data-show="tikkun"]:not([data-notes="none"]) .col-scroll { width: 37%; }
+.scroll { padding-inline: 0 0.75em; font-family: "CRC Stam Ashkenaz", "Stam Ashkenaz CLM", "CRC Noto Serif Hebrew", "Noto Serif Hebrew", serif; font-size: var(--he-size); font-weight: var(--he-weight);
+  line-height: var(--he-lh); font-synthesis: none; text-align: right; text-wrap: pretty; overflow-wrap: anywhere; }
+.sheet[data-show="tikkun"] .number { padding-top: calc(var(--row-pad) + (var(--he-size) * var(--he-lh) - var(--en-size) * 1.4) / 2) !important; }
+/* Trope colors are the reading page's own phrase fills; a printer drops backgrounds unless told to keep them. */
+.sheet[data-colors="on"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.colored { margin: 0; }
 .english { padding-inline: 0 0.75em; font-weight: var(--en-weight); line-height: var(--en-lh); text-align: left; hyphens: auto; text-wrap: pretty; overflow-wrap: anywhere; }
 .sheet[data-show="english"] .english { padding-inline: 0.25em 0; }
 .number { padding-inline: 0; text-align: center; color: var(--muted); font-size: 0.78em; font-weight: 650; line-height: var(--en-lh); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -170,5 +179,5 @@
   .sheet[data-aliyot="page"] .aliyah[data-aliyah-start="later"], .sheet[data-aliyot="page"] .jump[data-aliyah-next] { break-before: page; }
   /* A skip just before an aliyah starts the new page itself, so it stays with its verse. */
   .sheet[data-aliyot="page"] .jump[data-aliyah-next] + .aliyah { break-before: auto; }
-  .hebrew { color: #000; }
+  .hebrew, .scroll { color: #000; }
 }

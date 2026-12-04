@@ -18,7 +18,7 @@ import { expandReadingRanges } from "../../../lib/readings/ranges";
 import { pageTitle } from "../../../lib/site/product-name";
 import { aliyahStartsIn, portionLabel, portionPicks, portionRef, type PortionPick, type WeekPortions } from "../../../lib/print/portions";
 import { parsePrintAddress, printAddress, printTargetFromRead, readAddressOfPrint, type PrintTarget } from "../../../lib/print/print-address";
-import { COMMENTARY_CHOICES, DEFAULT_FORMAT, normalizeCommentary, type SheetFormat } from "../../../lib/print/sheet-format";
+import { COMMENTARY_CHOICES, colorsApply, DEFAULT_FORMAT, hebrewScript, normalizeCommentary, type SheetFormat } from "../../../lib/print/sheet-format";
 import { appendixChapters, buildAppendix, printableCoverage, type AppendixGroup } from "../../../lib/print/appendix";
 import { createCommentaryChapterStore } from "../workspace/study/commentary-api";
 import { fetchDiscussions, type DiscussionPassage } from "../workspace/study/discussions-api";
@@ -29,6 +29,8 @@ import { workLabel } from "../workspace/reading-toolbar";
 import { fetchPublicAliyot } from "./api";
 import { PrintDocument, type SheetHeading, type SheetText } from "./document";
 import styles from "./print.module.css";
+import { colorStudyVerse } from "../../../lib/hebrew/study-annotations";
+import { PhraseLegend, StudyHebrew } from "../workspace/study/annotations";
 // The Hebrew face's @font-face, which the sheet's own type needs whatever else the page loads.
 import "../../../styles/hebrew-font.module.css";
 import "../../../styles/stam-font.module.css";
@@ -99,12 +101,29 @@ async function loadSheet(target: PrintTarget, today: string, signal: AbortSignal
   return { heading: { title: saved.name, passage: `${kindName(saved.kind)} ${displayRange([saved.ranges])}`, date: saved.date }, text: await loadText(source, signal), markers: new Map(), week: null, passage: passageOf(source) };
 }
 
+/** Trope colors: each verse's Hebrew as the reading page colors it (the booklet's own rendering). A verse the coloring cannot place prints plain. */
+function useColoredHebrew(sheet: Sheet | null, on: boolean) {
+  return useMemo(() => {
+    if (!sheet || !on) return undefined;
+    const kind = sheet.passage.kind, ending = { kind, confirmed: kind === "haftarah", verses: sheet.text.verses.map(verse => verse.ref) };
+    return function ColoredHebrew(verse: StudyVerse): ReactNode {
+      const result = colorStudyVerse(verse.ref, verse.hebrew, ending);
+      const colors = result.status === "ready" ? result : null, id = `sheet-${verse.ref.replace(/[^A-Za-z0-9]+/g, "-")}`;
+      // The phrase names are for a screen reader, as on the reading page; nothing of them prints.
+      return <><StudyHebrew verse={verse} colors={colors} id={id} className={styles.colored} />
+        {colors && <div className={`sr-only ${styles.screenOnly}`} lang="en" dir="ltr"><PhraseLegend colors={colors} id={id} verseRef={verse.ref} /></div>}</>;
+    };
+  }, [sheet, on]);
+}
+
 /**
  * Printing waits for the Hebrew face, as the practice sheet does: a fallback serif would misplace the trope. The reading text is Taamey
  * Frank (vowels and trope, vowels only), "Letters only" is set in the Torah-scroll face, and Noto Serif Hebrew sets the commentary appendix.
  */
-async function fontsReady(script: SheetFormat["script"]) {
-  const faces = script === "letters" ? ['400 32px "CRC Stam Ashkenaz"', '400 32px "CRC Noto Serif Hebrew"'] : ['400 32px "CRC Taamey Frank"', '400 32px "CRC Noto Serif Hebrew"'];
+async function fontsReady(format: SheetFormat) {
+  const scroll = '400 32px "CRC Stam Ashkenaz"', pointed = '400 32px "CRC Taamey Frank"';
+  // A tikkun prints both faces: the pointed column and the scroll column.
+  const faces = [...(format.show === "tikkun" ? [pointed, scroll] : format.script === "letters" ? [scroll] : [pointed]), '400 32px "CRC Noto Serif Hebrew"'];
   for (const face of faces) {
     const loaded = await document.fonts.load(face, "אבג");
     if (!loaded.length || !loaded.every(font => font.status === "loaded")) throw new Error("Sheet font unavailable");
@@ -148,7 +167,7 @@ function useAppendix(sheet: Sheet | null, format: SheetFormat, discussions: Disc
     const sources = [...stores].map(([work, store]) => ({ work, label: workLabel(work), forVerse: (ref: string) => store.forVerse(ref) }));
     const progress: WorkProgress[] = sources.map(source => ({ work: source.work, status: commentarySummary(refs.map(ref => source.forVerse(ref))) }));
     const included = format.discussions ? discussions : null;
-    const groups: readonly AppendixGroup[] = format.commentary.length || included ? buildAppendix(refs, sources, format.show, included) : [];
+    const groups: readonly AppendixGroup[] = format.commentary.length || included ? buildAppendix(refs, sources, format.show === "tikkun" ? "hebrew" : format.show, included) : [];
     return { groups, progress, retry: () => setAttempt(value => value + 1) };
   }, [stores, refs, format.commentary, format.show, format.discussions, discussions, version]); // eslint-disable-line react-hooks/exhaustive-deps
 }
@@ -200,8 +219,12 @@ export function PrintSheetPage() {
   const current = load && load.key === key ? load : null;
   const sheet = current?.status === "ready" ? current.sheet : null;
   const week = sheet?.week ?? (current?.status === "empty" ? current.week : null);
+  // A tikkun is for the scroll: a haftarah is read from a printed book, so there the choice is not offered and a link that asks for it prints the Hebrew alone.
+  const torah = !sheet || sheet.passage.kind === "torah";
+  const shown = useMemo(() => !torah && format.show === "tikkun" ? Object.freeze({ ...format, show: "hebrew" as const }) : format, [format, torah]);
+  const colored = useColoredHebrew(sheet, colorsApply(shown));
   const discussions = useSheetDiscussions(sheet);
-  const appendix = useAppendix(sheet, format, discussions.answer);
+  const appendix = useAppendix(sheet, shown, discussions.answer);
   // Printing waits for the commentary and the discussions chosen: a sheet printed before (or without) one would silently lack it.
   const commentaryPending = appendix.progress.some(row => row.status === "loading" || row.status === "failed") || format.discussions && (discussions.status === "loading" || discussions.status === "failed");
   // A saved reading's own name stays on the page; the tab title (and so history and a saved PDF's name) says "My reading", as /read does.
@@ -214,7 +237,7 @@ export function PrintSheetPage() {
   async function print() {
     if (gate.current || !sheet || commentaryPending) return;
     gate.current = true; setPrinting("preparing");
-    try { await fontsReady(format.script); setPrinting("idle"); window.print(); }
+    try { await fontsReady(shown); setPrinting("idle"); window.print(); }
     catch { setPrinting("error"); }
     finally { gate.current = false; }
   }
@@ -249,11 +272,16 @@ export function PrintSheetPage() {
         <form className={`${styles.settings} ${styles.screenOnly}`} aria-labelledby={`${chooserId}-settings`} onSubmit={event => event.preventDefault()}>
           <h2 id={`${chooserId}-settings`}>Sheet</h2>
           {week && <ReadingControls week={week} today={today} onOpen={open} />}
-          <Choice stack legend="Languages" name="show" value={format.show} onChange={value => set("show", value)}
-            options={[["both", "Hebrew and English"], ["hebrew", "Hebrew"], ["english", "English"]]} />
-          {format.show !== "hebrew" && <p className={styles.help}>English: JPS 2023.</p>}
-          <Choice stack legend="Hebrew" name="script" value={format.script} onChange={value => set("script", value)} disabled={format.show === "english"}
-            options={[["full", "Vowels and trope"], ["vowels", "Vowels only"], ["letters", "Letters only"]]} />
+          <Choice stack legend="Languages" name="show" value={shown.show} onChange={value => set("show", value)}
+            options={[["both", "Hebrew and English"], ["hebrew", "Hebrew"], ["english", "English"], ...(torah ? [["tikkun", "Tikkun, side by side"] as const] : [])]} />
+          {(shown.show === "both" || shown.show === "english") && <p className={styles.help}>English: JPS 2023.</p>}
+          {shown.show === "tikkun" && <p className={styles.help}>The text with vowels and trope on the right, and the same verse as the scroll writes it on the left.</p>}
+          <Choice stack legend="Hebrew" name="script" value={hebrewScript(shown)} onChange={value => set("script", value)} disabled={shown.show === "english"}
+            options={[["full", "Vowels and trope"], ["vowels", "Vowels only"], ...(shown.show === "tikkun" ? [] : [["letters", "Letters only"] as const])]} />
+          <div className={styles.group}>
+            <label className={styles.check}><input type="checkbox" data-testid="print-trope-colors" checked={shown.colors} disabled={shown.show === "english" || hebrewScript(shown) !== "full"} onChange={event => set("colors", event.currentTarget.checked)} /> Trope colors</label>
+            <p className={styles.help}>Each trope phrase in its color, as on the reading page. Needs vowels and trope, and a color printer.</p>
+          </div>
           <Choice legend="Text size" name="size" value={format.size} onChange={value => set("size", value)}
             options={[["small", "Small"], ["standard", "Standard"], ["large", "Large"], ["huge", "Huge"]]} />
           {sheet && sheet.markers.size > 0 && <Choice stack legend="Aliyot" name="aliyot" value={format.aliyot} onChange={value => set("aliyot", value)}
@@ -274,7 +302,7 @@ export function PrintSheetPage() {
         </form>
         <div className={styles.paperFrame}>
           <div id="print-sheet-paper" className={styles.paper} data-paper={format.paper} data-orientation={format.orientation} tabIndex={-1}>
-            {sheet ? <PrintDocument heading={sheet.heading} text={sheet.text} markers={sheet.markers} format={format} productName={productName} appendix={appendix.groups} />
+            {sheet ? <PrintDocument heading={sheet.heading} text={sheet.text} markers={sheet.markers} format={shown} productName={productName} appendix={appendix.groups} hebrew={colored} />
               : <Status load={current} unavailable={target === null} onRetry={() => setRetry(value => value + 1)} onThisWeek={today ? () => open(weekTarget(today)) : undefined} />}
           </div>
         </div>

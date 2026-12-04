@@ -218,3 +218,20 @@ test("Study's DOM is a section, not a hundred verses, and the lens switches in u
   await expect(page.locator("[data-study-rows] [data-verse-ref]").first()).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __same: Element | null }).__same === document.querySelector(".assigned-study"))).toBe(true);
 });
+
+test("the print sheet offers a side-by-side tikkun and Trope colors for a Torah reading, and both live in the address", async ({ page }) => {
+  await mockVayera(page);
+  await page.goto("/print?ref=Genesis+18%3A1-10&kind=torah");
+  const sheet = page.locator("[data-print-sheet-document]");
+  await expect(sheet.locator("tr[data-verse-ref]").first()).toBeVisible();
+  await page.getByRole("radio", { name: "Tikkun, side by side", exact: true }).check();
+  await expect(sheet).toHaveAttribute("data-show", "tikkun");
+  await expect(sheet.locator("[data-print-scroll]")).toHaveCount(10);
+  // The scroll column is on the left of the pointed column.
+  const scroll = await sheet.locator("[data-print-scroll]").first().boundingBox(), pointed = await sheet.locator("tr[data-verse-ref] td[lang=he]:not([data-print-scroll])").first().boundingBox();
+  expect(scroll!.x + scroll!.width).toBeLessThanOrEqual(pointed!.x + 1);
+  await page.getByTestId("print-trope-colors").check();
+  await expect(sheet).toHaveAttribute("data-colors", "on");
+  await expect.poll(() => new URL(page.url()).search).toContain("show=tikkun");
+  await expect.poll(() => new URL(page.url()).search).toContain("colors=on");
+});

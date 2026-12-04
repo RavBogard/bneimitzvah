@@ -3,7 +3,7 @@ import type { StudyVerse } from "../workspace/study/api";
 import type { StudyChapter } from "../workspace/study/credits";
 import type { AppendixGroup } from "../../../lib/print/appendix";
 import type { CommentaryRun } from "../../../lib/readings/commentary";
-import { SHEET_TYPE, type SheetFormat } from "../../../lib/print/sheet-format";
+import { colorsApply, hebrewScript, SHEET_TYPE, type SheetFormat } from "../../../lib/print/sheet-format";
 import { TANAKH_VERSE_COUNTS } from "../../../lib/readings/catalog";
 import { DISCUSSION_LABELS } from "../../../lib/discussions/labels";
 import { sheetHebrew } from "./hebrew";
@@ -59,7 +59,7 @@ export function sheetCredits(text: SheetText, format: SheetFormat): string[] {
   const editions = new Map(text.chapters.flatMap(chapter => chapter.editions).map(edition => [edition.key, edition]));
   const lines: string[] = [], hebrew = editions.get("mam"), english = editions.get("jps2023");
   if (format.show !== "english" && hebrew) lines.push(`Hebrew: ${hebrew.versionTitle}, ${hebrew.creator} (CC BY-SA 4.0).`);
-  if (format.show !== "hebrew" && english && text.verses.some(verse => verse.english !== null)) lines.push(`English: ${english.versionTitle}, ${english.creator} (CC BY-NC 4.0).`);
+  if ((format.show === "both" || format.show === "english") && english && text.verses.some(verse => verse.english !== null)) lines.push(`English: ${english.versionTitle}, ${english.creator} (CC BY-NC 4.0).`);
   return lines;
 }
 
@@ -96,23 +96,27 @@ export function PrintDocument({ heading, text, markers, format, productName, app
   heading: SheetHeading; text: SheetText; markers: ReadonlyMap<string, string>; format: SheetFormat; productName: string;
   /** The commentary appendix (appendix.ts), already licence-filtered; empty prints nothing. */
   appendix?: readonly AppendixGroup[];
-  /** The study booklet's trope colour (B1): the verse's Hebrew as the reading page colours it; without it, the sheet's own Hebrew in `format.script`. */
+  /** Trope color (the study booklet's B1, and the sheet's own "Trope colors"): the verse's Hebrew as the reading page colors it; without it, the sheet's own Hebrew in `format.script`. */
   hebrew?: (verse: StudyVerse) => ReactNode;
 }) {
   const type = SHEET_TYPE[format.size], rows = breaks(text.verses, markers), credits = sheetCredits(text, format);
-  const hebrew = format.show !== "english", english = format.show !== "hebrew", notes = format.notes !== "none", numbers = format.numbers;
-  const columns = (english ? 1 : 0) + (hebrew ? 1 : 0) + (numbers ? 1 : 0) + (notes ? 1 : 0);
+  const tikkun = format.show === "tikkun", script = hebrewScript(format);
+  const hebrew = format.show !== "english", english = format.show === "both" || format.show === "english", notes = format.notes !== "none", numbers = format.numbers;
+  const columns = (english ? 1 : 0) + (hebrew ? 1 : 0) + (tikkun ? 1 : 0) + (numbers ? 1 : 0) + (notes ? 1 : 0);
   const style = { "--he-size": `${type.hebrew}pt`, "--en-size": `${type.english}pt` } as CSSProperties;
   const number = (label: string) => numbers ? <td className={styles.number}><bdi dir="ltr">{label}</bdi></td> : null;
   const notesCell = notes ? <td className={styles.notes} aria-hidden="true" /> : null;
   const englishCell = (verse: StudyVerse) => <td className={styles.english} lang="en" dir="ltr">{verse.english ?? <span className={styles.missing}>English reference unavailable for this verse.</span>}</td>;
-  const hebrewCell = (verse: StudyVerse) => <td className={styles.hebrew} lang="he" dir="rtl">{hebrewOf ? hebrewOf(verse) : <Hebrew verse={verse} script={format.script} />}</td>;
+  const hebrewCell = (verse: StudyVerse) => <td className={styles.hebrew} lang="he" dir="rtl">{hebrewOf ? hebrewOf(verse) : <Hebrew verse={verse} script={script} />}</td>;
+  // The tikkun's scroll column: the same verse as the scroll writes it (letters and word spaces, the ketiv), in the scroll's face.
+  const scrollCell = (verse: StudyVerse) => <td className={styles.scroll} lang="he" dir="rtl" data-print-scroll><Hebrew verse={verse} script="letters" /></td>;
   // Column order, left to right: English, the verse number between the two languages, Hebrew, then the notes column at the
   // right edge, beside where each Hebrew verse begins. With one language the number sits where that language's lines begin.
-  const verseCells = (verse: StudyVerse, label: string) => format.show === "both" ? <>{englishCell(verse)}{number(label)}{hebrewCell(verse)}{notesCell}</>
+  // A tikkun keeps the printed tikkun's order: the scroll on the left, the pointed text on the right, the number between.
+  const verseCells = (verse: StudyVerse, label: string) => tikkun ? <>{scrollCell(verse)}{number(label)}{hebrewCell(verse)}{notesCell}</> : format.show === "both" ? <>{englishCell(verse)}{number(label)}{hebrewCell(verse)}{notesCell}</>
     : format.show === "hebrew" ? <>{hebrewCell(verse)}{number(label)}{notesCell}</> : <>{number(label)}{englishCell(verse)}{notesCell}</>;
-  const cols = format.show === "both" ? ["english", ...(numbers ? ["number"] : []), "hebrew"] : format.show === "hebrew" ? ["hebrew", ...(numbers ? ["number"] : [])] : [...(numbers ? ["number"] : []), "english"];
-  return <article className={styles.sheet} style={style} data-print-sheet-document data-show={format.show} data-script={format.script} data-size={format.size} data-spacing={format.spacing}
+  const cols = tikkun ? ["scroll", ...(numbers ? ["number"] : []), "hebrew"] : format.show === "both" ? ["english", ...(numbers ? ["number"] : []), "hebrew"] : format.show === "hebrew" ? ["hebrew", ...(numbers ? ["number"] : [])] : [...(numbers ? ["number"] : []), "english"];
+  return <article className={styles.sheet} style={style} data-print-sheet-document data-show={format.show} data-script={script} data-colors={hebrewOf && colorsApply(format) ? "on" : undefined} data-size={format.size} data-spacing={format.spacing}
     data-notes={format.notes} data-numbers={numbers ? "on" : "off"} data-aliyot={format.aliyot} data-orientation={format.orientation}>
     <table className={styles.table}>
       <colgroup>{[...cols, ...(notes ? ["notes"] : [])].map(col => <col key={col} className={styles[`col-${col}`]} />)}</colgroup>
