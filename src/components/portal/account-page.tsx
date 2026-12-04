@@ -9,7 +9,7 @@ import { AccountRequest } from "./account-request";
 import { InstallHint } from "./offline/install-hint";
 import { ParentAccountDisclosure, PracticeDisclosure } from "./practice-visibility/disclosure";
 import { READINGS_DISCLOSURE } from "../../lib/readings/disclosure";
-import { rememberSignedIn } from "./signed-in-hint";
+import { rememberAdmin, rememberSignedIn } from "./signed-in-hint";
 import { signOutOfPortal } from "./sign-out";
 import { homeRole, rolePaths } from "./shell/role-home";
 import { rememberedRole, rememberRole } from "./shell/role-memory";
@@ -84,7 +84,7 @@ export function AccountPage() {
     void requestPortal("/api/session", undefined, request.signal).then(value => {
       if (request.signal.aborted) return;
       const summary = parseSession(value);
-      rememberSignedIn(true); setCurrent(homeRole(summary.roles, rememberedRole())); setState({ kind: "ready", summary });
+      rememberSignedIn(true); rememberAdmin(summary.roles.includes("admin")); setCurrent(homeRole(summary.roles, rememberedRole())); setState({ kind: "ready", summary });
     }).catch(error => {
       if (request.signal.aborted) return;
       if (error instanceof PortalRequestError && error.status === 401) rememberSignedIn(false);

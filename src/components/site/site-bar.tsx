@@ -5,18 +5,20 @@ import { usePathname } from "next/navigation";
 import { BetaMark } from "./beta-mark";
 import { markImage, useIdentity } from "./identity-context";
 import { ReturnSignInLink } from "../portal/return-sign-in-link";
-import { signedInHint } from "../portal/signed-in-hint";
+import { adminHint, signedInHint } from "../portal/signed-in-hint";
+import { ADMIN_HREF, adminArea } from "../portal/shell/tabs";
 
 /**
  * The site row: the one header every page carries, signed in or out (site navigation design, PR A). The tab bar (the left rail from
  * 1000px) is the role row beneath it and is not drawn here. A link may appear in both rows.
  *
- * `site` mode: the brand, the Beta mark, Read, Learn, and Sign in or My Readings. `minimal` mode (an invitation, Connect Claude,
+ * `site` mode: the brand, the Beta mark, Read, Learn, and Sign in or My Readings. An admin also gets Admin, which opens This week from any page;
+ * inside the admin console the tabs already do that, so the link is left out there. `minimal` mode (an invitation, Connect Claude,
  * unsubscribe, the print sheet, the saved-readings shelf): the brand and Beta only, no links.
  */
 export type SiteBarMode = "site" | "minimal";
 export type SiteLink = "read" | "learn" | "mine";
-type SiteDestination = "/" | "/read" | "/learn" | "/mine" | "/sign-in" | "/account";
+type SiteDestination = "/" | "/read" | "/learn" | "/mine" | "/sign-in" | "/account" | typeof ADMIN_HREF;
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 /** Which site link is the current page: Read on /read*, Learn on /learn* and the trope chart, My Readings on /mine*; nothing elsewhere (Account is reached from the shelf). */
@@ -50,11 +52,14 @@ export function PersonIcon() {
 /** This browser's "last seen signed in" hint (the same one the reader's Save uses). The server and the first client render say signed out; the hint replaces it after hydration. */
 const subscribeToHint = (notify: () => void) => { window.addEventListener("storage", notify); return () => window.removeEventListener("storage", notify); };
 const useSignedInHint = () => useSyncExternalStore(subscribeToHint, signedInHint, () => false);
+const useAdminHint = () => useSyncExternalStore(subscribeToHint, adminHint, () => false);
 
 export type SiteBarProps = Readonly<{
   mode?: SiteBarMode;
   /** Known signed-in state, when the page has checked it. Left out, the browser's hint decides. */
   signedIn?: boolean;
+  /** Known admin, when the page has checked it. Left out, the browser's hint decides. Only shown signed in. */
+  admin?: boolean;
   /** The way back from Sign in, read when the link is used (the reader's own place). Left out, the address bar. */
   back?: () => string | null;
   /** A page that guards leaving (the workspace) takes over a link's click. */
@@ -67,14 +72,16 @@ export type SiteBarProps = Readonly<{
 }>;
 
 export function SiteBar(props: SiteBarProps) {
-  const path = usePathname(), hint = useSignedInHint();
-  return <SiteBarView {...props} pathname={props.pathname !== undefined ? props.pathname : path} signedIn={props.signedIn ?? hint} />;
+  const path = usePathname(), hint = useSignedInHint(), admin = useAdminHint();
+  return <SiteBarView {...props} pathname={props.pathname !== undefined ? props.pathname : path} signedIn={props.signedIn ?? hint} admin={props.admin ?? admin} />;
 }
 
 type PreviewLinks = Readonly<{ href: string; navigate(destination: SiteDestination): void }>;
 
-export function SiteBarView({ mode = "site", signedIn = false, back, onNavigate, productName, className, pathname, previewLinks }: SiteBarProps & { signedIn: boolean; previewLinks?: PreviewLinks }) {
-  const current = currentSiteLink(pathname);
+export function SiteBarView({ mode = "site", signedIn = false, admin = false, back, onNavigate, productName, className, pathname, previewLinks }: SiteBarProps & { signedIn: boolean; previewLinks?: PreviewLinks }) {
+  const current = currentSiteLink(pathname), path = pathname ?? "";
+  // The admin console carries its own tabs; My Readings shows the link too, since its tabs follow the role last used.
+  const adminLink = signedIn && admin && (!adminArea(path) || path === "/mine");
   const identity = useIdentity(), name = productName ?? identity.productName;
   const destination = (href: SiteDestination) => ({
     href: previewLinks?.href ?? href,
@@ -92,6 +99,7 @@ export function SiteBarView({ mode = "site", signedIn = false, back, onNavigate,
       {link("learn", "/learn", <span className="site-bar-text">Learn</span>)}
       {/* The right side keeps one width whichever it shows, so the swap moves nothing. */}
       <span className="site-bar-end" data-signed-in={signedIn ? "" : undefined}>
+        {adminLink && <a className="site-bar-link" data-testid="admin-link" {...destination(ADMIN_HREF)}><span className="site-bar-text">Admin</span></a>}
         {signedIn ? link("mine", "/mine", <><BookmarkIcon /><span className="site-bar-text site-bar-mine-text">My Readings</span></>, " site-bar-mine", "My Readings")
           : previewLinks ? <a className="site-bar-link" {...destination("/sign-in")}><span className="site-bar-text">Sign in</span></a>
             : <ReturnSignInLink className="site-bar-link" back={back}><span className="site-bar-text">Sign in</span></ReturnSignInLink>}

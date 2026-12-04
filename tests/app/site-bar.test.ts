@@ -87,3 +87,16 @@ test("no page draws its own header row or footer: the site bar and the one site 
     expect(text, path).not.toMatch(/className="portal-brand"|className=\{?["`][^"`]*portal-header|portal-footer|site-credit|app-bar-account|app-bar-learn/);
   }
 });
+
+test("an admin gets an Admin link to This week from the public pages and My Readings; inside the admin console, signed out, or for anyone else it is absent", () => {
+  const admin = (pathname: string, props: Partial<Parameters<typeof SiteBarView>[0]> = {}) => bar({ signedIn: true, admin: true, pathname, ...props });
+  for (const pathname of ["/read", "/learn", "/mine", "/account", "/workspace/tutor"]) {
+    expect(admin(pathname), pathname).toMatch(/<a class="site-bar-link" data-testid="admin-link" href="\/workspace\/admin\/students"/);
+  }
+  // Before My Readings, inside the slot that holds the right side.
+  expect(links(admin("/read")).map(([href]) => href)).toEqual(["/", "/read", "/learn", "/workspace/admin/students", "/mine", "/account"]);
+  for (const pathname of ["/workspace/admin/students", "/workspace/admin/invitations", "/workspace/more", "/workspace/accounts"]) expect(admin(pathname), pathname).not.toContain("admin-link");
+  expect(admin("/read", { signedIn: false })).not.toContain("admin-link");
+  expect(bar({ signedIn: true, pathname: "/read" })).not.toContain("admin-link");
+  expect(admin("/read", { mode: "minimal" })).not.toContain("admin-link");
+});

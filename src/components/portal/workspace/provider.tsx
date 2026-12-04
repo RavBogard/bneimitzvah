@@ -12,7 +12,7 @@ import { isParentPath, PRACTICE_ACCESS_CHANGED, usePracticeMode } from "./practi
 import { TabBar, TabSkipLink } from "../shell/tab-bar";
 import { adminArea } from "../shell/tabs";
 import { SiteBar } from "../../site/site-bar";
-import { rememberSignedIn } from "../signed-in-hint";
+import { rememberAdmin, rememberSignedIn } from "../signed-in-hint";
 import { rolePaths } from "../shell/role-home";
 import { StaffNav } from "../shell/staff-nav";
 import { SETTINGS_PATH } from "./settings/navigation";
@@ -106,7 +106,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const shellShown = Boolean(summary) && phase === "ready";
   // A held session is what the site bar on the public pages remembers (the same hint the reader's Save uses).
-  useEffect(() => { if (shellShown) rememberSignedIn(true); }, [shellShown]);
+  const isAdmin = Boolean(summary?.roles.includes("admin"));
+  useEffect(() => { if (shellShown) { rememberSignedIn(true); rememberAdmin(isAdmin); } }, [shellShown, isAdmin]);
   // Every sign-in (email link, code, Google) ends on /mine. An admin whose tab opens there from outside the site, or from the sign-in page, starts on This week instead;
   // My Readings stays one click away in the site bar, and a client-side move to /mine never redirects (only the tab's first page is judged).
   const firstPath = useRef(pathname), landingJudged = useRef(false);

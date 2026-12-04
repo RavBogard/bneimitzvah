@@ -204,7 +204,7 @@ function SampleWorkspace() {
     <div className={styles.chrome}>
       <SiteBarView signedIn={role !== "public"} pathname={screen === "account" ? "/account" : screen === "learn" ? "/learn" : screen === "study" || screen === "practice" ? "/read" : screen === "shelf" || role !== "admin" && role !== "public" && screen === "home" ? "/mine" : "/"}
         previewLinks={{ href: "/preview", navigate: path => {
-          const destinations = { "/": "home", "/read": "practice", "/learn": "learn", "/mine": staff ? "shelf" : "home", "/sign-in": "sign-in", "/account": "account" } as const;
+          const destinations = { "/": "home", "/read": "practice", "/learn": "learn", "/mine": staff ? "shelf" : "home", "/sign-in": "sign-in", "/account": "account", "/workspace/admin/students": "home" } as const;
           go(destinations[path]);
         } }} />
       {staff && <nav className={styles.staff} aria-label="Staff">

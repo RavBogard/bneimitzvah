@@ -39,6 +39,8 @@ export function staffNavigationRole(pathname: string, roles: readonly ShellRole[
 const MORE_PATHS = ["/workspace/more", "/workspace/email", "/workspace/claude"] as const;
 /** Where "More" lists its destinations. */
 export const MORE_HREF = "/workspace/more";
+/** The admin console's first screen (This week); the site bar's Admin link and the short address /admin go here. */
+export const ADMIN_HREF = "/workspace/admin/students";
 export const STUDENTS_HREF = "/workspace/admin/students?tab=students";
 const PEOPLE_PATHS = ["/workspace/admin/invitations", "/workspace/admin/tutors", "/workspace/accounts"] as const;
 const isMore = (path: string) => MORE_PATHS.some(base => under(path, base)) || under(path, "/workspace/admin/settings") || under(path, "/workspace/admin/guide-sharing") || under(path, "/workspace/admin/guides");
@@ -63,7 +65,7 @@ export function tabsFor({ role, pathname, tab }: TabContext): ShellTab[] {
   const make = (key: string, label: string, href: string, icon: TabIcon, current: boolean): ShellTab => ({ key, label, href, icon, current });
   const roster = pathname === "/workspace/admin/students";
   return [
-    make("week", "This week", "/workspace/admin/students", "week", roster && tab !== "students"),
+    make("week", "This week", ADMIN_HREF, "week", roster && tab !== "students"),
     make("students", "Students", STUDENTS_HREF, "students", roster && tab === "students" || under(pathname, "/workspace/admin/students") && !roster),
     make("people", "People", "/workspace/admin/invitations", "people", isPeople(pathname)),
     make("more", "More", MORE_HREF, "more", isMore(pathname)),

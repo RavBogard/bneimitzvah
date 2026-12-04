@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { fetchDoor, fetchSession, parseAcceptance, parseAcknowledgement, parseCodeResult, parseInvitation, PortalRequestError, requestPortal, roleNames,
   type InvitationReview, type Role, type SessionDoor, type SessionSummary } from "./api";
 import { GoogleContinue } from "./google-sign-in";
-import { rememberSignedIn } from "./signed-in-hint";
+import { rememberAdmin, rememberSignedIn } from "./signed-in-hint";
 import { returnAddress } from "../../lib/site/return-address";
 import type { GoogleIntent } from "./sign-in-boundary";
 import { FrontDoor, type FrontDoorAccount } from "./front-door/front-door";
@@ -90,7 +90,7 @@ export function PortalEntry({ invitation = false, authenticationError = false, i
     void (invitation ? requestPortal("/api/invitations/pending", undefined, request.signal).then(value => ({ kind: "invitation", review: parseInvitation(value) } as View))
       : fetchSession(requestPortal, request.signal).then(summary => ({ kind: "signed-in", summary, door: lastDoor.current } as View)))
       .then(next => {
-        if (next.kind === "signed-in") { rememberCodeRequest(false); rememberSignedIn(true); }
+        if (next.kind === "signed-in") { rememberCodeRequest(false); rememberSignedIn(true); rememberAdmin(next.summary.roles.includes("admin")); }
         // Signed in already, on the sign-in form: back to the page the person left (G16), or My Readings when none is named. The
         // front door itself never leaves: it shows the role's door.
         const away = next.kind === "signed-in" ? signedInDestination(doors, back, next.summary.roles) : null;

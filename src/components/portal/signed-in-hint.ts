@@ -10,7 +10,20 @@ export function signedInHint(): boolean {
 }
 export function rememberSignedIn(on: boolean): void {
   try { if (on) window.localStorage.setItem(SIGNED_IN_HINT, "1"); else window.localStorage.removeItem(SIGNED_IN_HINT); } catch { /* Storage blocked: Save asks when pressed. */ }
+  if (!on) rememberAdmin(false);
   try { window.sessionStorage.removeItem(SIGN_IN_PENDING); } catch { /* Nothing pending here. */ }
+}
+
+/**
+ * Whether this browser was last seen signed in as an admin, so the site bar on the public pages (which never ask for a session)
+ * can show the Admin link. Like the hint above it grants nothing: the workspace asks the server, and signing out clears it.
+ */
+export const ADMIN_HINT = "crc-torah:admin/v1";
+export function adminHint(): boolean {
+  try { return window.localStorage.getItem(ADMIN_HINT) === "1"; } catch { return false; }
+}
+export function rememberAdmin(on: boolean): void {
+  try { if (on) window.localStorage.setItem(ADMIN_HINT, "1"); else window.localStorage.removeItem(ADMIN_HINT); } catch { /* Storage blocked: the workspace tabs are still on My Readings. */ }
 }
 
 /**
