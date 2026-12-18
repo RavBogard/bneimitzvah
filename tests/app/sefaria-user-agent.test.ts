@@ -24,6 +24,22 @@ test("the identifying User-Agent is exactly the reviewed value and rides beside 
   expect(EXPECTED).not.toMatch(/@/);
 });
 
+test("the project key is optional and confined to Sefaria without redirects", async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response("{}", { headers: { "content-type": "application/json" } }));
+  const read = (origin: string) => fetchSefariaJson(fetch, new URL(origin + "/api/v3/texts/Genesis"), { deadlineMs: 1000, maxBytes: 1024 });
+  try {
+    vi.stubEnv("SEFARIA_API_KEY", " synthetic-key ");
+    await expect(read("https://www.sefaria.org.example.org")).rejects.toThrow();
+    expect(fetch).not.toHaveBeenCalled();
+    await read(SEFARIA_ORIGIN);
+    expect(headerOf(fetch.mock.calls[0][1], "x-api-key")).toBe("synthetic-key");
+    expect(fetch.mock.calls[0][1]?.redirect).toBe("error");
+    vi.stubEnv("SEFARIA_API_KEY", undefined);
+    await read(SEFARIA_ORIGIN);
+    expect(headerOf(fetch.mock.calls[1][1], "x-api-key")).toBeNull();
+  } finally { vi.unstubAllEnvs(); }
+});
+
 test("the shared JSON fetch sends it", async () => {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response("{}", { headers: { "content-type": "application/json" } }));
   await fetchSefariaJson(fetch, new URL(`${SEFARIA_ORIGIN}/api/v3/texts/Genesis%201`), { deadlineMs: 1000, maxBytes: 1024 });
@@ -53,7 +69,7 @@ test("every server file that fetches from Sefaria uses the shared headers or the
   expect(talks.length).toBeGreaterThanOrEqual(7);
   for (const path of talks) {
     const text = readFileSync(path, "utf8");
-    expect(/SEFARIA_REQUEST_HEADERS|fetchSefariaJson/.test(text), path).toBe(true);
+    expect(/sefariaRequestHeaders|fetchSefariaJson/.test(text), path).toBe(true);
     expect(/headers:\s*\{\s*accept:\s*"application\/json"\s*\}/.test(text), `${path} sets its own Sefaria headers`).toBe(false);
   }
 });

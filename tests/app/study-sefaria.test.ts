@@ -21,6 +21,14 @@ function payload(chapter = 1, n = counts.Genesis[chapter - 1]) {
 const response = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { headers: { "content-type": "application/json" }, ...init });
 const reader = (fetch: typeof globalThis.fetch, extra: { requestMs?: number; pageMs?: number } = {}) => createSefariaStudyReader({ fetch, verseCounts: counts, now: () => 123456, ...extra });
 
+it("accepts the main Wikisource page for MAM only", async () => {
+  const data = payload();
+  data.versions[0].versionSource = new URL("https://he.wikisource.org/wiki/מקרא_על_פי_המסורה").href;
+  await expect(reader(async () => response(data))(request())).resolves.toBeDefined();
+  data.versions[1].versionSource = data.versions[0].versionSource;
+  await expect(reader(async () => response(data))(request())).rejects.toMatchObject({ code: "invalid-response" });
+});
+
 it("builds only exact official chapter requests and projects only assigned verses with independent edition credits", async () => {
   const fetch = vi.fn<typeof globalThis.fetch>(async (url, options) => {
     const u = new URL(String(url));

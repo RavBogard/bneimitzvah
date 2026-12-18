@@ -15,11 +15,14 @@ export function translationEdition(key: TranslationKey): EditionProvenance {
   return JPS2023;
 }
 export const versionParameter = (edition: EditionProvenance) => `${edition.language === "he" ? "hebrew" : "english"}|${edition.versionTitle}`;
+// Sefaria also credits the main Wikisource page for this same Hebrew edition.
+const mamMainPage = new URL("https://he.wikisource.org/wiki/מקרא_על_פי_המסורה").href;
 export function matchesEdition(value: Record<string, unknown>, edition: EditionProvenance) {
   try {
     return value.versionTitle === edition.versionTitle && value.language === edition.language && value.actualLanguage === edition.language
       && value.languageFamilyName === (edition.language === "he" ? "hebrew" : "english")
       && value.license === (edition.language === "he" ? "CC-BY-SA" : "CC-BY-NC")
-      && typeof value.versionSource === "string" && new URL(value.versionSource).href === new URL(edition.sourceUrl).href;
+      && typeof value.versionSource === "string" && (new URL(value.versionSource).href === new URL(edition.sourceUrl).href
+        || (edition.key === "mam" && new URL(value.versionSource).href === mamMainPage));
   } catch { return false; }
 }
