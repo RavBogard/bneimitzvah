@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { lessonById } from "../../lib/learn/course";
-import { completeLesson, emptyProgress } from "../../lib/learn/progress";
-import { buildChantLesson, buildChantReturn, CHANT_EXTRA_REFS, CHANT_SESSION_EXTRA_REFS, chantHref, chantLessonById, nextChantLesson } from "../../lib/learn/chant-course";
+import { completeLesson, emptyProgress, type Progress } from "../../lib/learn/progress";
+import { buildChantLesson, buildChantReturn, CHANT_EXTRA_REFS, CHANT_SESSION_EXTRA_REFS, chantHref, chantLessonById, chantReturnAvailable, nextChantLesson } from "../../lib/learn/chant-course";
 import { useCourseVerses } from "./course-data";
 import { LoadFailure } from "./bits";
 import { LearnServices, useProgress } from "./services";
@@ -13,6 +13,8 @@ import { SiteBar } from "../site/site-bar";
 import { usePracticeCompleted } from "../portal/offline/practice-completion";
 
 const currentLesson = (requested: string | null, fallback: string | null) => chantLessonById(requested) ?? chantLessonById(fallback) ?? lessonById("torah-sof-pasuk")!;
+const selectedChantRoute = (requested: string | null, progress: Progress, now: number) =>
+  requested === "return" && chantReturnAvailable(progress, now) ? "return" : currentLesson(requested, nextChantLesson(progress)?.id ?? null).id;
 
 /** The guided route owns loading and completion. ChantSession stays focused on the visible score and playback. */
 export function ChantCourseScreen() {
@@ -22,8 +24,13 @@ export function ChantCourseScreen() {
 
 function ChantCourseFlow({ requested }: { requested: string | null }) {
   const { progress: loaded } = useProgress();
-  const [selected, setSelected] = useState<string | null>(() => requested === "return" || chantLessonById(requested) ? requested : null);
-  useEffect(() => { if (selected === null && loaded !== null) setSelected(currentLesson(requested, nextChantLesson(loaded)?.id ?? null).id); }, [selected, loaded, requested]);
+  // The held-out ending is only a return practice after the learner has had time away.
+  // Do not load it merely because somebody typed its route before progress is available.
+  const [selected, setSelected] = useState<string | null>(() => chantLessonById(requested)?.id ?? null);
+  useEffect(() => {
+    if (loaded === null || selected !== null) return;
+    setSelected(selectedChantRoute(requested, loaded, Date.now()));
+  }, [selected, loaded, requested]);
   const isReturn = selected === "return", lesson = chantLessonById(selected);
   if (!lesson && !isReturn) return <ChantShell><p role="status">Choosing a short Torah phrase…</p></ChantShell>;
   return <ChantLessonFlow key={selected} lesson={lesson} returning={isReturn} />;
@@ -41,7 +48,7 @@ function ChantLessonFlow({ lesson, returning }: { lesson: NonNullable<ReturnType
     <h2 id="chant-finished-title">A phrase practiced</h2>
     <p>You practiced a phrase. Return to a difficult word whenever you need it.</p>
     <div className={styles.nextAction}>{next ? <a className="button-start" href={chantHref(next)}>Continue with {next.title}</a> : <a className="button-start" href="/learn/prepare">Prepare a passage</a>}</div>
-    <p><a href="/learn/prepare">Prepare a passage</a> or <a href="/learn">open the trope reference course</a>.</p>
+    {next ? <p><a href="/learn/prepare">Prepare a passage</a> or <a href="/learn">open the trope reference course</a>.</p> : <p><a href="/learn">Open the trope reference course</a>.</p>}
   </section></ChantShell>;
   if (data.status === "loading") return <ChantShell><p role="status">Loading the Hebrew and its recording…</p></ChantShell>;
   if (data.status === "error") return <ChantShell><LoadFailure rateLimited={data.rateLimited} onRetry={() => setRetry(value => value + 1)} /></ChantShell>;
