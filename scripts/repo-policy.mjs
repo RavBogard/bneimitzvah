@@ -21,12 +21,18 @@ const WEEKLY_GUIDE_DIR = "src/server/guide-admin/weekly/";
 const WEEKLY_GUIDE_DIGESTS = new Map([
   ["beshalach", "3e19284ce3de1d4deca63f1ae3858a4a6fd127cc4f7e28741688392e14878161"],
   ["bo", "185d39b7a043b431c93f449bdd6004ad34ab03e2358802b5e4edd330a9c94f40"],
+  ["ki-tisa", "e369ba562dabf156958e38d528de26ae8936005a8d3a38e7fa95f838f914ab87"],
   ["mishpatim", "aecf5c2e6797643d33de162d8d9e2eee11f902594c44daf3195eadc8010e0af2"],
+  ["pekudei", "ef5530d8ce05109f6095405b923b46f94ddc67371af889a1107ce0f4da18559b"],
   ["shemot", "458e0dc46a083c0f802446540f1c472146d3bb3599110870fb1613dcf26453e7"],
+  ["shmini", "5a6d32b11c4a8d86ab9a9894e68dcbec67580000564bfcf0530556704868483c"],
   ["terumah", "2fb7787cae26dc8c710455a2d17d23856ab3eb80daf801c077c9f6b5c39259e3"],
   ["tetzaveh", "598501cb4ba978073988cb2c56a5f2e6ccce0397156baf0ad904230266c800e0"],
+  ["tzav", "348baf12e3dd6b684c29ba63bc4660f52b2f2148835079fbcc0ccb058796d20c"],
   ["vaera", "589a18e9b406abaf27084ebb58d19a7a43e0dccf3826212f19ea82fa5bea9111"],
+  ["vayakhel", "bac2e8988c439b9859fe4dddc2bf98eaf51099d5d4e0596d3ac269674de9456f"],
   ["vayechi", "4f676cd93c9a2b953f1b80dcd154efd2e1b03221d38e716e76ea1403962c841a"],
+  ["vayikra", "50311636db65c380bda5083d4353688b3baf308187075a1ea7a1ed05e444653f"],
   ["yitro", "13684ed2a1de9bcba6945194f12fb48ec55fac7899fc8c52450705ca889b0f6a"],
 ]);
 const WEEKLY_GUIDE_FILES = new Set([...WEEKLY_GUIDE_DIGESTS.keys()].map(slug => `${WEEKLY_GUIDE_DIR}${slug}.json`));
