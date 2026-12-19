@@ -410,7 +410,7 @@ it("keeps the selected child's Learn, Run-through and service navigation in one 
     }
   }
   await activities.getByRole("link", { name: "Learn to lein" }).click();
-  await reached("/learn", "Learn to lein");
+  await reached("/learn", "Learn to chant Torah");
   await tab.locator("[data-run-through]").click();
   await reached("/learn/run-through", "Run-through");
   await ui.poll(() => verseStatus).toContain(200);
