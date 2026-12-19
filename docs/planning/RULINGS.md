@@ -201,7 +201,7 @@ Plan: `docs/planning/2026-12-19-weekly-prep/PLAN.md`, "This week, in three steps
 
 - The weekly Torah portion opens as "This week" with three steps along the top: Overview (a summary of about 350 words and a paragraph per aliyah), Sources (ten to fifteen texts readable on the page, Hebrew and English) and Reading (a short picked passage, pointed Hebrew with English to glance at, and a print sheet). It is for everyone, signed in or out, on phone and iPad first. Only the weekly Torah portion for now: no haftarah, festivals or stepping ahead.
 - Claude-written portion summaries, aliyah paragraphs and source picks show to everyone at once, labeled as written by Claude and not yet reviewed; review changes the label, not visibility. An approved summary still takes precedence. Replaces "nothing shows until Daniel approves" for portion summaries (2026-10-24, section 5).
-- Any signed-in person may star sources and keep the week's chosen verses, as private bookmarks. Narrows "members collect nothing" (2026-10-24, section 1): still no source sheets, no sharing, no writing in the app.
+- Anyone may star sources and keep the week's chosen verses, as private bookmarks (kept on the device; with the account once that is built). Narrows "members collect nothing" (2026-10-24, section 1): still no source sheets, no sharing, no writing in the app.
 - Where Sefaria has no English for a source, a translation written by Claude ahead of time may be shown, labeled as Claude's and not yet reviewed.
 - Sources draw on the classical core, Hasidic and mystical works, and modern and feminist voices, with no quota: the texts a well-read rabbi would expect for the portion.
 - The look stays "Song session", cleaned up: fewer controls, clearer hierarchy.
