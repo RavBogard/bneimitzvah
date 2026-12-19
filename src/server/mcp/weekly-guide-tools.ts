@@ -20,6 +20,7 @@ import type { Tool, ToolContext } from "./tools";
  */
 const closed = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
 const reading = { type: "string", maxLength: 80, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", description: "A regular weekly Torah portion's slug, e.g. \"vayera\" or \"matot-masei\"." };
+const MAX_GUIDE_BYTES = 200 * 1024;
 const notWeekly = { ok: false, code: "not-a-weekly-portion", hint: "That is not a regular weekly Torah portion: use a portion's slug, such as \"vayera\" or \"matot-masei\"." };
 
 /** The rabbi for one call: a live admin connection whose admin grant is re-locked, bound to the consented revision, in the same transaction. */
@@ -86,6 +87,8 @@ export function createWeeklyGuideTools<Q extends PgQueryResultHKT>(): readonly T
         if (!weeklyReadingSlug(slug)) return notWeekly;
         const guide = weeklyStudyFullGuide(slug, input.guide);
         if (!guide) return { ok: false, code: "invalid", hint: `${problem(slug, input.guide)} Nothing was saved.` };
+        // Well under the table's 256 KiB check and the reader's 256 KiB answer limit, so a saved guide always stores and always loads.
+        if (Buffer.byteLength(JSON.stringify(guide)) > MAX_GUIDE_BYTES) return { ok: false, code: "too-large", hint: `The guide is longer than ${MAX_GUIDE_BYTES / 1024} KiB; shorten the overview or the notes. Nothing was saved.` };
         const savedAt = await asRabbi(ctx, "data-write", (writer, tx, alive) => { alive(); return saveWeeklyGuideCorrection(tx, writer, slug, guide); });
         return { ok: true, reading: slug, source: "correction", savedAt: savedAt.toISOString(), next: "The weekly home shows this correction to everyone within about ten minutes. clear_weekly_guide_correction goes back to the portal's file." };
       },
