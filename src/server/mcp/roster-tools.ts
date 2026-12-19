@@ -17,7 +17,7 @@ import type { McpActor } from "./service";
 
 // The Maven roster intake (Daniel, 2026-10-21): Claude reads Maven with Daniel's own Maven connector
 // and proposes roster changes here. The portal stores no Maven credential and never calls Maven.
-// Nothing here sends an invitation or an e-mail: inviting families stays a separate step in the portal.
+// Nothing here sends an invitation or an e-mail: inviting a family stays a separate step (invite_family, or the portal's Invitations page).
 
 const DATE_PATTERN = "^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -151,7 +151,7 @@ export function createRosterTools<Q extends PgQueryResultHKT>(): readonly Tool<Q
     },
     {
       name: "apply_roster_changes", roles: ["admin"], scope: SCOPES.roster, annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }, deadlineMs: 55_000,
-      description: "Step 3 of the Maven roster intake, only after the rabbi has said which rows to apply. Pass the same start, end and Maven result, the planToken, and one choice per row: {row, action:\"update\"} for an update; {row, action:\"create\", studentKind:\"child\"|\"adult\", serviceSlot:\"morning\"|\"havdalah\"|\"unknown\"} for a new student (or a reconcile row the rabbi says is new); {row, action:\"link\", studentId} to link a reconcile row to a suggested student. Everything is rechecked live and applied in one transaction: if any chosen row changed since the proposal, nothing is written and each row says why. Re-applying is safe: rows already applied are reported, not written twice. Sends NO invitations or e-mail; the rabbi invites families separately in the portal. A scheduled routine cannot apply.",
+      description: "Step 3 of the Maven roster intake, only after the rabbi has said which rows to apply. Pass the same start, end and Maven result, the planToken, and one choice per row: {row, action:\"update\"} for an update; {row, action:\"create\", studentKind:\"child\"|\"adult\", serviceSlot:\"morning\"|\"havdalah\"|\"unknown\"} for a new student (or a reconcile row the rabbi says is new); {row, action:\"link\", studentId} to link a reconcile row to a suggested student. Everything is rechecked live and applied in one transaction: if any chosen row changed since the proposal, nothing is written and each row says why. Re-applying is safe: rows already applied are reported, not written twice. Sends NO invitations or e-mail; inviting a family is a separate step (invite_family, when the rabbi asks, or the portal). A scheduled routine cannot apply.",
       inputSchema: closed({ start, end, mavenResult, planToken: { type: "string", maxLength: 8192, description: "planToken from propose_roster_changes, unchanged." },
         choices: { type: "array", maxItems: 500, description: "The rows the rabbi chose, one entry per row.", items: closed({ row: { type: "integer", minimum: 1, maximum: 500 }, action: { type: "string", enum: ["update", "create", "link"] },
           studentKind: { type: "string", enum: ["child", "adult"] }, serviceSlot: { type: "string", enum: [...SLOTS] }, studentId: { type: "string", pattern: UUID.source } }, ["row", "action"]) } },
@@ -267,7 +267,7 @@ async function applyRosterChanges<Q extends PgQueryResultHKT>(input: Record<stri
       }
       live_();
       return { ok: true, applied: work.length, alreadyApplied: outcomes.filter(o => o.outcome === "already-applied").length, rows: outcomes,
-        invitationsSent: 0, next: "Nothing was sent to anyone. Invite families from the portal's roster when the rabbi is ready; set any unknown service slots there." };
+        invitationsSent: 0, next: "Nothing was sent to anyone. Invite a family with invite_family or from the portal when the rabbi asks; set any unknown service slots there." };
     });
   } catch (error) { if (error instanceof Rollback) return error.result; throw error; }
 }

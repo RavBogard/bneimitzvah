@@ -32,7 +32,7 @@ export function createMcpEndpoint<Q extends PgQueryResultHKT>(input: {
   pinnedSource?: PinnedSourceReader;
   /** The clock, for tests; Date.now otherwise. */
   now?: () => number;
-  /** The portal's invitation email and send budget, for invite_tutor; without it the tool answers that invitations are unavailable. */
+  /** The portal's invitation email and send budget, for invite_tutor and invite_family; without it each answers that invitations are unavailable. */
   invitations?: { transport: InvitationTransport; throttleSecret: string };
 }) {
   const mcp = createMcpAuthService({ db: input.db, access: input.access, secret: input.secret, now: input.now });
