@@ -8,11 +8,12 @@ import { closeMcpFixtures, mcpFixture } from "./mcp-fixture";
 import { createInvitationService } from "../../src/server/invitations/service";
 import { withTenantTransaction } from "../../src/server/db/runtime";
 import { hashOpaque } from "../../src/server/mcp/oauth";
+import { invitationLifetimeMs } from "../../src/server/invitations/tokens";
 
 afterEach(async () => { vi.restoreAllMocks(); await closeMcpFixtures(); });
 
 // Student setup through the portal MCP (Daniel, 2026-10-21: "Add setup + sources"). Synthetic students and sources only.
-const SETUP = ["list_tutors", "get_student_setup", "find_sources", "assign_sources", "remove_source_assignment", "preview_student_reading", "set_student_reading", "set_student_tutor", "set_student_service", "create_student", "update_student", "disable_student", "invite_tutor"];
+const SETUP = ["list_tutors", "get_student_setup", "find_sources", "assign_sources", "remove_source_assignment", "preview_student_reading", "set_student_reading", "set_student_tutor", "set_student_service", "create_student", "update_student", "disable_student", "invite_tutor", "invite_family"];
 const ALL = "portal:read portal:study portal:roster";
 const raw = (ref: string) => Array.from({ length: 40 }, (_, i) => ({ _id: `source_${String(i).padStart(2, "0")}`, sourceRef: `Invented Work ${i} on ${ref}`, index_title: `Invented Work ${i}`, category: "Commentary", anchorRef: ref }));
 
@@ -87,7 +88,7 @@ describe("student setup through the portal MCP", () => {
     for (const name of ["list_tutors", "get_student_setup", "find_sources", "preview_student_reading"]) expect(hint(name)).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     for (const name of ["remove_source_assignment", "set_student_reading", "set_student_tutor", "set_student_service", "update_student"]) expect(hint(name)).toMatchObject({ readOnlyHint: false, destructiveHint: true, idempotentHint: true });
     expect(hint("disable_student")).toMatchObject({ readOnlyHint: false, destructiveHint: true, idempotentHint: false });
-    expect(hint("invite_tutor")).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+    for (const name of ["invite_tutor", "invite_family"]) expect(hint(name)).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
     for (const name of ["assign_sources", "create_student"]) expect(hint(name)).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true });
   });
 
@@ -232,6 +233,56 @@ describe("student setup through the portal MCP", () => {
     expect(await issued()).toHaveLength(2);
     // The address and the link never come back to the conversation.
     for (const text of texts) { expect(text).not.toMatch(/@/); expect(text).not.toMatch(/token|invitations\/open/); }
+  });
+
+  it("invites one parent or student for one student through the portal's invitation write and email, once, never showing the address or link", async () => {
+    const { t, json, call, texts, owner, crc, unrelated, other } = await setup();
+    const family = () => owner(() => t.f.db.select().from(s.invite).where(inArray(s.invite.role, ["parent", "student"])));
+    const issued = () => owner(() => t.f.db.select().from(s.auditEvent).where(and(eq(s.auditEvent.action, "invite.issue"), eq(s.auditEvent.actorMembershipId, t.f.adminMember.id))));
+    const before = (await family()).length;
+    // A parent: the portal's row, lifetime, audit and email, and nothing in the answer that names the address or carries the link.
+    const parent = await json("invite_family", { role: "parent", studentId: unrelated.id, email: "Parent.Unrelated@Example.test" });
+    expect(parent).toMatchObject({ ok: true, role: "parent", studentId: unrelated.id, delivery: "sent", invitationsSent: 1 });
+    expect(t.mail).toEqual([{ email: "parent.unrelated@example.test", url: expect.stringMatching(/\/invitations\/open#token=/), role: "parent" }]);
+    const row = (await family()).find(r => r.id === parent.inviteId)!;
+    expect(row).toMatchObject({ tenantId: "crc", role: "parent", email: "parent.unrelated@example.test", studentId: unrelated.id, inviterMembershipId: t.f.adminMember.id, deliveryStatus: "sent", acceptedAt: null });
+    expect(row.expiresAt.getTime() - row.createdAt.getTime()).toBe(invitationLifetimeMs("parent"));
+    // The same audit event the portal's Invite writes: invite.issue on the invitation, by the admin in admin mode.
+    expect(await issued()).toEqual([expect.objectContaining({ tenantId: "crc", targetType: "invitation", targetId: parent.inviteId, mode: "admin", roleGrantId: t.f.adminGrant.id })]);
+    // Asked again (or delivered twice): the live invitation comes back and nothing more is sent.
+    expect(await json("invite_family", { role: "parent", studentId: unrelated.id, email: "parent.unrelated@example.test" })).toMatchObject({ ok: true, alreadyInvited: true, inviteId: parent.inviteId, invitationsSent: 0 });
+    expect(t.mail).toHaveLength(1);
+    // A student at their own address, with the student's lifetime.
+    const learner = await json("invite_family", { role: "student", studentId: unrelated.id, email: "learner.unrelated@example.test" });
+    expect(learner).toMatchObject({ ok: true, role: "student", delivery: "sent", invitationsSent: 1 });
+    expect(t.mail[1]).toMatchObject({ email: "learner.unrelated@example.test", role: "student" });
+    const learnerRow = (await family()).find(r => r.id === learner.inviteId)!;
+    expect(learnerRow.expiresAt.getTime() - learnerRow.createdAt.getTime()).toBe(invitationLifetimeMs("student"));
+    expect(await issued()).toHaveLength(2);
+    // The portal's refusals hold: a student invitation to the student's parent address, a student who is disabled, or in another congregation.
+    expect(await json("invite_family", { role: "student", studentId: unrelated.id, email: "unrelated@example.test" })).toMatchObject({ ok: false, code: "not-sent" });
+    expect(await json("invite_family", { role: "parent", studentId: other.id, email: "someone@example.test" })).toMatchObject({ ok: false, code: "student-not-found" });
+    await owner(async () => { await t.f.db.update(s.student).set({ disabledAt: new Date() }).where(eq(s.student.id, crc.id)); });
+    expect(await json("invite_family", { role: "parent", studentId: crc.id, email: "someone@example.test" })).toMatchObject({ ok: false, code: "student-not-found" });
+    expect(await json("invite_family", { role: "parent", studentId: unrelated.id, email: "not an address" })).toMatchObject({ ok: false, code: "invalid-input" });
+    expect((await call("invite_family", { role: "tutor", studentId: unrelated.id, email: "someone@example.test" })).text).not.toMatch(/"ok": true/);
+    expect(t.mail).toHaveLength(2);
+    expect(await family()).toHaveLength(before + 2);
+    expect(await issued()).toHaveLength(2);
+    for (const text of texts) { expect(text).not.toMatch(/@/); expect(text).not.toMatch(/token|invitations\/open/); }
+  });
+
+  it("refuses invite_family to a tutor, a study-only or routine connection, and a caller with no bearer, sending nothing", async () => {
+    const { t } = await setup();
+    const args = { role: "parent", studentId: t.f.students[2].id, email: "refused.parent@example.test" };
+    await t.google("multi");
+    const tutor = (await t.connect("multi", { scope: ALL })).access_token as string;
+    const study = (await t.connect("admin", { scope: "portal:read portal:study" })).access_token as string;
+    const routine = (await t.connect("admin", { unattended: true, scope: ALL })).access_token as string;
+    for (const token of [tutor, study, routine]) expect((await t.rpc(token, "tools/call", { name: "invite_family", arguments: args })).body.error.code).toBe(-32602);
+    expect((await t.rpc("not-a-token", "tools/call", { name: "invite_family", arguments: args })).status).toBe(401);
+    expect(t.mail).toHaveLength(0);
+    expect(await t.f.owner(() => t.f.db.select().from(s.invite).where(eq(s.invite.email, "refused.parent@example.test")))).toHaveLength(0);
   });
 
   it("holds students for an invited tutor: they become the tutor's on accepting, move with Send again, skip a disabled student, and nothing else can hold", async () => {

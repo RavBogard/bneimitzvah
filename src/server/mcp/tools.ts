@@ -45,7 +45,7 @@ export type ToolContext<Q extends PgQueryResultHKT> = Readonly<{
   readings: ReturnType<typeof createReadingWork<Q>>; sources: ReturnType<typeof createDelegatedSourceAssignments<Q>>;
   /** Curated discussions and Claude translations (1.7 M6): admin, attended only. */
   discussions: DiscussionService<Q>;
-  /** The portal's invitation write and email, under the live admin connection (invite_tutor); null when not composed. */
+  /** The portal's invitation write and email, under the live admin connection (invite_tutor, invite_family); null when not composed. */
   invitations: DelegatedInvitations<Q> | null;
 }>;
 export type Tool<Q extends PgQueryResultHKT> = Readonly<{
