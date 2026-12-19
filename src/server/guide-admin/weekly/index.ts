@@ -10,6 +10,7 @@ import chukat from "./chukat.json";
 import devarim from "./devarim.json";
 import eikev from "./eikev.json";
 import emor from "./emor.json";
+import haazinu from "./haazinu.json";
 import kedoshim from "./kedoshim.json";
 import kiTavo from "./ki-tavo.json";
 import kiTeitzei from "./ki-teitzei.json";
@@ -20,6 +21,7 @@ import matot from "./matot.json";
 import metzora from "./metzora.json";
 import mishpatim from "./mishpatim.json";
 import nasso from "./nasso.json";
+import nitzavim from "./nitzavim.json";
 import pekudei from "./pekudei.json";
 import pinchas from "./pinchas.json";
 import reeh from "./reeh.json";
@@ -35,6 +37,7 @@ import vaera from "./vaera.json";
 import vaetchanan from "./vaetchanan.json";
 import vayakhel from "./vayakhel.json";
 import vayechi from "./vayechi.json";
+import vayeilech from "./vayeilech.json";
 import vayikra from "./vayikra.json";
 import yitro from "./yitro.json";
 
@@ -43,4 +46,4 @@ import yitro from "./yitro.json";
  * statically so they are bundled with the server like the drafts; a new file is listed here and its digest in scripts/repo-policy.mjs
  * (tests/app/weekly-sources.test.ts fails while a file in this directory is missing from either).
  */
-export const WEEKLY_GUIDE_FILES: Readonly<Record<string, unknown>> = Object.freeze({ "achrei-mot": achreiMot, balak, bamidbar, bechukotai, behaalotcha, behar, beshalach, bo, chukat, devarim, eikev, emor, kedoshim, "ki-tavo": kiTavo, "ki-teitzei": kiTeitzei, "ki-tisa": kiTisa, korach, masei, matot, metzora, mishpatim, nasso, pekudei, pinchas, reeh, shemot, shlach, shmini, shoftim, tazria, terumah, tetzaveh, tzav, vaera, vaetchanan, vayakhel, vayechi, vayikra, yitro });
+export const WEEKLY_GUIDE_FILES: Readonly<Record<string, unknown>> = Object.freeze({ "achrei-mot": achreiMot, balak, bamidbar, bechukotai, behaalotcha, behar, beshalach, bo, chukat, devarim, eikev, emor, haazinu, kedoshim, "ki-tavo": kiTavo, "ki-teitzei": kiTeitzei, "ki-tisa": kiTisa, korach, masei, matot, metzora, mishpatim, nasso, nitzavim, pekudei, pinchas, reeh, shemot, shlach, shmini, shoftim, tazria, terumah, tetzaveh, tzav, vaera, vaetchanan, vayakhel, vayechi, vayeilech, vayikra, yitro });

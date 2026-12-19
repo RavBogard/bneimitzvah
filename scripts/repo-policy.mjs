@@ -31,6 +31,7 @@ const WEEKLY_GUIDE_DIGESTS = new Map([
   ["devarim", "6c734cad09538352443c9c6627856a25b4e5551e41c651028e62ad66823a85b6"],
   ["eikev", "5a08e5ef2b6b726fc86656b9c81d4fd954dccb82ab129ba4a26672b94c7f5c57"],
   ["emor", "4f5c0d5d084ea6ef764151bf26ac48df46c4c2657ba94652b1869dcb71849a9a"],
+  ["haazinu", "163538d3dfe2e14b6da23b217dde58530f470bb17debb3e977cb8f7535488392"],
   ["kedoshim", "af94ca880dffdfd210d57661d3a64a487aa5219fd1debf49c63f5a8bcf7143b0"],
   ["ki-tavo", "87a99420e57d9310c4a567c89c419e42b830548fe1af3f1b25f1b9c872b15897"],
   ["ki-teitzei", "f9a471205de01d01cc3d0a7e27cdef9e1eb312210757d8a7e6e17a6d81620770"],
@@ -41,6 +42,7 @@ const WEEKLY_GUIDE_DIGESTS = new Map([
   ["metzora", "ce2d576c5457bf2a05315fada12d488e820867ba2e61c41f3f7c2bec21782c78"],
   ["mishpatim", "aecf5c2e6797643d33de162d8d9e2eee11f902594c44daf3195eadc8010e0af2"],
   ["nasso", "fc88622cbc44441323f4419eaa4a77714390f2305da07a7f08ded65cd41b01e6"],
+  ["nitzavim", "05c45568c9f1460072a46e5739e1922532404d2bc5fce90ae8784adb164bce4e"],
   ["pekudei", "ef5530d8ce05109f6095405b923b46f94ddc67371af889a1107ce0f4da18559b"],
   ["pinchas", "074c726a2a35c17353963da1eeb7a55305f7fe3f8233a86006c400b7defdbe77"],
   ["reeh", "aec66870861978acd0089a85cee44f3c529ef5b08ea4fed1596ebeddb02499d7"],
@@ -56,6 +58,7 @@ const WEEKLY_GUIDE_DIGESTS = new Map([
   ["vaetchanan", "0df5dd54b37c06ddff65dfd75c98f31c0c9d93115e6ea0d1b044dcda9495b9c6"],
   ["vayakhel", "bac2e8988c439b9859fe4dddc2bf98eaf51099d5d4e0596d3ac269674de9456f"],
   ["vayechi", "4f676cd93c9a2b953f1b80dcd154efd2e1b03221d38e716e76ea1403962c841a"],
+  ["vayeilech", "db179e514cd1d3c0f183106faea0fac9bf8bb5463d5ee1f8707ee4a82096c5f2"],
   ["vayikra", "50311636db65c380bda5083d4353688b3baf308187075a1ea7a1ed05e444653f"],
   ["yitro", "13684ed2a1de9bcba6945194f12fb48ec55fac7899fc8c52450705ca889b0f6a"],
 ]);
