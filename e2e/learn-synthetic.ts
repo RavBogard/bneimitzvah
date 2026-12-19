@@ -26,6 +26,8 @@ const CLOSE: Record<string, string> = { etnachta: CP.etnachta, zakef: CP["zakef-
 const SYL = ["בָּ", "גַ", "דָ", "הַ", "זָ", "חַ", "טָ", "כָּ", "לַ", "מָ", "נַ", "סָ"];
 const word = (accent: string, n: number) => `${SYL[n % SYL.length]}${accent}${SYL[(n + 3) % SYL.length]}`;
 const ending = (n: number) => `${SYL[n % SYL.length]}ֽ${SYL[(n + 5) % SYL.length]}׃`;
+/** The guided beginner examples have five invented units: mercha, tipcha, etnachta, tipcha, sof pasuk. */
+const GUIDED_ENDING_REFS = new Set(["Exodus 25:8", "Genesis 42:26", "Numbers 33:5"]);
 type Example = { ref: string; words: [number, number]; firstWord: string; lastWord: string; tropes?: string[]; phrases?: { family: string; words: [number, number] }[] };
 
 type LookWord = { ref: string; word: number; text: string };
@@ -41,6 +43,7 @@ const LEADS = [CP.pashta, CP.yetiv, CP.mahpach, CP.kadma, CP.munach, CP.mercha];
 const leads = (text: string | undefined) => !!text && LEADS.some(cp => text.includes(cp)) && !text.includes(CP["zakef-katan"]) && !text.includes(CP.geresh);
 /** The invented text of one verse, consistent with every lessons.json example and look-alike word on it. */
 export function syntheticWords(ref: string, kind: string): string[] {
+  if (kind === "torah" && GUIDED_ENDING_REFS.has(ref)) return [word(CP.mercha, 0), word(CP.tipcha, 1), word(CP.etnachta, 2), word(CP.tipcha, 3), ending(4)];
   const examples = (course.lessons as unknown as { melody: string; examples: Example[] }[]).filter(l => l.melody === kind).flatMap(l => l.examples).filter(e => e.ref === ref);
   const looks = lookWords(ref, kind);
   if (!examples.length && !looks.length) return [word(CP.mercha, 0), word(CP.tipcha, 1), word(CP.mercha, 2), word(CP.etnachta, 3), word(CP.munach, 4), word(CP["zakef-katan"], 5), word(CP.mercha, 6), word(CP.tipcha, 7), ending(8)];

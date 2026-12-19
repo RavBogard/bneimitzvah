@@ -16,7 +16,7 @@ import { PAGE_VIEW_BODY_LIMIT } from "./page-view-route";
  *   practice run (1.6, Quick ten), and `/trope-chart`.
  */
 export const READ_ANY_PATH = "/read/any";
-const FIXED = Object.freeze(["/read", READ_ANY_PATH, "/learn", "/learn/about", "/learn/review", "/learn/prepare", "/trope-chart"]);
+const FIXED = Object.freeze(["/read", READ_ANY_PATH, "/learn", "/learn/chant", "/learn/about", "/learn/review", "/learn/prepare", "/trope-chart"]);
 
 export function publicPageViewPaths(): readonly string[] {
   return Object.freeze([...FIXED, ...NAMED_READINGS.map(reading => `/read/${reading.slug}`), ...COURSE.lessons.map(lesson => `/learn/${lesson.id}`),
@@ -37,7 +37,7 @@ export function normalizePublicPagePath(location: unknown): string | null {
     if (target.mode === "ref") return READ_ANY_PATH;
     return "/read";
   }
-  if (pathname === "/learn" || pathname === "/learn/about" || pathname === "/learn/review" || pathname === "/learn/prepare" || pathname === "/trope-chart") return pathname;
+  if (pathname === "/learn" || pathname === "/learn/chant" || pathname === "/learn/about" || pathname === "/learn/review" || pathname === "/learn/prepare" || pathname === "/trope-chart") return pathname;
   const lesson = /^\/learn\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(pathname);
   if (lesson && lessonById(lesson[1])) return pathname;
   const practice = /^\/learn\/practice\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(pathname);

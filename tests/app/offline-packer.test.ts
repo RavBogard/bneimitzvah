@@ -222,6 +222,7 @@ describe("the Learn to lein course pack (F3)", () => {
     }
     // 1.6: the look-alike verses travel in those same fixed passages, so the pack holds their text and clips too.
     for (const kind of MELODIES) { const members = coursePassages(kind).flatMap(ref => ref.split("; ")); for (const ref of lookAlikeRefs(kind)) expect(members, ref).toContain(ref); }
+    expect(coursePassages("torah").flatMap(ref => ref.split("; "))).toEqual(expect.arrayContaining(["Exodus 25:8", "Genesis 42:26", "Numbers 33:5"]));
     // The ref route is asked for the paging only; the course never requests it, so it is not stored.
     expect(pack.assets.some(asset => asset.startsWith("/api/public/reading"))).toBe(false);
     expect(pack.assets.every(packAssetAllowed)).toBe(true);

@@ -142,8 +142,11 @@ describe("what the re-order leaves alone", () => {
     expect(rows.map(([name, ids]) => [name, nextLesson(doneIds(ids))?.id ?? null])).toEqual(snapshot.next);
     expect(snapshot.next[1]).toEqual(["torah-prefix-1", "torah-sof-pasuk"]);
   });
-  it("keeps the course passages of both melodies, so the offline pack is unchanged", () => {
-    expect({ torah: coursePassages("torah"), haftarah: coursePassages("haftarah") }).toEqual(snapshot.passages);
+  it("keeps established course passages and adds the guided examples to the Torah offline pack", () => {
+    const members = (kind: Melody) => coursePassages(kind).flatMap(passage => passage.split("; "));
+    expect(members("haftarah")).toEqual(snapshot.passages.haftarah.flatMap(passage => passage.split("; ")));
+    expect(members("torah")).toEqual(expect.arrayContaining(snapshot.passages.torah.flatMap(passage => passage.split("; "))));
+    expect(members("torah")).toEqual(expect.arrayContaining(["Exodus 25:8", "Genesis 42:26", "Numbers 33:5"]));
   });
   it("keeps the lesson ids and their order (no lesson added, removed or renamed)", () => {
     expect(COURSE.lessons.map(lesson => lesson.id)).toEqual(Object.keys(snapshot.cards));
