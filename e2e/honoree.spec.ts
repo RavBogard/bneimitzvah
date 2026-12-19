@@ -70,6 +70,10 @@ test("static CSP document reads anonymous synthetic text safely in both themes",
     await expect(page.locator("section h2")).toHaveText(["Before the reading", "After the reading"]);
     await expect(page.locator(".english").first()).toHaveText(fixture().material.before[0].en);
     await expect(page.locator("#reading img, #reading script, #reading a")).toHaveCount(0);
+    // One plain link to the public blessings lesson, outside the reading, carrying nothing of the invitation.
+    const listen = page.getByTestId("honoree-hear-blessings");
+    await expect(listen).toBeVisible();
+    expect(await listen.getAttribute("href")).toMatch(/^\/learn\/service\/[a-z-]+$/);
     await expect(page.locator(".hebrew").first()).toHaveAttribute("dir", "rtl");
     await expect(page.locator(".credits .availability")).toContainText("Available until ");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

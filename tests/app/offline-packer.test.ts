@@ -20,6 +20,7 @@ import { BEIT_MITZVAH_ORIGIN, EMPTY_INDEX, INDEX_KEY, OFFLINE_CACHE, OFFLINE_HEA
 import { publicReadingPath, publicShortPath, publicTextPath } from "../../src/components/portal/public-reading/urls";
 import { publicAliyotPath } from "../../src/components/portal/print/api";
 import { portionSummaryPath } from "../../src/lib/portion-summary/reading";
+import { weeklyGuidePath } from "../../src/components/portal/public-reading/week-api";
 import { coursePassages } from "../../src/components/learn/verses-api";
 import { lookAlikeRefs, MELODIES } from "../../src/lib/learn/course";
 import { createHash } from "node:crypto";
@@ -241,7 +242,7 @@ test("a course pack from an older set of fixed passages is not current, so the n
 
 test("only PocketTorah short-v1 clips and the named public data routes can ever be pack assets (G3)", () => {
   for (const asset of ["/reference-audio/short-v1/" + "a".repeat(64) + ".mp3", "/api/public/reading?date=2026-10-24", "/api/public/text?ref=Genesis+1%3A1&kind=torah&offset=0", "/api/public/reference/short?date=2026-10-24&kind=torah&offset=0",
-    "/api/public/aliyot?date=2026-10-24", "/api/public/portion-summary?reading=vayera", "/api/public/portion-summary?reading=lech-lecha"])
+    "/api/public/aliyot?date=2026-10-24", "/api/public/portion-summary?reading=vayera", "/api/public/portion-summary?reading=lech-lecha", "/api/public/weekly-guide?reading=vayera"])
     expect(packAssetAllowed(asset), asset).toBe(true);
   for (const asset of ["/reference-audio/generated/" + "a".repeat(64) + ".mp3", "/reference-audio/short-v1/" + "A".repeat(64) + ".mp3", "/reference-audio/short-v1/" + "a".repeat(64) + ".mp3?x=1",
     "/reference-audio/voice/alto.mp3", "/api/public/reference/finkel/media/" + "a".repeat(64) + ".mp3", "/api/public/word-aids?date=2026-10-24&kind=torah&verse=0", "/api/public/commentary?work=rashi&chapter=Genesis+1",
@@ -251,7 +252,8 @@ test("only PocketTorah short-v1 clips and the named public data routes can ever 
     "/api/public/portion-summary?reading=vayera&status=draft", "/api/public/portion-summary?reading=vayera&revision=1", "/api/public/portion-summary?reading=vayera&reading=noach",
     "/api/public/portion-summary?status=draft&reading=vayera", "/api/public/portion-summary?reading=Vayera", "/api/public/portion-summary?reading=vayera%26status%3Ddraft", "/api/public/portion-summary?reading=",
     "/api/public/portion-summary?reading=-vayera", "/api/public/portion-summary?ref=Genesis+18%3A1", "/api/public/aliyot?date=2026-10-24&date=2026-10-31", "/api/public/aliyot?date=2026-10-24&x=1",
-    "/api/public/aliyot?date=2026-10-24T00", "/api/public/aliyot?ref=Genesis+1%3A1", "//evil.test/api/public/reading?date=1", "https://evil.test/x", "/api/public/text?x=1#y"])
+    "/api/public/aliyot?date=2026-10-24T00", "/api/public/aliyot?ref=Genesis+1%3A1", "/api/public/weekly-guide", "/api/public/weekly-guide?reading=vayera&x=1",
+    "/api/public/weekly-guide?reading=Vayera", "/api/public/weekly-guide?ref=Genesis+18%3A1", "/api/weekly-guide?reading=vayera", "//evil.test/api/public/reading?date=1", "https://evil.test/x", "/api/public/text?x=1#y"])
     expect(packAssetAllowed(asset), asset).toBe(false);
 });
 
@@ -271,7 +273,9 @@ describe("owner packs (A2): the person's own readings, and the purge on an accou
     expect(await renewPack(h.io, { type: "ref", kind: "torah", ref: "Genesis 1:1-2:3" }, signal(), { owner: A, label: "" })).toBe("saved");
     const [pack] = await packs(h), selector = { by: "ref" as const, ref: "Genesis 1:1-2:3", kind: "torah" as const };
     expect(pack).toMatchObject({ key: ownerPackKey("torah", "Genesis 1:1-2:3"), owner: A, label: "", descriptor: { type: "ref", kind: "torah", ref: "Genesis 1:1-2:3" } });
-    expect([...pack.assets].sort()).toEqual([publicReadingPath(selector), publicTextPath(selector, "torah", 0), publicShortPath(selector, "torah", 0), h.source.source.path, SHERMET_CATALOG_PATH]
+    // Genesis 1:1-2:3 lies in Bereshit, so the portion's approved summary and weekly guide come with it (Overview and Sources).
+    expect([...pack.assets].sort()).toEqual([publicReadingPath(selector), publicTextPath(selector, "torah", 0), publicShortPath(selector, "torah", 0), h.source.source.path, SHERMET_CATALOG_PATH,
+      portionSummaryPath("bereshit"), weeklyGuidePath("bereshit")]
       .map(path => new URL(path, origin)).map(url => url.pathname + url.search).sort());
     expect(h.requests.every(row => row.init.credentials === "omit" && /\/api\/public\/|\/reference-audio\/short-v1\/|\/api\/shermet-audio\/catalog\?format=manifest$/.test(row.url))).toBe(true);
     // An owner pack needs its owner, and a public pack must not name one.
@@ -394,7 +398,7 @@ describe("N24: on the beitmitzvah origin (decision 14) the learner's assigned re
     expect(pack!.assets).toEqual(expect.arrayContaining([publicReadingPath(selector), publicTextPath(selector, "torah", 0)].map(path => { const url = new URL(path, BEIT_MITZVAH_ORIGIN); return url.pathname + url.search; })));
     // Only the public reading routes and PocketTorah short clips: no private route, nothing generated (G3).
     expect(pack!.assets.every(packAssetAllowed)).toBe(true);
-    expect(pack!.assets.every(asset => /^\/api\/public\/(?:reading|text|reference\/short)\?|^\/reference-audio\/short-v1\/[a-f0-9]{64}\.mp3$|^\/api\/shermet-audio\/catalog$/.test(asset))).toBe(true);
+    expect(pack!.assets.every(asset => /^\/api\/public\/(?:reading|text|reference\/short|portion-summary|weekly-guide)\?|^\/reference-audio\/short-v1\/[a-f0-9]{64}\.mp3$|^\/api\/shermet-audio\/catalog$/.test(asset))).toBe(true);
     // Every pack request went to this origin with no cookie; the private endpoint is asked only through io.owner.
     expect(h.requests.length).toBeGreaterThan(0);
     expect(h.requests.every(row => row.url.startsWith(BEIT_MITZVAH_ORIGIN + "/") && row.init.credentials === "omit")).toBe(true);
@@ -485,5 +489,50 @@ describe("N24: the week's aliyot and its approved portion summary go in This wee
     vi.stubGlobal("caches", h.caches);
     try { await purgeOffline(); } finally { vi.unstubAllGlobals(); }
     expect(await h.caches.has(OFFLINE_CACHE)).toBe(false);
+  });
+});
+
+describe("the weekly guide goes offline beside a packed reading, so its Overview and Sources open without the network", () => {
+  const keyOf = (path: string) => { const url = new URL(path, origin); return url.pathname + url.search; };
+  const A = "A".repeat(43);
+
+  test("This week of a regular portion holds the guide byte for byte as the public route served it, asked with no cookie", async () => {
+    const h = await harness({ parashah: "Vayera" });
+    expect(await renewPack(h.io, { type: "week", date }, signal())).toBe("saved");
+    const [pack] = await packs(h);
+    expect(pack.assets).toContain(keyOf(weeklyGuidePath("vayera")));
+    expect(pack.assets.every(packAssetAllowed)).toBe(true);
+    const stored = await (await offline(h)).match(origin + weeklyGuidePath("vayera"));
+    const body = await stored!.json();
+    expect(body).toMatchObject({ reading: "vayera", rabbiName: "Rabbi Synthetic" });
+    expect(Object.keys(body).sort()).toEqual(["guide", "rabbiName", "reading"]);
+    expect(h.requests.filter(row => row.url.includes("weekly-guide")).every(row => row.init.credentials === "omit")).toBe(true);
+  });
+
+  test("a week that is no regular portion asks for no guide; a failed guide is left out and the week is still saved; a 429 still stops it", async () => {
+    const other = await harness();
+    await renewPack(other.io, { type: "week", date }, signal());
+    expect(other.requests.some(row => row.url.includes("weekly-guide"))).toBe(false);
+    const h = await harness({ parashah: "Vayera" });
+    h.setStatus(url => url.includes("weekly-guide") ? 503 : null);
+    expect(await renewPack(h.io, { type: "week", date }, signal())).toBe("saved");
+    expect((await packs(h))[0].assets.some(asset => asset.includes("weekly-guide"))).toBe(false);
+    const limited = await harness({ parashah: "Vayera" });
+    limited.setStatus(url => url.includes("weekly-guide") ? 429 : null);
+    await expect(renewPack(limited.io, { type: "week", date }, signal())).rejects.toEqual(new PackStopped("rate-limited"));
+  });
+
+  test("a saved reading inside one portion holds its guide; a haftarah or a reading across portions asks for none", async () => {
+    // Text only: the synthetic short-reference fixture covers Genesis 1 alone.
+    const h = await harness({ pocketTorah: false });
+    await writeIndex((await offline(h)) as unknown as Cache, { format: 1, owner: A, packs: [] });
+    expect(await renewPack(h.io, { type: "ref", kind: "torah", ref: "Genesis 18:1-5" }, signal(), { owner: A, label: "" })).toBe("saved");
+    const pack = (await packs(h)).find(row => row.descriptor.type === "ref")!;
+    expect(pack.assets).toEqual(expect.arrayContaining([keyOf(weeklyGuidePath("vayera")), keyOf(portionSummaryPath("vayera"))]));
+    expect(await (await (await offline(h)).match(origin + weeklyGuidePath("vayera")))!.json()).toMatchObject({ reading: "vayera" });
+    h.requests.splice(0);
+    expect(await renewPack(h.io, { type: "ref", kind: "haftarah", ref: "Isaiah 1:1-3" }, signal(), { owner: A, label: "" })).toBe("saved");
+    expect(await renewPack(h.io, { type: "ref", kind: "torah", ref: "Genesis 6:5-12" }, signal(), { owner: A, label: "" })).toBe("saved");
+    expect(h.requests.some(row => /weekly-guide|portion-summary/.test(row.url))).toBe(false);
   });
 });

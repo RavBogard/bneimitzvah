@@ -118,7 +118,7 @@ Small known follow-ups:
 - The Tutors page's "Remove as a tutor" and the tutor hand-over leave `account_approver` live on the revoked grant, so a re-granted tutor cannot be designated an approver again (Low). Fix through a shared data helper.
 - Identifiers still spelled the British way (`practisedDays` on the wire, `since-practised` test id, a CSS class): rename when the files are next touched.
 - `rosterSheetId` and `tutorDraft` are still accepted by the settings schema so stored settings keep loading; `"student-import"` is still a signing purpose in `students/bindings.ts`. Nothing uses them.
-- `practice-calendar/maintenance.ts` implements ruling 14 (practice-history retention) and nothing runs it: wire it to a cron or get the ruling changed.
+- Practice-history retention (ruling 14) runs: `vercel.json` calls `/api/internal/practice-calendar/sweep` daily at 11:43 UTC, which runs `practice-calendar/maintenance.ts` through `scheduler.ts`. Nothing left to wire.
 - The music card keeps a ceremony's last names if every student leaves it; closing this needs a receiver change on centralreform.live.
 - An importing rabbi cannot yet remove an imported guide's credit once its text is replaced.
 - A "high" advisory in zod reaches the app through `@vercel/blob` and `@vercel/oidc`; the only offered fix is a breaking downgrade. Recheck when those packages update.

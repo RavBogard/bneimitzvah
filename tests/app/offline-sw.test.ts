@@ -359,6 +359,14 @@ describe("N24: the beitmitzvah origin (decision 14) works exactly like torah", (
     const w = await load({ origin: BEIT_MITZVAH_ORIGIN, caches });
     for (const path of [ALIYOT, SUMMARY]) { const hit = await w.request(path); expect(hit?.status, path).toBe(200); expect(hit!.headers.get(OFFLINE_HEADER), path).toBe("1"); }
   });
+  test("with the network cut, a packed portion's weekly guide opens from the pack; an unpacked one stays the network's", async () => {
+    const GUIDE = "/api/public/weekly-guide?reading=vayera";
+    const caches = new FakeCaches(BEIT_MITZVAH_ORIGIN);
+    await seed(caches, [pack(Date.now(), [DATA, GUIDE])], { [GUIDE]: json({ reading: "vayera", rabbiName: "Rabbi Synthetic", guide: {} }) });
+    const w = await load({ origin: BEIT_MITZVAH_ORIGIN, caches });
+    const hit = await w.request(GUIDE); expect(hit?.status).toBe(200); expect(hit!.headers.get(OFFLINE_HEADER)).toBe("1");
+    await expect(w.request("/api/public/weekly-guide?reading=noach")).rejects.toThrow();
+  });
   test("after the sign-out purge, or with another account's index, nothing of the learner's is served", async () => {
     const w = await installedOnBeit(A);
     await w.caches.delete(OFFLINE_CACHE);

@@ -2,6 +2,18 @@ import { resolveIdentity } from "../../lib/site/identity";
 import "server-only";
 import { createHash } from "node:crypto";
 import { errorResponse, HttpBoundaryError, privateHeaders } from "./responses";
+import { CRC_TENANT, lessonById, lessonOpen, type Tenant } from "../../lib/service-course/course";
+
+/** The public service-course lesson that teaches the Torah blessings with a recording. */
+const BLESSINGS_LESSON = "torah-before";
+/**
+ * Where an honoree can hear the blessings: the public lesson's plain address, built as the course's own links build it, or null when this
+ * congregation offers no service course. The address is static: it never carries the invitation's token, an id or a name.
+ */
+export function honoreeListenHref(tenant: Tenant = CRC_TENANT): string | null {
+  const lesson = lessonById(BLESSINGS_LESSON);
+  return tenant.enabled && lesson && lessonOpen(lesson, undefined, tenant) ? `/learn/service/${lesson.id}` : null;
+}
 
 // This document intentionally bypasses React and Next hydration. Neither the
 // fragment nor the delivered reading becomes a server render or resource URL.
@@ -23,6 +35,7 @@ const unavailable = cause => {
   clearTimeout(expiryTimer); clearTimeout(requestTimer);
   const content = document.getElementById("reading");
   if (content) { content.hidden = true; content.replaceChildren(); }
+  const listen = document.getElementById("listen"); if (listen) { listen.hidden = true; listen.replaceChildren(); }
   const heading = document.getElementById("heading"), status = document.getElementById("status");
   if (heading) heading.textContent = ended === "away" ? "Your blessings were closed for privacy" : "This invitation is unavailable";
   if (status) { status.hidden = false; status.textContent = ended === "away" ? "This page closes the blessings whenever you switch to another app or tab. That doesn’t cancel your invitation. To read them again, open the original invitation link again. If it doesn’t open, ask the person who sent it for a new link." : "Reopen the original invitation. If it is still unavailable, ask the person who sent it for a new link."; }
@@ -104,6 +117,12 @@ const render = v => {
   const left = remaining();
   if (!active || document.visibilityState !== "visible" || !Number.isFinite(left) || left <= 0) throw 0;
   content.replaceChildren(fragment); content.hidden = false;
+  // The public blessings lesson, when this congregation has the service course: a plain address the server wrote, never the invitation's.
+  const listen = document.getElementById("listen"), href = listen?.dataset.href;
+  if (listen && href && /^\/learn\/service\/[a-z0-9-]+$/.test(href)) {
+    const link = node("a", "Hear the blessings"); link.href = href; link.rel = "noreferrer"; link.dataset.testid = "honoree-hear-blessings";
+    listen.replaceChildren(link); listen.hidden = false;
+  }
   document.getElementById("heading").textContent = "Your aliyah blessings";
   document.getElementById("status").hidden = true;
 };
@@ -141,7 +160,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 })();`;
 
-const style = `@font-face{font-family:Bricolage;src:url('/fonts/bricolage-grotesque/BricolageGrotesque.ttf') format('truetype');font-weight:200 800;font-display:swap}@font-face{font-family:Hebrew;src:url('/fonts/noto-serif-hebrew/NotoSerifHebrew.ttf') format('truetype');font-weight:100 900;font-display:swap}*{box-sizing:border-box}html{color-scheme:light dark;--canvas:#ebf2fa;--ink:#13202f;--muted:#4b5a6b;--lake:#1d5ba6;--rule:#d2dfee;--selection:#dbe8f6}body{margin:0;background:var(--canvas);color:var(--ink);font:1rem/1.6 Bricolage,system-ui,sans-serif}::selection{background:var(--selection);color:var(--ink)}[hidden]{display:none!important}.masthead{border-bottom:1px solid var(--rule);padding:1.25rem max(1.25rem,env(safe-area-inset-left));color:var(--lake);font-weight:750}.masthead div{width:min(100%,52rem);margin:auto}main{width:min(calc(100% - 3rem),46rem);margin:3rem auto 0;padding-bottom:max(3rem,env(safe-area-inset-bottom));overflow-wrap:anywhere}h1{font-size:2.5rem;line-height:1.12;letter-spacing:-.03em;font-weight:750;margin:0 0 1.25rem;text-wrap:balance}#status{max-width:65ch;color:var(--muted);margin:0;line-height:1.65}.context{margin:0 0 .4rem;color:var(--muted);font-size:1.125rem}.span{margin:0 0 2.5rem;font-weight:600;color:var(--lake)}section{border-top:1px solid var(--rule);padding-top:1.5rem;margin-top:2.5rem}h2{font-size:1.25rem;font-weight:650;line-height:1.3;margin:0 0 1.5rem;letter-spacing:-.02em}.hebrew{font-family:Hebrew,'Noto Serif Hebrew',serif;font-size:2rem;line-height:2;font-feature-settings:'mark','mkmk';margin:0 0 .75rem;white-space:pre-wrap;unicode-bidi:plaintext;text-align:start}.english{max-width:65ch;line-height:1.65;margin:0 0 2rem;white-space:pre-wrap;unicode-bidi:plaintext}.english:last-child{margin-bottom:0}.credits{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1.5rem;color:var(--muted);font-size:.9375rem}.credits h2{font-size:1rem;margin-bottom:.75rem}.credits p{margin:.5rem 0;white-space:pre-wrap;unicode-bidi:plaintext}bdi{unicode-bidi:isolate}@media(prefers-color-scheme:dark){html{--canvas:#0b1626;--ink:#e9f0f8;--muted:#a8b8ca;--lake:#8dbbf5;--rule:#24384f;--selection:#10335e}}@media(max-width:600px){main{width:calc(100% - 2.5rem);margin-top:2rem}h1{font-size:2rem}.context{font-size:1rem}.hebrew{font-size:1.625rem}section{margin-top:2rem}}`;
+const style = `@font-face{font-family:Bricolage;src:url('/fonts/bricolage-grotesque/BricolageGrotesque.ttf') format('truetype');font-weight:200 800;font-display:swap}@font-face{font-family:Hebrew;src:url('/fonts/noto-serif-hebrew/NotoSerifHebrew.ttf') format('truetype');font-weight:100 900;font-display:swap}*{box-sizing:border-box}html{color-scheme:light dark;--canvas:#ebf2fa;--ink:#13202f;--muted:#4b5a6b;--lake:#1d5ba6;--rule:#d2dfee;--selection:#dbe8f6}body{margin:0;background:var(--canvas);color:var(--ink);font:1rem/1.6 Bricolage,system-ui,sans-serif}::selection{background:var(--selection);color:var(--ink)}[hidden]{display:none!important}.masthead{border-bottom:1px solid var(--rule);padding:1.25rem max(1.25rem,env(safe-area-inset-left));color:var(--lake);font-weight:750}.masthead div{width:min(100%,52rem);margin:auto}main{width:min(calc(100% - 3rem),46rem);margin:3rem auto 0;padding-bottom:max(3rem,env(safe-area-inset-bottom));overflow-wrap:anywhere}h1{font-size:2.5rem;line-height:1.12;letter-spacing:-.03em;font-weight:750;margin:0 0 1.25rem;text-wrap:balance}#status{max-width:65ch;color:var(--muted);margin:0;line-height:1.65}.context{margin:0 0 .4rem;color:var(--muted);font-size:1.125rem}.span{margin:0 0 2.5rem;font-weight:600;color:var(--lake)}section{border-top:1px solid var(--rule);padding-top:1.5rem;margin-top:2.5rem}h2{font-size:1.25rem;font-weight:650;line-height:1.3;margin:0 0 1.5rem;letter-spacing:-.02em}.hebrew{font-family:Hebrew,'Noto Serif Hebrew',serif;font-size:2rem;line-height:2;font-feature-settings:'mark','mkmk';margin:0 0 .75rem;white-space:pre-wrap;unicode-bidi:plaintext;text-align:start}.english{max-width:65ch;line-height:1.65;margin:0 0 2rem;white-space:pre-wrap;unicode-bidi:plaintext}.english:last-child{margin-bottom:0}.credits{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1.5rem;color:var(--muted);font-size:.9375rem}.credits h2{font-size:1rem;margin-bottom:.75rem}.credits p{margin:.5rem 0;white-space:pre-wrap;unicode-bidi:plaintext}.listen{margin:2.5rem 0 0}.listen a{color:var(--lake);font-weight:600}bdi{unicode-bidi:isolate}@media(prefers-color-scheme:dark){html{--canvas:#0b1626;--ink:#e9f0f8;--muted:#a8b8ca;--lake:#8dbbf5;--rule:#24384f;--selection:#10335e}}@media(max-width:600px){main{width:calc(100% - 2.5rem);margin-top:2rem}h1{font-size:2rem}.context{font-size:1rem}.hebrew{font-size:1.625rem}section{margin-top:2rem}}`;
 
 export function honoreeLanding(request: Request): Response {
   if (request.method !== "GET") {
@@ -149,11 +168,11 @@ export function honoreeLanding(request: Request): Response {
   }
   const url = new URL(request.url);
   if (url.pathname !== "/honoree" || url.search || url.hash) return errorResponse(new HttpBoundaryError(404));
-  const product = resolveIdentity().productName;
+  const product = resolveIdentity().productName, listen = honoreeListenHref();
   const digest = (value: string) => createHash("sha256").update(value).digest("base64");
   const headers = privateHeaders();
   headers.set("content-type", "text/html; charset=utf-8");
   headers.set("content-security-policy", `default-src 'none'; script-src 'sha256-${digest(script)}'; style-src 'sha256-${digest(style)}'; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'`);
   headers.set("x-frame-options", "DENY"); headers.set("x-robots-tag", "noindex, nofollow, noarchive");
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Your aliyah blessings · ${product}</title><script>${script}</script><style>${style}</style></head><body><header class="masthead"><div>${product} · Beit Mitzvah blessings</div></header><main><h1 id="heading">Your aliyah blessings</h1><p id="status" role="status" aria-live="polite">Opening your invitation…</p><div id="reading" hidden></div><noscript><p>This invitation requires JavaScript. Reopen the original invitation in a browser with JavaScript enabled.</p></noscript></main></body></html>`, { headers });
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Your aliyah blessings · ${product}</title><script>${script}</script><style>${style}</style></head><body><header class="masthead"><div>${product} · Beit Mitzvah blessings</div></header><main><h1 id="heading">Your aliyah blessings</h1><p id="status" role="status" aria-live="polite">Opening your invitation…</p><div id="reading" hidden></div>${listen ? `<p class="listen" id="listen" hidden data-href="${listen}"></p>` : ""}<noscript><p>This invitation requires JavaScript. Reopen the original invitation in a browser with JavaScript enabled.</p></noscript></main></body></html>`, { headers });
 }

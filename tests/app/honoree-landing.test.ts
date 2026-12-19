@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { runInNewContext } from "node:vm";
 import { expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { honoreeLanding } from "../../src/server/http/honoree-landing";
+import { honoreeLanding, honoreeListenHref } from "../../src/server/http/honoree-landing";
+import { CRC_TENANT, lessonById } from "../../src/lib/service-course/course";
 
 // Invented transport data only; no blessing or licensed source text.
 const token = `hl1.k1.${"A".repeat(22)}.${"A".repeat(43)}.${"A".repeat(43)}`;
@@ -16,6 +17,9 @@ class Element {
   lang = "";
   dir = "";
   children: Element[] = [];
+  dataset: Record<string, string> = {};
+  href = "";
+  rel = "";
   private ownText = "";
   constructor(readonly tag: string) {}
   set textContent(text: string) { this.ownText = text; this.children = []; }
@@ -27,8 +31,8 @@ async function harness(options: { hash?: string; query?: string; historyFails?: 
   const response = honoreeLanding(new Request("https://example.test/honoree")), html = await response.text();
   const script = html.match(/<script>([\s\S]*?)<\/script>/)![1], style = html.match(/<style>([\s\S]*?)<\/style>/)![1];
   const events = new Map<string, (event?: { persisted?: boolean }) => unknown>(), timers = new Map<number, { action: () => void; ms: number }>();
-  const reading = new Element("div"), heading = new Element("h1"), status = new Element("p"); reading.hidden = true;
-  const elements: Record<string, Element> = { reading, heading, status };
+  const reading = new Element("div"), heading = new Element("h1"), status = new Element("p"), listen = new Element("p"); reading.hidden = true; listen.hidden = true;
+  const elements: Record<string, Element> = { reading, heading, status, listen };
   const location = { hash: options.hash ?? `#token=${token}`, search: options.query ?? "", pathname: "/honoree" };
   const history = { replaceState: vi.fn(() => { if (options.historyFails) throw Error("Invented history failure"); location.hash = ""; location.search = ""; }) };
   const document = { visibilityState: "visible", addEventListener: (name: string, action: () => unknown) => events.set(name, action),
@@ -38,7 +42,7 @@ async function harness(options: { hash?: string; query?: string; historyFails?: 
   runInNewContext(script, { location, history, document, window: { addEventListener: (name: string, action: () => unknown) => events.set(name, action) }, fetch,
     setTimeout: (action: () => void, ms: number) => { const id = ++sequence; timers.set(id, { action, ms }); return id; }, clearTimeout: (id: number) => timers.delete(id),
     performance: { now: () => now }, AbortController, TextDecoder, TextEncoder, Intl, Date });
-  return { response, html, script, style, history, document, events, timers, reading, heading, status, location, fetch,
+  return { response, html, script, style, history, document, events, timers, reading, heading, status, listen, location, fetch,
     setNow(value: number) { now = value; }, open: () => events.get("DOMContentLoaded")!() as Promise<void>,
     expire: () => { const item = [...timers.entries()].at(-1)!; timers.delete(item[0]); item[1].action(); } };
 }
@@ -157,4 +161,32 @@ test("concealment, departure, bfcache, freeze and timeout clear synchronously an
     f.document.visibilityState = "visible"; resolve(reply()); await pending;
     expect(f.reading.hidden).toBe(true); expect(f.reading.textContent).toBe(""); expect(f.fetch).toHaveBeenCalledTimes(1);
   }
+});
+
+test("a plain link to the public blessings lesson, carrying no token, id or name, and absent without a service course", async () => {
+  const f = await harness();
+  const holders = [...f.html.matchAll(/<p class="listen" id="listen" hidden data-href="([^"]*)"><\/p>/g)];
+  expect(holders).toHaveLength(1);
+  const href = holders[0][1];
+  expect(href).toBe(honoreeListenHref());
+  expect(href).toMatch(/^\/learn\/service\/[a-z-]+$/);
+  expect(lessonById(href.split("/").at(-1)!)?.read).toBeTruthy();
+  expect(href).not.toContain(token); expect(href).not.toMatch(/[?#]/);
+  // The holder sits after the reading container, never inside the text the script clears, and holds no link until the blessings arrive.
+  expect(f.html.indexOf('id="listen"')).toBeGreaterThan(f.html.indexOf('id="reading"'));
+  expect(f.html).not.toMatch(/<a[\s>]/);
+  expect(honoreeListenHref({ ...CRC_TENANT, enabled: false })).toBeNull();
+});
+
+test("the blessings link appears only beside delivered blessings, and leaves with them", async () => {
+  const f = await harness(); f.listen.dataset.href = honoreeListenHref()!;
+  expect(f.listen.hidden).toBe(true); expect(f.listen.children).toHaveLength(0);
+  await f.open(); expect(f.listen.hidden).toBe(false);
+  const [link] = f.listen.children;
+  expect(link.tag).toBe("a"); expect(link.href).toBe(honoreeListenHref()); expect(link.rel).toBe("noreferrer"); expect(link.dataset.testid).toBe("honoree-hear-blessings");
+  f.document.visibilityState = "hidden"; f.events.get("visibilitychange")!(); expect(f.listen.hidden).toBe(true); expect(f.listen.children).toHaveLength(0);
+  const refused = await harness({ fetch: async () => new Response(null, { status: 404 }) }); refused.listen.dataset.href = honoreeListenHref()!;
+  await refused.open(); expect(refused.listen.hidden).toBe(true); expect(refused.listen.children).toHaveLength(0);
+  // A holder whose address is anything but a plain lesson path makes no link.
+  const odd = await harness(); odd.listen.dataset.href = "/learn/service/torah-before?x=1"; await odd.open(); expect(odd.listen.children).toHaveLength(0);
 });

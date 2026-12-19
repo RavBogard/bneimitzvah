@@ -68,10 +68,10 @@ export const STATIC_UNSAFE = /%2f|%5c|%2e|\/\.\.?(?:\/|$)|\/\//i;
 export const CLIP_PATH = /^\/reference-audio\/short-v1\/[a-f0-9]{64}\.mp3$/;
 /**
  * The public reading routes a pack may hold (§3.2): reading, text and short-reference pages, (2.0 SC7) the evening lessons' text,
- * (1.9 N24) the week's calendar aliyot and its approved portion summary, the public route that never serves a draft, and (2.0 SC6)
- * the service course's public-lane prayer text.
+ * (1.9 N24) the week's calendar aliyot and its approved portion summary, the public route that never serves a draft, (2.0 SC6)
+ * the service course's public-lane prayer text, and (2026-12-19) a regular portion's weekly guide, the same answer for every caller.
  */
-export const PACK_DATA_PATH = /^\/api\/public\/(?:reading|text|reference\/short|evening-text|service-text|aliyot|portion-summary)$/;
+export const PACK_DATA_PATH = /^\/api\/public\/(?:reading|text|reference\/short|evening-text|service-text|aliyot|portion-summary|weekly-guide)$/;
 /**
  * A route only an owner pack may hold (2.0 SC7): the CRC siddur's evening text. Daniel, 2026-10-25: "Yes, for signed-in CRC people";
  * a signed-out visitor's device keeps none of it. The private /api/offline/packs names the evening pack only for a signed-in CRC person,
@@ -91,6 +91,7 @@ export const SERVICE_TEXT_QUERY = /^\?unit=(?![^&]*mi-shebeirach)[a-z0-9-]{1,80}
 export const EVENING_TEXT_QUERY = /^\?unit=(?![^&]*mi-shebeirach)[a-z0-9-]{1,80}\.[a-z0-9-]{1,80}%40bm-maariv&build=[a-f0-9]{12}$/;
 const EXACT_QUERY: Readonly<Record<string, RegExp>> = Object.freeze({
   "/api/public/portion-summary": /^\?reading=[a-z0-9]{1,80}(?:-[a-z0-9]{1,80}){0,8}$/,
+  "/api/public/weekly-guide": /^\?reading=[a-z0-9]{1,80}(?:-[a-z0-9]{1,80}){0,8}$/,
   "/api/public/aliyot": /^\?date=\d{4}-\d{2}-\d{2}$/,
   "/api/public/service-text": SERVICE_TEXT_QUERY,
   "/api/public/evening-text": EVENING_TEXT_QUERY,
@@ -112,7 +113,7 @@ export function packAssetAllowed(asset: string): boolean {
     return refs.every(ref => { const parsed = canonicalReadingRef(ref, "torah") ?? canonicalReadingRef(ref, "haftarah"); return parsed?.verses.length === 1 && parsed.verses[0] === ref; });
   }
   if (CLIP_PATH.test(path)) return search === "";
-  // 1.9 N24: these two take exactly one known parameter, as the reader asks for them: a parashah slug, or a date.
+  // 1.9 N24: these take exactly one known parameter, as the reader asks for them: a parashah slug, or a date.
   const exact = EXACT_QUERY[path];
   if (exact) return exact.test(search);
   return PACK_DATA_PATH.test(path) && search.length > 1;

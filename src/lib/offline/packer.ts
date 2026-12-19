@@ -19,6 +19,10 @@ import { publicAliyotPath } from "../../components/portal/print/api";
 import { parsePortions } from "../print/portions";
 import { parashahSlug, portionSummaryPath } from "../portion-summary/reading";
 import { parsePortionSummary } from "../../components/portal/workspace/study/portion-summary-api";
+import { parseWeeklyGuide, weeklyGuidePath } from "../../components/portal/public-reading/week-api";
+import { NAMED_READINGS } from "../readings/named-readings";
+import { wholePortionFor } from "../readings/verse-selection";
+import { weeklyReadingSlug } from "../readings/weekly-sources";
 import { assetKey, inspectPack, packingStarted, purgeGeneration, readIndex, refreshOfflineState, setOfflineState, sweep, trackPacking, writeIndex, type PackState } from "./pack-index";
 
 /**
@@ -145,6 +149,21 @@ function approvedSummaryAnswer(value: unknown, slug: string): boolean {
   return true;
 }
 
+/**
+ * A regular portion's weekly guide (Overview and Sources) beside a packed reading, by the address the reader asks (week-api.ts), stored only
+ * when the browser's own parser takes the answer. The route is public and the same for every caller. A portion with no guide answers 404 and
+ * is left out, as is any failure: the reading is still saved. A slug that is no regular weekly portion asks for nothing.
+ */
+async function addWeeklyGuide(io: PackerIo, slug: string | null, signal: AbortSignal, plan: Plan, generation: number) {
+  if (!weeklyReadingSlug(slug)) return;
+  await optionalJson(io, weeklyGuidePath(slug), signal, plan, generation, answer => { parseWeeklyGuide(answer, slug); return true; });
+}
+/** The regular portion a saved Torah reading lies wholly in, by the rule the reading page uses for Overview and Sources (reading-page.tsx, portionOf). */
+function portionSlugOf(kind: "torah" | "haftarah", verses: readonly string[]): string | null {
+  const found = kind === "torah" ? wholePortionFor("torah", verses) : null;
+  return found ? NAMED_READINGS.find(row => row.group === "parashah" && weeklyReadingSlug(row.slug) && row.passages.some(item => item.kind === "torah" && item.ref === found.ref))?.slug ?? null : null;
+}
+
 /** One passage: every text page and, with recordings on, every short-reference page and the clips they name. */
 async function passage(io: PackerIo, source: PublicSource, signal: AbortSignal, plan: Plan, generation: number) {
   const kind = source.passage.kind;
@@ -209,6 +228,8 @@ async function planWeek(io: PackerIo, date: string, signal: AbortSignal, generat
   await optionalJson(io, publicAliyotPath(date), signal, plan, generation, answer => parsePortions(answer, date) !== null);
   const slug = parashahSlug(parsedWeek.parashah);
   if (slug) await optionalJson(io, portionSummaryPath(slug), signal, plan, generation, answer => approvedSummaryAnswer(answer, slug));
+  // Overview and Sources: the portion's weekly guide, when it has one.
+  await addWeeklyGuide(io, slug, signal, plan, generation);
   for (const kind of ["torah", "haftarah"] as const) {
     const source = weekSource(parsedWeek, kind); if (!source) continue;
     await passage(io, source, signal, plan, generation);
@@ -237,6 +258,12 @@ async function planRef(io: PackerIo, kind: "torah" | "haftarah", ref: string, si
   const plan: Plan = { label: "", json: new Map(), clips: new Map(), bytes: 0 };
   const body = await fetchJson(io, publicReadingPath({ by: "ref", ref, kind }), signal, plan, generation);
   await passage(io, refSource(parsed(() => parsePublicRefReading(body, ref, kind))), signal, plan, generation);
+  // A saved reading inside one regular portion shows that portion's Overview and Sources: its approved summary and its weekly guide.
+  const slug = portionSlugOf(kind, canonical.verses);
+  if (slug) {
+    await optionalJson(io, portionSummaryPath(slug), signal, plan, generation, answer => approvedSummaryAnswer(answer, slug));
+    await addWeeklyGuide(io, slug, signal, plan, generation);
+  }
   return plan;
 }
 
