@@ -91,15 +91,13 @@ export function CourseHome() {
     <main id="learn-main" className={styles.main} aria-busy={!ready}>
       <div className={styles.home}>
         <div className={styles.homeLead}>
-          <h1 className={styles.title}>Learn to lein</h1>
-          <p className={styles.intro} data-testid="learn-intro">Hear a phrase, chant it yourself, then connect it to a reading. Return to words, sounds and joins whenever you need help.</p>
+          <h1 className={styles.title}>Learn to chant Torah</h1>
+          <p className={styles.intro} data-testid="learn-intro">Begin with a real verse, or open a reading you are preparing.</p>
           {mine && !child && <p className={styles.ownLink}><a href="/mine/reading" data-testid="learn-open-reading">Open my reading</a></p>}
           {account.state === "synced" && !child && <PersonalStudyLink course="learn" eligible={isStudent} />}
           {!haftarahFirst && <section className={styles.next} aria-labelledby="chant-next" data-chant-next={(chantNext ?? lessonById("torah-sof-pasuk")!).id}>
-            <div className={styles.nextTop}><span className={styles.nextLabel}>Start chanting</span></div>
             <h2 id="chant-next" className={styles.nextTitle}>{chantNext?.id === "torah-sof-pasuk" || !chantNext ? "Chant your first Torah verse" : chantNext.title}</h2>
-            <p className={styles.nextLine}>{chantNext?.id === "torah-sof-pasuk" || !chantNext ? "Hear a short phrase, sing it back, then use the same pattern on new words." : "Hear a phrase, sing it yourself, then carry it into a complete verse."}</p>
-            <div className={styles.nextAction}><a className="button-start" href={chantHref(chantNext)} aria-describedby="chant-next">Start chanting</a><span className={styles.minutes}>a short practice</span></div>
+            <div className={styles.nextAction}><a className="button-start" href={chantHref(chantNext)} aria-describedby="chant-next">Start</a><span className={styles.minutes}>a short practice</span></div>
           </section>}
           {courseDone(progress) ? <p className={styles.ownLink}><a href="/learn/prepare">Prepare a passage</a></p> : next && <details className={styles.next} data-next={next.id}><summary>Trope reference course</summary><p>{next.summary}</p><p><a href={`/learn/${next.id}`}>Open {next.title}</a></p></details>}
           {review && <a className={styles.review} href="/learn/review"><span>{reviewLine(review)}</span>{icons.arrow}</a>}

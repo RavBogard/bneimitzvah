@@ -48,6 +48,6 @@ function ChantLessonFlow({ lesson }: { lesson: NonNullable<ReturnType<typeof cha
 
 function ChantShell({ children, lesson }: { children: ReactNode; lesson?: string }) {
   return <div className={`portal-shell ${styles.shell}`}><a className="skip-link" href="#chant-main">Skip to chanting</a><SiteBar />
-    <main id="chant-main" className={styles.main} data-testid="chant-main"><div className={styles.homeLead}><p className={styles.nextLabel}>Learn to chant Torah</p><h1>{lesson ?? "Learn to chant Torah"}</h1>{children}</div></main>
+    <main id="chant-main" className={styles.main} data-testid="chant-main"><div className={styles.homeLead}><h1>{lesson ?? "Learn to chant Torah"}</h1>{children}</div></main>
   </div>;
 }

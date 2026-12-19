@@ -43,7 +43,7 @@ test("a learner opens the course, hears a phrase, misses one item and gets it ba
   expect(response?.headers()["x-robots-tag"]).toBeUndefined();
   await expect(page).toHaveTitle("Learn to lein | CRC Torah");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByTestId("learn-intro")).toHaveText("Hear a phrase, chant it yourself, then connect it to a reading. Return to words, sounds and joins whenever you need help.");
+  await expect(page.getByTestId("learn-intro")).toHaveText("Begin with a real verse, or open a reading you are preparing.");
   const next = page.locator("[data-next]");
   await expect(next).toHaveAttribute("data-next", "torah-sof-pasuk");
   await expect(page.getByText(/Can hear:|lessons visited/)).toHaveCount(0); // Daniel 2026-10-24: the home shows no count
