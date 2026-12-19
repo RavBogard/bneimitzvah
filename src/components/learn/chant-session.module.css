@@ -15,8 +15,6 @@
 .repair { max-width: 56rem; border-top: 1px solid var(--color-rule); padding-top: .75rem; }
 .repair summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
 .repair > p { line-height: 1.55; }
-.repairWord { margin: .5rem 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.7; }
-.choose { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; font-weight: 700; }
-.choose select { min-height: 44px; border: 1px solid var(--color-control-rule, var(--color-rule)); border-radius: .5rem; background: var(--color-surface); color: var(--color-ink); font: inherit; padding: .25rem .5rem; }
+.wordTiles { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
 @media (max-width: 480px) { .score { padding-inline: .5rem; } .controls, .actions { align-items: stretch; } .controls > button, .actions > button { width: 100%; } }
 @media (prefers-color-scheme: dark) { .cue { border-inline-color: var(--marigold); } }

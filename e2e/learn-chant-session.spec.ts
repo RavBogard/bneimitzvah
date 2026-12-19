@@ -21,18 +21,25 @@ test("the beginner route leaves each solo attempt silent and completes without c
   await expect.poll(() => plays(page)).toBeGreaterThan(0);
   const heard = await plays(page);
 
+  const repair = page.getByTestId("chant-repair");
+  await repair.locator("summary").click();
+  const wordReplay = repair.getByTestId("play-tile").first();
+  await wordReplay.click();
+  await expect.poll(() => plays(page)).toBeGreaterThan(heard);
+  const repaired = await plays(page);
+
   // Move through the remaining guided steps without letting a transition play the reader.
   for (let step = 0; step < 2; step++) {
     await page.getByRole("button", { name: "Next phrase", exact: true }).click();
     await page.getByRole("button", { name: "Try from the text", exact: true }).click();
     await expect(session).toHaveAttribute("data-chant-state", "solo");
-    expect(await plays(page)).toBe(heard);
+    expect(await plays(page)).toBe(repaired);
   }
   await page.getByRole("button", { name: "Next phrase", exact: true }).click();
   await expect(session).toHaveAttribute("data-chant-mode", "try");
   await page.getByRole("button", { name: "Try from the text", exact: true }).click();
   await expect(session).toHaveAttribute("data-chant-state", "solo");
-  expect(await plays(page)).toBe(heard);
+  expect(await plays(page)).toBe(repaired);
   await page.getByRole("button", { name: "Finish this practice", exact: true }).click();
   await expect(page.getByTestId("chant-finished")).toBeVisible();
   await expect(page.getByText(/assess|score|record/i)).toHaveCount(0);
