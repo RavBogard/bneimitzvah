@@ -1,69 +1,57 @@
-export type WeeklySource = Readonly<{ nutshell: string; aliyah: string }>;
+import { NAMED_READINGS } from "./named-readings";
+import { canonicalReadingRef } from "./reading-ref";
+import { parseSourceRef } from "./shelf";
 
+export type WeeklyStudyHighlight = Readonly<{ verse: string; ref: string; kind: "Commentary" | "Midrash" | "Talmud"; title: string }>;
+export type WeeklyStudyGuide = Readonly<{ overview: string; aliyot: readonly string[]; highlights: readonly WeeklyStudyHighlight[] }>;
 
-/** Verified Chabad.org links for the regular Torah cycle. This is deliberately static: rendering a guide never calls a third party. */
-export const WEEKLY_SOURCES: Readonly<Record<string, WeeklySource>> = Object.freeze({
-  "bereshit": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3137/jewish/Bereishit-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/577241/jewish/Aliyah-Summary.htm" },
-  "noach": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3155/jewish/Noach-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/576110/jewish/Aliyah-Summary.htm" },
-  "lech-lecha": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3161/jewish/Lech-Lecha-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/576513/jewish/Aliyah-Summary.htm" },
-  "vayera": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3171/jewish/Vayera-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/580349/jewish/Aliyah-Summary.htm" },
-  "chayei-sara": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3174/jewish/Chayei-Sarah-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/583868/jewish/Aliyah-Summary.htm" },
-  "toldot": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3178/jewish/Toldot-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/587541/jewish/Aliyah-Summary.htm" },
-  "vayetzei": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3191/jewish/Vayetze-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/590033/jewish/Aliyah-Summary.htm" },
-  "vayishlach": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3197/jewish/Vayishlach-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/592748/jewish/Aliyah-Summary.htm" },
-  "vayeshev": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3202/jewish/Vayeshev-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/596527/jewish/Aliyah-Summary.htm" },
-  "miketz": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3213/jewish/Miketz-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/601664/jewish/Aliyah-Summary.htm" },
-  "vayigash": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3224/jewish/Vayigash-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/604643/jewish/Aliyah-Summary.htm" },
-  "vayechi": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3228/jewish/Vayechi-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/608754/jewish/Aliyah-Summary.htm" },
-  "shemot": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3233/jewish/Shemot-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/612127/jewish/Aliyah-Summary.htm" },
-  "vaera": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3242/jewish/Vaera-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/617210/jewish/Aliyah-Summary.htm" },
-  "bo": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3250/jewish/Bo-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/619489/jewish/Aliyah-Summary.htm" },
-  "beshalach": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3262/jewish/Beshalach-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/622913/jewish/Aliyah-Summary.htm" },
-  "yitro": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/36271/jewish/Yitro-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/625026/jewish/Aliyah-Summary.htm" },
-  "mishpatim": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/1298/jewish/Mishpatim-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/628726/jewish/Aliyah-Summary.htm" },
-  "terumah": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/1311/jewish/Terumah-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/630275/jewish/Aliyah-Summary.htm" },
-  "tetzaveh": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/1320/jewish/Tetzaveh-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/481401/jewish/Aliyah-Summary.htm" },
-  "ki-tisa": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2833/jewish/Ki-Tisa-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/481552/jewish/Aliyah-Summary.htm" },
-  "vayakhel": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/1338/jewish/Vayakhel-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/483860/jewish/Aliyah-Summary.htm" },
-  "pekudei": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/1395/jewish/Pekudei-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/483870/jewish/Aliyah-Summary.htm" },
-  "vayakhel-pekudei": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2843/jewish/Vayakhel-Pekudei-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/483879/jewish/Aliyah-Summary.htm" },
-  "vayikra": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/1480/jewish/Vayikra-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/486871/jewish/Aliyah-Summary.htm" },
-  "tzav": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2858/jewish/Tzav-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/490749/jewish/Aliyah-Summary.htm" },
-  "shmini": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2875/jewish/Shemini-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/494828/jewish/Aliyah-Summary.htm" },
-  "tazria": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/1545/jewish/Tazria-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/500015/jewish/Aliyah-Summary.htm" },
-  "metzora": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/1761/jewish/Metzora-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/501034/jewish/Aliyah-Summary.htm" },
-  "tazria-metzora": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2879/jewish/Tazria-Metzora-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/501036/jewish/Aliyah-Summary.htm" },
-  "achrei-mot": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/75890/jewish/Acharei-Mot-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/502747/jewish/Aliyah-Summary.htm" },
-  "kedoshim": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/75894/jewish/Kedoshim-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/502749/jewish/Aliyah-Summary.htm" },
-  "achrei-mot-kedoshim": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2894/jewish/Acharei-Kedoshim-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/502757/jewish/Aliyah-Summary.htm" },
-  "emor": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2020/jewish/Emor-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/507965/jewish/Aliyah-Summary.htm" },
-  "behar": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2033/jewish/Behar-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/512392/jewish/Aliyah-Summary.htm" },
-  "bechukotai": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2098/jewish/Bechukotai-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/512591/jewish/Aliyah-Summary.htm" },
-  "behar-bechukotai": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2904/jewish/Behar-Bechukotai-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/512593/jewish/Aliyah-Summary.htm" },
-  "bamidbar": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2121/jewish/Bamidbar-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/517039/jewish/Aliyah-Summary.htm" },
-  "nasso": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2166/jewish/Naso-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/519855/jewish/Aliyah-Summary.htm" },
-  "behaalotcha": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2181/jewish/Behaalotecha-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/522417/jewish/Aliyah-Summary.htm" },
-  "shlach": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2201/jewish/Shelach-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/524147/jewish/Aliyah-Summary.htm" },
-  "korach": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2958/jewish/Korach-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/526226/jewish/Aliyah-Summary.htm" },
-  "chukat": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2959/jewish/Chukat-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/528307/jewish/Aliyah-Summary.htm" },
-  "balak": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2982/jewish/Balak-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/530988/jewish/Aliyah-Summary.htm" },
-  "chukat-balak": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2219/jewish/Chukat-Balak-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/531003/jewish/Aliyah-Summary.htm" },
-  "pinchas": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2236/jewish/Pinchas-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/532490/jewish/Aliyah-Summary.htm" },
-  "matot": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/296691/jewish/Matot-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/534760/jewish/Aliyah-Summary.htm" },
-  "masei": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/296690/jewish/Masei-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/535145/jewish/Aliyah-Summary.htm" },
-  "matot-masei": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2244/jewish/Matot-Masei-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/535150/jewish/Aliyah-Summary.htm" },
-  "devarim": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2254/jewish/Devarim-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/538121/jewish/Aliyah-Summary.htm" },
-  "vaetchanan": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2260/jewish/Vaetchanan-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/540484/jewish/Aliyah-Summary.htm" },
-  "eikev": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3041/jewish/Eikev-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/543032/jewish/Aliyah-Summary.htm" },
-  "reeh": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2272/jewish/Reeh-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/544696/jewish/Aliyah-Summary.htm" },
-  "shoftim": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2278/jewish/Shoftim-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/546634/jewish/Aliyah-Summary.htm" },
-  "ki-teitzei": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2286/jewish/Ki-Teitzei-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/549407/jewish/Aliyah-Summary.htm" },
-  "ki-tavo": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/2504/jewish/Ki-Tavo-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/501352/jewish/Aliyah-Summary.htm" },
-  "nitzavim": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3078/jewish/Nitzavim-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/560258/jewish/Aliyah-Summary.htm" },
-  "vayeilech": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3098/jewish/Vayelech-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/560268/jewish/Aliyah-Summary.htm" },
-  "nitzavim-vayeilech": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/58297/jewish/Nitzavim-Vayelech-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/560284/jewish/Aliyah-Summary.htm" },
-  "haazinu": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3109/jewish/Haazinu-in-a-Nutshell.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/563275/jewish/Aliyah-Summary.htm" },
-  "vezot-haberakhah": { nutshell: "https://www.chabad.org/parshah/article_cdo/aid/3152/jewish/Parshah-in-a-Nutshell-VZot-HaBerachah.htm", aliyah: "https://www.chabad.org/parshah/article_cdo/aid/572376/jewish/Aliyah-Summary.htm" },
-});
+const regularReadings = new Set(NAMED_READINGS.filter(reading => reading.group === "parashah" && reading.slug !== "vezot-haberakhah").map(reading => reading.slug));
+const text = (value: unknown, maximum: number) => typeof value === "string" && value.length > 0 && value.length <= maximum && !/[\x00-\x1f\x7f]/.test(value);
+const record = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 
-export const weeklySource = (slug: string): WeeklySource | null => Object.hasOwn(WEEKLY_SOURCES, slug) ? WEEKLY_SOURCES[slug] : null;
+/** The catalog is deliberately limited to regular portions; festival readings do not borrow a weekly draft. */
+export const weeklyReadingSlug = (value: unknown): value is string => typeof value === "string" && regularReadings.has(value);
+
+/** Reject malformed catalog entries and untrusted HTTP responses before either reaches the Study UI. */
+export function weeklyStudyGuide(value: unknown): WeeklyStudyGuide | null {
+  const guide = record(value);
+  if (!guide || Object.keys(guide).length !== 3 || !text(guide.overview, 20_000) || !Array.isArray(guide.aliyot) || guide.aliyot.length !== 7
+    || !guide.aliyot.every(line => text(line, 4_000)) || !Array.isArray(guide.highlights) || guide.highlights.length > 24) return null;
+  const highlights: WeeklyStudyHighlight[] = [];
+  for (const raw of guide.highlights) {
+    const highlight = record(raw);
+    if (!highlight || Object.keys(highlight).length !== 4 || !text(highlight.verse, 120) || !text(highlight.ref, 240) || !text(highlight.title, 1_000)
+      || (highlight.kind !== "Commentary" && highlight.kind !== "Midrash" && highlight.kind !== "Talmud")) return null;
+    highlights.push(Object.freeze({ verse: highlight.verse as string, ref: highlight.ref as string, kind: highlight.kind, title: highlight.title as string }));
+  }
+  return Object.freeze({ overview: guide.overview as string, aliyot: Object.freeze((guide.aliyot as unknown[]).map(line => line as string)), highlights: Object.freeze(highlights) });
+}
+
+/** A catalog entry additionally has to point at a source and at one Torah verse in its named portion. */
+export function weeklyStudyDraft(slug: unknown, value: unknown): WeeklyStudyGuide | null {
+  if (!weeklyReadingSlug(slug)) return null;
+  const guide = weeklyStudyGuide(value), reading = NAMED_READINGS.find(candidate => candidate.slug === slug);
+  const portion = reading?.passages.find(passage => passage.kind === "torah");
+  const verses = portion && canonicalReadingRef(portion.ref, "torah")?.verses;
+  if (!guide || !verses) return null;
+  for (const highlight of guide.highlights) {
+    const anchor = canonicalReadingRef(highlight.verse, "torah");
+    if (parseSourceRef(highlight.ref) !== highlight.ref || !anchor || anchor.verses.length !== 1 || !verses.includes(anchor.verses[0])) return null;
+  }
+  return guide;
+}
+
+/** The pre-authored catalog is complete only when it covers every regular weekly portion except Simchat Torah's Vezot Haberakhah. */
+export function weeklyStudyCatalog(value: unknown): Readonly<Record<string, WeeklyStudyGuide>> | null {
+  const catalog = record(value);
+  if (!catalog) return null;
+  const keys = Object.keys(catalog).sort(), expected = [...regularReadings].sort();
+  if (keys.length !== expected.length || keys.some((key, index) => key !== expected[index])) return null;
+  const result: Record<string, WeeklyStudyGuide> = Object.create(null);
+  for (const slug of expected) {
+    const guide = weeklyStudyDraft(slug, catalog[slug]);
+    if (!guide) return null;
+    result[slug] = guide;
+  }
+  return Object.freeze(result);
+}

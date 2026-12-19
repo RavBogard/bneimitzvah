@@ -1,11 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { entryProblems, inspectRepository, repositoryGit } from "../scripts/repo-policy.mjs";
 import { isolatedEnv } from "./helpers/isolatedEnv.mjs";
+
+test("weekly guide drafts must match the reviewed file at its exact path", async () => {
+  const path = "src/server/guide-admin/weekly-drafts.json";
+  const catalog = await readFile(new URL("../" + path, import.meta.url), "utf8");
+  assert.deepEqual(entryProblems(path, catalog), []);
+  assert.ok(entryProblems(path, catalog.replace("Genesis", "Other")).includes("weekly drafts differ from reviewed content"));
+  assert.ok(entryProblems("nested/" + path, catalog).includes("data file outside reviewed allow-list"));
+});
 
 test("policy rejects prohibited filenames regardless of location and case", () => {
   for (const file of ["recording.MP3", "trope/cells/model.safetensors", ".env.local", "nested/.env.example", "auth.local.json", "server.pem", "id_ed25519", "family.csv"]) {

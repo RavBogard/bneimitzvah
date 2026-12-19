@@ -1,5 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import weeklyDrafts from "./weekly-drafts.json";
+import { weeklyReadingSlug, weeklyStudyCatalog } from "../../lib/readings/weekly-sources";
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { createAccessService } from "../access/service";
@@ -41,6 +43,7 @@ const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const readingOf = (place: ReadingPlace | null) => place ? Object.freeze({ slug: place.slug, name: place.name, order: place.order }) : null;
 
 type Guides<Q extends PgQueryResultHKT> = Pick<ReturnType<typeof createStudyGuideService<Q>>, "publishBaseGuide" | "holdBaseGuide">;
+const WEEKLY_DRAFTS = weeklyStudyCatalog(weeklyDrafts);
 export function createGuideAdminService<Q extends PgQueryResultHKT>(input: { access: Access<Q>; discussions: Pick<DiscussionService<Q>, "withdrawDiscussion">; guides: Guides<Q> }) {
   const read = <T>(request: AccessRequest, action: (tx: AccessTransaction<Q>, actor: Actor) => Promise<T>) =>
     input.access.withAdminCapability(request, { mode: "admin", capability: "read-guides" }, action);
@@ -134,6 +137,14 @@ export function createGuideAdminService<Q extends PgQueryResultHKT>(input: { acc
     });
   }
 
+  /** Pre-authored weekly-study drafts are previewed only by a Guides administrator. They are never part of the public reader. */
+  async function weekly(request: AccessRequest, supplied: { reading: unknown }) {
+    const reading = supplied.reading;
+    if (!weeklyReadingSlug(reading)) throw new AccessDenied(404);
+    if (!WEEKLY_DRAFTS) throw new Error("Invalid weekly study catalog");
+    return read(request, async () => Object.freeze({ guide: WEEKLY_DRAFTS[reading] ?? null }));
+  }
+
   /** Authority first, as guide sharing does: a caller who may not write is refused before any body is read or any argument judged. */
   const authorize = (request: AccessRequest & { method?: string }) => write(request, async () => undefined);
   // The writes: the MCP tools' own service functions, with the arguments those tools pass.
@@ -150,5 +161,5 @@ export function createGuideAdminService<Q extends PgQueryResultHKT>(input: { acc
   const holdGuide = (request: AccessRequest & { method?: string }, supplied: { kind: unknown; readingKey: unknown; version: unknown }) =>
     input.guides.holdBaseGuide(rabbi(request), { kind: supplied.kind, readingKey: supplied.readingKey, version: supplied.version, mutationId: randomUUID() });
 
-  return Object.freeze({ overview, guideText, authorize, withdrawDiscussion, approvePortionSummary, withdrawPortionSummary, releaseGuide, holdGuide });
+  return Object.freeze({ overview, guideText, weekly, authorize, withdrawDiscussion, approvePortionSummary, withdrawPortionSummary, releaseGuide, holdGuide });
 }

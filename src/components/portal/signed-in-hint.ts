@@ -4,6 +4,15 @@
  * control to show first: it grants nothing, names no one, and any server answer replaces it.
  */
 export const SIGNED_IN_HINT = "crc-torah:signed-in/v1";
+/** Same-tab hint changes do not fire the browser's `storage` event, so consumers also subscribe here. */
+export const IDENTITY_HINT_CHANGE = "crc-torah:identity-hint-change";
+export function subscribeToIdentityHint(notify: () => void): () => void {
+  const changed = () => notify();
+  window.addEventListener("storage", changed);
+  window.addEventListener(IDENTITY_HINT_CHANGE, changed);
+  return () => { window.removeEventListener("storage", changed); window.removeEventListener(IDENTITY_HINT_CHANGE, changed); };
+}
+function announceIdentityHintChange(): void { try { window.dispatchEvent(new Event(IDENTITY_HINT_CHANGE)); } catch { /* Server rendering and unusual browser sandboxes have no event target. */ } }
 
 export function signedInHint(): boolean {
   try { return window.localStorage.getItem(SIGNED_IN_HINT) === "1"; } catch { return false; }
@@ -11,6 +20,7 @@ export function signedInHint(): boolean {
 export function rememberSignedIn(on: boolean): void {
   try { if (on) window.localStorage.setItem(SIGNED_IN_HINT, "1"); else window.localStorage.removeItem(SIGNED_IN_HINT); } catch { /* Storage blocked: Save asks when pressed. */ }
   if (!on) rememberAdmin(false);
+  announceIdentityHintChange();
   try { window.sessionStorage.removeItem(SIGN_IN_PENDING); } catch { /* Nothing pending here. */ }
 }
 
@@ -24,6 +34,7 @@ export function adminHint(): boolean {
 }
 export function rememberAdmin(on: boolean): void {
   try { if (on) window.localStorage.setItem(ADMIN_HINT, "1"); else window.localStorage.removeItem(ADMIN_HINT); } catch { /* Storage blocked: the workspace tabs are still on My Readings. */ }
+  announceIdentityHintChange();
 }
 
 /**

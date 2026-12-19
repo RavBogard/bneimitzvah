@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFile, lstat } from "node:fs/promises";
 import { promisify } from "node:util";
 import { extname, join } from "node:path";
@@ -12,6 +13,9 @@ const DATA = new Set([".json", ".csv", ".tsv", ".txt", ".jsonl", ".ndjson"]);
 // The Learn to lein course content: reviewed text and engine word ranges only. Fields derived from the
 // private PocketTorah index (alignment scores, recording keys, index word counts) never enter it.
 const COURSE_DATA = "src/lib/learn/lessons.json";
+// This one reviewed set of original outlines, titles and citation metadata. Changing the prose requires a new review.
+const WEEKLY_DRAFTS = "src/server/guide-admin/weekly-drafts.json";
+const WEEKLY_DIGEST = "4e0fcd5207ae4aafabc46b3380a4a3fa7d018a9ab66a0cc34c1b45dd5f8b0181";
 const COURSE_PRIVATE_FIELDS = /"(?:alignScore|recording|indexWords)"\s*:|[A-Za-z]:[\\/]+private[\\/]/i;
 // The service course (release 2.0): structure and the congregation's approved teaching only. course.json may hold Hebrew
 // nowhere but its alphabet table (single letters and vowel marks); a congregation file holds no Hebrew at all. Both are
@@ -43,7 +47,7 @@ function siddurFeedProblem(text) {
   if (LICENSED_LANE.test(text)) return "licensed siddur lane marker";
   if (SIDDUR_FEED_SHAPE.test(text) && new Set([...text.matchAll(SIDDUR_FEED_FIELDS)].map(match => match[0].replace(/\s/g, ""))).size >= 2) return "siddur feed content";
 }
-const CONFIGS = new Set(["package.json", "package-lock.json", "tsconfig.json", ".impeccable/config.json", ".impeccable/design.json", COURSE_DATA]);
+const CONFIGS = new Set(["package.json", "package-lock.json", "tsconfig.json", ".impeccable/config.json", ".impeccable/design.json", COURSE_DATA, WEEKLY_DRAFTS]);
 const DRIZZLE_METADATA = /^src\/server\/db\/migrations\/meta\/(?:_journal|[0-9]{4}_snapshot)\.json$/;
 function reviewedCrons(text) {
   try {
@@ -123,6 +127,7 @@ export function entryProblems(path, content = "") {
   if (file === SHERMET_LIBRARY_FILE) { const problem = shermetMetadataProblem(text); if (problem) problems.push(problem); }
   if (data && (file === SERVICE_COURSE_FILE || SERVICE_COURSE_TENANT.test(file))) { const problem = serviceCourseProblem(file, text); if (problem) problems.push(problem); }
   if (file === COURSE_DATA && COURSE_PRIVATE_FIELDS.test(text)) problems.push("private index field in course data");
+  if (file === WEEKLY_DRAFTS && createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex") !== WEEKLY_DIGEST) problems.push("weekly drafts differ from reviewed content");
   if (file === "vercel.json" && !reviewedCrons(text)) problems.push("deployment config must contain only the reviewed daily jobs");
   if (migrationMetadata) {
     try {

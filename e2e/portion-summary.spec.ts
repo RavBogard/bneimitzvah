@@ -75,7 +75,7 @@ test("the approved guide opens from its direct trigger, names the outline, and m
   await mock(page);
   await page.goto(week);
   await expect(firstVerse(page)).toBeVisible();
-  await page.getByText("Aliyah guide", { exact: true }).first().click();
+  await page.getByText("Weekly prep", { exact: true }).first().click();
   const guide = page.locator("[data-weekly-guide]");
   await expect(guide.getByText("Synthetic outline line for aliyah 2", { exact: true })).toBeVisible();
   await guide.locator('[data-weekly-aliyah="2"]').click();
@@ -85,24 +85,58 @@ test("the approved guide opens from its direct trigger, names the outline, and m
   await expect(guide.getByText("Synthetic outline line for aliyah 2", { exact: true })).toBeHidden();
 });
 
-test("a draft keeps the weekly guide's local links and loads opening previews without publishing a summary", async ({ page }) => {
+test("the public guide shows opening verses in place of drafts and has no external weekly-source links", async ({ page }) => {
   await mock(page, { summary: "draft" });
   await page.goto(week);
   await expect(firstVerse(page)).toBeVisible();
   await expect(block(page)).toHaveCount(0);
-  await page.getByText("Aliyah guide", { exact: true }).first().click();
+  await page.getByText("Weekly prep", { exact: true }).first().click();
   const guide = page.locator("[data-weekly-guide]");
-  await expect(guide.getByRole("link", { name: /In a nutshell/ })).toHaveAttribute("target", "_blank");
-  await expect(guide.getByRole("link", { name: /Aliyah summary/ })).toHaveAttribute("referrerpolicy", "no-referrer");
+  await expect(guide.getByRole("link")).toHaveCount(0);
   await expect(guide.getByText("Synthetic translation Genesis 18:1", { exact: true })).toBeVisible();
   await expect(guide.getByText("Synthetic outline line for aliyah 1", { exact: true })).toHaveCount(0);
+});
+
+test("an admin can review AI source highlights, open their source, and jump to another section", async ({ page }) => {
+  await mock(page, { summary: "draft" });
+  await page.addInitScript(() => { localStorage.setItem("crc-torah:signed-in/v1", "1"); localStorage.setItem("crc-torah:admin/v1", "1"); });
+  await page.route("**/api/admin/guides/weekly?reading=vayera", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, guide: {
+    overview: "A synthetic AI overview for staff review.", aliyot: [1, 2, 3, 4, 5, 6, 7].map(n => `AI guide line ${n}`), highlights: [
+      { verse: "Genesis 19:1", ref: "Berakhot 2a", kind: "Talmud", title: "A synthetic Talmud connection" },
+      { verse: "Genesis 21:5", ref: "Genesis Rabbah 1:1", kind: "Midrash", title: "A synthetic Midrash connection" }
+    ]
+  } }) }));
+  await page.route("**/api/public/source?*", route => route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "missing" }) }));
+  await page.goto(week);
+  await expect(firstVerse(page)).toBeVisible();
+  const guide = page.locator("[data-weekly-guide]");
+  await expect(guide.getByText("AI draft · For review")).toBeVisible();
+  await expect(guide.getByRole("link", { name: "Manage summaries" })).toBeVisible();
+  const sourceTab = guide.getByRole("tab", { name: "Source highlights" });
+  if (await sourceTab.isVisible()) await sourceTab.click();
+  const highlights = guide.getByRole("complementary", { name: "Source highlights" });
+  await expect(highlights).toBeVisible();
+  await expect(highlights.getByText("AI selections · For review")).toBeVisible();
+  await highlights.getByRole("button", { name: "Read source" }).first().click();
+  await expect(highlights.getByRole("link", { name: "Open on Sefaria" })).toBeVisible();
+  await highlights.getByRole("button", { name: /Read Genesis 21:5/ }).click();
+  await expect(guide).toBeHidden();
+  const destination = page.locator('[data-study-rows] [data-verse-ref="Genesis 21:5"]');
+  await expect(destination).toBeVisible();
+  await expect(destination.locator("button[data-verse-number]")).toBeFocused();
+  await expect(page.getByText("Reading view", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-study-sheet][data-reading-only]")).toBeVisible();
+  await expect(guide.getByRole("link", { name: "Manage summaries" })).toBeHidden();
+  await page.goto(`${week}&verse=2`);
+  await expect(firstVerse(page)).toBeVisible();
+  await expect(page.locator("[data-weekly-guide]")).toBeHidden();
 });
 
 test("Add adds an entire aliyah, closes and jumps to it, then Print preserves the week's date after a verse is trimmed", async ({ page }) => {
   await mock(page);
   await page.goto(week);
   await expect(firstVerse(page)).toBeVisible();
-  await page.getByText("Aliyah guide", { exact: true }).first().click();
+  await page.getByText("Weekly prep", { exact: true }).first().click();
   const guide = page.locator("[data-weekly-guide]");
   await guide.locator('[data-add-aliyah="2"]').click();
   await expect(guide.locator('[data-add-aliyah="2"]')).toBeHidden();
@@ -127,7 +161,7 @@ test("the weekly guide belongs only to full-portion Study, never Lein or trienni
   await page.goto(`${week}&pick=triennial`);
   await expect(firstVerse(page)).toBeVisible();
   await expect(page.locator("[data-weekly-guide]")).toHaveCount(0);
-  await expect(page.getByText("Aliyah guide", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Weekly prep", { exact: true })).toHaveCount(0);
 });
 
 test("the sources close the page, at every width, and open at their verse; there is no Sources button in the tool row", async ({ page }) => {

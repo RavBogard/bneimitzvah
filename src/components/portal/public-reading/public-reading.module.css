@@ -77,6 +77,10 @@
 .guideTrigger:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 6px; }
 .studyPrep > :global([data-study-about]) { grid-column: 1; }
 .studyPrep > :global([data-weekly-guide]), .studyPrep > :global([data-weekly-guide]) + * { grid-column: 2; }
+/* An open admin review has two useful columns of its own; let it use the reading desk rather than nesting in About's rail. */
+.studyPrep:has(> :global([data-weekly-guide][data-highlights]:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+.studyPrep:has(> :global([data-weekly-guide][data-highlights]:not([hidden]))) > :global([data-weekly-guide]) { grid-column: 1 / -1; }
+.guideReading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; margin-block: 0.5rem; padding-block: 0.5rem; border-block: 1px solid var(--color-rule); color: var(--color-muted); font-size: 0.875rem; }.guideReading strong { color: var(--color-ink); }.guideReading button { min-height: 40px; border: 0; background: transparent; color: var(--color-action); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 0.18em; }.guideReading > :global(.button-secondary) { margin-inline-start: auto; padding-inline: 0.75rem; border: 1px solid var(--color-control-rule); background: var(--color-surface); color: var(--color-ink); text-decoration: none; }
 @media (max-width: 640px) {
   .readHeader { margin-block-end: .25rem; }
   .readHeader .titleLine { line-height: 1.4; }

@@ -4,7 +4,7 @@ Updated 2026-12-19. This file is replaced, not appended: it says where the work 
 
 ## Weekly Shabbat preparation, December 19
 
-[Analysis and plan](../2026-12-19-weekly-prep/PLAN.md). Weekly Torah Study puts an aliyah guide and a shortcut to the existing verse chooser beside the text. The guide uses actual weekly boundaries, approved outlines and matching links to both Chabad articles. On weeks without a published summary, opening verses give a preview. Review summary leads admins to the existing filtered Guides page. No new publication authority, account changes, storage or migration.
+[Analysis and plan](../2026-12-19-weekly-prep/PLAN.md). Daniel clarified that the weekly Study guide should stand on its own. Weekly prep opens first in full weekly Study for admins and replaces the Chabad shortcuts with a signed-in Guides admin preview of 60 original AI overviews and outlines plus 212 verse-linked choices from commentary, Midrash and Talmud. Choose an aliyah or jump from Source highlights to a verse for Hebrew and English together without audio or notes. JPS 2023 remains the reference, with verse comparison available. Public Study keeps approved summaries or opening verses and the verse chooser. The review catalog is independent of Guides approval records. No publication, attribution or migration. Check Vayigash with Megillah 16b and Genesis 45:14, then select Genesis 44:30–34 across the break.
 
 ## Admin link and print options, December 4
 

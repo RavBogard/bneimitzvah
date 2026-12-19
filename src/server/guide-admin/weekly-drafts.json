@@ -1,0 +1,2450 @@
+{
+  "bereshit": {
+    "overview": "Genesis moves from ordered creation to a world bent by violence. It follows people learning freedom, work, desire, and responsibility with irreversible consequences.",
+    "aliyot": [
+      "Creation is arranged across six days and a seventh-day rest.",
+      "A human is formed, placed in Eden, and given one prohibition.",
+      "Woman is formed; the pair eat, hide, and receive consequences.",
+      "They leave Eden; Cain kills Abel and is marked.",
+      "Lamech’s children become herders, musicians and metalworkers.",
+      "Lamech boasts of vengeance. The genealogy of Adam through Seth leads to Enoch.",
+      "The genealogy reaches Noah as human wrongdoing fills the earth."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 1:1",
+        "title": "A surprising place to begin",
+        "ref": "Rashi on Genesis 1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 2:1",
+        "title": "Finishing creation on Shabbat",
+        "ref": "Shabbat 119b:2",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 2:18",
+        "title": "The first thing called bad",
+        "ref": "Ramban on Genesis 2:18:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 4:9",
+        "title": "Responsibility for a brother",
+        "ref": "Bereshit Rabbah 22:9",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "noach": {
+    "overview": "Noah preserves life through a flood while the story tests how a renewed world will use power. Its later generations build a city and tower, then disperse into distinct peoples.",
+    "aliyot": [
+      "Noah is told to build an ark and gather living creatures.",
+      "Noah's household and animals enter as the flood begins.",
+      "Waters cover the land, then recede until mountains appear.",
+      "Noah leaves the ark; human life and blood are newly regulated.",
+      "The rainbow covenant promises that a flood will not destroy all flesh.",
+      "Noah's drunken exposure brings a curse on Canaan; nations descend from Noah.",
+      "People build Babel, are scattered by language, and Abram's line begins."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 6:9",
+        "title": "Righteous by whose standards",
+        "ref": "Rashi on Genesis 6:9",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 8:11",
+        "title": "The dove and the olive leaf",
+        "ref": "Sanhedrin 108b:17",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 9:6",
+        "title": "A life made in the divine image",
+        "ref": "Ibn Ezra on Genesis 9:6:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 11:4",
+        "title": "Building a name",
+        "ref": "Bereshit Rabbah 38:8",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "lech-lecha": {
+    "overview": "Abram leaves home for an uncertain land, navigating famine, war, property, and a covenant. The portion repeatedly asks what trust costs when survival and family security are at stake.",
+    "aliyot": [
+      "Abram travels to Canaan, then seeks food in Egypt during famine.",
+      "Pharaoh takes Sarai into his household, then sends Abram and Sarai away after plagues strike.",
+      "The herders quarrel, Lot chooses the Jordan plain and Abram makes his home near Hebron.",
+      "Abram rescues Lot and others after a regional war.",
+      "Abram refuses a king's reward and receives a promise of descendants.",
+      "A covenant names Abram's descendants, while Hagar bears Ishmael.",
+      "God establishes circumcision as the sign of the covenant and promises a son to Sarah."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 12:1",
+        "title": "Leaving home",
+        "ref": "Rashi on Genesis 12:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 12:5",
+        "title": "The people who came along",
+        "ref": "Bereshit Rabbah 39:14",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Genesis 14:14",
+        "title": "Who went to rescue Lot",
+        "ref": "Nedarim 32a:14",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 15:6",
+        "title": "Whose righteousness counts",
+        "ref": "Ramban on Genesis 15:6:1",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "vayera": {
+    "overview": "Abraham's household hosts strangers, argues over Sodom, and faces family division and a near-sacrifice. The stories put hospitality, justice, protection, and parental authority under severe pressure.",
+    "aliyot": [
+      "Visitors announce Sarah's coming child despite her age.",
+      "Abraham presses for Sodom's innocent people rather than accept collective destruction.",
+      "Lot receives visitors in Sodom as the city threatens violence.",
+      "Lot escapes; Sodom falls; Lot's daughters bear sons; Isaac is born.",
+      "Sarah sends Hagar and Ishmael away, and they survive in the wilderness.",
+      "Abraham and Abimelech negotiate rights to a well at Beersheba.",
+      "Abraham binds Isaac, then stops; the chapter closes with a family genealogy."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 18:1",
+        "title": "Visiting the sick",
+        "ref": "Rashi on Genesis 18:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 18:3",
+        "title": "When guests take precedence",
+        "ref": "Shabbat 127a:13",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 18:25",
+        "title": "Challenging the judge of all the earth",
+        "ref": "Ibn Ezra on Genesis 18:25",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 22:2",
+        "title": "The slow naming of Isaac",
+        "ref": "Bereshit Rabbah 55:7",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "chayei-sara": {
+    "overview": "Sarah's death leads Abraham to secure a burial place and a future marriage for Isaac. The portion treats land, inheritance, and kinship as concrete obligations carried out through negotiation.",
+    "aliyot": [
+      "Abraham purchases Machpelah from Ephron as Sarah's burial place.",
+      "He buries Sarah and sends a servant to seek Isaac's wife.",
+      "At a well, Rebekah waters the servant's camels and is identified.",
+      "The servant recounts his mission and requests Rebekah's family's consent.",
+      "Rebekah agrees to leave; she meets Isaac, and they marry.",
+      "Abraham's later children are listed; he dies and Isaac inherits.",
+      "Ishmael's descendants and death close the account."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 23:1",
+        "title": "Counting Sarah’s years",
+        "ref": "Rashi on Genesis 23:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 24:14",
+        "title": "A test at the well",
+        "ref": "Taanit 4a:5",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 24:63",
+        "title": "Isaac in the field",
+        "ref": "Berakhot 26b:6",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 24:67",
+        "title": "A mother’s tent",
+        "ref": "Bereshit Rabbah 60:16",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "toldot": {
+    "overview": "Isaac's household is shaped by scarcity, rivalry, and a blessing obtained through deception. The portion asks what happens when inheritance is treated as a prize to seize or protect.",
+    "aliyot": [
+      "The twins struggle before birth. Esau later trades his birthright for a meal.",
+      "Isaac repeats Abraham's danger in Gerar and prospers there.",
+      "Isaac reopens wells amid disputes with local herders.",
+      "God appears to Isaac at Beersheba, where Abimelech comes to seek a pact.",
+      "Jacob impersonates Esau to obtain Isaac's blessing.",
+      "Isaac blesses Jacob, then Esau receives a harsher future.",
+      "Jacob leaves for Laban; Esau marries into Ishmael's family."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 25:22",
+        "title": "A struggle before birth",
+        "ref": "Rashi on Genesis 25:22",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 25:28",
+        "title": "Playing favorites",
+        "ref": "Rashbam on Genesis 25:28",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 27:22",
+        "title": "Jacob’s voice and Esau’s hands",
+        "ref": "Gittin 57b:9",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 27:34",
+        "title": "The cry after the blessing",
+        "ref": "Bereshit Rabbah 67:4",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "vayetzei": {
+    "overview": "Jacob builds a household while working under Laban's shifting terms and finally leaves. Marriage, labor, fertility, and property are negotiated in a family where no agreement stays simple.",
+    "aliyot": [
+      "Jacob dreams of a stairway and vows to return to the place.",
+      "He meets Rachel at a well and enters Laban's household.",
+      "Laban substitutes Leah for Rachel; both sisters bear children through rivalry.",
+      "Mandrakes and bargaining shape the sisters' contest over children.",
+      "Jacob's breeding arrangement increases his flocks and strains Laban's trust.",
+      "Jacob leaves secretly; Laban pursues and searches for household gods.",
+      "Jacob and Laban make a boundary covenant; Jacob approaches Esau."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 28:11",
+        "title": "Stones for a pillow",
+        "ref": "Rashi on Genesis 28:11",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 28:12",
+        "title": "A ladder between worlds",
+        "ref": "Chullin 91b:9",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 29:25",
+        "title": "The morning after the wedding",
+        "ref": "Bereshit Rabbah 70:19",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Genesis 30:22",
+        "title": "Remembering Rachel",
+        "ref": "Rosh Hashanah 11a:16",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "vayishlach": {
+    "overview": "Jacob returns fearing Esau, survives a night struggle, and confronts violence within his family. Reconciliation and settlement do not erase the damage done to Dinah or the surrounding towns.",
+    "aliyot": [
+      "Hearing that Esau is coming with four hundred men, Jacob divides his camp and prays.",
+      "Jacob prepares his family, wrestles overnight, and receives the name Israel.",
+      "Jacob limps away from his night of wrestling. Esau runs to embrace him.",
+      "Jacob settles near Shechem and builds an altar.",
+      "After the assault on Dinah, Simeon and Levi kill the men of Shechem. Jacob takes his household to Bethel.",
+      "Rachel dies giving birth to Benjamin. Jacob and Esau bury Isaac, and Esau’s family settles in Seir.",
+      "Edomite clans and kings are cataloged."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 32:8",
+        "title": "Fear before meeting Esau",
+        "ref": "Rashi on Genesis 32:8:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 32:25",
+        "title": "Wrestling alone",
+        "ref": "Chullin 91a:22",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 32:29",
+        "title": "A new name",
+        "ref": "Rashbam on Genesis 32:29:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 33:4",
+        "title": "The dots over a kiss",
+        "ref": "Bereshit Rabbah 78:9",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "vayeshev": {
+    "overview": "Joseph's dreams intensify a family conflict that becomes trafficking, while Judah's family makes its own painful compromises. In Egypt, Joseph's integrity brings imprisonment rather than immediate safety.",
+    "aliyot": [
+      "Joseph's dreams and favoritism provoke his brothers.",
+      "Joseph searches for his brothers. Reuben urges them to spare his life by throwing him into a pit.",
+      "The brothers strip Joseph and throw him into a pit. He is sold into Egypt, and Jacob sees the bloodied coat.",
+      "Judah, Tamar, and their families confront withheld obligation and public judgment.",
+      "Joseph succeeds in Potiphar's house because he is trusted with it.",
+      "Joseph rejects Potiphar's wife's advances and is imprisoned on her accusation.",
+      "Joseph interprets the cupbearer's and baker's dreams, but is forgotten."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 37:3",
+        "title": "The cost of a favorite child",
+        "ref": "Shabbat 10b:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 37:24",
+        "title": "What was in the pit",
+        "ref": "Rashi on Genesis 37:24:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 38:25",
+        "title": "Tamar protects Judah’s dignity",
+        "ref": "Bereshit Rabbah 84:19",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Genesis 39:11",
+        "title": "Joseph alone in the house",
+        "ref": "Sotah 36b:11",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "miketz": {
+    "overview": "Joseph rises from prison to national authority during a famine, then tests the brothers who once sold him. Food becomes leverage in a family still unable to speak honestly about its past.",
+    "aliyot": [
+      "Pharaoh dreams; Joseph is summoned from prison.",
+      "Joseph interprets seven years of plenty followed by famine.",
+      "Pharaoh appoints Joseph to store grain; Joseph's sons are born.",
+      "Famine brings Joseph's brothers to Egypt, where he recognizes them.",
+      "Simeon stays behind. Judah takes responsibility for Benjamin, and Jacob lets them go.",
+      "The brothers fear a trap when they are brought to Joseph’s home, where Joseph finally sees Benjamin.",
+      "Joseph seats his brothers in birth order and tests them by planting his cup in Benjamin’s sack."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 41:1",
+        "title": "Two years of waiting",
+        "ref": "Bereshit Rabbah 89:1-2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Genesis 41:16",
+        "title": "Who interprets a dream",
+        "ref": "Rashi on Genesis 41:16:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 42:21",
+        "title": "Remembering a brother’s distress",
+        "ref": "Ramban on Genesis 42:21:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 43:34",
+        "title": "Benjamin’s larger portion",
+        "ref": "Shabbat 139a:13",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "vayigash": {
+    "overview": "Judah once proposed selling Joseph. Now he offers his own freedom to save Benjamin. Joseph tells his brothers who he is, and the family finds safety in Egypt just as other families surrender their land for food.",
+    "aliyot": [
+      "Judah retells the journey from his father’s point of view, stopping at the thought of going home without Benjamin.",
+      "Judah offers to take Benjamin’s place. Joseph clears the room, weeps and tells his brothers who he is.",
+      "Joseph asks the brothers to bring Jacob to Goshen, embraces Benjamin and weeps with each brother.",
+      "Pharaoh supplies wagons. Jacob can hardly believe the news until he sees them.",
+      "Jacob sets out for Egypt, hears reassurance at Beersheba and travels with a household whose members are named.",
+      "Joseph reunites with Jacob. The brothers ask for grazing land, and Jacob blesses Pharaoh.",
+      "Joseph feeds his family while other Egyptians exchange their livestock, land and labor for grain."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 44:18",
+        "title": "Judah steps forward",
+        "ref": "Bereshit Rabbah 93:3",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Genesis 45:1",
+        "title": "Joseph sends the witnesses away",
+        "ref": "Rashi on Genesis 45:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 45:14",
+        "title": "Tears on Benjamin’s neck",
+        "ref": "Megillah 16b:2",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 47:19",
+        "title": "Hunger and the price of bread",
+        "ref": "Ramban on Genesis 47:19:1",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "vayechi": {
+    "overview": "Jacob crosses his hands to bless his grandsons and gives each son a different account of his future. After the funeral, the brothers wonder whether Joseph has been waiting for their father’s death to take revenge.",
+    "aliyot": [
+      "Jacob asks Joseph to bury him in Canaan and adopts Ephraim and Manasseh.",
+      "Jacob blesses Joseph's sons despite failing eyesight.",
+      "Jacob gives Ephraim the older brother's place over Manasseh.",
+      "Jacob confronts Reuben, Simeon and Levi, gives Judah a lion’s strength and speaks of Zebulun, Issachar and Dan.",
+      "Jacob speaks of Gad’s attackers, Asher’s food and Naphtali’s freedom before blessing Joseph with abundance.",
+      "The family buries Jacob in Canaan. Fearing revenge, the brothers send Joseph a message in their father’s name.",
+      "Joseph dies after asking that his bones eventually be carried from Egypt."
+    ],
+    "highlights": [
+      {
+        "verse": "Genesis 48:14",
+        "title": "Jacob crosses his hands",
+        "ref": "Rashi on Genesis 48:14:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Genesis 49:1",
+        "title": "What Jacob hoped to tell his children",
+        "ref": "Pesachim 56a:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Genesis 50:15",
+        "title": "Fear after a father’s death",
+        "ref": "Bereshit Rabbah 100:8",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Genesis 50:17",
+        "title": "A message in the name of peace",
+        "ref": "Yevamot 65b:7",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "shemot": {
+    "overview": "Exodus opens with a regime turning fear into forced labor and child killing, then follows Moses' reluctant emergence. Private acts of protection become a public challenge to a ruler's power.",
+    "aliyot": [
+      "Midwives refuse Pharaoh's order to kill Hebrew newborn boys.",
+      "Moses is hidden, adopted by Pharaoh's daughter, and raised at court.",
+      "Moses kills an overseer, flees, and helps women at a well.",
+      "At the bush, Moses is called to confront Pharaoh.",
+      "Moses resists the assignment and receives signs and Aaron's help.",
+      "Moses returns to Egypt; Aaron gathers the elders.",
+      "Pharaoh increases labor, and Moses questions the mission."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 1:8",
+        "title": "A king who did not know Joseph",
+        "ref": "Rashi on Exodus 1:8",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 1:15",
+        "title": "The names of the midwives",
+        "ref": "Sotah 11b:11",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 2:5",
+        "title": "Pharaoh’s daughter reaches out",
+        "ref": "Shemot Rabbah 1:23",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 3:2",
+        "title": "Why a thornbush",
+        "ref": "Ramban on Exodus 3:2",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "vaera": {
+    "overview": "Moses and Aaron confront Pharaoh through escalating disasters while the enslaved people wait for change. The account keeps returning to authority, refusal, and the human cost of hardened policy.",
+    "aliyot": [
+      "God reaffirms the promise to free the Israelites despite their despair.",
+      "A genealogy traces the families of Reuben, Simeon and Levi to identify Moses and Aaron.",
+      "Moses and Aaron receive their charge to speak to Pharaoh.",
+      "Aaron's staff becomes a serpent; blood and frogs afflict Egypt.",
+      "Pharaoh breaks his promise after the frogs disappear. Gnats defeat the magicians, and Moses warns of swarms.",
+      "Swarms spare Goshen. Disease strikes livestock, and boils leave the magicians unable to face Moses.",
+      "Hail destroys crops and fields; Pharaoh again retracts a concession."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 6:3",
+        "title": "A name the ancestors knew",
+        "ref": "Ramban on Exodus 6:3",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 6:9",
+        "title": "When suffering prevents listening",
+        "ref": "Rashi on Exodus 6:9",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 7:19",
+        "title": "Who strikes the Nile",
+        "ref": "Shemot Rabbah 9:10",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 8:15",
+        "title": "The limits of the magicians",
+        "ref": "Sanhedrin 67b:15",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "bo": {
+    "overview": "The final plagues force Pharaoh to release the Israelites, while households prepare a memorial meal for a night of terror. Liberation is paired immediately with practices meant to preserve its memory.",
+    "aliyot": [
+      "Moses demands release; Pharaoh offers a restricted departure.",
+      "Locusts consume what hail left, followed by darkness.",
+      "Pharaoh proposes another compromise; Moses refuses it.",
+      "The death of firstborn is announced and Passover rules are set.",
+      "Israelite elders prepare the lamb, blood marking, and hurried meal.",
+      "Firstborn die; Pharaoh sends the Israelites out with Egyptian goods.",
+      "Firstborn dedication and festival practices frame the departure."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 10:1",
+        "title": "Pharaoh’s hardened heart",
+        "ref": "Shemot Rabbah 13:1",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 12:2",
+        "title": "A people takes charge of time",
+        "ref": "Rashi on Exodus 12:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 12:22",
+        "title": "Staying inside until morning",
+        "ref": "Bava Kamma 60a:17",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 13:8",
+        "title": "Telling the story in the first person",
+        "ref": "Ramban on Exodus 13:8:1",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "beshalach": {
+    "overview": "Freedom begins with panic, hunger, and disputes over leadership rather than calm arrival. The sea crossing, food system, and Amalek attack show a people learning collective survival.",
+    "aliyot": [
+      "The Israelites take a longer route as Pharaoh begins pursuit.",
+      "Trapped at the sea, the people protest and Moses answers.",
+      "The sea divides and the Israelites cross on dry ground.",
+      "Egypt's army is overwhelmed; the song and bitter-water episode follow.",
+      "After leaving Elim the people remember Egypt’s food and accuse their leaders of bringing them into the wilderness to starve.",
+      "Manna and Sabbath instructions regulate gathering and rest.",
+      "Water dispute at Rephidim and Amalek's attack test communal endurance."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 13:17",
+        "title": "The long way out",
+        "ref": "Rashi on Exodus 13:17",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 14:15",
+        "title": "A moment to stop praying",
+        "ref": "Shemot Rabbah 21:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 15:2",
+        "title": "Making a commandment beautiful",
+        "ref": "Shabbat 133b:4",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 16:4",
+        "title": "Enough bread for one day",
+        "ref": "Ramban on Exodus 16:4",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "yitro": {
+    "overview": "Moses receives both a workable judicial system and the revelation at Sinai. The portion joins administrative limits with public commitments that shape Israel's life after slavery.",
+    "aliyot": [
+      "Jethro hears the story, rejoins Moses, and offers sacrifice.",
+      "Jethro urges Moses to delegate routine cases to capable judges.",
+      "Moses appoints officials and Jethro returns home.",
+      "Israel arrives at Sinai and is asked to accept a covenant.",
+      "The people prepare as the mountain shakes with sound and smoke.",
+      "Core commands address loyalty, worship, speech, rest, family, and harm.",
+      "The people fear direct speech; rules address altars and worship."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 18:1",
+        "title": "What brought Jethro",
+        "ref": "Rashi on Exodus 18:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 18:18",
+        "title": "The burden of judging alone",
+        "ref": "Shemot Rabbah 27:6",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 19:17",
+        "title": "At the foot of the mountain",
+        "ref": "Shabbat 88a:5",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 20:12",
+        "title": "Honoring parents",
+        "ref": "Ramban on Exodus 20:12:1",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "mishpatim": {
+    "overview": "After Sinai's broad commands, the text turns to cases about labor, injury, property, and social vulnerability. It makes everyday power visible by specifying remedies, limits, and duties.",
+    "aliyot": [
+      "Rules address Hebrew servants, assault, injury, and compensation.",
+      "Laws cover violence, theft, negligence, and damage by animals.",
+      "Property, lending, seduction, sorcery, and care for outsiders are regulated.",
+      "False reports and partiality are forbidden. People must return an enemy’s animal and help lift its load.",
+      "Sabbath, festivals, offerings, and produce set recurring obligations.",
+      "A messenger is promised ahead of Israel; foreign worship is rejected.",
+      "The covenant is ratified, and Moses ascends the mountain."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 21:1",
+        "title": "Law next to the altar",
+        "ref": "Rashi on Exodus 21:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 21:24",
+        "title": "The value of an eye",
+        "ref": "Bava Kamma 83b:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 22:20",
+        "title": "Remembering life as strangers",
+        "ref": "Shemot Rabbah 43:4",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 24:7",
+        "title": "Doing before hearing",
+        "ref": "Shabbat 88a:7",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "terumah": {
+    "overview": "The portion gives detailed plans for a portable sanctuary built from communal contributions. Sacred space is treated as skilled material work: measurements, textiles, metals, furniture, and boundaries.",
+    "aliyot": [
+      "Contributions are requested and the ark's materials are specified.",
+      "The cover, cherubim, table, and lampstand are described.",
+      "Curtains, clasps, and coverings define the dwelling's interior.",
+      "Frames, bars, and bases give the structure its support.",
+      "A veil separates the inner space; an entrance screen is made.",
+      "The altar and its utensils are specified.",
+      "Courtyard hangings, posts, and measurements enclose the sanctuary."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 25:2",
+        "title": "Giving from the heart",
+        "ref": "Shemot Rabbah 33:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 25:8",
+        "title": "A home among people",
+        "ref": "Rashi on Exodus 25:8:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 25:11",
+        "title": "Gold inside and out",
+        "ref": "Yoma 72b:9",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 25:20",
+        "title": "The faces of the cherubim",
+        "ref": "Bava Batra 99a:7",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "tetzaveh": {
+    "overview": "Priestly garments and installation rites turn public worship into disciplined, visible labor. The details ask who may serve, how authority is marked, and what daily maintenance requires.",
+    "aliyot": [
+      "Oil keeps the lamp burning; ephod materials and shoulder stones are assigned.",
+      "The breastpiece carries tribal names and the lots used for decisions.",
+      "Robe, tunic, turban, and plate mark Aaron's office.",
+      "Consecration begins with washing, clothing, and offerings.",
+      "Blood from the second ram marks ears, thumbs and toes. The installation and altar purification last seven days.",
+      "Two lambs are offered daily, one in the morning and one at twilight, at the place of meeting.",
+      "The incense altar stands before the curtain. Aaron tends it morning and evening and purifies it yearly."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 27:20",
+        "title": "Keeping a lamp burning",
+        "ref": "Rashi on Exodus 27:20",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 28:2",
+        "title": "What clothing can confer",
+        "ref": "Ramban on Exodus 28:2:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 28:35",
+        "title": "The sound of approaching",
+        "ref": "Arakhin 16a:14",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 28:38",
+        "title": "Responsibility borne on the forehead",
+        "ref": "Vayikra Rabbah 10:6",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "ki-tisa": {
+    "overview": "The portion moves from census money and Sabbath rules to the golden calf crisis and a repaired covenant. It tracks leadership failure, collective fear, and the difficult work of returning after betrayal.",
+    "aliyot": [
+      "Census payment, basin, anointing oil, incense, artisans, and Sabbath are ordered.",
+      "The people make a calf; Moses breaks the tablets and confronts Aaron.",
+      "Moses seeks continued accompaniment after the camp's breach.",
+      "Moses asks to see glory and is placed in a protective cleft.",
+      "New tablets are cut and Moses appeals for forgiveness.",
+      "Covenant terms reject other worship and set festival practices.",
+      "Moses brings the tablets down with a radiant face."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 30:13",
+        "title": "A half shekel for each person",
+        "ref": "Rashi on Exodus 30:13",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 31:13",
+        "title": "When building must stop",
+        "ref": "Beitzah 16a:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 32:19",
+        "title": "Moses breaks the tablets",
+        "ref": "Rashi on Exodus 32:19",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 33:18",
+        "title": "What Moses wanted to see",
+        "ref": "Shemot Rabbah 45:5",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "vayakhel": {
+    "overview": "The community responds to the sanctuary plan by giving materials and organizing skilled labor. Sabbath limits frame the project, insisting that even sacred construction has a stopping point.",
+    "aliyot": [
+      "Moses repeats Sabbath limits and calls for voluntary contributions.",
+      "People bring metals, textiles, skins, wood, oil, and stones.",
+      "Bezalel and Oholiab organize artisans; offerings exceed the need.",
+      "Craft workers make the curtains and coverings.",
+      "The artisans assemble frames and curtains, then Bezalel makes the ark, its cover and the table.",
+      "Bezalel makes the lampstand and incense altar, then prepares the oil and incense.",
+      "They make the altar, basin, courtyard, and associated textiles."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 35:1",
+        "title": "A community gathers again",
+        "ref": "Shemot Rabbah 48:1",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 35:3",
+        "title": "A fire on Shabbat",
+        "ref": "Rashi on Exodus 35:3:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 35:27",
+        "title": "The leaders’ late gift",
+        "ref": "Yoma 75a:19",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 36:7",
+        "title": "More than enough",
+        "ref": "Shemot Rabbah 51:2",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "pekudei": {
+    "overview": "An accounting of sanctuary materials leads into the final making, inspection, and assembly of the dwelling. The portion treats public trust and careful completion as part of communal religious work.",
+    "aliyot": [
+      "Materials are accounted for and priestly garments begin.",
+      "The ephod and breastpiece are made with named stones.",
+      "Other garments and the engraved plate are completed.",
+      "Moses inspects the completed work and blesses the workers.",
+      "Moses receives instructions for setting up and dedicating the dwelling.",
+      "The dwelling is erected and its furnishings are placed.",
+      "Moses finishes the courtyard. A cloud fills the sanctuary and signals when the people should travel."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 38:21",
+        "title": "Accounting for the gifts",
+        "ref": "Shemot Rabbah 51:3",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 38:22",
+        "title": "Bezalel and Moses",
+        "ref": "Rashi on Exodus 38:22:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 39:43",
+        "title": "A blessing for the workers",
+        "ref": "Bamidbar Rabbah 12:9",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 40:35",
+        "title": "A space even Moses cannot enter",
+        "ref": "Yoma 4b:9",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "vayikra": {
+    "overview": "Leviticus opens with a handbook for bringing offerings when gratitude, repair, or shared celebration calls for a public act. It distinguishes voluntary gifts from offerings required after a mistake, making intention and circumstance matter.",
+    "aliyot": [
+      "A person brings an unblemished animal burnt offering and lays a hand on it before it is prepared at the altar.",
+      "The instructions turn from larger animals to birds, then to flour mixed with oil and baked or cooked as an offering.",
+      "Salt accompanies offerings. Leaven and honey may be brought as first fruits but stay off the altar fire.",
+      "The well-being offering may come from cattle, sheep or goats. The portion specifies what goes on the altar.",
+      "Different offerings address errors by the anointed priest, the community or a leader.",
+      "An individual who withholds testimony, becomes impure, or makes an unkept oath brings a sin offering suited to available means.",
+      "For a person unable to afford birds, a small flour offering serves as the sin offering; unauthorized use of sacred property requires repayment plus a fifth and a reparation offering."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 1:1",
+        "title": "The call before the command",
+        "ref": "Rashi on Leviticus 1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 1:2",
+        "title": "Who may bring an offering",
+        "ref": "Ramban on Leviticus 1:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 2:1",
+        "title": "The person who brings flour",
+        "ref": "Menachot 104b:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 5:1",
+        "title": "When silence carries guilt",
+        "ref": "Vayikra Rabbah 6:2",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "tzav": {
+    "overview": "This portion gives priests operating instructions for offerings, then stages Aaron and his sons' seven-day installation. It treats ritual work as disciplined public service with rules about what may be eaten, burned, or left over.",
+    "aliyot": [
+      "The priest keeps the altar fire burning and removes the ashes of the daily burnt offering.",
+      "The text sets out a priest’s own grain offering and explains which portions of purification and reparation offerings the priests eat.",
+      "The rules for thanksgiving and other shared offerings set limits on when meat can be eaten and assign the priests their portions.",
+      "Moses washes and dresses Aaron and his sons and anoints the sanctuary.",
+      "Moses offers a bull to purify the altar, then burns the first ram as an offering.",
+      "Blood from the second ram touches the priests’ right ears, thumbs and big toes.",
+      "Moses sprinkles the priests and their garments, then tells them to stay at the sanctuary entrance for seven days."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 6:2",
+        "title": "The urgency of a command",
+        "ref": "Rashi on Leviticus 6:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 6:3",
+        "title": "Removing yesterday’s ashes",
+        "ref": "Rashi on Leviticus 6:3",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 6:6",
+        "title": "A fire that never goes out",
+        "ref": "Yoma 45b:4",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 7:12",
+        "title": "Reasons to give thanks",
+        "ref": "Vayikra Rabbah 9:5",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "shmini": {
+    "overview": "On the eighth day of their installation, Aaron begins public priestly service, but celebration turns to loss when two sons die after offering unauthorized fire. The portion then links holy service to discernment, including rules for permitted and forbidden animals.",
+    "aliyot": [
+      "Aaron brings sin and burnt offerings for himself and the people on the first day of public service.",
+      "Aaron completes the offerings and blesses the people as Moses and Aaron enter and leave the sanctuary.",
+      "Fire consumes the altar offering, then Nadav and Avihu die after bringing unauthorized fire; Aaron is silent and the surviving priests are warned against intoxication during service.",
+      "Moses reminds Aaron's surviving sons that they may eat their designated share of the offerings.",
+      "Aaron explains why the sin offering was burned rather than eaten after the deaths, and Moses accepts his explanation.",
+      "The text lists land animals, fish, birds, insects, and creeping things that may or may not be eaten or touched when dead.",
+      "Vessels, food, water, and people can become impure through contact with specified carcasses, and the chapter closes by restating dietary distinctions."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 9:1",
+        "title": "The eighth day",
+        "ref": "Rashi on Leviticus 9:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 10:2",
+        "title": "The deaths of Aaron’s sons",
+        "ref": "Megillah 10b:9",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 10:3",
+        "title": "Aaron’s silence",
+        "ref": "Vayikra Rabbah 12:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 11:44",
+        "title": "Holiness at the table",
+        "ref": "Ibn Ezra on Leviticus 11:44:1",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "tazria": {
+    "overview": "This portion sets procedures for childbirth and for examining skin eruptions, fabrics, and leather for a condition requiring quarantine. It makes public health inspection a structured responsibility rather than a matter of rumor.",
+    "aliyot": [
+      "After childbirth, a woman observes specified periods before bringing offerings, with different timelines for a son and a daughter.",
+      "A priest examines a suspicious swelling or discoloration and may quarantine the person for seven days before deciding the case.",
+      "The priest examines a skin mark arising from a boil and decides whether it requires quarantine.",
+      "The same inspection process addresses a mark caused by a burn.",
+      "The priest examines conditions of the scalp and beard and distinguishes harmless spots on the skin.",
+      "Rules for baldness and isolation give way to spreading marks on wool, linen and leather.",
+      "If the mark persists after washing or spreads, the affected article is burned; if it fades, the priest orders a further washing and inspection."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 12:2",
+        "title": "The days after birth",
+        "ref": "Vayikra Rabbah 14:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 12:3",
+        "title": "Circumcision on the eighth day",
+        "ref": "Shabbat 132a:19",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 12:6",
+        "title": "An offering after childbirth",
+        "ref": "Ibn Ezra on Leviticus 12:6:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 13:46",
+        "title": "Outside the camp",
+        "ref": "Arakhin 16b:2",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "metzora": {
+    "overview": "This portion describes a person's return from a skin condition, then addresses contaminated houses and bodily discharges. It follows people through separation, inspection, cleansing, and reentry into ordinary life.",
+    "aliyot": [
+      "A priest meets a recovered person outside the camp and performs an initial cleansing rite with birds, cedarwood, crimson yarn, and hyssop.",
+      "On the eighth day, the recovered person brings offerings, and the priest applies oil and blood in a prescribed restoration ritual.",
+      "A person with limited means brings a reduced set of offerings for the same restoration process.",
+      "A house with a spreading discoloration is emptied, inspected, quarantined, and if necessary stripped or demolished.",
+      "The chapter summarizes the rules for skin conditions, fabric damage, and male discharges, including the impurity caused by contact and washing requirements.",
+      "Rules for semen emissions and for a woman's menstrual or irregular discharge specify washing, waiting, and what objects become impure.",
+      "After an irregular discharge ends, the person counts seven days and brings birds for offerings on the eighth day."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 14:2",
+        "title": "The priest goes out",
+        "ref": "Vayikra Rabbah 16:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 14:4",
+        "title": "Birds and speech",
+        "ref": "Arakhin 16b:3",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 14:35",
+        "title": "A householder’s uncertainty",
+        "ref": "Rashi on Leviticus 14:35:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 14:36",
+        "title": "Emptying the house",
+        "ref": "Rashi on Leviticus 14:36",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "achrei-mot": {
+    "overview": "After the deaths of Aaron's sons, this portion restricts entry into the innermost sanctuary and assigns an annual day of cleansing. It also regulates slaughter, blood, and sexual conduct, locating private behavior within communal limits.",
+    "aliyot": [
+      "Aaron may enter the inner sanctuary only through a specified preparation, bringing offerings and wearing plain linen garments.",
+      "Aaron purifies the altar and sanctuary, then sends a goat into the wilderness after confessing the people's wrongs over it.",
+      "The cleansing rite is completed and marked as an annual day of self-denial and rest.",
+      "Israelites must bring animals intended for slaughter to the sanctuary rather than offering them elsewhere.",
+      "The text prohibits consuming blood and requires hunters to cover the blood of a wild animal or bird with earth.",
+      "Sexual relations with close relatives, during menstruation, and practices associated with Molech are prohibited.",
+      "The chapter prohibits additional sexual relationships and warns that the land is depicted as rejecting the practices named."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 16:1",
+        "title": "After the deaths of two sons",
+        "ref": "Rashi on Leviticus 16:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 16:2",
+        "title": "Entering the sanctuary",
+        "ref": "Vayikra Rabbah 21:7",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 16:30",
+        "title": "What the day can repair",
+        "ref": "Sforno on Leviticus 16:30",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 18:5",
+        "title": "Living by the commandments",
+        "ref": "Yoma 85b:3",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "kedoshim": {
+    "overview": "This portion translates communal holiness into ordinary conduct: family respect, honest commerce, care for neighbors, and limits on exploitation. Its laws make ethics concrete in fields, courts, workplaces, and intimate life.",
+    "aliyot": [
+      "People are told to honor parents, observe Sabbaths, reject idols, leave harvest gleanings for the poor, and avoid theft, deception, and withholding wages.",
+      "Impartial judgment, rebuke, vengeance and love of a neighbor precede rules on mixed breeding and planting.",
+      "Fruit trees are left untouched for three years, and divination, body markings for the dead, prostitution, and disrespect for elders are prohibited.",
+      "A resident stranger must be treated as a native, and weights and measures must be accurate.",
+      "The text condemns giving children to Molech, consulting mediums, and failure to report certain offenses, and it calls for separation from these practices.",
+      "The passage assigns penalties for cursing parents and for prohibited sexual relations.",
+      "Israelites are told to distinguish permitted animals from forbidden ones and avoid the practices of the nations they displace."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 19:2",
+        "title": "What holiness asks of us",
+        "ref": "Ramban on Leviticus 19:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 19:14",
+        "title": "A stumbling block before the blind",
+        "ref": "Rashi on Leviticus 19:14",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 19:17",
+        "title": "The risks of rebuke",
+        "ref": "Arakhin 16b:4",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 19:18",
+        "title": "Loving a neighbor",
+        "ref": "Sifra, Kedoshim, Chapter 4 12",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "emor": {
+    "overview": "This portion sets standards for priests and offerings, maps the festival calendar, and ends with a case about public blasphemy. It balances inherited status, bodily rules, communal time, and a courtroom response to violence.",
+    "aliyot": [
+      "Priests avoid most corpse impurity, and the high priest has stricter limits on mourning and marriage.",
+      "Priests with specified physical conditions do not approach the altar, while priests who are temporarily impure must wait before eating sacred food.",
+      "Offerings must be unblemished, and sacrifices have rules about age, timing, and the treatment of mother and offspring.",
+      "The calendar names Sabbath, Passover, the Festival of Unleavened Bread, the grain offering, and the festival counted from it, including gleanings for the poor.",
+      "The seventh-month trumpet day and day of self-denial are designated as sacred occasions.",
+      "The Festival of Booths is observed with a seven-day celebration and an eighth-day gathering.",
+      "The lamps and showbread are maintained, and a man who blasphemes is brought before the community as laws of testimony, capital punishment, and compensation are stated."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 21:1",
+        "title": "Adults teaching children",
+        "ref": "Rashi on Leviticus 21:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 22:32",
+        "title": "Sanctifying the name",
+        "ref": "Megillah 23b:6",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 23:22",
+        "title": "A harvest left for others",
+        "ref": "Vayikra Rabbah 29:5",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 24:10",
+        "title": "Where the blasphemer came from",
+        "ref": "Rashi on Leviticus 24:10",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "behar": {
+    "overview": "This portion imagines land, labor, debt, and property under periodic limits: a sabbatical year, a jubilee return, and protections for the poor. It asks what ownership means when people cannot treat land or neighbors as permanently disposable.",
+    "aliyot": [
+      "Every seventh year the land rests, and after seven cycles a jubilee is proclaimed with return of ancestral property.",
+      "Land sales are priced by the years until jubilee, and buyers may not exploit sellers.",
+      "The people are told not to sow or harvest in the sabbatical and jubilee years, relying on stored produce and a promised sixth-year yield.",
+      "A poor relative may redeem sold land, and a seller may regain it under stated conditions.",
+      "Houses in walled cities, Levite property, loans, interest, and support for an impoverished relative receive distinct rules.",
+      "An Israelite who becomes poor is treated as a hired worker rather than a slave and goes free at jubilee.",
+      "A resident alien may hold an Israelite in service, but relatives may redeem that person and jubilee still ends the service."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 25:1",
+        "title": "A sabbatical year at Sinai",
+        "ref": "Rashi on Leviticus 25:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 25:10",
+        "title": "Liberty throughout the land",
+        "ref": "Ramban on Leviticus 25:10:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 25:17",
+        "title": "Harm done with words",
+        "ref": "Bava Metzia 58b:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 25:35",
+        "title": "Help before a neighbor falls",
+        "ref": "Vayikra Rabbah 34:3",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "bechukotai": {
+    "overview": "This portion places blessing and catastrophe beside one another, then gives rules for dedicating people, animals, land, and property. It confronts the consequences of collective conduct while also making room for assessed values and redemption.",
+    "aliyot": [
+      "If the laws are followed, the land yields food and the people live securely.",
+      "The promised benefits include peace, safety, fertility, and a growing population.",
+      "The text describes escalating disasters, siege, exile, and desolation if the covenant is rejected, while ending with a statement that remembrance remains possible in exile.",
+      "A person dedicated by vow is assigned a value based on age and sex, with adjustment for poverty.",
+      "Land dedicated by vow is valued by its sowing capacity and the years remaining until jubilee.",
+      "Rules for purchased fields, firstborn animals and permanently dedicated property limit what may be redeemed.",
+      "The book closes with tithes of produce and animals and limits on substitution."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 26:3",
+        "title": "Walking in the laws",
+        "ref": "Rashi on Leviticus 26:3",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 26:6",
+        "title": "The gift of peace",
+        "ref": "Ramban on Leviticus 26:6",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 26:37",
+        "title": "Responsibility for one another",
+        "ref": "Shevuot 39a:22",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 26:42",
+        "title": "Remembering the covenant",
+        "ref": "Vayikra Rabbah 36:3",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "bamidbar": {
+    "overview": "Numbers begins by counting a people and arranging a camp for movement through the wilderness. The administrative details expose practical questions of belonging, responsibility, and proximity to shared institutions.",
+    "aliyot": [
+      "A census counts men aged twenty and above in each tribe for military service.",
+      "The tribal totals are listed, while Levites are excluded from the military count and assigned to the tabernacle.",
+      "Each tribe receives a position around the tabernacle and a designated leader under its standard.",
+      "Aaron's descendants are named, and the Levites are appointed to assist the priests in place of Israel's firstborn.",
+      "The Levite clans are counted by family, including Gershon and Merari.",
+      "The total number of Levites is compared with Israel's firstborn, and redemption money is collected for the excess firstborn.",
+      "Kohathites are assigned to carry the most sacred furnishings after Aaron's family covers them."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 1:1",
+        "title": "A census in the wilderness",
+        "ref": "Rashi on Numbers 1:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 1:2",
+        "title": "Counting people by name",
+        "ref": "Ibn Ezra on Numbers 1:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 2:2",
+        "title": "Flags around a shared center",
+        "ref": "Bamidbar Rabbah 2:3",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 3:1",
+        "title": "Whose children are students",
+        "ref": "Sanhedrin 19b:17",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "nasso": {
+    "overview": "This portion assigns transport duties to Levite clans, protects the camp from impurity, and then lingers over twelve identical tribal gifts. It makes room for both individual repair and the equal public presence of every tribe.",
+    "aliyot": [
+      "Moses assigns the Gershonites and Merarites their loads, then records the number of Kohathites eligible to serve.",
+      "The census of Gershon and Merari brings the total number of Levites assigned to transport the sanctuary to 8,580.",
+      "People with certain impurities are sent outside the camp, and confession plus repayment is required for wrongs against another person.",
+      "The ordeal for a woman suspected of adultery and the Nazirite vow, including its restrictions and conclusion, are described.",
+      "The first six tribal leaders bring identical offerings for the dedication of the altar.",
+      "The next five tribal leaders bring the same dedication offerings.",
+      "The final tribal leader brings his offering, the combined totals are recorded, and Moses hears a voice speaking from above the ark cover."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 5:12",
+        "title": "Suspicion inside a marriage",
+        "ref": "Rashi on Numbers 5:12",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 6:2",
+        "title": "Choosing abstinence",
+        "ref": "Bamidbar Rabbah 10:1",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 6:23",
+        "title": "How to bless a people",
+        "ref": "Bamidbar Rabbah 11:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 7:89",
+        "title": "A voice between the cherubim",
+        "ref": "Yoma 4b:8",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "behaalotcha": {
+    "overview": "This portion moves from lighting the lamps and preparing Levites to a restless departure marked by complaint, craving, and leadership strain. It asks how a community travels when hunger, fear, and resentment test its leaders.",
+    "aliyot": [
+      "Aaron lights the seven lamps, and the Levites are purified and presented for service.",
+      "Levites begin service at twenty-five and retire from regular labor at fifty, though they may assist their kin.",
+      "People unable to observe Passover because of impurity or travel receive a second opportunity a month later.",
+      "The cloud over the tabernacle governs when the camp remains and when it moves, while silver trumpets summon leaders and signal departures.",
+      "The Israelites set out from Sinai in their ordered divisions, and Hobab is asked to travel with them as a guide.",
+      "The people complain, craving meat rather than manna; Moses protests that he cannot carry the burden alone, and seventy elders receive a share of his spirit.",
+      "Quail arrives, a plague follows excessive craving, and Miriam and Aaron criticize Moses before Miriam is struck with a skin condition and isolated."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 8:2",
+        "title": "Raising a flame",
+        "ref": "Bamidbar Rabbah 15:7",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 11:5",
+        "title": "The food remembered in Egypt",
+        "ref": "Rashi on Numbers 11:5",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 11:29",
+        "title": "Sharing prophetic power",
+        "ref": "Sanhedrin 17a:15",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 12:13",
+        "title": "A prayer in five words",
+        "ref": "Berakhot 34a:12",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "shlach": {
+    "overview": "Twelve scouts inspect Canaan, but the majority turn their report into a case for retreat, and the people face the cost of panic. The portion pairs that failure with laws that keep ritual and communal identity going after entry into the land.",
+    "aliyot": [
+      "Twelve leaders are sent to survey Canaan and assess its people, cities, produce, and terrain.",
+      "The scouts return with fruit and describe a fertile land, but most emphasize fortified cities and formidable inhabitants while Caleb urges action.",
+      "Joshua and Caleb argue against rebellion, but the people threaten them and speak of returning to Egypt.",
+      "The generation that complained is condemned to die in the wilderness, while children will enter the land; an attempted unauthorized advance ends in defeat.",
+      "Offerings accompanying sacrifices are prescribed for native-born Israelites and resident strangers alike.",
+      "A portion of dough is set aside, and unintentional communal or individual wrongdoing has prescribed offerings; deliberate defiance is treated differently.",
+      "A man gathering wood on Sabbath is executed after consultation, and fringes are required on garments as a reminder of commandments."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 13:2",
+        "title": "Whose idea was the mission",
+        "ref": "Bamidbar Rabbah 16:8",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 13:16",
+        "title": "A new name for Joshua",
+        "ref": "Rashi on Numbers 13:16:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 13:22",
+        "title": "A detour to Hebron",
+        "ref": "Sotah 34b:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 14:1",
+        "title": "A night of weeping",
+        "ref": "Bamidbar Rabbah 16:20",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "korach": {
+    "overview": "Korach and allied leaders challenge Moses and Aaron's authority, and the conflict ends in deaths, plague, and a test involving staffs. It shows a leadership dispute becoming lethal when accusation, status, and sacred office collide.",
+    "aliyot": [
+      "Korach, Dathan, Abiram, and 250 leaders accuse Moses and Aaron of elevating themselves above the community.",
+      "Dathan and Abiram refuse to come. Korach brings the community to the sanctuary entrance to face Moses and Aaron.",
+      "The ground swallows households, fire consumes the incense bearers, and their firepans become a covering for the altar.",
+      "Aaron runs into the crowd with incense and stands between the dying and the living until the plague stops.",
+      "Each tribal leader places a staff before the ark, and Aaron's staff buds, blossoms, and bears almonds as the chosen priestly sign.",
+      "Aaron receives rules for priestly portions, including offerings, firstborn redemptions, and salt covenant language.",
+      "Levites receive a tithe for their service and must give a tithe of that tithe to the priests."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 16:1",
+        "title": "What Korach took",
+        "ref": "Rashi on Numbers 16:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 16:3",
+        "title": "A claim to shared holiness",
+        "ref": "Bamidbar Rabbah 18:6",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 16:4",
+        "title": "Moses falls on his face",
+        "ref": "Sanhedrin 110a:5",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 16:27",
+        "title": "The families at the tents",
+        "ref": "Rashi on Numbers 16:27",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "chukat": {
+    "overview": "This portion combines the ashes of a red heifer with deaths, water disputes, military detours, and the bronze serpent. It follows a generation through contamination, grief, impatience, and precarious movement toward its destination.",
+    "aliyot": [
+      "A red heifer is burned outside the camp, and its ashes are used in water for purification after corpse contact.",
+      "Those made impure by death require purification on the third and seventh days; Miriam dies at Kadesh as the people lack water.",
+      "Moses strikes the rock after speaking angrily to the people, water comes out, and he and Aaron are told they will not bring the assembly into the land.",
+      "Edom refuses Israel passage through its territory, forcing a detour.",
+      "Aaron dies on Mount Hor and Eleazar succeeds him; after an attack, Israel defeats Arad, then complains and is afflicted by snakes until Moses makes a bronze serpent.",
+      "The people travel through several locations and sing at a well after water is provided.",
+      "Israel defeats Sihon of the Amorites and Og of Bashan, then camps in the plains of Moab."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 19:2",
+        "title": "The red cow",
+        "ref": "Rashi on Numbers 19:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 19:14",
+        "title": "Torah in a tent",
+        "ref": "Berakhot 63b:14",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 20:1",
+        "title": "Miriam’s death and the water",
+        "ref": "Taanit 9a:9",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 20:12",
+        "title": "The cost of striking the rock",
+        "ref": "Bamidbar Rabbah 19:11",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "balak": {
+    "overview": "Balak hires Balaam to curse Israel, but the hired seer repeatedly blesses instead and his own donkey sees danger before he does. The portion turns political fear and paid prophecy into a story about control slipping from those who seek it.",
+    "aliyot": [
+      "Balak of Moab sends elders and payment to Balaam, asking him to curse the approaching Israelites.",
+      "Balaam refuses the first delegation but agrees to seek another answer when more prestigious envoys arrive.",
+      "On the road, Balaam's donkey sees an angel three times, speaks after being beaten, and Balaam finally sees the angel's drawn sword.",
+      "Balaam meets Balak and, from the first altar site, declares that he cannot denounce the people he has been told to bless.",
+      "At a second site, Balaam says he sees no omen to use against Israel and describes the people as rising like a lion.",
+      "At a third site, Balaam blesses Israel's encampments and provokes Balak's anger with a vision of their strength.",
+      "Balaam's final oracle describes a future ruler, after which Israel's involvement with Moabite women and Baal of Peor brings a plague."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 22:12",
+        "title": "A blessing beyond Balaam’s control",
+        "ref": "Rashi on Numbers 22:12:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 22:28",
+        "title": "The donkey speaks",
+        "ref": "Bamidbar Rabbah 20:14",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 23:8",
+        "title": "The limits of a curse",
+        "ref": "Berakhot 7a:13",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 24:5",
+        "title": "A view into Israel’s tents",
+        "ref": "Sanhedrin 105b:17",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "pinchas": {
+    "overview": "After a deadly crisis at Peor, this portion rewards a violent intervention, counts a new generation, hears daughters' inheritance claim, and appoints Joshua. Its central tensions are succession, representation, and what a community does after catastrophe.",
+    "aliyot": [
+      "Pinchas is granted a covenant of peace after killing an Israelite man and Midianite woman during the plague at Peor.",
+      "A census counts the new generation by clans and records the deaths of the older generation in the wilderness.",
+      "Land is assigned by population, and the daughters of Zelophehad ask to inherit because their father left no sons.",
+      "Their claim is accepted, establishing inheritance rules for a man who dies without sons; Moses is told he will view but not enter the land, and Joshua is designated as successor.",
+      "Daily, Sabbath, and new-moon offerings are prescribed.",
+      "Offerings for Passover, the Festival of Weeks, and the first day and day of self-denial in the seventh month are listed.",
+      "The offerings for the Festival of Booths are detailed day by day, followed by the eighth-day gathering."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 25:12",
+        "title": "A covenant of peace",
+        "ref": "Kiddushin 66b:13",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 27:1",
+        "title": "The daughters come forward",
+        "ref": "Bamidbar Rabbah 21:10",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 27:5",
+        "title": "Moses takes the case to God",
+        "ref": "Bava Batra 119b:10",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 27:16",
+        "title": "Choosing the next leader",
+        "ref": "Rashi on Numbers 27:16",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "matot": {
+    "overview": "This portion regulates vows, narrates war against Midian, and records a negotiation over land east of the Jordan. It asks what it means to keep one's word and whether a group's local interest can weaken a shared undertaking.",
+    "aliyot": [
+      "A man must keep a vow he has made, while a father or husband may annul certain vows of a daughter or wife after hearing them.",
+      "Israel attacks Midian, kills its kings and Balaam, takes captives and goods, and Moses rebukes the commanders for keeping women alive after Peor.",
+      "Soldiers and captives undergo purification after battle, and the people divide the captured humans, animals, and goods.",
+      "The spoils are divided between the soldiers and the community. The priests receive a levy from the soldiers’ share.",
+      "The Levites receive a portion from the community’s share. The officers offer gold after finding their soldiers accounted for.",
+      "Reuben and Gad ask to settle east of the Jordan and promise to fight alongside the other tribes.",
+      "Moses makes the grant of land conditional on service. The tribes rebuild towns east of the Jordan."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 30:3",
+        "title": "Keeping a spoken promise",
+        "ref": "Rashi on Numbers 30:3",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 31:2",
+        "title": "Moses’ final task",
+        "ref": "Bamidbar Rabbah 22:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 32:16",
+        "title": "Flocks before children",
+        "ref": "Bamidbar Rabbah 22:9",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 32:22",
+        "title": "Answering to God and to people",
+        "ref": "Yoma 38a:9",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "masei": {
+    "overview": "This portion lists the wilderness stations, then turns toward settlement: boundaries, leaders, Levite towns, and refuge cities. It turns an itinerary of displacement into a plan for land, accountability, and protection from revenge killing.",
+    "aliyot": [
+      "The journey from Egypt through the wilderness is recorded as a sequence of named encampments.",
+      "The list continues to the plains of Moab opposite Jericho.",
+      "Before entering the land, Israel is told to remove its inhabitants and their cult objects, and the land's boundaries are specified.",
+      "Leaders from each tribe are named to oversee division of the land.",
+      "Levites receive towns and surrounding pastureland from the tribes' holdings.",
+      "Six cities of refuge provide a place for an unintentional killer to flee while distinctions between murder and accidental killing are judged.",
+      "The daughters of Zelophehad must marry within their tribe so their inheritance remains within Manasseh."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 33:1",
+        "title": "Why list the journeys",
+        "ref": "Bamidbar Rabbah 23:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 35:6",
+        "title": "The cities of refuge",
+        "ref": "Chizkuni, Numbers 35:6:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 35:25",
+        "title": "The death of the high priest",
+        "ref": "Makkot 11a:12",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 35:33",
+        "title": "Blood and the land",
+        "ref": "Sifrei Bamidbar 161:3",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "devarim": {
+    "overview": "Deuteronomy begins with Moses reviewing the journey from Horeb to the edge of the land, including the appointment of judges and the failure of the scouts. It frames a new generation's future through a hard account of old fear and unfinished leadership.",
+    "aliyot": [
+      "Moses begins his farewell east of the Jordan. He recalls leaving Horeb and the burden of leading a growing people.",
+      "Moses recalls appointing judges, demanding impartial hearings and arriving at the edge of the land.",
+      "The people request scouts, then refuse to enter. Moses recalls God’s anger and Joshua’s appointment.",
+      "The people try to fight after being told to turn back. The Amorites rout them, and they return to the wilderness.",
+      "Moses recounts skirting Edom, Moab and Ammon and offering peaceful passage to Sihon, who refuses.",
+      "Moses recalls victories over Sihon and Og and the first division of territory east of the Jordan.",
+      "Moses assigns eastern territory and charges the tribes going west to fight alongside their kin, while he urges Joshua not to fear."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 1:1",
+        "title": "A rebuke in place names",
+        "ref": "Devarim Rabbah 1:4",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Deuteronomy 1:12",
+        "title": "Carrying a people alone",
+        "ref": "Rashi on Deuteronomy 1:12",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 1:17",
+        "title": "Judging without fear",
+        "ref": "Sanhedrin 6b:3",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 1:27",
+        "title": "Complaints inside the tents",
+        "ref": "Rashi on Deuteronomy 1:27",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "vaetchanan": {
+    "overview": "Moses pleads to cross the Jordan but is refused, then urges the people to remember the revelation and guard the laws. The portion joins memory, exclusive loyalty, and social instruction through the Ten Commandments and the Shema.",
+    "aliyot": [
+      "Moses asks to see the land across the Jordan, but is told to strengthen Joshua instead.",
+      "He warns against adding to or subtracting from the laws and recalls the revelation at Horeb, where the people heard a voice but saw no form.",
+      "Three cities of refuge are set aside east of the Jordan, and the setting for Moses' speech is identified.",
+      "Moses repeats the Ten Commandments, including Sabbath rest for servants and animals and prohibitions on murder, adultery, theft, false testimony, and coveting.",
+      "The people ask Moses to receive further instructions because they fear hearing the divine voice directly.",
+      "The Shema and commands to teach, speak, bind, and write these words are followed by warnings against forgetting prosperity and adopting other gods.",
+      "Moses orders the destruction of the Canaanite nations and prohibits intermarriage, explaining the concern as religious defection."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 3:23",
+        "title": "Moses pleads",
+        "ref": "Devarim Rabbah 2:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Deuteronomy 4:35",
+        "title": "The uniqueness of God",
+        "ref": "Rashi on Deuteronomy 4:35:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 6:4",
+        "title": "The sound of the Shema",
+        "ref": "Berakhot 13b:13",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 6:5",
+        "title": "Love with everything we have",
+        "ref": "Berakhot 61b:5",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "eikev": {
+    "overview": "This portion promises abundance but repeatedly warns that success can produce forgetfulness and self-congratulation. Moses retells the golden calf episode and asks for a life marked by justice, care for the stranger, and remembered dependence.",
+    "aliyot": [
+      "Obedience is linked with security and agricultural abundance, while the seven kinds of the land are named.",
+      "Moses warns that full stomachs, houses, livestock, and wealth can lead people to claim that their own power produced prosperity.",
+      "He insists that Israel's possession of the land is not proof of its righteousness and recounts the golden calf and his forty days on the mountain.",
+      "Moses carves new tablets, and the Levites are set apart to carry the ark and serve.",
+      "The people are called to reverence, love, service, and justice, including love for the stranger because they were strangers in Egypt.",
+      "Moses contrasts Egypt's irrigation with the rain-dependent land ahead and urges that the words be taught and displayed.",
+      "Moses promises that if the people hold fast to God, they will prevail against stronger nations."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 7:12",
+        "title": "The commands underfoot",
+        "ref": "Devarim Rabbah 3:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Deuteronomy 8:10",
+        "title": "Blessing after eating",
+        "ref": "Berakhot 21a:3",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 8:17",
+        "title": "The story of self-made wealth",
+        "ref": "Ibn Ezra on Deuteronomy 8:17:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 10:12",
+        "title": "What is asked of us",
+        "ref": "Berakhot 33b:23",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "reeh": {
+    "overview": "This portion puts blessing and curse before the people, then regulates worship sites, food, tithes, debt release, and pilgrimage festivals. It treats material life as a field of choices about loyalty, generosity, and shared celebration.",
+    "aliyot": [
+      "Blessing is associated with obedience and curse with turning to other gods; ceremonies on Mount Gerizim and Mount Ebal are named.",
+      "Sacrifices are centralized at the chosen place, while meat may be eaten elsewhere if blood is not consumed.",
+      "The text rejects adopting local worship practices and orders severe penalties for prophets, relatives, or towns that entice others toward other gods.",
+      "Mourning practices and dietary rules distinguish permitted from forbidden animals, fish, and birds.",
+      "A yearly tithe is eaten in celebration at the chosen place, with a local provision for people who live too far away and a third-year provision for Levites, strangers, orphans, and widows.",
+      "Every seventh year debts are released, and lenders are told not to harden their hearts against the poor.",
+      "The people are to gather for Passover, Shavuot and Sukkot and share their celebrations with those without land."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 11:26",
+        "title": "A choice addressed to everyone",
+        "ref": "Devarim Rabbah 4:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Deuteronomy 14:22",
+        "title": "Tithing the harvest",
+        "ref": "Rashi on Deuteronomy 14:22",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 15:7",
+        "title": "A closed hand",
+        "ref": "Rashi on Deuteronomy 15:7",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 15:8",
+        "title": "What a neighbor lacks",
+        "ref": "Ketubot 67b:2",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "shoftim": {
+    "overview": "This portion builds a civic framework of judges, officials, priests, prophets, warfare rules, and investigation of unsolved death. It is preoccupied with how authority can act firmly without becoming corrupt or arbitrary.",
+    "aliyot": [
+      "Judges must not show partiality or take bribes, and an altar may not stand beside prohibited cult objects.",
+      "A king must limit his wealth, horses and wives and study the law so that he does not set himself above others.",
+      "The priests receive portions of offerings, first produce and the first wool in place of an inheritance of land.",
+      "Levites may come from outlying towns to serve at the sanctuary. Divination and consulting the dead are prohibited.",
+      "A prophet like Moses is promised, while a false prophet who speaks presumptuously is to die; cities of refuge are added and boundary markers protected.",
+      "Witnesses who make false accusations receive the penalty they sought for another, and soldiers are excused from war for new homes, vineyards, marriages, or fear.",
+      "Before attacking a distant city, Israel offers peace; the chapter ends with a ritual for an unsolved killing found in open country."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 16:18",
+        "title": "Judges at the gates",
+        "ref": "Devarim Rabbah 5:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Deuteronomy 16:20",
+        "title": "Pursuing justice twice",
+        "ref": "Sanhedrin 32b:8",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 17:11",
+        "title": "Right and left",
+        "ref": "Rashi on Deuteronomy 17:11:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 20:19",
+        "title": "A tree under siege",
+        "ref": "Ibn Ezra on Deuteronomy 20:19",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "ki-teitzei": {
+    "overview": "This portion gathers laws for war, family, property, labor, sexuality, debt, and memory, often protecting people with less power while preserving sharp social boundaries. Its dense case law asks how public order reaches into household choices and daily transactions.",
+    "aliyot": [
+      "The passage sets rules for a captive woman, a firstborn son whose mother is unloved and a son accused of rebellion.",
+      "The laws require prompt burial, returning lost property, helping fallen animals and sending away a mother bird.",
+      "Rules for roof railings, mixed materials and fringes lead into cases involving marriage, sexual violence and admission to the assembly.",
+      "The laws address camp sanitation, a fugitive slave, interest and the obligation to keep vows.",
+      "People may eat from a neighbor’s field within limits. A man may not remarry his former wife after her intervening marriage.",
+      "The laws protect newlyweds, forbid kidnapping and require a lender to wait outside a borrower’s home for a pledge.",
+      "The passage covers prompt wages, gleanings, care for widows, weights and measures, and remembering Amalek."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 21:18",
+        "title": "The rebellious son",
+        "ref": "Devarim Rabbah 6:4",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Deuteronomy 22:3",
+        "title": "Refusing to look away",
+        "ref": "Rashi on Deuteronomy 22:3:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 22:7",
+        "title": "The mother bird",
+        "ref": "Kiddushin 39b:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 24:15",
+        "title": "Wages before sunset",
+        "ref": "Bava Metzia 110b:13",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "ki-tavo": {
+    "overview": "This portion turns harvest gifts into a public recital of collective history, then presents covenant ceremonies and a sweeping catalogue of blessing and curse. It makes gratitude, social provision, and national accountability matters spoken aloud.",
+    "aliyot": [
+      "A farmer brings first fruits to the chosen place and recites a history from a wandering ancestor through Egypt to the land.",
+      "After the third-year tithe, the giver declares that it has been shared with Levites, strangers, orphans, and widows.",
+      "Israel is told to keep the laws and becomes a people set apart for this covenant.",
+      "On crossing the Jordan, the people erect inscribed stones and build an altar on Mount Ebal.",
+      "The tribes take their places on two mountains. The Levites name hidden wrongs, and the first blessings follow.",
+      "Promises of prosperity give way to warnings of disease, defeat, siege, exile and terror.",
+      "Moses recalls forty years in the wilderness and asks the people to keep the covenant as they enter the land."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 26:1",
+        "title": "Bringing the first fruits",
+        "ref": "Rashi on Deuteronomy 26:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 26:5",
+        "title": "A story told over a basket",
+        "ref": "Pesachim 116a:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 26:16",
+        "title": "As if commanded today",
+        "ref": "Rashi on Deuteronomy 26:16",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 29:3",
+        "title": "Forty years to understand",
+        "ref": "Devarim Rabbah 7:10",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "nitzavim": {
+    "overview": "Moses addresses every layer of the community before the covenant, warns against private disloyalty, and insists that return remains possible after disaster. The portion makes moral choice immediate rather than abstract: life and death are placed before the people.",
+    "aliyot": [
+      "Leaders, children, strangers, workers, and all Israelites stand together to enter the covenant.",
+      "The covenant is said to include both those present and future generations not standing there.",
+      "Moses warns against secretly turning to other gods and describes national ruin and exile as consequences.",
+      "After exile, return and renewed commitment are described alongside restoration and abundance.",
+      "Moses describes a return to obedience and renewed abundance in the land.",
+      "The command is within reach, close enough to speak and carry out.",
+      "Moses calls heaven and earth to witness the choice between life and death."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 29:9",
+        "title": "Everyone standing together",
+        "ref": "Rashi on Deuteronomy 29:9",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 29:28",
+        "title": "What belongs to the community",
+        "ref": "Sanhedrin 43b:10",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 30:12",
+        "title": "Torah beyond heaven",
+        "ref": "Bava Metzia 59b:5",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 30:19",
+        "title": "Choosing life",
+        "ref": "Vayikra Rabbah 36:4",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "vayeilech": {
+    "overview": "As Moses approaches death, he transfers visible leadership to Joshua and arranges for the law to be read publicly every seven years. The portion faces succession honestly while refusing to hide the fear of future failure.",
+    "aliyot": [
+      "Moses tells the people he is 120 and will not cross the Jordan, while Joshua will lead them.",
+      "He promises that the people need not fear the nations ahead and that Joshua will lead them across.",
+      "Moses publicly charges Joshua to be strong and gives the written law to priests and elders.",
+      "At the seven-year assembly during the Festival of Booths, the law is read to men, women, children, and resident strangers.",
+      "Moses and Joshua appear at the tent of meeting, where Moses is told that the people will later turn to other gods.",
+      "Moses is ordered to write a song as a witness, and the law is placed beside the ark.",
+      "Moses gathers the elders and officers and predicts their future rebellion after his death."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 31:2",
+        "title": "Moses at one hundred and twenty",
+        "ref": "Rashi on Deuteronomy 31:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 31:7",
+        "title": "Joshua in front of the people",
+        "ref": "Sanhedrin 8a:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 31:12",
+        "title": "Why bring the children",
+        "ref": "Chagigah 3a:3",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 31:19",
+        "title": "Writing down the song",
+        "ref": "Bamidbar Rabbah 14:4",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "haazinu": {
+    "overview": "In a poem delivered near the end of Moses' life, the people are asked to remember their past, their dependence, and the damage caused by abandonment. Its compressed images turn national history into an argument about memory and consequence.",
+    "aliyot": [
+      "The poem calls heaven and earth as witnesses and contrasts the justice of the Rock with the corruption of a wayward people.",
+      "Listeners are told to remember earlier generations and ask parents and elders how the nations were apportioned.",
+      "Israel's early care in the wilderness and later abundance are described, followed by the turn toward other gods.",
+      "The poem depicts anger, famine, plague, and war as consequences, while questioning whether enemies might wrongly credit themselves for victory.",
+      "People are urged to consider their end, and the poem declares that no one can rescue from the power described as divine.",
+      "The poem closes with a call for nations to rejoice and an image of atonement for land and people.",
+      "Moses teaches the song to the people, tells them to take its words seriously, and is directed to view the land from Mount Nebo before dying there."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 32:1",
+        "title": "Heaven and earth as witnesses",
+        "ref": "Rashi on Deuteronomy 32:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 32:2",
+        "title": "Teaching like rain",
+        "ref": "Ibn Ezra on Deuteronomy 32:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 32:4",
+        "title": "Justice in a world of loss",
+        "ref": "Bava Kamma 50a:23",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 32:47",
+        "title": "A word that seems empty",
+        "ref": "Bereshit Rabbah 1:14",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "vayakhel-pekudei": {
+    "overview": "This combined reading moves from voluntary giving and skilled construction to accountability and completion. It shows a large public project requiring both creativity and transparent stewardship.",
+    "aliyot": [
+      "Sabbath and offerings open the community's response to the project.",
+      "Artisans build the dwelling's structure and its central furnishings.",
+      "The lampstand, incense altar, and related vessels are made.",
+      "Altars, courtyard work, material accounting, and priestly garments advance together.",
+      "The ephod and breastpiece carry the tribes' names.",
+      "The remaining garments are completed and inspected by Moses.",
+      "The dwelling is erected, furnished, and filled by the cloud."
+    ],
+    "highlights": [
+      {
+        "verse": "Exodus 35:1",
+        "title": "A community gathers again",
+        "ref": "Shemot Rabbah 48:1",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 35:3",
+        "title": "A fire on Shabbat",
+        "ref": "Rashi on Exodus 35:3:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 35:27",
+        "title": "The leaders’ late gift",
+        "ref": "Yoma 75a:19",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Exodus 36:7",
+        "title": "More than enough",
+        "ref": "Shemot Rabbah 51:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 38:21",
+        "title": "Accounting for the gifts",
+        "ref": "Shemot Rabbah 51:3",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 38:22",
+        "title": "Bezalel and Moses",
+        "ref": "Rashi on Exodus 38:22:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Exodus 39:43",
+        "title": "A blessing for the workers",
+        "ref": "Bamidbar Rabbah 12:9",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Exodus 40:35",
+        "title": "A space even Moses cannot enter",
+        "ref": "Yoma 4b:9",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "tazria-metzora": {
+    "overview": "This combined reading moves from childbirth and suspected skin conditions to restoration, contaminated homes, and bodily discharges. Its recurring question is how a community notices vulnerability without permanently excluding the person affected.",
+    "aliyot": [
+      "After childbirth, a woman follows specified waiting periods and brings an offering, with a lower-cost option for limited means.",
+      "Priests distinguish burns, scalp and beard eruptions, and pale spots that do not require isolation.",
+      "The text describes isolation outside the camp and the inspection of marked cloth and leather.",
+      "A recovered person undergoes cleansing outside the camp and then brings offerings on the eighth day for full restoration.",
+      "A person with limited means may bring reduced offerings for the restoration rite.",
+      "A suspected house is emptied, inspected, quarantined, repaired, or demolished according to whether its discoloration spreads.",
+      "Rules for male and female discharges set out contact impurity, washing, waiting periods, and the offerings required after recovery."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 12:2",
+        "title": "The days after birth",
+        "ref": "Vayikra Rabbah 14:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 12:3",
+        "title": "Circumcision on the eighth day",
+        "ref": "Shabbat 132a:19",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 12:6",
+        "title": "An offering after childbirth",
+        "ref": "Ibn Ezra on Leviticus 12:6:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 13:46",
+        "title": "Outside the camp",
+        "ref": "Arakhin 16b:2",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 14:2",
+        "title": "The priest goes out",
+        "ref": "Vayikra Rabbah 16:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 14:4",
+        "title": "Birds and speech",
+        "ref": "Arakhin 16b:3",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 14:35",
+        "title": "A householder’s uncertainty",
+        "ref": "Rashi on Leviticus 14:35:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 14:36",
+        "title": "Emptying the house",
+        "ref": "Rashi on Leviticus 14:36",
+        "kind": "Commentary"
+      }
+    ]
+  },
+  "achrei-mot-kedoshim": {
+    "overview": "This combined reading joins the annual sanctuary cleansing rite to a wide civic ethic of fairness, restraint, and care for others. It moves from controlled access to sacred space to the daily choices that make a society livable.",
+    "aliyot": [
+      "Aaron's annual entry into the inner sanctuary includes offerings, cleansing rites, and the dispatch of a goat into the wilderness.",
+      "The annual rite concludes. Slaughter is restricted to the sanctuary entrance.",
+      "The prohibition on consuming blood leads into rules about sexual relations and the worship of Molech.",
+      "The reading turns to reverence for parents and Sabbaths, harvest gleanings, honest speech, fair wages, and care for people with disabilities.",
+      "The passage moves from fair judgment and love of a neighbor to fruit trees and respect for older people.",
+      "The laws call for love of the stranger and honest measures and forbid dedicating children to Molech.",
+      "The closing laws call for distinguishing permitted animals and avoiding the practices associated with the land's prior inhabitants."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 16:1",
+        "title": "After the deaths of two sons",
+        "ref": "Rashi on Leviticus 16:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 16:2",
+        "title": "Entering the sanctuary",
+        "ref": "Vayikra Rabbah 21:7",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 16:30",
+        "title": "What the day can repair",
+        "ref": "Sforno on Leviticus 16:30",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 18:5",
+        "title": "Living by the commandments",
+        "ref": "Yoma 85b:3",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 19:2",
+        "title": "What holiness asks of us",
+        "ref": "Ramban on Leviticus 19:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 19:14",
+        "title": "A stumbling block before the blind",
+        "ref": "Rashi on Leviticus 19:14",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 19:17",
+        "title": "The risks of rebuke",
+        "ref": "Arakhin 16b:4",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 19:18",
+        "title": "Loving a neighbor",
+        "ref": "Sifra, Kedoshim, Chapter 4 12",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "behar-bechukotai": {
+    "overview": "This combined reading links economic restraint with stark covenant consequences and rules for vows. It moves from returning land and freeing workers to the question of what people dedicate and how communal promises are valued.",
+    "aliyot": [
+      "The land rests every seventh year, and jubilee returns ancestral holdings after seven cycles.",
+      "A promise of enough food during the land’s rest leads to rules for redeeming family land.",
+      "The text distinguishes houses in walled cities and Levite property, then bars charging interest to a neighbor in need.",
+      "Rules for Israelite and foreign servants give way to promises of rain, peace and abundant harvests.",
+      "Warnings of disease, war, famine and exile end with a promise to remember the covenant.",
+      "Vows assign values to people, animals and houses, with adjustments for those unable to pay.",
+      "Fields are valued according to the years until the jubilee. The book closes with rules for dedicated property and tithes."
+    ],
+    "highlights": [
+      {
+        "verse": "Leviticus 25:1",
+        "title": "A sabbatical year at Sinai",
+        "ref": "Rashi on Leviticus 25:1:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 25:10",
+        "title": "Liberty throughout the land",
+        "ref": "Ramban on Leviticus 25:10:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 25:17",
+        "title": "Harm done with words",
+        "ref": "Bava Metzia 58b:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 25:35",
+        "title": "Help before a neighbor falls",
+        "ref": "Vayikra Rabbah 34:3",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Leviticus 26:3",
+        "title": "Walking in the laws",
+        "ref": "Rashi on Leviticus 26:3",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 26:6",
+        "title": "The gift of peace",
+        "ref": "Ramban on Leviticus 26:6",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Leviticus 26:37",
+        "title": "Responsibility for one another",
+        "ref": "Shevuot 39a:22",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Leviticus 26:42",
+        "title": "Remembering the covenant",
+        "ref": "Vayikra Rabbah 36:3",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "chukat-balak": {
+    "overview": "This combined reading runs from purification after death through wilderness crises to Balaam's failed effort to curse Israel. It places ritual vulnerability, political hostility, and human impatience in one long journey toward Moab.",
+    "aliyot": [
+      "The red heifer ritual provides purification after contact with a corpse, and Miriam dies as the people quarrel over water.",
+      "Moses strikes the rock. He and Aaron learn that they will not lead the people into the land, and Edom refuses passage.",
+      "Aaron dies on Mount Hor. After an attack by snakes the people travel on and sing about a well.",
+      "After Israel defeats Sihon and Og, Balak sends messengers to Balaam, who is told not to curse Israel.",
+      "Balaam's donkey sees an angel blocking the road, speaks after being beaten, and Balaam is warned to say only the words given to him.",
+      "From two sites, Balaam blesses Israel instead of cursing it despite Balak's pressure.",
+      "At the final site Balaam blesses Israel again and foretells a ruler, while Israel's association with Baal of Peor leads to a plague."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 19:2",
+        "title": "The red cow",
+        "ref": "Rashi on Numbers 19:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 19:14",
+        "title": "Torah in a tent",
+        "ref": "Berakhot 63b:14",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 20:1",
+        "title": "Miriam’s death and the water",
+        "ref": "Taanit 9a:9",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 20:12",
+        "title": "The cost of striking the rock",
+        "ref": "Bamidbar Rabbah 19:11",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 22:12",
+        "title": "A blessing beyond Balaam’s control",
+        "ref": "Rashi on Numbers 22:12:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 22:28",
+        "title": "The donkey speaks",
+        "ref": "Bamidbar Rabbah 20:14",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 23:8",
+        "title": "The limits of a curse",
+        "ref": "Berakhot 7a:13",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 24:5",
+        "title": "A view into Israel’s tents",
+        "ref": "Sanhedrin 105b:17",
+        "kind": "Talmud"
+      }
+    ]
+  },
+  "matot-masei": {
+    "overview": "This combined reading moves from personal vows and war to a map for settlement, including cities of refuge and inheritance limits. It joins individual obligations to the problem of building a stable society after conquest and migration.",
+    "aliyot": [
+      "Rules govern vows and their annulment, followed by Israel's war against Midian and the division of captured goods.",
+      "Purification after battle and a gold offering from commanders accompany the accounting of soldiers.",
+      "Reuben and Gad seek land east of the Jordan and promise to fight alongside the other tribes before returning to it.",
+      "The wilderness stations are listed from Egypt to the plains of Moab.",
+      "Israel receives instructions to remove the land's inhabitants, observe its boundaries, and appoint leaders for allotment.",
+      "Levite towns and pasturelands are assigned, with six refuge cities for people accused of unintentional killing.",
+      "Rules distinguish murder from accidental killing and require the daughters of Zelophehad to marry within their tribe to preserve their inheritance."
+    ],
+    "highlights": [
+      {
+        "verse": "Numbers 30:3",
+        "title": "Keeping a spoken promise",
+        "ref": "Rashi on Numbers 30:3",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 31:2",
+        "title": "Moses’ final task",
+        "ref": "Bamidbar Rabbah 22:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 32:16",
+        "title": "Flocks before children",
+        "ref": "Bamidbar Rabbah 22:9",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 32:22",
+        "title": "Answering to God and to people",
+        "ref": "Yoma 38a:9",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 33:1",
+        "title": "Why list the journeys",
+        "ref": "Bamidbar Rabbah 23:2",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Numbers 35:6",
+        "title": "The cities of refuge",
+        "ref": "Chizkuni, Numbers 35:6:1",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Numbers 35:25",
+        "title": "The death of the high priest",
+        "ref": "Makkot 11a:12",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Numbers 35:33",
+        "title": "Blood and the land",
+        "ref": "Sifrei Bamidbar 161:3",
+        "kind": "Midrash"
+      }
+    ]
+  },
+  "nitzavim-vayeilech": {
+    "overview": "This combined reading begins with a covenant binding every generation and ends with Moses handing leadership to Joshua. It holds together warning, the possibility of return, and the practical work of teaching a law after its founding leader is gone.",
+    "aliyot": [
+      "Moses warns that secret idolatry can bring collective devastation and exile.",
+      "Moses describes how the scattered people may return and their hearts may change.",
+      "The text promises renewal and insists that the command is near enough to carry out.",
+      "Moses asks the people to choose life, announces he cannot cross the Jordan and urges them to be strong.",
+      "Moses commissions Joshua and orders a public reading every seven years for adults, children and strangers.",
+      "At the tent of meeting, Moses is told of future disloyalty and instructed to write a song as witness.",
+      "Moses places the law beside the ark and convenes leaders to hear his forecast of rebellion after his death."
+    ],
+    "highlights": [
+      {
+        "verse": "Deuteronomy 29:9",
+        "title": "Everyone standing together",
+        "ref": "Rashi on Deuteronomy 29:9",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 29:28",
+        "title": "What belongs to the community",
+        "ref": "Sanhedrin 43b:10",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 30:12",
+        "title": "Torah beyond heaven",
+        "ref": "Bava Metzia 59b:5",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 30:19",
+        "title": "Choosing life",
+        "ref": "Vayikra Rabbah 36:4",
+        "kind": "Midrash"
+      },
+      {
+        "verse": "Deuteronomy 31:2",
+        "title": "Moses at one hundred and twenty",
+        "ref": "Rashi on Deuteronomy 31:2",
+        "kind": "Commentary"
+      },
+      {
+        "verse": "Deuteronomy 31:7",
+        "title": "Joshua in front of the people",
+        "ref": "Sanhedrin 8a:7",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 31:12",
+        "title": "Why bring the children",
+        "ref": "Chagigah 3a:3",
+        "kind": "Talmud"
+      },
+      {
+        "verse": "Deuteronomy 31:19",
+        "title": "Writing down the song",
+        "ref": "Bamidbar Rabbah 14:4",
+        "kind": "Midrash"
+      }
+    ]
+  }
+}

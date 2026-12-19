@@ -8,7 +8,7 @@ import { licenseLabel } from "../../../../lib/readings/edition-credit";
 import styles from "./commentary.module.css";
 
 /** One linked text, opened in place: its segments (three lines, then More; Hebrew in place), then its credit. */
-function SourceText({ reference, language }: { reference: string; language: "he" | "arc" }) {
+export function SourceText({ reference, language }: { reference: string; language: "he" | "arc" }) {
   const [state, setState] = useState<{ key: string; value?: SourceTextAnswer; status?: number } | null>(null), [retry, setRetry] = useState(0);
   const key = `${reference}|${retry}`;
   useEffect(() => {
@@ -58,8 +58,8 @@ function Work({ value, heading }: { value: ShelfWork; heading: string | null }) 
  * licence linked as the edition credits link theirs. Beside it, the note of changes CC BY asks for (wording Daniel approved
  * 2026-10-23), naming the congregation's own product from the shared reader.
  */
-export function ShelfLinksCredit({ productName }: { productName: string }) {
-  return <p className={styles.compareCredit}><span className={styles.creditLine}>More on this verse, via Sefaria (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">{licenseLabel("CC-BY")}</a>)</span>
+export function ShelfLinksCredit({ productName, label = "More on this verse" }: { productName: string; label?: string }) {
+  return <p className={styles.compareCredit}><span className={styles.creditLine}>{label}, via Sefaria (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">{licenseLabel("CC-BY")}</a>)</span>
     <span className={styles.creditLine} data-shelf-changes="">Selected and ordered by <bdi dir="auto">{productName}</bdi></span></p>;
 }
 

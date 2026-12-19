@@ -1,11 +1,11 @@
 "use client";
-import { memo, useCallback, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AssignmentEnding } from "../../../../lib/hebrew/study-annotations";
 import { Apparatus, firstWordKey, StudyHebrew } from "./annotations";
 import { WordGroup } from "./word-group";
 import { verseWords, type WorkState } from "./commentary-view";
 import type { StudyVerse } from "./api";
-import { RailSources, useWordCardOpener } from "./verse-panel";
+import { RailSources, useVersePanelOpener, useWordCardOpener } from "./verse-panel";
 import { useDiscussionsView } from "./discussions";
 import { tapWord } from "./word-nav";
 import { useOwnLayer } from "./own-layer";
@@ -30,12 +30,12 @@ const chapterVerse = (ref: string) => /(\d+:\d+)$/.exec(ref)?.[1] ?? ref;
 
 type RowProps = {
   verse: StudyVerse; id: string; label?: string; heading?: ThemeHeading; choice?: VerseChoiceView; entries: VerseEntries; current: boolean; wide: boolean;
-  toolsAvailable: boolean; showEnglish: boolean; yours?: ReactNode; onSelect(ref: string, shift: boolean): void;
+  toolsAvailable: boolean; showEnglish: boolean; readingOnly: boolean; yours?: ReactNode; onSelect(ref: string, shift: boolean): void;
 };
-const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, entries, current, wide, toolsAvailable, showEnglish, yours, onSelect }: RowProps) {
+const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, entries, current, wide, toolsAvailable, showEnglish, readingOnly, yours, onSelect }: RowProps) {
   const state = verseState(choice, verse.ref), number = numberOf(verse.ref), has = entries.notes.length > 0;
   // A tap on a word opens its card beside the verse (Study's word card); while choosing verses a word does nothing at all.
-  const opener = useWordCardOpener(), card = toolsAvailable && !state.choosing ? opener : null;
+  const opener = useWordCardOpener(), compare = useVersePanelOpener(), card = toolsAvailable && !state.choosing ? opener : null;
   return <>
     {label && <p className="student-aliyah" data-testid="student-aliyah">{label}</p>}
     {heading && <div className={styles.part} data-testid="study-theme-heading" data-theme-heading={heading.id}>
@@ -45,29 +45,29 @@ const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, ent
       <div className={styles.number}>
         {state.choosing && choice ? <button type="button" className={styles.numberButton} onClick={event => choice.onToggle(verse.ref, event.shiftKey)} aria-pressed={state.picked} aria-label={`Select ${verse.ref}`} lang="en" dir="ltr" data-verse-number="" title={verse.ref}><span>{state.picked && <ChoiceCheck />}{number}</span></button>
           : <button type="button" className={styles.numberButton} data-verse-number="" onClick={event => onSelect(verse.ref, event.shiftKey)} aria-pressed={wide && has ? current : undefined} aria-label={`Choose ${verse.ref}`} lang="en" dir="ltr" title={verse.ref}><span>{state.marked && <ChoiceCheck />}{number}</span></button>}
-        <Dots kinds={entries.kinds} />
-        {has && <span className="sr-only" lang="en" dir="ltr">(has notes)</span>}
+        {!readingOnly && <Dots kinds={entries.kinds} />}
+        {!readingOnly && has && <span className="sr-only" lang="en" dir="ltr">(has notes)</span>}
         {state.marked && <span className="sr-only" lang="en" dir="ltr">(selected)</span>}
       </div>
       <div className={styles.hebrewCell}>
-        <StudyHebrew verse={verse} colors={null} id={id} className={styles.hebrew} marks={entries.marks}
+        <StudyHebrew verse={verse} colors={null} id={id} className={styles.hebrew} marks={readingOnly ? null : entries.marks}
           onWordSelect={card ? (word, element) => tapWord({ openCard: card, play: () => undefined }, verse.ref, word, element ?? null) : undefined}
           wordAction={card ? "card" : "tools"} toolsAvailable={Boolean(card)} />
         {/* Masoretic apparatus stays out of the Hebrew line, in small muted type under it. */}
-        <div className={styles.apparatus}><Apparatus verse={verse} learner /></div>
+        {!readingOnly && <div className={styles.apparatus}><Apparatus verse={verse} learner /></div>}
       </div>
-      {showEnglish && <p className={`study-english ${styles.english}`} lang="en" dir="ltr" data-english-ref={verse.ref} data-english-available={verse.english ? "true" : "false"}>{verse.english ?? "English reference unavailable for this verse."}</p>}
-      {!wide && has && !state.choosing && <div className={styles.inline} data-inline-notes={verse.ref}><VerseNotesBody verse={verse} entries={entries} phone yours={yours} /></div>}
+      {showEnglish && (readingOnly ? <div className={styles.englishCell}><p className={`study-english ${styles.english}`} lang="en" dir="ltr" data-english-ref={verse.ref} data-english-available={verse.english ? "true" : "false"}>{verse.english ?? "English reference unavailable for this verse."}</p>{compare && <button type="button" className={styles.compare} onClick={event => compare(verse.ref, "compare", event.currentTarget)}>Compare translations</button>}</div> : <p className={`study-english ${styles.english}`} lang="en" dir="ltr" data-english-ref={verse.ref} data-english-available={verse.english ? "true" : "false"}>{verse.english ?? "English reference unavailable for this verse."}</p>)}
+      {!readingOnly && !wide && has && !state.choosing && <div className={styles.inline} data-inline-notes={verse.ref}><VerseNotesBody verse={verse} entries={entries} phone yours={yours} /></div>}
     </article>
   </>;
 });
 
-export function StudyRows({ verses, group, sections = [], toolsAvailable = true, showEnglish = true, works, choice, additions, headings = [], rabbiName, onPick }: {
+export function StudyRows({ verses, group, sections = [], toolsAvailable = true, showEnglish = true, readingOnly = false, works, choice, additions, headings = [], rabbiName, onPick }: {
   verses: readonly StudyVerse[];
   /** Kept for the callers' shape; Study draws no phrase colours, so the assignment's ending is not needed here. */
   assignment?: AssignmentEnding; group: string; sections?: readonly { index: number; label: string }[];
   /** False where words have no tools (the proposed portion), so their labels promise none. */
-  toolsAvailable?: boolean; showEnglish?: boolean;
+  toolsAvailable?: boolean; showEnglish?: boolean; /** Guide reading: text-only Hebrew/English, no notes or source rail. */ readingOnly?: boolean;
   /** Each shown work's state for a verse, in Commentaries order. Keep it stable between renders: the notes are rebuilt when it changes. */
   works(ref: string): readonly WorkState[];
   /** "Choose verses": while choosing, verse numbers toggle the selection and words are not interactive. */
@@ -85,20 +85,20 @@ export function StudyRows({ verses, group, sections = [], toolsAvailable = true,
   const entries = useMemo(() => new Map(verses.map(verse => [verse.ref, verseEntries({ ref: verse.ref, works: works(verse.ref), discussions: discussions?.forVerse(verse.ref) ?? [], additions: additions?.(verse.ref) ?? [], rabbiName: name, words: verseWords(verse) })] as const)), [verses, works, discussions, additions, name]);
   const refs = useMemo(() => verses.filter(verse => entries.get(verse.ref)!.notes.length > 0).map(verse => verse.ref), [verses, entries]);
   const kinds = NOTE_KINDS.filter(kind => [...entries.values()].some(item => item.kinds.includes(kind)));
-  const rows = useRef<HTMLDivElement | null>(null), rail = useRef<HTMLElement | null>(null), railed = wide && refs.length > 0;
+  const rows = useRef<HTMLDivElement | null>(null), rail = useRef<HTMLElement | null>(null), railed = !readingOnly && wide && refs.length > 0, [readingFocus, setReadingFocus] = useState<string | null>(null);
   const { current, choose } = useRailFollow({ entries: refs, enabled: railed, rows, rail });
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const noted = useRef<ReadonlySet<string>>(new Set()); noted.current = railed ? new Set(refs) : new Set();
-  const select = useCallback((ref: string) => { pickRef.current?.(ref); if (noted.current.has(ref)) choose(ref); }, [choose]);
+  const select = useCallback((ref: string) => { if (readingOnly) setReadingFocus(ref); pickRef.current?.(ref); if (noted.current.has(ref)) choose(ref); }, [choose, readingOnly]);
   const headingAt = useMemo(() => new Map(headings.filter(row => verses.some(verse => verse.ref === row.first)).map(row => [row.first, row] as const)), [headings, verses]);
   const yoursFor = (verse: StudyVerse) => own?.yours(verse, works(verse.ref));
-  return <div className={styles.sheet} data-study-sheet="" data-english={showEnglish ? "on" : "off"} data-railed={railed || undefined}>
-    {kinds.length > 0 && <p className={styles.key} data-note-key="">{kinds.map(kind => <span key={kind}><i className={styles.dot} data-kind={kind} aria-hidden="true" /> {kind === "rabbi" ? fromRabbi(name) : KIND_LABEL[kind]}</span>)}</p>}
+  return <div className={styles.sheet} data-study-sheet="" data-english={showEnglish || readingOnly ? "on" : "off"} data-reading-only={readingOnly || undefined} data-railed={railed || undefined}>
+    {!readingOnly && kinds.length > 0 && <p className={styles.key} data-note-key="">{kinds.map(kind => <span key={kind}><i className={styles.dot} data-kind={kind} aria-hidden="true" /> {kind === "rabbi" ? fromRabbi(name) : KIND_LABEL[kind]}</span>)}</p>}
     <div className={styles.flow}>
       <div ref={rows} className={styles.column}>
         <WordGroup scope={scope} first={first} data-testid="study-verses" className={`study-verses ${styles.rows}`} aria-label="Hebrew reading, verse by verse" tabIndex={-1} data-study-rows="">
           {verses.map((verse, index) => <StudyRow key={verse.ref} verse={verse} id={`${group}-row-${index}`} label={sections.find(section => section.index === index)?.label}
-            heading={headingAt.get(verse.ref)} choice={choice} entries={entries.get(verse.ref)!} current={railed && current === verse.ref} wide={wide} toolsAvailable={toolsAvailable} showEnglish={showEnglish}
+            heading={headingAt.get(verse.ref)} choice={choice} entries={entries.get(verse.ref)!} current={readingOnly ? readingFocus === verse.ref : railed && current === verse.ref} wide={wide} toolsAvailable={!readingOnly && toolsAvailable} showEnglish={showEnglish || readingOnly} readingOnly={readingOnly}
             yours={!wide ? yoursFor(verse) : undefined} onSelect={select} />)}
         </WordGroup>
       </div>
@@ -117,6 +117,6 @@ export function StudyRows({ verses, group, sections = [], toolsAvailable = true,
       </aside>}
     </div>
     {/* The reading's curated sources close the page; where a source belongs to a verse it opens that verse's sources. */}
-    <RailSources />
+    {!readingOnly && <RailSources />}
   </div>;
 }
