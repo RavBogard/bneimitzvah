@@ -1,6 +1,8 @@
 # Learn to chant Torah
 
-19 December 2026 · Proposed plan after [research and source checks](../research/2026-12-19-torah-chanting.md) · No application changes or pilot authorized by this document
+19 December 2026 · [Research and source checks](../research/2026-12-19-torah-chanting.md)
+
+**Implementation amendment, December 19.** Daniel asked to proceed with the full plan. Carry the simplified format through the existing Torah material in a reversible route. Keep the prior course accessible. The comparison below will determine which teaching elements to retain or change. No learners have participated. The family pilot remains Daniel’s decision under the project rulings.
 
 **Build one lesson first.** Give someone who can sound out pointed Hebrew a short Torah verse they can chant today. Find out whether they can use what they learned on different words a few days later. Spend the next round of work on the difficulty we actually observe.
 
@@ -69,7 +71,7 @@ Use the established Annotated score direction. Check phone, tablet and laptop, k
 
 ### 4. Expand through real readings
 
-Only add material when the pilot identifies a useful teaching move. Each row is a task, with the current reading determining the next pattern. These are authoring notes, never a student checklist.
+Use existing material for the full path. Reserve additional activities for difficulties seen in the pilot. Each row is a task, with the current reading determining the next pattern. These are authoring notes, never a student checklist.
 
 | Task | What gets harder | What lets the learner move on |
 | --- | --- | --- |
@@ -116,4 +118,23 @@ Count a **fresh ending sung independently** when the Hebrew, stress and taught p
 
 ## Decided here
 
-The leading proposal uses one shared route, a short authentic verse and an equal-time comparison. The specific references, timing, sample size and investment threshold are working choices. No new services, voice generation, student recording, migration, broad rewrite or deletion of the existing lessons. The next action is the musical rehearsal in step 1.
+The route uses a shared path and a short authentic verse. The comparison uses equal time. The specific references, timing, sample size and investment threshold are working choices. No new services, voice generation, student recording, migration or deletion of the existing lessons.
+
+### Editorial listening pass
+
+I listened to Cantor Wendy Shermet’s Exodus 25:8 in context and to the six candidate endings using their public word timings. The final two words in Exodus 25:8 and Genesis 42:26 keep a comparable tipcha turn on the final syllable while changing the number of syllables leading into it. Numbers 33:5 works for the delayed attempt. Leviticus 25:43 moves the turn earlier in the first word. Save it for a change in stress. If the actual playback uses another source, compare the pattern in a comfortable range and allow for differences between readers.
+
+I checked these further pairs by ear in the same recording collection. The focus is the shared gesture. Each pair can differ in starting pitch, speed, syllable placement or the notes leading to the gesture. The full Hebrew and recording stay in the reader.
+
+| Pattern | Model | Second example | Listen for |
+| --- | --- | --- | --- |
+| Zakef | Leviticus 1:1 | Numbers 6:26 | The lift and landing on the last word |
+| Tevir | Exodus 31:16 | Numbers 6:25 | The change of direction on the last word |
+| Revia | Deuteronomy 16:18 | Genesis 24:67 | Downward movement after the opening word |
+| Kadma v’azla | Genesis 22:11 | Deuteronomy 34:5 | How the two words connect |
+| Segol | Genesis 1:7 | Genesis 28:16 | How the winding middle gives way to the last word |
+| Telisha ketana | Genesis 2:22 | Numbers 29:7 | A quick turn that leads onward |
+| Pazer | Genesis 8:22 | Deuteronomy 6:22 | Several notes on a single syllable |
+| Zakef gadol | Genesis 9:13 | Exodus 32:32 | The sustained high part of the word |
+
+For the second examples of zakef, tevir and pazer I auditioned the shared portion after the opening lead-in. Return the words to context when joining. This check concerns the examples and says nothing about how reliably a beginner will learn from them.
