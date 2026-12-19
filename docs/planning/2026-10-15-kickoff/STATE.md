@@ -2,6 +2,10 @@
 
 Updated 2026-12-19. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
 
+## Torah chanting research, December 19
+
+Isolated planning branch `codex/torah-chant-research-1219` from a68d26ac. [Research](../../superpowers/research/2026-12-19-torah-chanting.md) covers teaching evidence, 5,853 verse records checked by two parsers and six timed human recording candidates checked for decoding. [Plan](../../superpowers/plans/2026-12-19-torah-chanting.md) proposes rehearsing Exodus 25:8 and Genesis 42:26 in the existing reader, then comparing brief coaching with equal-time replay on different words after three days. Next, audition the cuts for stress and cadence. Daniel controls the family pilot. No lesson changes, user testing, deployment or claim of efficacy.
+
 ## Weekly Shabbat preparation, December 19
 
 [Analysis and plan](../2026-12-19-weekly-prep/PLAN.md). Daniel clarified that the weekly Study guide should stand on its own. Weekly prep opens first in full weekly Study for admins and replaces the Chabad shortcuts with a signed-in Guides admin preview of 60 original AI overviews and outlines plus 212 verse-linked choices from commentary, Midrash and Talmud. Choose an aliyah or jump from Source highlights to a verse for Hebrew and English together without audio or notes. JPS 2023 remains the reference, with verse comparison available. Public Study keeps approved summaries or opening verses and the verse chooser. The review catalog is independent of Guides approval records. No publication, attribution or migration. Check Vayigash with Megillah 16b and Genesis 45:14, then select Genesis 44:30–34 across the break.
