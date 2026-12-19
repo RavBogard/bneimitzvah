@@ -11,6 +11,8 @@ import devarim from "./devarim.json";
 import eikev from "./eikev.json";
 import emor from "./emor.json";
 import kedoshim from "./kedoshim.json";
+import kiTavo from "./ki-tavo.json";
+import kiTeitzei from "./ki-teitzei.json";
 import kiTisa from "./ki-tisa.json";
 import korach from "./korach.json";
 import masei from "./masei.json";
@@ -24,6 +26,7 @@ import reeh from "./reeh.json";
 import shemot from "./shemot.json";
 import shlach from "./shlach.json";
 import shmini from "./shmini.json";
+import shoftim from "./shoftim.json";
 import tazria from "./tazria.json";
 import terumah from "./terumah.json";
 import tetzaveh from "./tetzaveh.json";
@@ -40,4 +43,4 @@ import yitro from "./yitro.json";
  * statically so they are bundled with the server like the drafts; a new file is listed here and its digest in scripts/repo-policy.mjs
  * (tests/app/weekly-sources.test.ts fails while a file in this directory is missing from either).
  */
-export const WEEKLY_GUIDE_FILES: Readonly<Record<string, unknown>> = Object.freeze({ "achrei-mot": achreiMot, balak, bamidbar, bechukotai, behaalotcha, behar, beshalach, bo, chukat, devarim, eikev, emor, kedoshim, "ki-tisa": kiTisa, korach, masei, matot, metzora, mishpatim, nasso, pekudei, pinchas, reeh, shemot, shlach, shmini, tazria, terumah, tetzaveh, tzav, vaera, vaetchanan, vayakhel, vayechi, vayikra, yitro });
+export const WEEKLY_GUIDE_FILES: Readonly<Record<string, unknown>> = Object.freeze({ "achrei-mot": achreiMot, balak, bamidbar, bechukotai, behaalotcha, behar, beshalach, bo, chukat, devarim, eikev, emor, kedoshim, "ki-tavo": kiTavo, "ki-teitzei": kiTeitzei, "ki-tisa": kiTisa, korach, masei, matot, metzora, mishpatim, nasso, pekudei, pinchas, reeh, shemot, shlach, shmini, shoftim, tazria, terumah, tetzaveh, tzav, vaera, vaetchanan, vayakhel, vayechi, vayikra, yitro });
