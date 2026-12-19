@@ -24,7 +24,7 @@ import { CourseTextUnavailable } from "../service-course/text";
 import { REFUSED_COURSE_UNIT } from "../service-course/pin";
 import type { ApprovedPortionSummary } from "../../lib/portion-summary/credit";
 import { weeklyReadingSlug } from "../../lib/readings/weekly-sources";
-import { weeklyGuideFor } from "../public-reading/weekly-guide";
+import { weeklyGuideServed } from "../public-reading/weekly-guide";
 
 /**
  * Signed-out reading routes. A strict allowlist under /api/public/: GET only, a
@@ -68,6 +68,8 @@ export type PublicRuntime = Readonly<{
   portionSummary(reading: string): Promise<ApprovedPortionSummary | null>;
   /** The congregation's rabbi as its settings name them, for the weekly home's "not yet reviewed by" label. */
   rabbiName(): Promise<string>;
+  /** The congregation's saved correction of one weekly portion's guide (migration 0068), unvalidated, or null; never who saved it. */
+  weeklyGuideCorrection(reading: string): Promise<unknown>;
 }>;
 export type PublicRuntimeScope = (action: (runtime: PublicRuntime) => Promise<Response>) => Promise<Response>;
 
@@ -279,10 +281,11 @@ export async function handlePublicReadingRequest(request: Request, withPublic: P
               "cache-control": "public, max-age=60", "vercel-cdn-cache-control": "public, s-maxage=300, stale-while-revalidate=60" } });
           }
           case "weekly-guide": {
-            // The same answer for every caller (no session is read). The drafts change only with a deploy and the name with the settings, so the CDN keeps an hour.
-            const guide = weeklyGuideFor(query.reading);
-            if (!guide) return definiteNotFound();
-            return json({ reading: query.reading, rabbiName: await runtime.rabbiName(), guide: guide as unknown as JsonValue }, 3600);
+            // The same answer for every caller (no session is read): the congregation's saved correction of the guide when it still passes the
+            // files' validator, else the repository file, and never who saved it. A correction reaches every cache within about ten minutes.
+            const served = weeklyGuideServed(query.reading, await runtime.weeklyGuideCorrection(query.reading));
+            if (!served) return definiteNotFound();
+            return json({ reading: query.reading, rabbiName: await runtime.rabbiName(), guide: served.guide as unknown as JsonValue }, 300);
           }
           case "discussions": {
             // The same answer signed in or out (no session is ever read here). Published only, never a curator. A discussion

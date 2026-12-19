@@ -46,6 +46,7 @@ import { CommentaryUnavailable, type CommentaryReader } from "../../src/server/s
 import type { TranslationsReader } from "../../src/server/study/translations";
 import { unavailablePinnedSource, unavailableShelf, unavailableSource, unavailableTranslations, unavailableServiceText } from "../helpers/translations";
 import { readPublicDiscussions, readRabbiName } from "../../src/server/discussions/public";
+import { readWeeklyGuideCorrection } from "../../src/server/data/weekly-guide-correction";
 import { readApprovedPortionSummary } from "../../src/server/portion-summary/public";
 import type { ReferenceCatalog } from "../../src/server/reference-audio/catalog";
 import { ReferenceUnavailable } from "../../src/server/reference-audio/catalog";
@@ -169,6 +170,7 @@ export async function browserFixture(options: { tutorSpokenTransport?: SpokenTra
       eveningText: unavailableServiceText,
       portionSummary: (reading: string) => withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readApprovedPortionSummary(tx, PUBLIC_TENANT, reading)),
       rabbiName: () => withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readRabbiName(tx, PUBLIC_TENANT)),
+      weeklyGuideCorrection: async (reading: string) => (await withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readWeeklyGuideCorrection(tx, PUBLIC_TENANT, reading)))?.guide ?? null,
     });
     async function withPublicRuntime(action: (runtime: PublicRuntime) => Promise<Response>) {
       await withTenantTransaction(db, { tenantId: "crc" }, async () => undefined);

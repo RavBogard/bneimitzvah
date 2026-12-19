@@ -1,7 +1,7 @@
 import "server-only";
 import weeklyDrafts from "../guide-admin/weekly-drafts.json";
 import { WEEKLY_GUIDE_FILES } from "../guide-admin/weekly";
-import { weeklyReadingSlug, weeklyStudyCatalog, type WeeklyStudyGuide } from "../../lib/readings/weekly-sources";
+import { weeklyReadingSlug, weeklyStudyCatalog, weeklyStudyFullGuide, type WeeklyStudyGuide } from "../../lib/readings/weekly-sources";
 
 /**
  * The weekly home's guide (Daniel, 2026-12-19: Claude's summaries and source picks show to everyone, labeled as not yet reviewed). The drafts are
@@ -15,4 +15,15 @@ export function weeklyGuideFor(slug: string): WeeklyStudyGuide | null {
   if (!weeklyReadingSlug(slug)) return null;
   if (!CATALOG) throw new Error("Invalid weekly study catalog");
   return CATALOG[slug] ?? null;
+}
+
+/**
+ * The guide the weekly home serves for one portion: a congregation's saved correction (migration 0068, saved through Claude) when there is
+ * one and it still passes the repository files' own validator, otherwise the repository's guide. An invalid stored correction is never served.
+ */
+export function weeklyGuideServed(slug: string, correction: unknown): Readonly<{ guide: WeeklyStudyGuide; source: "correction" | "repository" }> | null {
+  const repository = weeklyGuideFor(slug);
+  if (!repository) return null;
+  const corrected = correction === null || correction === undefined ? null : weeklyStudyFullGuide(slug, correction);
+  return corrected ? Object.freeze({ guide: corrected, source: "correction" as const }) : Object.freeze({ guide: repository, source: "repository" as const });
 }

@@ -30,6 +30,7 @@ import type { Calendar, Snapshot } from "../../lib/readings/proposals";
 import { createAnalyticsTools } from "./analytics-tools";
 import { createDiscussionTools } from "./discussion-tools";
 import { createPortionSummaryTools } from "./portion-summary-tools";
+import { createWeeklyGuideTools } from "./weekly-guide-tools";
 import type { DiscussionService } from "../discussions/service";
 
 type JsonSchema = Readonly<Record<string, unknown>>;
@@ -260,6 +261,7 @@ export function createTools<Q extends PgQueryResultHKT>(): readonly Tool<Q>[] {
     ...createAnalyticsTools<Q>(),
     ...createDiscussionTools<Q>(),
     ...createPortionSummaryTools<Q>(),
+    ...createWeeklyGuideTools<Q>(),
   ] satisfies Tool<Q>[]);
 }
 
