@@ -44,14 +44,21 @@ export const selectorKey = (selector: ReadingSelector) => selector.by === "date"
  * player when recordings are on) and `&lens=study`.
  * A Shabbat's Torah may add `&pick=` (release 1.9 N3), the words /print takes: `triennial`, `aliyah-1` to `aliyah-7` or `maftir`
  * (`full`, the whole portion, is left out). An aliyah or the maftir opens on that section; the triennial opens that reading.
- * The weekly home (Study on a Shabbat's regular portion, 2026-12-19) may add `&step=sources` or `&step=reading` (Overview, the first, is left out).
+ * The weekly home (Study on a Shabbat's regular portion, 2026-12-19) may add `&step=sources` or `&step=reading` (Overview, the first, is left out),
+ * and on Reading `&passage=<canonical Torah ref>`, the verses chosen (a link to the passage; the page checks it lies inside that week's portion).
  */
 export type ReadTarget = Readonly<{ mode: "week"; date: string | null; kind: StudyKind | null }>
   | Readonly<{ mode: "named"; slug: string; passage: number }>
   | Readonly<{ mode: "ref"; ref: string; kind: StudyKind; mark?: string; readingDate?: string }>
   | Readonly<{ mode: "saved"; id: string; learner?: string }>;
 export type HomeStep = "overview" | "sources" | "reading";
-export type ReadAddress = Readonly<{ target: ReadTarget | null; verse: number | null; study: boolean; pick?: PortionPick; step?: HomeStep }>;
+export type ReadAddress = Readonly<{ target: ReadTarget | null; verse: number | null; study: boolean; pick?: PortionPick; step?: HomeStep; passage?: string }>;
+/** The weekly home's chosen verses in the address: one canonical Torah ref, else nothing (a value that is not one is ignored). */
+export const WEEK_PASSAGE_PARAM = "passage";
+export function weekPassageParam(value: string | null): string | null {
+  if (value === null || value.length > 200) return null;
+  return canonicalReadingRef(value, "torah")?.ref ?? null;
+}
 export const READ_VERSE_MAX = 1000;
 
 const SAVED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -88,14 +95,15 @@ export function parseReadAddress(search: string): ReadAddress {
   const date = params.get("date");
   let shabbat: string | null = null;
   if (date !== null && /^\d{4}-\d{2}-\d{2}$/.test(date)) { try { shabbat = isSaturday(date) ? date : shabbatOnOrAfter(date); } catch { shabbat = null; } }
-  const kind = kindOf(params.get("kind")), pick = params.get("pick"), step = params.get("step");
+  const kind = kindOf(params.get("kind")), pick = params.get("pick"), step = params.get("step"), passages = params.getAll(WEEK_PASSAGE_PARAM);
+  const passage = kind !== "haftarah" && passages.length === 1 ? weekPassageParam(passages[0]) : null;
   // Only a Shabbat's Torah has aliyot; anything else carries no pick.
   return { target: { mode: "week", date: shabbat, kind }, verse, study, ...kind !== "haftarah" && isPortionPick(pick) && pick !== "full" ? { pick } : {},
-    ...kind !== "haftarah" && (step === "overview" || step === "sources" || step === "reading") ? { step } : {} };
+    ...kind !== "haftarah" && (step === "overview" || step === "sources" || step === "reading") ? { step } : {}, ...passage ? { passage } : {} };
 }
 
 /** The shareable address of a target; this week's Lein with nothing selected is plain /read. */
-export function readAddress(target: ReadTarget, options: { today?: string | null; verse?: number | null; study?: boolean; pick?: PortionPick | null; step?: HomeStep } = {}): string {
+export function readAddress(target: ReadTarget, options: { today?: string | null; verse?: number | null; study?: boolean; pick?: PortionPick | null; step?: HomeStep; passage?: string | null } = {}): string {
   const entries: [string, string][] = [];
   if (target.mode === "week") {
     if (target.date && target.date !== options.today) entries.push(["date", target.date]);
@@ -114,6 +122,9 @@ export function readAddress(target: ReadTarget, options: { today?: string | null
   if (options.verse) entries.push(["verse", String(options.verse)]);
   if (options.study) entries.push(["lens", "study"]);
   if (target.mode === "week" && options.step && options.step !== "overview") entries.push(["step", options.step]);
+  // The passage belongs to Reading: written only there, and only as a canonical Torah ref.
+  const passage = target.mode === "week" && target.kind !== "haftarah" && options.step === "reading" ? weekPassageParam(options.passage ?? null) : null;
+  if (passage) entries.push([WEEK_PASSAGE_PARAM, passage]);
   return entries.length ? `/read?${query(entries)}` : "/read";
 }
 

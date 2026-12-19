@@ -94,7 +94,7 @@ export function PublicReading() {
   useEffect(() => { setQuery(lensFromSearch(window.location.search)); setAddress(parseReadAddress(window.location.search)); setBack(parseSaveReturn(window.location.search)); }, []);
   return <StudyLensScope storageKey={LENS_STORAGE.weekly} query={query}>
     {!address ? <Shell title={WEEK_TITLE} settled={false}><ReadHeader name="Loading the reading" line="" loading /><ReadingBlock /></Shell>
-      : address.target?.mode === "week" ? <WeekReading initial={address.target} verse={address.verse} saveReturn={back} pick={address.pick} step={address.step} />
+      : address.target?.mode === "week" ? <WeekReading initial={address.target} verse={address.verse} saveReturn={back} pick={address.pick} step={address.step} passage={address.passage ?? null} />
         : address.target?.mode === "saved" ? <SavedReadingPage id={address.target.id} verse={address.verse} learner={address.target.learner ?? null} />
         : address.target ? <ChosenReading target={address.target} verse={address.verse} saveReturn={back} />
           : <Unavailable />}
@@ -209,13 +209,16 @@ function Unavailable() {
 function useToday() { const [today, setToday] = useState<string | null>(null); useEffect(() => { setToday(thisShabbat()); }, []); return today; }
 
 /** A Shabbat's parashah and haftarah, by date, with week-by-week browsing. */
-function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: initialStep }: { initial: Extract<ReadTarget, { mode: "week" }>; verse: number | null; saveReturn: SaveReturn; pick?: PortionPick; step?: WeekStep }) {
+function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: initialStep, passage: initialPassage }: { initial: Extract<ReadTarget, { mode: "week" }>; verse: number | null; saveReturn: SaveReturn; pick?: PortionPick; step?: WeekStep;
+  /** The weekly home's passage link (`passage=`): opens Reading with those verses chosen, for the Shabbat the address names. */ passage: string | null }) {
   const today = useToday(), [date, setDate] = useState<string | null>(null), lens = useStudyLens(), starter = useStarter();
   const [week, setWeek] = useState<{ date: string; value?: PublicWeek; error?: number } | null>(null), [retry, setRetry] = useState(0);
   const [kind, setKind] = useState<StudyKind | null>(initial.kind), [linked, setLinked] = useState(verse), [choosing, setChoosing] = useState(false);
   const [pick, setPick] = useState<PortionPick>(initialPick ?? "full");
   // The weekly home's step (2026-12-19), from the address.
-  const [step, setStep] = useState<WeekStep>(() => homeStepOf({ step: initialStep, verse, pick: initialPick }, Boolean(saveReturn.choose)));
+  const [step, setStep] = useState<WeekStep>(() => homeStepOf({ step: initialStep, verse, pick: initialPick, passage: initialPassage ?? undefined }, Boolean(saveReturn.choose)));
+  // The passage link is for the week it names; the passage the home shows chosen is told back, so the address carries it (replaced, never a new entry per tap).
+  const [linkedPassage, setLinkedPassage] = useState(initialPassage), [chosenPassage, setChosenPassage] = useState<string | null>(null);
   const [asked, setAsked] = useState(1), pushNext = useRef(false);
   useEffect(() => { if (today) setDate(current => current ?? initial.date ?? today); }, [today, initial.date]);
   // The Shabbat's calendar aliyot (N3), asked for beside the reading: a week without them (a festival Saturday, or the answer did not come) is read as before, Full only.
@@ -243,7 +246,11 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
   const triennialNow = triennialRef && triennial?.ref === triennialRef ? triennial : null;
   // What the address says: the pick once the calendar has answered that it can be had; while it has not answered, or could not, the asked-for pick is kept so a reload can honour it.
   const addressPick: PortionPick = kind === "haftarah" || (aliyotSettled && !aliyot?.failed && !offered.includes(pick)) ? "full" : pick;
-  useAddressBack(parsed => { setStep(homeStepOf(parsed)); setLinked(parsed.verse); setPick(parsed.pick ?? "full"); setAsked(value => value + 1); });
+  useAddressBack(parsed => {
+    const back = parsed.target?.mode === "week" ? parsed.target.date ?? today : null;
+    if (back && back !== date) { setDate(back); setKind(null); setLinkedPassage(null); setChosenPassage(null); }
+    setStep(homeStepOf(parsed)); setLinked(parsed.verse); setPick(parsed.pick ?? "full"); setAsked(value => value + 1);
+  });
   useEffect(() => {
     if (!date) return;
     const controller = new AbortController();
@@ -255,7 +262,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
   const current = week?.value && week.date === date ? week.value : null;
   const triennialSource = triennialNow?.source;
   const sources = useMemo(() => current ? (["torah", "haftarah"] as const).flatMap(row => { const source = row === "torah" && triennialSource ? triennialSource : weekSource(current, row); return source ? [{ label: row === "torah" ? "Torah" : "Haftarah", source }] : []; }) : [], [current, triennialSource]);
-  const change = (next: string) => { if (next !== date) { setDate(next); setKind(null); setLinked(null); setPick("full"); } };
+  const change = (next: string) => { if (next !== date) { setDate(next); setKind(null); setLinked(null); setPick("full"); setLinkedPassage(null); setChosenPassage(null); } };
   const index = Math.max(0, sources.findIndex(row => row.source.passage.kind === kind));
   const shown = sources[index]?.source.passage;
   // The parashah's approved summary (N7), asked for only while Study shows its Torah.
@@ -266,9 +273,10 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
   // One Shabbat at a time; its address is shareable (and this week's Lein is plain /read). A step the reader chose is a new history entry, so Back returns to the last one.
   useEffect(() => {
     if (!date || !today) return;
-    const address = readAddress({ mode: "week", date, kind: kind === "haftarah" ? "haftarah" : null }, { today, verse: linked, study: lens.lens === "study", pick: addressPick, step: homeOn ? step : undefined });
+    const address = readAddress({ mode: "week", date, kind: kind === "haftarah" ? "haftarah" : null }, { today, verse: linked, study: lens.lens === "study", pick: addressPick, step: homeOn ? step : undefined,
+      passage: homeOn ? chosenPassage : null });
     if (pushNext.current) { pushNext.current = false; pushAddress(address); } else replaceAddress(address);
-  }, [date, today, kind, linked, lens.lens, addressPick, step, homeOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [date, today, kind, linked, lens.lens, addressPick, step, homeOn, chosenPassage]); // eslint-disable-line react-hooks/exhaustive-deps
   // The sections the Torah is read in: the full portion's aliyot, or the triennial reading's own.
   const division = triennialSource ? "triennial" : "full";
   const sectionRows = useMemo(() => portions ? division === "triennial" ? portions.triennial?.aliyot : portions.full : undefined, [portions, division]);
@@ -295,12 +303,14 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
   const rareNote = useMemo(() => current?.torah ? rareTropeNote(rareTropesIn(expandReadingRanges(current.torah.ranges, "torah", TANAKH_VERSE_COUNTS))) : null, [current]);
   if (homeOn && current?.torah && weeklySlug) {
     const torah = current.torah, title = current.parashah ?? "Shabbat reading";
+    // Stepping between weeks (Daniel, 2026-12-19): the adjacent Shabbat in the same step, a new history entry; a chosen passage stays with its week.
+    const toWeek = (next: string) => { if (next === date) return; pushNext.current = true; change(next); };
     return <MoreScope><Shell title={WEEK_TITLE} back={back.here} settled={weekShown}>
-      <WeekHome name={title} loading={false} note={save.note} slug={weeklySlug} date={current.date} summary={summary} source={weekSource(current, "torah")} sectionRows={aliyotSettled ? portions?.full ?? null : null}
+      <WeekHome name={title} today={today} onWeek={toWeek} loading={false} note={save.note} slug={weeklySlug} date={current.date} summary={summary} source={weekSource(current, "torah")} sectionRows={aliyotSettled ? portions?.full ?? null : null}
         line={<><time dateTime={current.date}>{longDate(current.date)}</time> · <bdi dir="ltr">{displayRange(torah.ranges)}</bdi><OfflinePill /></>}
         step={step} onStep={next => { if (next !== step) { pushNext.current = true; setStep(next); } }} place={{ seq: asked, verse: linked, section: sectionOfPick(effectivePick) }}
         onRequest={place => { pushNext.current = true; setStep("reading"); setAsked(value => value + 1); setLinked("verse" in place ? place.verse : null); setPick("verse" in place ? "full" : pickOfSection("full", place.section)); }}
-        initialPassage={saveReturn.choose ? saveReturn.choose.join("; ") : null} onChosen={() => { setLinked(null); setPick("full"); }}
+        initialPassage={saveReturn.choose ? saveReturn.choose.join("; ") : linkedPassage} onChosen={() => { setLinked(null); setPick("full"); }} onPassage={setChosenPassage}
         saveButton={(ranges, line) => <SaveSelectionButton save={save} passage={{ title, label: line, kind: "torah", ranges, date: current.date }} onSaved={() => {}} back={back.forSave(ranges)} offer={back.choiceOffer} />}
         commentaries={ref => <RefStudy passage={ref} date={current.date} />} />
       {save.sheet}

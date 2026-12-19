@@ -31,8 +31,10 @@ const chapterVerse = (ref: string) => /(\d+:\d+)$/.exec(ref)?.[1] ?? ref;
 type RowProps = {
   verse: StudyVerse; id: string; label?: string; heading?: ThemeHeading; choice?: VerseChoiceView; entries: VerseEntries; current: boolean; wide: boolean;
   toolsAvailable: boolean; showEnglish: boolean; readingOnly: boolean; yours?: ReactNode; onSelect(ref: string, shift: boolean): void;
+  /** Under the verse number, and across the row after the verse (the weekly home's sources at their verses). */
+  marker?: ReactNode; after?: ReactNode;
 };
-const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, entries, current, wide, toolsAvailable, showEnglish, readingOnly, yours, onSelect }: RowProps) {
+const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, entries, current, wide, toolsAvailable, showEnglish, readingOnly, yours, onSelect, marker, after }: RowProps) {
   const state = verseState(choice, verse.ref), number = numberOf(verse.ref), has = entries.notes.length > 0;
   // A tap on a word opens its card beside the verse (Study's word card); while choosing verses a word does nothing at all.
   const opener = useWordCardOpener(), card = toolsAvailable && !state.choosing ? opener : null;
@@ -48,6 +50,7 @@ const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, ent
         {!readingOnly && <Dots kinds={entries.kinds} />}
         {!readingOnly && has && <span className="sr-only" lang="en" dir="ltr">(has notes)</span>}
         {state.marked && <span className="sr-only" lang="en" dir="ltr">(selected)</span>}
+        {marker}
       </div>
       <div className={styles.hebrewCell}>
         <StudyHebrew verse={verse} colors={null} id={id} className={styles.hebrew} marks={readingOnly ? null : entries.marks}
@@ -58,11 +61,12 @@ const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, ent
       </div>
       {showEnglish && <p className={`study-english ${styles.english}`} lang="en" dir="ltr" data-english-ref={verse.ref} data-english-available={verse.english ? "true" : "false"}>{verse.english ?? "English reference unavailable for this verse."}</p>}
       {!readingOnly && !wide && has && !state.choosing && <div className={styles.inline} data-inline-notes={verse.ref}><VerseNotesBody verse={verse} entries={entries} phone yours={yours} /></div>}
+      {after && <div className={styles.after}>{after}</div>}
     </article>
   </>;
 });
 
-export function StudyRows({ verses, group, sections = [], toolsAvailable = true, showEnglish = true, readingOnly = false, works, choice, additions, headings = [], rabbiName, onPick }: {
+export function StudyRows({ verses, group, sections = [], toolsAvailable = true, showEnglish = true, readingOnly = false, works, choice, additions, headings = [], rabbiName, onPick, aside }: {
   verses: readonly StudyVerse[];
   /** Kept for the callers' shape; Study draws no phrase colours, so the assignment's ending is not needed here. */
   assignment?: AssignmentEnding; group: string; sections?: readonly { index: number; label: string }[];
@@ -78,6 +82,8 @@ export function StudyRows({ verses, group, sections = [], toolsAvailable = true,
   rabbiName?: string | null;
   /** Told when the reader chooses a verse's number, so the page can keep its place. */
   onPick?(ref: string): void;
+  /** The weekly home's choosing: what a verse adds under its number and after it (its sources' marker and, when open, the sources). */
+  aside?(ref: string): { marker?: ReactNode; after?: ReactNode } | null;
 }) {
   const first = useMemo(() => firstWordKey(verses), [verses]), wide = useSyncExternalStore(onWide, wideNow, () => true);
   const scope = `${verses[0]?.ref}|${verses.length}`, own = useOwnLayer(), discussions = useDiscussionsView();
@@ -99,7 +105,7 @@ export function StudyRows({ verses, group, sections = [], toolsAvailable = true,
         <WordGroup scope={scope} first={first} data-testid="study-verses" className={`study-verses ${styles.rows}`} aria-label="Hebrew reading, verse by verse" tabIndex={-1} data-study-rows="">
           {verses.map((verse, index) => <StudyRow key={verse.ref} verse={verse} id={`${group}-row-${index}`} label={sections.find(section => section.index === index)?.label}
             heading={headingAt.get(verse.ref)} choice={choice} entries={entries.get(verse.ref)!} current={readingOnly ? readingFocus === verse.ref : railed && current === verse.ref} wide={wide} toolsAvailable={!readingOnly && toolsAvailable} showEnglish={showEnglish || readingOnly} readingOnly={readingOnly}
-            yours={!wide ? yoursFor(verse) : undefined} onSelect={select} />)}
+            yours={!wide ? yoursFor(verse) : undefined} onSelect={select} {...aside?.(verse.ref) ?? {}} />)}
         </WordGroup>
       </div>
       {railed && <aside ref={rail} className={styles.rail} data-study-rail="" data-rail-verse={current ?? undefined} aria-label="Notes">

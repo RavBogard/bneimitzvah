@@ -2,6 +2,7 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { StudyVerse } from "../workspace/study/api";
 import type { StudyChapter } from "../workspace/study/credits";
 import type { AppendixGroup } from "../../../lib/print/appendix";
+import type { StarredPrint } from "../../../lib/print/starred";
 import type { CommentaryRun } from "../../../lib/readings/commentary";
 import { colorsApply, hebrewScript, SHEET_TYPE, type SheetFormat } from "../../../lib/print/sheet-format";
 import { TANAKH_VERSE_COUNTS } from "../../../lib/readings/catalog";
@@ -92,10 +93,34 @@ function Appendix({ groups, heading, title }: { groups: readonly AppendixGroup[]
   </section>;
 }
 
-export function PrintDocument({ heading, text, markers, format, productName, appendix = [], hebrew: hebrewOf }: {
+/** The weekly home's "Print with starred sources" (2026-12-19): the person's starred sources after the reading, on a new page, each with its kind and
+ *  citation, title, note, the text that may print and its credits. */
+export const STARRED_TITLE = "Starred sources";
+function StarredAppendix({ sources, heading }: { sources: readonly StarredPrint[]; heading: SheetHeading }) {
+  return <section className={styles.appendix} data-print-starred aria-label={STARRED_TITLE}>
+    <div className={styles.headRow}>
+      <p className={styles.title}>{STARRED_TITLE}</p>
+      <p className={styles.passage}><bdi>{heading.title}</bdi> <bdi dir="ltr">{heading.passage}</bdi></p>
+    </div>
+    {sources.map(source => <section key={source.ref} className={styles.commentGroup} data-starred-ref={source.ref}>
+      <p className={styles.workName}>{source.kind} · <bdi dir="ltr">{source.ref}</bdi></p>
+      <h2 className={styles.groupRef}><bdi>{source.title}</bdi></h2>
+      {source.note.map((runs, index) => <p key={`note-${index}`} className={`${styles.commentEnglish} ${styles.starredNote}`} lang="en" dir="ltr"><Runs runs={runs} mixed /></p>)}
+      {source.comments.map((comment, index) => <div key={index} className={styles.comment}>
+        {comment.hebrew && <p className={styles.commentHebrew} lang="he" dir="rtl"><Runs runs={comment.hebrew} /></p>}
+        {comment.english && <p className={styles.commentEnglish} lang="en" dir="ltr"><Runs runs={comment.english} mixed /></p>}
+      </div>)}
+      <div className={styles.commentCredit}>{source.credits.map(line => <p key={line}>{line}</p>)}</div>
+    </section>)}
+  </section>;
+}
+
+export function PrintDocument({ heading, text, markers, format, productName, appendix = [], starred = [], hebrew: hebrewOf }: {
   heading: SheetHeading; text: SheetText; markers: ReadonlyMap<string, string>; format: SheetFormat; productName: string;
   /** The commentary appendix (appendix.ts), already licence-filtered; empty prints nothing. */
   appendix?: readonly AppendixGroup[];
+  /** The starred sources the address names (starred.ts), already checked against the week's guide; empty prints nothing. */
+  starred?: readonly StarredPrint[];
   /** Trope color (the study booklet's B1, and the sheet's own "Trope colors"): the verse's Hebrew as the reading page colors it; without it, the sheet's own Hebrew in `format.script`. */
   hebrew?: (verse: StudyVerse) => ReactNode;
 }) {
@@ -144,5 +169,6 @@ export function PrintDocument({ heading, text, markers, format, productName, app
       })}</tbody>
     </table>
     {appendix.length > 0 && <Appendix groups={appendix} heading={heading} title={format.commentary.length || !format.discussions ? "Commentary" : DISCUSSION_LABELS.list} />}
+    {starred.length > 0 && <StarredAppendix sources={starred} heading={heading} />}
   </article>;
 }
