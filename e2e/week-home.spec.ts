@@ -4,10 +4,10 @@ import { creditLine, licenseLabel } from "../src/lib/readings/edition-credit";
 const edition = (ref: string, language: "he" | "en", title: string, license: string) => ({ language, title, license, licenseLabel: licenseLabel(license), credit: creditLine(title, license), url: sourceSefariaUrl(ref, { language, title }) });
 import { mockVayera, VAYERA_DATE } from "./aliyot-fixture";
 
-// "This week" (2026-12-19): the weekly portion in Study opens as a home in three steps. Synthetic answers only: an invented guide, invented source
+// The one reading page (2026-12-19): the weekly portion opens on Overview, with Sources, Read and Chant beside it. Synthetic answers only: an invented guide, invented source
 // segments and the aliyot fixture's invented syllables; no verse, translation or real commentary. Asserts roles, test ids and addresses, not wording.
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-10-21T15:00:00Z")); });
-const week = `/read?date=${VAYERA_DATE}&lens=study`;
+const week = `/read?date=${VAYERA_DATE}`;
 const HIGHLIGHTS = [
   { verse: "Genesis 18:1", ref: "Genesis Rabbah 48:9", kind: "Midrash", title: "A synthetic first source" },
   { verse: "Genesis 21:5", ref: "Rashi on Genesis 21:5:1", kind: "Commentary", title: "A synthetic second source" },
@@ -41,38 +41,37 @@ async function mock(page: Page, answer: unknown = guide) {
     return route.fulfill(reply({ ref, sefariaUrl: sourceSefariaUrl(ref), segments: [{ hebrew: [{ text: "אָב גַּד הוּ" }], english: [{ text: `Synthetic segment of ${ref}.` }] }], editions: [edition(ref, "he", "Synthetic Hebrew Edition", "Public Domain"), edition(ref, "en", "Synthetic English Edition", "")] }));
   });
 }
-const step = (page: Page, id: string) => page.getByTestId(`week-step-${id}`);
+const step = (page: Page, id: string) => page.getByTestId(`reading-tab-${id}`);
 const stepParam = (page: Page) => new URL(page.url()).searchParams.get("step");
 const row = (page: Page, ref: string) => page.locator(`[data-week-choose] [data-verse-ref="${ref}"]`).first();
 const aliyahTab = (page: Page, n: string) => page.getByRole("tablist", { name: "Aliyot" }).getByRole("tab").nth(Number(n) - 1);
 
-test("the three steps switch, show in the address and come back with Back; the first screen holds the title, the steps and the start of the overview", async ({ page }) => {
+test("the four tabs switch, show in the address and come back with Back; the first screen holds the title, the tabs and the start of the overview", async ({ page }) => {
   await mock(page);
   await page.goto(week);
-  const home = page.locator("[data-week-home]");
-  await expect(home).toBeVisible();
-  await expect(page.getByRole("tablist", { name: "This week" }).getByRole("tab")).toHaveCount(3);
+  await expect(page.getByTestId("reading-tabs")).toBeVisible();
+  await expect(page.getByTestId("reading-tabs").getByRole("tab")).toHaveCount(4);
   await expect(step(page, "overview")).toHaveAttribute("aria-selected", "true");
   expect(stepParam(page)).toBeNull();
   await expect(page.locator("[data-week-summary]")).toBeVisible();
-  for (const locator of [page.getByRole("heading", { level: 1 }), step(page, "reading"), page.locator("[data-week-summary]")]) await expect(locator).toBeInViewport();
-  // No Lein/Study switch, Weekly prep or Start reading in the home's header.
+  for (const locator of [page.getByRole("heading", { level: 1 }), step(page, "read"), page.locator("[data-week-summary]")]) await expect(locator).toBeInViewport();
+  // No Lein/Study switch: the tabs are the page's views.
   await expect(page.getByRole("group", { name: "Reading lens" })).toHaveCount(0);
   await step(page, "sources").click();
   await expect(step(page, "sources")).toHaveAttribute("aria-selected", "true");
   expect(stepParam(page)).toBe("sources");
   await expect(page.getByTestId("week-source")).toHaveCount(HIGHLIGHTS.length);
-  await expect(page.locator(`[data-week-panel="sources"] [data-guide-label]`)).toBeVisible();
-  await step(page, "reading").click();
-  expect(stepParam(page)).toBe("reading");
+  await expect(page.locator(`[data-reading-panel="sources"] [data-guide-label]`)).toBeVisible();
+  await step(page, "read").click();
+  expect(stepParam(page)).toBe("read");
   await expect(page.getByTestId("week-choose-line")).toBeVisible();
   // Arrow keys move along the steps.
-  await step(page, "reading").focus();
+  await step(page, "read").focus();
   await page.keyboard.press("ArrowLeft");
   await expect(step(page, "sources")).toBeFocused();
   await expect(step(page, "sources")).toHaveAttribute("aria-selected", "true");
   await page.goBack();
-  await expect(step(page, "reading")).toHaveAttribute("aria-selected", "true");
+  await expect(step(page, "read")).toHaveAttribute("aria-selected", "true");
   await page.goBack();
   await expect(step(page, "sources")).toHaveAttribute("aria-selected", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -85,12 +84,12 @@ test("an aliyah in the overview opens Reading at that aliyah, and a source opens
   const third = page.locator('[data-testid="week-aliyah"][data-aliyah="3"]');
   expect((await third.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await third.click();
-  expect(stepParam(page)).toBe("reading");
+  expect(stepParam(page)).toBe("read");
   await expect(aliyahTab(page, "3")).toHaveAttribute("aria-selected", "true");
   await expect(row(page, "Genesis 19:1")).toBeVisible();
   await step(page, "sources").click();
   await page.getByTestId("week-source").nth(1).getByTestId("week-source-read").click();
-  expect(stepParam(page)).toBe("reading");
+  expect(stepParam(page)).toBe("read");
   await expect(aliyahTab(page, "5")).toHaveAttribute("aria-selected", "true");
   await expect(row(page, "Genesis 21:5")).toBeInViewport();
   await expect(row(page, "Genesis 21:5").getByRole("button", { name: "Select Genesis 21:5" })).toHaveAttribute("aria-pressed", "true");
@@ -170,7 +169,7 @@ test("stars keep sources for the week on this device: the Starred chip narrows t
   await expect(cards.locator("visible=true")).toHaveCount(HIGHLIGHTS.length);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // Reading: nothing while choosing; once verses are chosen, the starred sources in portion order, each with its text and its star.
-  await step(page, "reading").click();
+  await step(page, "read").click();
   await expect(page.getByTestId("week-choose-line")).toBeVisible();
   await expect(page.getByTestId("week-starred")).toHaveCount(0);
   await page.getByTestId("week-use-aliyah").click();
@@ -206,7 +205,7 @@ test("the overview's paragraphs and long aliyah rows: each row stays one left-al
 
 test("a first verse and a last verse across an aliyah break make the passage; it survives a reload and Print asks for exactly those verses", async ({ page }) => {
   await mock(page);
-  await page.goto(`${week}&step=reading`);
+  await page.goto(`${week}&step=read`);
   await aliyahTab(page, "2").click();
   await row(page, "Genesis 18:30").click();
   await expect(row(page, "Genesis 18:30").getByRole("button", { name: "Select Genesis 18:30" })).toHaveAttribute("aria-pressed", "true");
@@ -229,7 +228,6 @@ test("a first verse and a last verse across an aliyah break make the passage; it
   // Change verses keeps the passage marked; More holds the rest.
   await page.getByTestId("week-more").click();
   await expect(page.getByTestId("week-more-menu")).toBeVisible();
-  await expect(page.getByTestId("week-lein")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByTestId("week-change-verses").click();
   await expect(page.getByTestId("week-keep")).toBeVisible();
@@ -237,12 +235,52 @@ test("a first verse and a last verse across an aliyah break make the passage; it
   await expect(page.locator("[data-week-verses] > li")).toHaveCount(7);
 });
 
-test("the home is only the full weekly portion in Study: Lein, triennial and a chosen passage keep the reader", async ({ page }) => {
+test("every mode is the one page: Chant, a triennial pick and a chosen passage inside the portion all carry the tabs, and old addresses land on their tab", async ({ page }) => {
   await mock(page);
-  for (const address of [`/read?date=${VAYERA_DATE}`, `${week}&pick=triennial`, `/read?ref=Genesis+18%3A1-5&kind=torah&lens=study`]) {
+  for (const [address, tab] of [[`/read?date=${VAYERA_DATE}&step=chant`, "chant"], [`${week}&lens=lein`, "chant"], [`${week}&pick=triennial`, "chant"], [`${week}&lens=study`, "overview"], [`${week}&step=reading`, "read"]] as const) {
     await page.goto(address);
-    await expect(page.locator("[data-verse-ref]").first(), address).toBeVisible();
-    await expect(page.locator("[data-week-home]"), address).toHaveCount(0);
+    await expect(step(page, tab), address).toHaveAttribute("aria-selected", "true");
+  }
+  await expect(page.getByRole("group", { name: "Reading lens" })).toHaveCount(0);
+  // A chosen passage inside a portion with a guide: Overview and Sources are the portion's; Sources says which are on these verses.
+  await page.goto("/read?ref=Genesis+18%3A1-5&kind=torah");
+  await expect(page.getByTestId("reading-tabs").getByRole("tab")).toHaveCount(4);
+  await expect(step(page, "overview")).toHaveAttribute("aria-selected", "true");
+  await step(page, "sources").click();
+  await expect(page.getByTestId("week-all-sources")).toBeVisible();
+  await step(page, "chant").click();
+  await expect(page.locator("[data-verse-ref]").first()).toBeVisible();
+});
+
+test("an aliyah row also offers Chant, and the verses chosen on Read are where Chant opens", async ({ page }) => {
+  await mock(page);
+  await page.goto(week);
+  const chant = page.getByTestId("week-aliyah-chant");
+  await expect(chant).toHaveCount(7);
+  expect((await chant.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await chant.nth(3).click();
+  await expect(step(page, "chant")).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => new URL(page.url()).searchParams.get("pick")).toBe("aliyah-4");
+  await step(page, "read").click();
+  await aliyahTab(page, "2").click();
+  await row(page, "Genesis 18:30").click();
+  await aliyahTab(page, "3").click();
+  await row(page, "Genesis 19:3").click();
+  await expect(page.getByTestId("week-passage-title")).toBeVisible();
+  await step(page, "chant").click();
+  await expect(step(page, "chant")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('[data-reading-panel="chant"] [data-verse-ref="Genesis 18:30"]').first()).toBeVisible();
+});
+
+test("a person this browser saw signed in is never shown the Sign in card", async ({ page }) => {
+  await mock(page);
+  await page.goto(week);
+  await expect(page.getByTestId("public-sign-in")).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("crc-torah:signed-in/v1", "1"));
+  for (const address of [week, `${week}&step=chant`, "/read?ref=Genesis+18%3A1-5&kind=torah"]) {
+    await page.goto(address);
+    await expect(page.getByTestId("reading-tabs"), address).toBeVisible();
+    await expect(page.getByTestId("public-sign-in"), address).toHaveCount(0);
   }
 });
 
@@ -258,7 +296,7 @@ test("sources at their verses: a marker per verse with sources opens them in pla
   await expect(page.locator('[data-testid="week-aliyah"][data-aliyah="6"] [data-testid="week-aliyah-sources"]')).toHaveCount(0);
   expect(await counts.count()).toBeGreaterThan(0);
   // Choosing: the marker is not a first-verse tap.
-  await step(page, "reading").click();
+  await step(page, "read").click();
   await expect(marker(page, "Genesis 18:1")).toHaveAttribute("aria-expanded", "false");
   await expect(marker(page, "Genesis 18:3")).toHaveCount(0);
   expect((await marker(page, "Genesis 18:1").boundingBox())!.height).toBeGreaterThanOrEqual(36);
@@ -293,7 +331,7 @@ test("sources at their verses: a marker per verse with sources opens them in pla
 
 test("a tap on a word of the chosen passage opens its word card in one tap, and Escape gives focus back to the word", async ({ page }) => {
   await mock(page);
-  await page.goto(`${week}&step=reading`);
+  await page.goto(`${week}&step=read`);
   await page.getByTestId("week-use-aliyah").click();
   const word = page.locator('[data-week-verses] [data-verse-ref="Genesis 18:2"] [role="button"][data-word-index="1"]');
   await expect(word).toBeVisible();
@@ -315,10 +353,10 @@ test("a link to the passage opens Reading with it chosen, wins over the passage 
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { sessionStorage.setItem("test-clipboard", text); } } });
   }, [VAYERA_DATE]);
   await page.goto(`${week}&passage=${encodeURIComponent("Genesis 18:30-19:3")}`);
-  await expect(step(page, "reading")).toHaveAttribute("aria-selected", "true");
+  await expect(step(page, "read")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("[data-week-verses] > li")).toHaveCount(7);
   expect(new URL(page.url()).searchParams.get("passage")).toBe("Genesis 18:30-19:3");
-  expect(stepParam(page)).toBe("reading");
+  expect(stepParam(page)).toBe("read");
   expect(await page.evaluate(date => JSON.parse(localStorage.getItem("crc-torah:week-passage/v1")!)[date], VAYERA_DATE)).toBe("Genesis 18:30-19:3");
   // Choosing again replaces the address; no history entry per tap.
   const entries = await page.evaluate(() => history.length);
@@ -335,7 +373,7 @@ test("a link to the passage opens Reading with it chosen, wins over the passage 
   await expect(page.getByTestId("week-copy-status")).not.toBeEmpty();
   const copied = new URL((await page.evaluate(() => sessionStorage.getItem("test-clipboard")))!);
   expect(copied.pathname).toBe("/read");
-  expect(Object.fromEntries(copied.searchParams)).toEqual({ date: VAYERA_DATE, lens: "study", step: "reading", passage: "Genesis 18:31-32" });
+  expect(Object.fromEntries(copied.searchParams)).toEqual({ date: VAYERA_DATE, step: "read", passage: "Genesis 18:31-32" });
   // A passage outside the week is ignored: Reading opens with the passage kept on this device.
   await page.goto(`${week}&passage=${encodeURIComponent("Exodus 1:1-3")}`);
   await expect(page.locator("[data-week-verses] > li")).toHaveCount(2);
@@ -361,7 +399,7 @@ test("with stars, Print offers the passage alone or with the starred sources, an
   const cards = page.getByTestId("week-source");
   await cards.nth(2).getByTestId("week-source-star").click();
   await cards.nth(0).getByTestId("week-source-star").click();
-  await step(page, "reading").click();
+  await step(page, "read").click();
   await page.getByTestId("week-use-aliyah").click();
   await page.getByTestId("week-print").click();
   await expect(page.getByTestId("week-print-menu")).toBeVisible();
@@ -397,9 +435,9 @@ test("week arrows step to the next and previous Shabbat in the same step, This w
   expect(stepParam(page)).toBe("sources");
   await page.goBack();
   await expect.poll(() => new URL(page.url()).searchParams.get("date")).toBe(VAYERA_DATE);
-  await expect(page.locator("[data-week-home]")).toBeVisible();
+  await expect(page.getByTestId("reading-tabs")).toBeVisible();
   // A chosen passage stays with its week.
-  await step(page, "reading").click();
+  await step(page, "read").click();
   await page.getByTestId("week-use-aliyah").click();
   await expect(page.getByTestId("week-passage-title")).toBeVisible();
   await page.getByTestId("week-previous").click();
@@ -422,7 +460,7 @@ test("week arrows step to the next and previous Shabbat in the same step, This w
   await expect(page.getByTestId("week-all-portions").getByRole("heading", { level: 4 })).toHaveCount(5);
   const vayera = page.locator('[data-testid="week-portion"][data-portion="vayera"]');
   await expect(vayera).toHaveAttribute("data-date", "2026-10-24");
-  await expect(page.locator('[data-testid="week-portion"][data-portion="noach"]')).toHaveAttribute("href", "/read?reading=noach&lens=study");
+  await expect(page.locator('[data-testid="week-portion"][data-portion="noach"]')).toHaveAttribute("href", "/read?reading=noach");
   await page.locator('[data-testid="week-portion"][data-portion="vayera"]').click();
-  await expect(page).toHaveURL(/\/read\?lens=study$/);
+  await expect(page).toHaveURL(/\/read$/);
 });

@@ -74,7 +74,7 @@ async function measure(page: Page, address: string, aliyot = false) {
   await watchShifts(page);
   await mock(page, LATENCY, aliyot);
   await page.goto(address);
-  await expect(page.locator(".study-verses [data-verse-ref]").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".study-verses [data-verse-ref], [data-week-choose] [data-verse-ref]").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Save this reading", exact: true })).toBeAttached({ timeout: 30_000 });
   await page.waitForTimeout(2000);
   const shifts = await page.evaluate(() => (window as unknown as { __shifts: Shift[] }).__shifts);
@@ -102,21 +102,21 @@ test("/ (the home) does not jump while the week and the calendar arrive (CLS at 
   expect(cls(shifts), JSON.stringify(shifts)).toBeLessThanOrEqual(0.07);
 });
 
-test("/read in Lein does not jump while the week, the reading and the text arrive (CLS below 0.1 at 4x CPU)", async ({ page }) => {
-  const { shifts, value } = await measure(page, "/read");
+test("/read on Chant does not jump while the week, the reading and the text arrive (CLS below 0.1 at 4x CPU)", async ({ page }) => {
+  const { shifts, value } = await measure(page, "/read?step=chant");
   expect(value, JSON.stringify(shifts)).toBeLessThan(0.1);
 });
 
-test("/read in Study does not jump while the week, the reading and the text arrive (CLS below 0.1 at 4x CPU)", async ({ page }) => {
-  const { shifts, value } = await measure(page, "/read?lens=study");
+test("/read on Read does not jump while the week, the reading and the text arrive (CLS below 0.1 at 4x CPU)", async ({ page }) => {
+  const { shifts, value } = await measure(page, "/read?step=read");
   expect(value, JSON.stringify(shifts)).toBeLessThan(0.1);
 });
 
 // With the week's aliyot (the chips) the header, the lenses, the chips and the text come in two steps, and none of them moves what is on screen.
-for (const [name, address] of [["Lein", "/read"], ["Study", "/read?lens=study"]]) {
+for (const [name, address] of [["Chant", "/read?step=chant"], ["Read", "/read?step=read"]]) {
   test(`/read with the aliyah chips in ${name} does not jump while the week, the aliyot, the reading and the text arrive (CLS below 0.1 at 4x CPU)`, async ({ page }) => {
     const { shifts, value } = await measure(page, address, true);
-    await expect(page.getByRole("tablist", { name: "Reading sections" })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: name === "Chant" ? "Reading sections" : "Aliyot" })).toBeVisible();
     console.log(`CLS with chips in ${name}:`, value.toFixed(4));
     expect(value, JSON.stringify(shifts)).toBeLessThan(0.1);
   });
@@ -125,19 +125,19 @@ for (const [name, address] of [["Lein", "/read"], ["Study", "/read?lens=study"]]
 test("at a 200% root font on a Pixel 7 the reading, its Find a reading field and the Readings index are no wider than the screen", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "phone", "A phone-width check");
   await mock(page);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   await expect(page.locator(".study-verses [data-verse-ref]").first()).toBeVisible();
   // The screen is the configured device width: on a phone the browser widens its own layout viewport to fit overflowing content, so innerWidth would agree with the overflow.
   const screen = testInfo.project.use.viewport!.width, fits = () => page.evaluate(() => ({ scroll: document.documentElement.scrollWidth })).then(size => ({ ...size, view: screen }));
-  let size = await fits(); expect(size.scroll, "the header and Lein").toBeLessThanOrEqual(size.view);
-  for (const name of ["Change", "Sign in to save"]) {
+  let size = await fits(); expect(size.scroll, "the header and Chant").toBeLessThanOrEqual(size.view);
+  for (const name of ["Change reading", "Sign in to save"]) {
     const control = await page.getByRole("button", { name, exact: true }).or(page.getByRole("link", { name, exact: true })).first().boundingBox();
     expect(control && control.x >= 0 && control.x + control.width <= size.view, `${name} is inside the screen`).toBe(true);
   }
-  await page.getByRole("button", { name: "Study", exact: true }).click();
-  await expect(page.locator("[data-study-rows]")).toBeVisible();
-  size = await fits(); expect(size.scroll, "Study").toBeLessThanOrEqual(size.view);
+  await page.getByTestId("reading-tab-read").click();
+  await expect(page.locator("[data-week-choose] [data-verse-ref]").first()).toBeVisible();
+  size = await fits(); expect(size.scroll, "Read").toBeLessThanOrEqual(size.view);
   // Find a reading and the way to the index are in the Change sheet.
   const sheet = await openMore(page), field = sheet.getByRole("combobox", { name: "Find a reading", exact: true });
   await expect(field).toBeVisible();
@@ -154,14 +154,13 @@ const active = (page: Page) => page.evaluate(() => {
   return { tag: node?.tagName ?? null, id: node?.id ?? null, reading: Boolean(node?.closest(".study-verses")), verse: node?.closest("[data-verse-ref]")?.getAttribute("data-verse-ref") ?? null };
 });
 
-test("Start reading focuses a visible action on the first verse in text-only Lein and Study", async ({ page }) => {
+test("Start reading focuses a visible action on the first verse in text-only Chant", async ({ page }) => {
   await mock(page);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   const start = page.getByRole("button", { name: "Start reading", exact: true });
   const firstVerse = page.locator('.study-verses [data-verse-ref="Genesis 1:1"]');
-  for (const lens of ["Lein", "Study"]) {
-    const firstAction = firstVerse.getByRole("button", { name: lens === "Study" ? "Choose Genesis 1:1" : word[0], exact: true });
-    await page.getByRole("button", { name: lens, exact: true }).click();
+  {
+    const firstAction = firstVerse.getByRole("button", { name: word[0], exact: true });
     await start.click();
     await expect(firstAction).toBeFocused();
     await expect(firstAction).toBeInViewport();
@@ -174,7 +173,7 @@ test("Start reading focuses a visible action on the first verse in text-only Lei
 
 test("the next text page puts focus at the start of the new text, and Previous returns to the start of the first", async ({ page }) => {
   await mock(page);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.getByText("Verses 1–100 of 146")).toBeVisible();
   await page.getByRole("button", { name: "Next text page", exact: true }).click();
   await expect(page.getByText("Verses 101–146 of 146")).toBeVisible();
@@ -197,14 +196,14 @@ test("choosing a reading from the Readings index lands focus on the new reading'
   await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
   await expect.poll(() => active(page).then(state => state.id)).toBe("public-reading-title");
   // A plain visit starts nowhere in particular: nothing grabs focus.
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.getByRole("button", { name: "Start reading", exact: true })).toBeEnabled();
   expect((await active(page)).id).not.toBe("public-reading-title");
 });
 
 test("the haftarah blessings link says where on page 23 the blessing is", async ({ page }) => {
   await mock(page);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.getByRole("link", { name: "Haftarah blessings: siddur page 23, after Mi Shebeirach" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Torah blessings: siddur page 22" })).toBeVisible();
 });

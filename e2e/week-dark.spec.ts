@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "desktop", "the phone and the tablet are where the home is read in the evening");
   await page.clock.setFixedTime(new Date("2026-10-21T15:00:00Z"));
 });
-const week = `/read?date=${VAYERA_DATE}&lens=study`;
+const week = `/read?date=${VAYERA_DATE}`;
 const HIGHLIGHTS = [
   { verse: "Genesis 18:1", ref: "Genesis Rabbah 48:9", kind: "Midrash", title: "A synthetic first source", note: "A synthetic note." },
   { verse: "Genesis 18:2", ref: "Rashi on Genesis 18:2:1", kind: "Commentary", title: "A synthetic second source", note: "A synthetic note." },
@@ -20,7 +20,7 @@ const guide = { reading: "vayera", rabbiName: "Rabbi Synthetic", guide: { overvi
   aliyot: [1, 2, 3, 4, 5, 6, 7].map(n => `Synthetic line for aliyah ${n}.`), highlights: HIGHLIGHTS } };
 const reply = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
 const edition = (ref: string, language: "he" | "en", title: string, license: string) => ({ language, title, license, licenseLabel: licenseLabel(license), credit: creditLine(title, license), url: sourceSefariaUrl(ref, { language, title }) });
-async function open(page: Page, step: "overview" | "sources" | "reading", media: { colorScheme: "light" | "dark"; media?: "print" | "screen" } = { colorScheme: "dark" }) {
+async function open(page: Page, step: "overview" | "sources" | "read", media: { colorScheme: "light" | "dark"; media?: "print" | "screen" } = { colorScheme: "dark" }) {
   await mockVayera(page);
   await page.route("**/api/public/weekly-guide?*", route => route.fulfill(reply(guide)));
   await page.route("**/api/public/portion-summary?*", route => route.fulfill(reply({ reading: "vayera", summary: null })));
@@ -30,7 +30,7 @@ async function open(page: Page, step: "overview" | "sources" | "reading", media:
   });
   await page.emulateMedia({ media: media.media ?? "screen", colorScheme: media.colorScheme });
   await page.goto(step === "overview" ? week : `${week}&step=${step}`);
-  await expect(page.locator("[data-week-home]")).toBeVisible();
+  await expect(page.getByTestId("reading-tabs")).toBeVisible();
 }
 
 // ---- WCAG helpers ----
@@ -71,13 +71,13 @@ test("Overview in dark mode: the page goes dark, and its text, the selected step
   expect(card.page, "a row is set off from the page").not.toEqual(canvas);
   await atLeast(page.locator("[data-week-summary] p").first(), 4.5, "overview text");
   await atLeast(page.locator("[data-guide-label]").first(), 4.5, "the muted label");
-  await atLeast(page.getByTestId("week-step-overview"), 4.5, "the selected step");
-  await atLeast(page.getByTestId("week-step-sources"), 4.5, "an unselected step");
+  await atLeast(page.getByTestId("reading-tab-overview"), 4.5, "the selected step");
+  await atLeast(page.getByTestId("reading-tab-sources"), 4.5, "an unselected step");
   await atLeast(page.getByTestId("week-aliyah").first(), 4.5, "an aliyah row");
   // The ring is drawn outside the tab, so it is measured on the row of steps around it.
-  await page.getByTestId("week-step-overview").focus();
+  await page.getByTestId("reading-tab-overview").focus();
   await page.keyboard.press("ArrowRight");
-  const focused = page.getByTestId("week-step-sources");
+  const focused = page.getByTestId("reading-tab-sources");
   await expect(focused).toBeFocused();
   const ring = await focused.evaluate(node => ({ style: getComputedStyle(node).outlineStyle, color: getComputedStyle(node).outlineColor, around: getComputedStyle(node.parentElement!).backgroundColor }));
   expect(ring.style).not.toBe("none");
@@ -102,7 +102,7 @@ test("Sources in dark mode: card text, Hebrew, muted lines, links, chips and the
 });
 
 test("Reading in dark mode: the Hebrew is at least 7:1 while choosing, on the chosen verse and once chosen; verse numbers and English stay readable", async ({ page }) => {
-  await open(page, "reading");
+  await open(page, "read");
   const row = (ref: string) => page.locator(`[data-week-choose] [data-verse-ref="${ref}"]`).first();
   await atLeast(row("Genesis 18:2").locator("[data-hebrew-ref], [lang='he']").first(), 7, "Hebrew while choosing");
   await row("Genesis 18:3").click();
@@ -123,6 +123,7 @@ test("Reading in dark mode: the Hebrew is at least 7:1 while choosing, on the ch
 test("printing in dark mode prints the light page: dark ink at least 7:1 on white, the same inks as a light print", async ({ page }) => {
   const sample = async (colorScheme: "light" | "dark") => {
     await open(page, "overview", { colorScheme, media: "print" });
+    for (const drawn of [page.locator("[data-week-summary] p"), page.getByTestId("week-aliyah"), page.locator("[data-guide-label]")]) await expect(drawn.first()).toBeAttached();
     return page.evaluate(() => {
       const of = (selector: string) => getComputedStyle(document.querySelector(selector)!).color;
       return { body: getComputedStyle(document.body).color, prose: of("[data-week-summary] p"), row: of("[data-testid='week-aliyah']"), label: of("[data-guide-label]") };

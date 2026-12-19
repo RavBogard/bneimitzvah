@@ -36,15 +36,15 @@ async function mock(page: Page) {
   return calls;
 }
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-const passageButton = (page: Page, name: string) => page.getByRole("tablist", { name: "Reading text selection" }).getByRole("tab", { name: name === "Haftarah" ? /^Haftarah/ : name, exact: name !== "Haftarah" });
+const passageButton = (page: Page, name: string) => page.getByTestId("passage-switch").getByRole("button", { name, exact: true });
 const verse = (page: Page, ref: string) => page.locator(`.study-verses [data-verse-ref="${ref}"]`).first();
 
 test("the Readings index opens a parashah, a holiday and a custom passage of the Prophets, each at an address that reloads to the same reading", async ({ page }) => {
   const calls = await mock(page);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.getByRole("heading", { level: 1, name: "Synthetic", exact: true })).toBeVisible();
   await expect(page).toHaveTitle("This week’s reading | CRC Torah");
-  await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change reading", exact: true })).toBeVisible();
   // The Change sheet's "Every parashah, holiday and passage" is the way to the index.
   await openMore(page);
   await page.getByRole("link", { name: "Every parashah, holiday and passage", exact: true }).click();
@@ -61,8 +61,11 @@ test("the Readings index opens a parashah, a holiday and a custom passage of the
   await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
   await expect(page).toHaveTitle("Noach | CRC Torah");
   await expect(page.locator("[data-reading-ranges]")).toContainText("Parashah · Torah");
+  // A link that names no tab opens the reading's first: a parashah's Overview.
+  await expect(page.getByTestId("reading-tab-overview")).toHaveAttribute("aria-selected", "true");
+  await page.getByTestId("reading-tab-chant").click();
   await expect(verse(page, "Genesis 6:9")).toBeVisible();
-  await expect(passageButton(page, "Torah")).toHaveAttribute("aria-selected", "true");
+  await expect(passageButton(page, "Torah")).toHaveAttribute("aria-pressed", "true");
   await openMore(page);
   await expect(page.getByRole("combobox", { name: "Find a reading", exact: true })).toBeVisible();
   await closeMore(page);
@@ -70,18 +73,19 @@ test("the Readings index opens a parashah, a holiday and a custom passage of the
   await passageButton(page, "Haftarah").click();
   await expect(verse(page, "Isaiah 54:1")).toBeVisible();
   await expect(page).toHaveTitle("Noach | CRC Torah"); // the address changed; the title stays
-  await expect(page).toHaveURL(/\/read\?reading=noach&passage=2$/);
+  await expect(page).toHaveURL(/\/read\?reading=noach&passage=2&step=chant$/);
   await page.reload();
-  await expect(passageButton(page, "Haftarah")).toHaveAttribute("aria-selected", "true");
+  await expect(passageButton(page, "Haftarah")).toHaveAttribute("aria-pressed", "true");
   expect(calls).toContain("/api/public/reading?ref=Genesis+6%3A9-11%3A32&kind=torah");
   // A festival that crosses books: its passages in Hebcal's order, each its own button.
   await page.goto("/readings");
   await page.getByRole("link", { name: "Simchat Torah", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Simchat Torah", exact: true })).toBeVisible();
   for (const name of ["Torah", "Torah 2", "Maftir", "Haftarah"]) await expect(passageButton(page, name)).toBeVisible();
+  await page.getByTestId("reading-tab-chant").click();
   await passageButton(page, "Torah 2").click();
   await expect(verse(page, "Genesis 1:1")).toBeVisible();
-  await expect(page).toHaveURL(/\/read\?reading=simchat-torah&passage=2$/);
+  await expect(page).toHaveURL(/\/read\?reading=simchat-torah&passage=2&step=chant$/);
   // Any passage of the Prophets.
   await page.goto("/readings");
   const custom = page.getByRole("region", { name: "Any verses", exact: true });
@@ -93,6 +97,10 @@ test("the Readings index opens a parashah, a holiday and a custom passage of the
   await expect(page.getByRole("heading", { level: 1, name: "Jonah 1:1–5", exact: true })).toBeVisible();
   await expect(page).toHaveTitle("Jonah 1:1–5 | CRC Torah");
   await expect(page.locator("[data-reading-ranges]")).toContainText("Any reading · ");
+  // Verses of the Prophets with no portion around them: Read and Chant, opening on Read.
+  await expect(page.getByTestId("reading-tabs").getByRole("tab")).toHaveCount(2);
+  await expect(page.getByTestId("reading-tab-read")).toHaveAttribute("aria-selected", "true");
+  await page.getByTestId("reading-tab-chant").click();
   await expect(verse(page, "Jonah 1:5")).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
@@ -107,19 +115,18 @@ test("a deep link opens its verse selected in the player, on the right text page
   await expect(player.getByText(`${refs[119]} · Whole verse`, { exact: true })).toBeVisible();
   await expect(page.getByRole("group", { name: "Verse playback", exact: true }).getByRole("button", { name: "Play", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: `View ${refs[119]} up close`, exact: true })).toBeVisible();
-  await expect(page).toHaveURL(/verse=120$/);
+  await expect(page).toHaveURL(/verse=120&step=chant$/);
   await page.locator(`.study-verses [data-hebrew-ref="${refs[100]}"] [data-word-index="0"]`).click();
   await expect(player.getByText(`${refs[100]} · Whole verse`, { exact: true })).toBeVisible();
-  await expect(page).toHaveURL(/\/read\?ref=Genesis\+1%3A1-6%3A8&kind=torah$/);
+  await expect(page).toHaveURL(/\/read\?ref=Genesis\+1%3A1-6%3A8&kind=torah&step=chant$/);
 });
 
-test("Study works in a named reading, and an address that names nothing links to the Readings index", async ({ page }) => {
+test("an old Study link to a named reading opens its first tab, and an address that names nothing links to the Readings index", async ({ page }) => {
   await mock(page);
   await page.goto("/read?reading=noach&lens=study");
-  await expect(page.getByRole("button", { name: "Study", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("[data-study-rows] article[data-verse-ref]").first()).toBeVisible();
-  await page.getByRole("button", { name: "Lein", exact: true }).click();
-  await expect(page).toHaveURL(/\/read\?reading=noach$/);
+  await expect(page.getByTestId("reading-tab-overview")).toHaveAttribute("aria-selected", "true");
+  await page.getByTestId("reading-tab-read").click();
+  await expect(page).toHaveURL(/\/read\?reading=noach&step=read$/);
   for (const address of ["/read?ref=Psalms+1%3A1-6&kind=haftarah", "/read?reading=no-such-reading", "/read?ref=Genesis+12%3A1-12%3A20&kind=torah"]) {
     await page.goto(address);
     await expect(page.getByRole("heading", { level: 1, name: "Reading unavailable", exact: true })).toBeVisible();

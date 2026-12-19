@@ -11,7 +11,6 @@ import type { VerseChoiceView } from "../workspace/study/verse-choice";
 import { useVersePanelOpener, useWordCardOpener, VersePanelScope, WordPanelSource } from "../workspace/study/verse-panel";
 import { NextSection } from "../workspace/study/next-section";
 import { textSizes, useReadingPrefs, useSetReadingPrefs } from "../workspace/reading-prefs";
-import { useStudyLens } from "../workspace/study-lens";
 import { SectionTabs } from "../../ui";
 import { canonicalReadingRef } from "../../../lib/readings/reading-ref";
 import { labelsIn, sectionIndexAt, type Section } from "../../../lib/readings/sections";
@@ -19,8 +18,6 @@ import { extendSelection, selectionLine, selectionRanges, selectionRef } from ".
 import { printAddress } from "../../../lib/print/print-address";
 import { fetchPublicWordAids, fetchPublicWordDetails, type PublicSource } from "./api";
 import { RATE_LIMITED_MESSAGE } from "./rate-limited";
-import { readAddress } from "./urls";
-import { goToReading } from "./heading-focus";
 import { readWeekPassage, rememberWeekPassage } from "./week-api";
 import { useRun } from "./week-text";
 import styles from "./week-home.module.css";
@@ -41,7 +38,6 @@ export const READING_STRINGS = Object.freeze({
   size: "Text size",
   compare: "Compare translations",
   commentaries: "Commentaries",
-  lein: "Open in Lein",
   printPassage: "Print passage",
   printStarred: "Print with starred sources",
   copyLink: "Copy link to this passage",
@@ -57,12 +53,22 @@ export const READING_STRINGS = Object.freeze({
 export type VerseSources = Readonly<{ count(verse: string): number; render(verse: string): ReactNode }>;
 
 /**
- * Reading, the third step of the weekly home: choosing a short passage (tap a first verse, then a last; the first tap holds across aliyot), then
- * the chosen verses alone, big and clean, with Print, Change verses and one quiet More. The passage is kept on this device for the week.
- * The selection is the reader's own model (verse-selection.ts, drawn through Study's VerseChoiceView), with a fixed first-then-last rule.
+ * Read, on the one reading page (2026-12-19): choosing a short passage (tap a first verse, then a last; the first tap holds across sections), then
+ * the chosen verses alone, big and clean, with Print, Change verses and one quiet More. A Shabbat's portion keeps the passage on this device for
+ * the week (`storeDate`); a reading that is a fixed range (`whole`: a haftarah, a holiday's passage, chosen verses, a saved reading) opens with
+ * its own verses already chosen. The selection is the reader's own model (verse-selection.ts, drawn through Study's VerseChoiceView), with a fixed
+ * first-then-last rule.
  */
-export function WeekPassage({ date, source, allVerses, sections, fetchPage, request, initialPassage, onChosen, onPassage, saveButton, commentaries, starred, verseSources = null, starredRefs = [] }: {
-  date: string; source: PublicSource; allVerses: readonly string[]; sections: readonly Section[]; fetchPage(offset: number): Promise<StudyPage>;
+export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, whole = null, source, allVerses, sections, fetchPage, request, initialPassage, onChosen, onPassage, linkFor, picker, saveButton, commentaries, starred, verseSources = null, starredRefs = [] }: {
+  kind?: "torah" | "haftarah";
+  /** The Shabbat whose chosen verses are kept on this device (a week's Torah only); null keeps nothing. */
+  storeDate: string | null;
+  /** The preparation date print and links carry, if any. */ readingDate?: string;
+  /** A key for this reading's word cards. */ scope: string;
+  /** The passage shown chosen when nothing else is (the reading's own verses, when it is a fixed range). */ whole?: string | null;
+  /** The address of a chosen passage, for Copy link. */ linkFor(passage: string): string;
+  /** The Portion control (a Shabbat's Torah), drawn in the choosing bar. */ picker?: ReactNode;
+  source: PublicSource; allVerses: readonly string[]; sections: readonly Section[]; fetchPage(offset: number): Promise<StudyPage>;
   /** `initialPassage` is a passage link's (or the way back from sign-in's): it wins over the passage kept on this device, and becomes the kept one. */
   request: ReadingRequest | null; initialPassage: string | null;
   /** Told when a passage is chosen, so the page drops a verse or aliyah from its address. */
@@ -81,11 +87,11 @@ export function WeekPassage({ date, source, allVerses, sections, fetchPage, requ
   starred?: ReactNode;
 }) {
   const verseSet = useMemo(() => new Set(allVerses), [allVerses]);
-  const inPortion = (ref: string | null) => { const canonical = ref ? canonicalReadingRef(ref, "torah") : null; return canonical && canonical.verses.every(verse => verseSet.has(verse)) ? canonical.ref : null; };
-  const [passage, setPassage] = useState<string | null>(() => inPortion(initialPassage) ?? inPortion(readWeekPassage(date)));
+  const inPortion = (ref: string | null) => { const canonical = ref ? canonicalReadingRef(ref, kind) : null; return canonical && canonical.verses.every(verse => verseSet.has(verse)) ? canonical.ref : null; };
+  const [passage, setPassage] = useState<string | null>(() => inPortion(initialPassage) ?? (storeDate ? inPortion(readWeekPassage(storeDate)) : null) ?? inPortion(whole));
   const [choosing, setChoosing] = useState(() => Boolean(request) || !passage);
   // A link's passage becomes the one kept on this device for its week.
-  useEffect(() => { const linked = inPortion(initialPassage); if (linked) rememberWeekPassage(date, linked); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const linked = inPortion(initialPassage); if (linked && storeDate) rememberWeekPassage(storeDate, linked); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = choosing ? null : passage, told = useRef(onPassage); told.current = onPassage;
   useEffect(() => { told.current?.(shown); }, [shown]);
   // One verse's sources open at a time, in either state; a second verse's closes the first.
@@ -96,7 +102,7 @@ export function WeekPassage({ date, source, allVerses, sections, fetchPage, requ
     const at = asked?.section ? sections.findIndex(row => row.n === asked.section) : -1;
     if (at >= 0) return at;
     if (asked?.verse && verseSet.has(asked.verse)) return sectionOf(asked.verse);
-    const start = kept ? canonicalReadingRef(kept, "torah")?.verses[0] : undefined;
+    const start = kept ? canonicalReadingRef(kept, kind)?.verses[0] : undefined;
     return start ? sectionOf(start) : 0;
   };
   const [section, setSection] = useState(() => placeOf(request, passage));
@@ -114,16 +120,16 @@ export function WeekPassage({ date, source, allVerses, sections, fetchPage, requ
 
   const choose = (ref: string) => {
     const canonical = inPortion(ref); if (!canonical) return;
-    setPassage(canonical); rememberWeekPassage(date, canonical); setFirst(null); setChoosing(false); onChosen();
+    setPassage(canonical); if (storeDate) rememberWeekPassage(storeDate, canonical); setFirst(null); setChoosing(false); onChosen();
     requestAnimationFrame(() => { const heading = document.getElementById(`${id}-passage`); heading?.focus({ preventScroll: true }); heading?.scrollIntoView({ block: "start" }); });
   };
   const id = useId();
   return <div className={styles.reading} data-week-reading={choosing ? "choosing" : "chosen"}>
     {choosing || !passage
-      ? <Choosing id={id} source={source} allVerses={allVerses} sections={sections} fetchPage={fetchPage} section={section} onSection={setSection} first={first} onFirst={setFirst}
-        kept={passage} onChoose={choose} onKeep={() => { setFirst(null); setChoosing(false); }} scrollTo={scrollTo} sourcesAt={sourcesAt} />
-      : <VersePanelScope><Chosen id={id} date={date} passage={passage} source={source} allVerses={allVerses} fetchPage={fetchPage} sourcesAt={sourcesAt} starredRefs={starredRefs}
-        onChange={() => { setChoosing(true); setFirst(null); const start = canonicalReadingRef(passage, "torah")?.verses[0]; if (start) { setSection(sectionOf(start)); scrollTo.current = start; } }}
+      ? <Choosing id={id} kind={kind} source={source} allVerses={allVerses} sections={sections} fetchPage={fetchPage} section={section} onSection={setSection} first={first} onFirst={setFirst}
+        kept={passage} onChoose={choose} onKeep={() => { setFirst(null); setChoosing(false); }} scrollTo={scrollTo} sourcesAt={sourcesAt} picker={picker} />
+      : <VersePanelScope><Chosen id={id} kind={kind} scope={scope} readingDate={readingDate} linkFor={linkFor} passage={passage} source={source} allVerses={allVerses} fetchPage={fetchPage} sourcesAt={sourcesAt} starredRefs={starredRefs}
+        onChange={() => { setChoosing(true); setFirst(null); const start = canonicalReadingRef(passage, kind)?.verses[0]; if (start) { setSection(sectionOf(start)); scrollTo.current = start; } }}
         saveButton={saveButton} commentaries={commentaries} starred={starred} /></VersePanelScope>}
   </div>;
 }
@@ -154,13 +160,13 @@ function useSourcesAt(sources: VerseSources | null, open: string | null, setOpen
   };
 }
 
-function Choosing({ id, source, allVerses, sections, fetchPage, section, onSection, first, onFirst, kept, onChoose, onKeep, scrollTo, sourcesAt }: {
-  id: string; source: PublicSource; allVerses: readonly string[]; sections: readonly Section[]; fetchPage(offset: number): Promise<StudyPage>;
+function Choosing({ id, kind, source, allVerses, sections, fetchPage, section, onSection, first, onFirst, kept, onChoose, onKeep, scrollTo, sourcesAt, picker }: {
+  id: string; kind: "torah" | "haftarah"; source: PublicSource; picker?: ReactNode; allVerses: readonly string[]; sections: readonly Section[]; fetchPage(offset: number): Promise<StudyPage>;
   section: number; onSection(index: number): void; first: string | null; onFirst(ref: string | null): void; kept: string | null;
   onChoose(ref: string): void; onKeep(): void; scrollTo: { current: string | null }; sourcesAt: SourcesAt;
 }) {
   const shown = sections[section] ?? sections[0], { run, error, retry } = useRun(source, fetchPage, shown.start, shown.end);
-  const keptVerses = useMemo(() => new Set(kept ? canonicalReadingRef(kept, "torah")?.verses ?? [] : []), [kept]);
+  const keptVerses = useMemo(() => new Set(kept ? canonicalReadingRef(kept, kind)?.verses ?? [] : []), [kept, kind]);
   // The first tap is held here, above the aliyah tabs, so moving to another aliyah keeps it; the second tap, either side of it, makes the passage.
   const tap = (ref: string) => {
     if (first === null) { onFirst(ref); return; }
@@ -179,8 +185,10 @@ function Choosing({ id, source, allVerses, sections, fetchPage, section, onSecti
   const go = (index: number) => { onSection(index); requestAnimationFrame(() => document.getElementById(`${id}-tabs`)?.scrollIntoView({ block: "start" })); };
   return <section className={styles.choosing} aria-label="Choose verses" data-week-choose="">
     <div className={styles.chooseBar} id={`${id}-tabs`}>
-      <SectionTabs label="Aliyot" panelId={`${id}-section`} current={shown.n} tabs={sections.map(row => ({ id: row.n, label: row.label }))}
-        onSelect={n => onSection(Math.max(0, sections.findIndex(row => row.n === n)))} />
+      {picker}
+      {/* One section is the whole passage: nothing to switch between. */}
+      {sections.length > 1 && <SectionTabs label={sections[0].n === "1" ? "Aliyot" : "Sections"} panelId={`${id}-section`} current={shown.n} tabs={sections.map(row => ({ id: row.n, label: row.label }))}
+        onSelect={n => onSection(Math.max(0, sections.findIndex(row => row.n === n)))} />}
       <p className={styles.instruction} role="status" aria-live="polite" data-testid="week-choose-line">{first ? READING_STRINGS.from(first) : READING_STRINGS.instruction}</p>
       <div className={styles.chooseActions}>
         {first ? <button type="button" className="button-secondary" data-testid="week-just-this" onClick={() => onChoose(first)}>{READING_STRINGS.justThis}</button>
@@ -188,7 +196,7 @@ function Choosing({ id, source, allVerses, sections, fetchPage, section, onSecti
         {kept && !first && <button type="button" className={styles.quiet} data-testid="week-keep" onClick={onKeep}>{READING_STRINGS.keep(selectionLine([kept]))}</button>}
       </div>
     </div>
-    <div id={`${id}-section`} role="tabpanel" aria-label={shown.label} className={styles.chooseText}
+    <div id={`${id}-section`} role={sections.length > 1 ? "tabpanel" : "region"} aria-label={shown.label} className={styles.chooseText}
       // A tap anywhere on a verse is the same as its number (the number stays the keyboard's way in).
       // A verse's open sources are not part of the verse: a tap in them chooses nothing.
       onClick={event => { const target = event.target as Element; if (target.closest("button, a, [data-week-verse-sources]")) return; const row = target.closest<HTMLElement>("[data-verse-ref]"); if (row?.dataset.verseRef) tap(row.dataset.verseRef); }}>
@@ -208,35 +216,35 @@ export function LoadFailed({ status, onRetry }: { status: number; onRetry(): voi
   return <div role="status"><p>{status === 429 ? RATE_LIMITED_MESSAGE : "The verses didn’t load. Check your connection and try again."}</p><button type="button" className="button-secondary" onClick={onRetry}>Try again</button></div>;
 }
 
-function Chosen({ id, date, passage, source, allVerses, fetchPage, onChange, saveButton, commentaries, starred, sourcesAt, starredRefs }: {
-  id: string; date: string; passage: string; source: PublicSource; allVerses: readonly string[]; fetchPage(offset: number): Promise<StudyPage>;
+function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVerses, fetchPage, onChange, saveButton, commentaries, starred, sourcesAt, starredRefs }: {
+  id: string; kind: "torah" | "haftarah"; scope: string; readingDate?: string; linkFor(passage: string): string; passage: string; source: PublicSource; allVerses: readonly string[]; fetchPage(offset: number): Promise<StudyPage>;
   onChange(): void; saveButton(ranges: readonly string[], line: string): ReactNode; commentaries(ref: string): ReactNode; starred?: ReactNode;
   sourcesAt: SourcesAt; starredRefs: readonly string[];
 }) {
-  const canonical = canonicalReadingRef(passage, "torah"), verses = canonical?.verses ?? [];
+  const canonical = canonicalReadingRef(passage, kind), verses = canonical?.verses ?? [];
   const start = allVerses.indexOf(verses[0] ?? ""), end = start + verses.length;
   const { run, error, retry } = useRun(source, fetchPage, start, end);
-  const prefs = useReadingPrefs(), setPrefs = useSetReadingPrefs(), lens = useStudyLens(), compare = useVersePanelOpener();
+  const prefs = useReadingPrefs(), setPrefs = useSetReadingPrefs(), compare = useVersePanelOpener();
   const [notes, setNotes] = useState(false), menu = `${id}-more`, line = selectionLine([passage]), ranges = canonical?.segments ?? [passage];
   const hide = (element: HTMLElement) => (element.closest("[popover]") as (HTMLElement & { hidePopover?(): void }) | null)?.hidePopover?.();
   // A tap on a word opens its card (Daniel, 2026-12-19), the Study reader's own, in the sheet; nothing plays. A selection being made for copying opens nothing (StudyHebrew).
   const card = useWordCardOpener();
-  const host = useMemo<WordPanelHost | null>(() => run ? { scopeKey: `week:${date}:${passage}`, verses: run.verses,
+  const host = useMemo<WordPanelHost | null>(() => run ? { scopeKey: `${scope}:${passage}`, verses: run.verses,
     readAids: (at, signal) => fetchPublicWordAids(source, allVerses.indexOf(run.verses[at].ref), run.verses[at], signal),
-    readDetails: (at, word, signal) => fetchPublicWordDetails(source, allVerses.indexOf(run.verses[at].ref), run.verses[at], word, signal) } : null, [run, date, passage, source, allVerses]);
+    readDetails: (at, word, signal) => fetchPublicWordDetails(source, allVerses.indexOf(run.verses[at].ref), run.verses[at], word, signal) } : null, [run, scope, passage, source, allVerses]);
   const firstWord = useMemo(() => run ? firstWordKey(run.verses) : null, [run]);
-  // A link to this passage: its week and verses, in Study's Reading step, always naming the date (so it stays this passage after the week turns).
+  // A link to this passage: for a Shabbat's Torah its week and verses on Read, always naming the date (so it stays this passage after the week turns); else the verses themselves.
   const [copy, setCopy] = useState<{ state: "idle" } | { state: "copied" } | { state: "manual"; link: string }>({ state: "idle" });
   useEffect(() => { if (copy.state !== "copied") return; const timer = window.setTimeout(() => setCopy({ state: "idle" }), 4000); return () => window.clearTimeout(timer); }, [copy]);
   const copyLink = async () => {
-    const link = new URL(readAddress({ mode: "week", date, kind: null }, { study: true, step: "reading", passage }), window.location.origin).href;
+    const link = new URL(linkFor(passage), window.location.origin).href;
     try { if (!navigator.clipboard?.writeText) throw new Error("No clipboard"); await navigator.clipboard.writeText(link); setCopy({ state: "copied" }); }
     catch { setCopy({ state: "manual", link }); }
   };
   const field = useRef<HTMLInputElement | null>(null);
   useEffect(() => { if (copy.state === "manual") { field.current?.focus(); field.current?.select(); } }, [copy]);
   // Print: the passage, or (with stars) a choice of the passage alone or with the starred sources after it.
-  const printTarget = { mode: "ref" as const, ref: passage, kind: "torah" as const, readingDate: date }, printMenu = `${id}-print`;
+  const printTarget = { mode: "ref" as const, ref: passage, kind, readingDate }, printMenu = `${id}-print`;
   // Compare opens for the verse at the top of the screen, the one being read.
   const verseInView = () => {
     const rows = [...document.querySelectorAll<HTMLElement>(`[data-week-verses] [data-verse-ref]`)];
@@ -272,7 +280,6 @@ function Chosen({ id, date, passage, source, allVerses, fetchPage, onChange, sav
           <button type="button" aria-pressed={notes} data-testid="week-commentaries" onClick={event => { hide(event.currentTarget); setNotes(value => !value); }}>{READING_STRINGS.commentaries}</button>
           <div className={styles.menuSave} onClickCapture={event => { if ((event.target as Element).closest("button")) hide(event.currentTarget); }}>{saveButton(ranges, line)}</div>
           <button type="button" data-testid="week-copy-link" onClick={event => { hide(event.currentTarget); void copyLink(); }}>{READING_STRINGS.copyLink}</button>
-          <button type="button" data-testid="week-lein" onClick={() => { lens.setLens("lein"); goToReading(readAddress({ mode: "ref", ref: passage, kind: "torah", readingDate: date })); }}>{READING_STRINGS.lein}</button>
         </div>
       </div>
     </div>
@@ -281,7 +288,7 @@ function Chosen({ id, date, passage, source, allVerses, fetchPage, onChange, sav
         : !run ? <p role="status">Loading the text…</p>
           : <>
             <WordPanelSource host={host} />
-            <WordGroup scope={`week:${date}:${passage}`} first={firstWord}>
+            <WordGroup scope={`${scope}:${passage}`} first={firstWord}>
             <ol className={styles.verses} data-week-verses="" data-size={prefs.size}>
               {run.verses.map((verse, at) => { const extra = sourcesAt(verse.ref); return <li key={verse.ref} className={styles.verse} data-verse-ref={verse.ref}>
                 <span className={styles.verseSide}><span className={styles.verseNumber} lang="en" dir="ltr">{verse.ref.replace(/^.*:/, "")}</span>{extra?.marker}</span>

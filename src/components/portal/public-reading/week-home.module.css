@@ -2,13 +2,14 @@
 .home { min-width: 0; }
 .home :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
-/* The three steps: one row of equal tabs under the title, numbered so the order reads at a glance. */
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; margin-block: 0.75rem 1.25rem; padding: 0.25rem; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); }
-.step { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; min-height: 44px; padding: 0 0.5rem; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); font: inherit; font-size: var(--text-callout); font-weight: var(--weight-semibold); white-space: nowrap; cursor: pointer; transition: background-color 160ms var(--ease-settle), color 160ms var(--ease-settle); }
-.step:hover { background: var(--color-hover); }
-.step[aria-selected="true"] { background: var(--color-action-fill); color: #fff; }
-.stepNumber { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.375rem; height: 1.375rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; font-size: 0.75rem; font-variant-numeric: tabular-nums; opacity: 0.8; }
-@media (max-width: 359.98px) { .stepNumber { display: none; } }
+/* The reading page's tabs (2026-12-19): one row of equal tabs under the title, as many columns as the reading has tabs (two to four). */
+.tabs { display: grid; grid-template-columns: repeat(var(--tab-count, 4), minmax(0, 1fr)); gap: 0.25rem; margin-block: 0.75rem 1.25rem; padding: 0.25rem; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); max-inline-size: 40rem; }
+/* On a phone the tabs sit closer to the header and the text below them. */
+@media (max-width: 640px) { .tabs { margin-block: 0.5rem 0.75rem; } }
+.tab { display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 44px; padding: 0 0.375rem; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); font: inherit; font-size: var(--text-callout); font-weight: var(--weight-semibold); white-space: nowrap; cursor: pointer; transition: background-color 160ms var(--ease-settle), color 160ms var(--ease-settle); }
+.tab:hover { background: var(--color-hover); }
+.tab[aria-selected="true"] { background: var(--color-action-fill); color: #fff; }
+.tab:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
 .panel { min-width: 0; }
 .loading { margin: 1rem 0; color: var(--color-muted); }
@@ -31,6 +32,13 @@
 .aliyahCount { color: var(--color-muted); font-weight: var(--weight-regular); white-space: nowrap; }
 .aliyahLine { max-inline-size: 65ch; color: var(--color-ink); font-size: var(--text-callout); line-height: 1.6; }
 .chevron { flex: none; align-self: center; color: var(--color-muted); }
+/* Each aliyah opens Read; a quiet second control beside it opens Chant there. */
+.aliyahRow { display: flex; align-items: stretch; gap: 0.375rem; }
+.aliyahRow > .aliyah { flex: 1 1 auto; min-width: 0; }
+.aliyahChant { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; flex: none; min-width: 52px; min-height: 44px; padding: 0.25rem 0.375rem; border: 0; border-radius: var(--radius-object); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); color: var(--color-action); font: inherit; font-size: var(--text-caption); font-weight: var(--weight-semibold); cursor: pointer; transition: background-color 160ms var(--ease-settle); }
+.aliyahChant:hover { background: var(--color-hover); }
+.aliyahPlain { display: flex; align-items: flex-start; gap: 0.875rem; padding: 0.75rem 0.75rem 0.75rem 0.875rem; border-radius: var(--radius-object); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.allSourcesLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-action); font-weight: var(--weight-semibold); }
 
 /* Sources: the label once, then a card per source, read on the page. */
 .sources { display: grid; gap: 0.75rem; max-inline-size: 48rem; }
@@ -118,7 +126,7 @@
   .verse { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 2.75rem; grid-template-areas: "en he n"; column-gap: 1.5rem; align-items: start; }
   .english { margin-top: 0.875rem; }
 }
-@media (prefers-reduced-motion: reduce) { .step, .aliyah, .star { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tab, .aliyah, .aliyahChant, .star { transition: none; } }
 
 /* Week arrows beside Change (2026-12-19): two quiet round buttons and, on another week, a way back to this one. */
 .weekNav { display: inline-flex; align-items: center; gap: 0.25rem; }

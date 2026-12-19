@@ -1,6 +1,6 @@
 import "server-only";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { readAddress, READ_VERSE_MAX, type ReadTarget } from "../../components/portal/public-reading/urls";
+import { readAddress, READ_VERSE_MAX, type ReadTab, type ReadTarget } from "../../components/portal/public-reading/urls";
 import { portionsOf, type PortionPick } from "../../lib/print/portions";
 import { MCP_PICKS, pickFromWeek, resolvePick, weekFor } from "./portion-reading";
 import { canonicalReadingRef } from "../../lib/readings/reading-ref";
@@ -11,9 +11,9 @@ import { SCOPES } from "./oauth";
 import type { Tool } from "./tools";
 
 /**
- * A reading opened in Study on /read, from Claude (release 1.7 M2, PLAN-1-7 acceptance check 2). One read-only tool: it names a
+ * A reading opened on /read (its Read tab), from Claude (release 1.7 M2, PLAN-1-7 acceptance check 2). One read-only tool: it names a
  * selection in /read's own grammar (a canonical ref of up to 32 "; "-joined segments, a parashah from the reading list, a Shabbat
- * from the calendar, or one of the person's own saved readings by id) and returns the /read link with `lens=study`. It never
+ * from the calendar, or one of the person's own saved readings by id) and returns the /read link on its Read tab (or a Shabbat's Overview). It never
  * loads, returns or logs a verse: the page fetches the text when the link is opened. This tool never reads a saved reading
  * (only saved-tools.ts may, saved-structure test): a saved reading's id is only carried into the link, and the page opens it from the member's account.
  */
@@ -22,6 +22,9 @@ const display = (ref: string) => ref.replace(/(\d)-(\d)/g, "$1–$2");
 const longDate = (date: string) => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const kindName = (kind: "torah" | "haftarah") => kind === "torah" ? "Torah" : "Haftarah";
 
+/** The tab the link opens (2026-12-19, the one reading page): a Shabbat's whole reading on its first tab (the Overview where it has one); anything
+ * narrower, or a verse, on Read. */
+const studyStep = (target: ReadTarget, verse: number | null, pick?: PortionPick): ReadTab | undefined => target.mode === "week" && verse === null && (!pick || pick === "full") ? undefined : "read";
 type Outcome = { ok: false; problem: string } | { ok: true; target: ReadTarget; verses: number | null; reading: Record<string, unknown>; pick?: PortionPick };
 const refuse = (problem: string): Outcome => ({ ok: false, problem });
 
@@ -29,7 +32,7 @@ export function createStudyTools<Q extends PgQueryResultHKT>(): readonly Tool<Q>
   return Object.freeze([{
     name: "study_link", roles: ["admin", "tutor"], scope: SCOPES.read,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    description: "A link that opens a reading in Study on the portal's reader (/read): the Hebrew with its meaning, commentary and word help, verse by verse. Name at most one of ref, parashah, portion or savedReadingId; with none, it is this coming Shabbat's reading (or the Shabbat of date). To open one aliyah, name the portion and a pick (\"aliyah 4 of Vayera\" is portion \"Vayera\", pick \"aliyah-4\"): the link opens the reader on that aliyah, with no verse ranges to look up. ref may be several separate passages, joined by \"; \". Returns the link and a plain statement of the reading to check with the person; it never returns verse text. From Study the person can switch to Lein, open the whole portion, or print.",
+    description: "A link that opens a reading on the portal's reader (/read), on its Read tab: the Hebrew with its meaning, commentary and word help, verse by verse. Name at most one of ref, parashah, portion or savedReadingId; with none, it is this coming Shabbat's reading (or the Shabbat of date). To open one aliyah, name the portion and a pick (\"aliyah 4 of Vayera\" is portion \"Vayera\", pick \"aliyah-4\"): the link opens the reader on that aliyah, with no verse ranges to look up. ref may be several separate passages, joined by \"; \". Returns the link and a plain statement of the reading to check with the person; it never returns verse text. From there the person can switch to Chant, open the whole portion, or print.",
     inputSchema: { type: "object", additionalProperties: false, properties: {
       ref: { type: "string", maxLength: 1000, description: "Any Torah or Prophets selection in Hebcal's form: up to 32 segments joined by \"; \", in order, e.g. \"Genesis 12:1-13\" or \"Genesis 1:1-5; Genesis 2:1-3\". Pass kind haftarah for the Prophets." },
       kind: { type: "string", enum: ["torah", "haftarah"], description: "Torah (the default) or haftarah." },
@@ -50,8 +53,8 @@ export function createStudyTools<Q extends PgQueryResultHKT>(): readonly Tool<Q>
       if (!outcome.ok) return { ok: false, problems: [outcome.problem] };
       const verse = input.verse as number | undefined;
       if (verse !== undefined && outcome.verses !== null && verse > outcome.verses) return { ok: false, problems: [`verse must be from 1 to ${outcome.verses}, within the selection.`] };
-      return { ok: true, link: `${ctx.actor.origin}${readAddress(outcome.target, { today: null, verse: verse ?? null, study: true, pick: outcome.pick ?? null })}`, reading: outcome.reading,
-        note: "The link carries no text. The page loads the Hebrew and the English when it is opened, in Study; Lein and the whole portion are a tap away there. For a printed copy, use print_sheet_link." };
+      return { ok: true, link: `${ctx.actor.origin}${readAddress(outcome.target, { today: null, verse: verse ?? null, step: studyStep(outcome.target, verse ?? null, outcome.pick), pick: outcome.pick ?? null })}`, reading: outcome.reading,
+        note: "The link carries no text. The page loads the Hebrew and the English when it is opened; Chant and the whole portion are a tap away there. For a printed copy, use print_sheet_link." };
     },
   }, {
     name: "get_reading", roles: ["admin", "tutor"], scope: SCOPES.read,

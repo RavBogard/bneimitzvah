@@ -47,12 +47,12 @@ test("the reader says the same on a 429: its text and the week", async ({ page }
   await page.clock.setFixedTime(new Date("2026-10-21T15:00:00Z")); // 2026-10-31 below must never be the current week
   const routes = syntheticCourseRoutes(); await routes.install(page);
   await page.route("**/api/public/text?*", route => limited(route));
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.getByText(RATE)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("The verses didn’t load.")).toHaveCount(0);
   await page.unroute("**/api/public/text?*");
   await page.route("**/api/public/reading?*", route => limited(route));
-  await page.goto("/read?date=2026-10-31");
+  await page.goto("/read?date=2026-10-31&step=chant");
   await expect(page.getByText(RATE)).toBeVisible({ timeout: 20_000 });
 });
 
@@ -77,9 +77,9 @@ test("the finding-1 walk runs twice in a row without meeting the limit", async (
   });
   const visit = async (name: string, path: string, ready: () => Promise<void>) => { step = name; await page.goto(path); await ready(); await page.waitForTimeout(500); };
   for (let round = 1; round <= 2; round++) {
-    await visit(`${round} read`, "/read", () => expect(page.locator("section[aria-label='Torah text']")).toBeVisible({ timeout: 20_000 }));
-    await visit(`${round} study`, "/read?lens=study", () => expect(page.locator("section[aria-label='Torah text']")).toBeVisible({ timeout: 20_000 }));
-    await visit(`${round} vayera`, "/read?date=2026-10-31&lens=study", () => expect(page.locator("section[aria-label='Torah text']")).toBeVisible({ timeout: 20_000 }));
+    await visit(`${round} chant`, "/read?step=chant", () => expect(page.locator("section[aria-label='Torah text']")).toBeVisible({ timeout: 20_000 }));
+    await visit(`${round} overview`, "/read", () => expect(page.getByTestId("reading-tabs")).toBeVisible({ timeout: 20_000 }));
+    await visit(`${round} vayera`, "/read?date=2026-10-31&step=read", () => expect(page.locator("[data-week-choose] [data-verse-ref]").first()).toBeVisible({ timeout: 20_000 }));
     await visit(`${round} print`, "/print?date=2026-10-31", () => expect(page.locator("main")).toBeVisible({ timeout: 20_000 }));
     await visit(`${round} learn`, "/learn/intro-phrases", () => expect(page.locator("main[data-step=hear]")).toBeVisible({ timeout: 20_000 }));
   }

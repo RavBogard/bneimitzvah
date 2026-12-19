@@ -3,7 +3,7 @@ import { studyRangePlan } from "../src/components/portal/workspace/study/api";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
 import { TANAKH_VERSE_COUNTS } from "../src/lib/readings/catalog";
 import { expandReadingRanges } from "../src/lib/readings/ranges";
-import { moreButton, openMore } from "./more-sheet";
+import { openMore } from "./more-sheet";
 
 // Release 1.7 Choose verses, Change verses and Whole portion in the built, unconfigured production server. The session, readings and saved-readings
 // answers are synthetic route fulfilments, so the page's own client code is under test. Vayeilech (a short parashah) stands in; invented names only.
@@ -53,19 +53,18 @@ test("choose verses from the text, separated groups with the live count, then sa
   const posted: unknown[] = [];
   await page.route("**/api/saved/readings", route => json(route, 200, { ok: true, readings: [] }));
   await page.route("**/api/saved/readings/create", route => { posted.push(route.request().postDataJSON()); return json(route, 200, { ok: true, reading: base }); });
-  await page.goto(`/read?ref=${encodeURIComponent(PORTION)}&kind=torah`);
+  await page.goto(`/read?ref=${encodeURIComponent(PORTION)}&kind=torah&step=chant`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  // Choose verses is in the Change sheet.
-  await openMore(page);
-  await expect(page.getByRole("button", { name: "Choose verses", exact: true })).toBeVisible();
+  // Choose verses is in Chant's row.
+  await expect(page.getByTestId("choose-verses")).toBeVisible();
   // Not choosing: a word still plays in Lein, and nothing offers a selection.
   await expect(bar(page)).toHaveCount(0);
   await expect(page.locator(".study-verses [data-word-index][role=\"button\"]").first()).toBeVisible();
   // The passage's own Save pill (what is on screen, or the whole portion) is in the title block until choosing starts.
-  const anySave = page.getByRole("button", { name: "Save to My Readings", exact: true });
+  const anySave = page.locator('[data-pill="save"]');
   await expect(anySave).toHaveCount(1);
   await expect(bar(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Choose verses", exact: true }).click();
+  await page.getByTestId("choose-verses").click();
   await expect(bar(page)).toBeFocused();
   await expect(anySave).toHaveCount(0);
   await expect(line(page)).toHaveText("Tap verse numbers to choose them.");
@@ -76,7 +75,7 @@ test("choose verses from the text, separated groups with the live count, then sa
   await expect(line(page)).toHaveText("1 verse: Deuteronomy 31:1");
   // Only the bar's Save shows while choosing: the title block's pill is put away.
   await expect(anySave).toHaveCount(0);
-  await expect(bar(page).getByRole("button", { name: "Save", exact: true })).toHaveCount(1);
+  await expect(bar(page).getByRole("button", { name: "Add to My Readings", exact: true })).toHaveCount(1);
   // Shift-click takes in everything from the last verse chosen; Select range does the same without a keyboard.
   await verse(page, 3).click({ modifiers: ["Shift"] });
   await expect(line(page)).toHaveText("3 verses: Deuteronomy 31:1–3");
@@ -96,9 +95,9 @@ test("choose verses from the text, separated groups with the live count, then sa
   await expect(verse(page, 12).locator("[data-verse-check]")).toHaveCount(0);
   await expect(line(page)).toHaveText("5 verses: Deuteronomy 31:1–3; 31:8–9");
   expect(await noHorizontalScroll(page)).toBe(true);
-  await minSize(page, [verse(page, 1), bar(page).getByRole("button", { name: "Save", exact: true }), bar(page).getByRole("button", { name: "Cancel", exact: true })]);
+  await minSize(page, [verse(page, 1), bar(page).getByRole("button", { name: "Add to My Readings", exact: true }), bar(page).getByRole("button", { name: "Cancel", exact: true })]);
   // Save opens the Add to My Readings sheet for these groups: the only choice of verses there.
-  await bar(page).getByRole("button", { name: "Save", exact: true }).click();
+  await bar(page).getByRole("button", { name: "Add to My Readings", exact: true }).click();
   const form = page.getByRole("form", { name: "Add this reading" });
   await expect(form.getByLabel("Name")).toHaveValue("Deuteronomy 31:1–30 · Deuteronomy 31:1–3; 31:8–9");
   await form.getByRole("button", { name: "Add", exact: true }).click();
@@ -107,24 +106,10 @@ test("choose verses from the text, separated groups with the live count, then sa
   // Done leaves choosing, and the words are exactly as they were.
   await bar(page).getByRole("button", { name: "Done", exact: true }).click();
   await expect(bar(page)).toHaveCount(0);
-  // Done leaves More with the focus again.
+  // Done gives the focus back to Choose verses.
   await expect(anySave).toHaveCount(0);
-  await expect(moreButton(page)).toBeFocused();
+  await expect(page.getByTestId("choose-verses")).toBeFocused();
   await expect(page.locator(".study-verses [data-word-index][role=\"button\"]").first()).toBeVisible();
-});
-
-test("a verse chosen in Study shows the check, leaves the word card shut, and Cancel restores it", async ({ page }) => {
-  await openRoutes(page);
-  await page.goto(`/read?ref=${encodeURIComponent(PORTION)}&kind=torah&lens=study`);
-  await (await openMore(page)).getByRole("button", { name: "Choose verses", exact: true }).click();
-  await verse(page, 2).click();
-  await expect(page.locator("[data-study-rows] [data-verse-ref=\"Deuteronomy 31:2\"]")).toHaveAttribute("data-verse-picked", "true");
-  await expect(page.locator("[data-study-rows] [data-word-index][role=\"button\"]")).toHaveCount(0);
-  await bar(page).getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(bar(page)).toHaveCount(0);
-  const word = page.locator("[data-study-rows] [data-verse-ref=\"Deuteronomy 31:2\"] [data-word-index][role=\"button\"]").first();
-  await word.click();
-  await expect(page.getByRole("dialog", { name: "Word in Deuteronomy 31:2" })).toBeVisible();
 });
 
 test("Change verses on a saved reading starts in the whole portion with its verses selected, refuses kindly, keeps the choice, and saves with the revision", async ({ page }) => {
@@ -186,38 +171,30 @@ test("Whole portion marks the selection and Back to selection returns to it; Can
   await page.route("**/api/saved/reading?*", route => json(route, 200, pageOf(reading)));
   await page.route("**/api/session", route => json(route, 401, { error: "authentication-required" }));
   await page.route("**/api/saved/stars", route => json(route, 200, { ok: true, stars: [] }));
-  await page.goto(`/read?saved=${base.id}&lens=study`);
-  await expect(page.locator("[data-study-rows] [data-verse-ref]")).toHaveCount(5);
-  // The reader's place: the verse at the top of the screen is the verse the whole portion opens at, and the way back opens at it too.
-  await page.setViewportSize({ width: 1280, height: 420 });
-  await page.locator("[data-study-rows] [data-verse-ref=\"Deuteronomy 31:9\"]").evaluate(element => element.scrollIntoView({ block: "start" }));
-  await expect(page.locator("[data-reading-place]")).not.toContainText("Deuteronomy 31:1");
-  const here = (await page.locator("[data-reading-place]").innerText()).trim();
-  expect(here).toMatch(/^Deuteronomy 31:(8|9)$/);
-  await (await openMore(page)).getByRole("button", { name: "Whole portion", exact: true }).click(); // in the Change sheet
-  await expect(page.locator("[data-study-rows] [data-verse-ref]")).toHaveCount(30);
-  await expect(page.locator("[data-study-rows] [data-verse-marked]")).toHaveCount(5);
-  await expect(page.locator("[data-study-rows] [data-verse-ref=\"Deuteronomy 31:4\"]")).not.toHaveAttribute("data-verse-marked", "true");
-  await expect(page.locator(`[data-study-rows] [data-verse-ref="${here}"]`)).toBeInViewport();
-  await expect(page).toHaveURL(new RegExp(`/read\\?saved=${base.id}&lens=study$`));
-  await (await openMore(page)).getByRole("button", { name: "Back to selection", exact: true }).click(); // in the Change sheet
-  await expect(page.locator("[data-study-rows] [data-verse-ref]")).toHaveCount(5);
-  await expect(page.locator(`[data-study-rows] [data-verse-ref="${here}"]`)).toBeInViewport();
+  await page.goto(`/read?saved=${base.id}`);
+  await expect(page.locator(".study-verses [data-verse-ref]")).toHaveCount(5);
+  await page.locator("[data-chant-tools]").getByRole("button", { name: "Whole portion", exact: true }).click(); // in the Change sheet
+  await expect(page.locator(".study-verses [data-verse-ref]")).toHaveCount(30);
+  await expect(page.locator(".study-verses [data-verse-marked]")).toHaveCount(5);
+  await expect(page.locator(".study-verses [data-verse-ref=\"Deuteronomy 31:4\"]")).not.toHaveAttribute("data-verse-marked", "true");
+  await expect(page).toHaveURL(new RegExp(`/read\\?saved=${base.id}$`));
+  await page.locator("[data-chant-tools]").getByRole("button", { name: "Back to selection", exact: true }).click(); // in the Change sheet
+  await expect(page.locator(".study-verses [data-verse-ref]")).toHaveCount(5);
   // Change verses, then Cancel: back at the selection, nothing sent.
   const sent: string[] = [];
   page.on("request", request => { if (request.url().includes("/api/saved/readings/update")) sent.push(request.url()); });
   await changeSavedVerses(page);
-  await expect(page.locator("[data-study-rows] [data-verse-ref]")).toHaveCount(30);
+  await expect(page.locator(".study-verses [data-verse-ref]")).toHaveCount(30);
   await verse(page, 20).click();
   await bar(page).getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.locator("[data-study-rows] [data-verse-ref]")).toHaveCount(5);
+  await expect(page.locator(".study-verses [data-verse-ref]")).toHaveCount(5);
   await expect(edit(page)).toBeFocused();
   // Opening the editor from Whole portion goes back to that view on Cancel.
-  await (await openMore(page)).getByRole("button", { name: "Whole portion", exact: true }).click();
+  await page.locator("[data-chant-tools]").getByRole("button", { name: "Whole portion", exact: true }).click();
   await changeSavedVerses(page);
   await expect(bar(page)).toBeVisible();
   await bar(page).getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.locator("[data-study-rows] [data-verse-marked]")).toHaveCount(5);
+  await expect(page.locator(".study-verses [data-verse-marked]")).toHaveCount(5);
   await expect(edit(page)).toBeFocused();
   expect(sent).toEqual([]);
 });
@@ -254,15 +231,15 @@ test("Edit can narrow a cross-book selection and leaves details available for an
 
 test("a selection opens inside its whole portion with the verses marked, and the way back opens the selection", async ({ page }) => {
   await openRoutes(page);
-  await page.goto(`/read?ref=${encodeURIComponent("Deuteronomy 31:5-8")}&kind=torah`);
-  await (await openMore(page)).getByRole("link", { name: "Whole portion", exact: true }).click();
+  await page.goto(`/read?ref=${encodeURIComponent("Deuteronomy 31:5-8")}&kind=torah&step=chant`);
+  await page.locator("[data-chant-tools]").getByRole("link", { name: "Whole portion", exact: true }).click();
   await expect(page).toHaveURL(/mark=Deuteronomy\+31%3A5-8/);
   await expect(page.locator(".study-verses [data-verse-ref]")).toHaveCount(30);
   await expect(page.locator(".study-verses [data-verse-marked]")).toHaveCount(4);
   // Choosing from here starts with the marked verses.
-  await (await openMore(page)).getByRole("button", { name: "Choose verses", exact: true }).click();
+  await page.locator("[data-chant-tools]").getByRole("button", { name: "Choose verses", exact: true }).click();
   await expect(line(page)).toHaveText("4 verses: Deuteronomy 31:5–8");
   await bar(page).getByRole("button", { name: "Cancel", exact: true }).click();
-  await (await openMore(page)).getByRole("link", { name: "Back to selection", exact: true }).click();
+  await page.locator("[data-chant-tools]").getByRole("link", { name: "Back to selection", exact: true }).click();
   await expect(page.locator(".study-verses [data-verse-ref]")).toHaveCount(4);
 });

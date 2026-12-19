@@ -121,7 +121,7 @@ export function preparePassageHref(reading: NamedReading): string | null {
   return null;
 }
 /** Where a result opens: the reader's address, with the save offer when the person came to add a reading to My Readings. */
-export function addressOf(result: FindResult, options: { study?: boolean; add?: boolean; prepare?: boolean } = {}): string {
+export function addressOf(result: FindResult, options: { add?: boolean; prepare?: boolean } = {}): string {
   if (options.prepare) {
     // Learn's preparation page (for=prepare): a verse reference, or the named reading a name or a date lands on.
     if (result.kind === "ref") return preparationHref(result.ref, result.readingKind);
@@ -129,8 +129,9 @@ export function addressOf(result: FindResult, options: { study?: boolean; add?: 
     const href = reading ? preparePassageHref(reading) : null;
     if (href) return href;
   }
-  const address = result.kind === "named" ? readAddress({ mode: "named", slug: result.slug, passage: 1 }, { study: options.study })
-    : result.kind === "date" ? readAddress({ mode: "week", date: result.date, kind: null }, { study: options.study })
-    : readAddress({ mode: "ref", ref: result.ref, kind: result.readingKind }, { study: options.study });
+  // A reading found opens on its own first tab (2026-12-19: no lens to keep).
+  const address = result.kind === "named" ? readAddress({ mode: "named", slug: result.slug, passage: 1 })
+    : result.kind === "date" ? readAddress({ mode: "week", date: result.date, kind: null })
+    : readAddress({ mode: "ref", ref: result.ref, kind: result.readingKind });
   return options.add ? saveReturnAddress(address) : address;
 }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { conflictMark, fetchSavedPage, parseSavedPage, removeSavedReading, SavedRequestError, setSavedMark, updateSavedReading } from "../../src/components/portal/saved/api";
-import { SavedReadingPage, SavedReadingEdit, SavedReadingState, SavedVerseMarkReadOnly, SavedVerseMarks, type EditStep } from "../../src/components/portal/saved/saved-reading";
+import { SavedReadingPage, SavedReadingEdit, SavedReadingEditChoices, SavedReadingState, SavedVerseMarkReadOnly, SavedVerseMarks, type EditStep } from "../../src/components/portal/saved/saved-reading";
 import { parseReadAddress, readAddress } from "../../src/components/portal/public-reading/urls";
 
 // Synthetic saved readings only.
@@ -15,10 +15,12 @@ const page = (extra: Record<string, unknown> = {}) => ({ ok: true, reading, offs
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("the saved reading's address", () => {
-  it("is /read?saved=<id>, round-trips with verse and lens, and refuses anything that is not an id", () => {
+  it("is /read?saved=<id>, round-trips with verse and tab, and refuses anything that is not an id", () => {
     expect(readAddress({ mode: "saved", id: ID })).toBe(`/read?saved=${ID}`);
-    expect(readAddress({ mode: "saved", id: ID }, { verse: 2, study: true })).toBe(`/read?saved=${ID}&verse=2&lens=study`);
-    expect(parseReadAddress(`?saved=${ID}&verse=2&lens=study`)).toEqual({ target: { mode: "saved", id: ID }, verse: 2, study: true });
+    expect(readAddress({ mode: "saved", id: ID }, { verse: 2, step: "read" })).toBe(`/read?saved=${ID}&verse=2&step=read`);
+    expect(parseReadAddress(`?saved=${ID}&verse=2&step=read`)).toEqual({ target: { mode: "saved", id: ID }, verse: 2, step: "read" });
+    // The old Study lens with a verse opens Read.
+    expect(parseReadAddress(`?saved=${ID}&verse=2&lens=study`)).toEqual({ target: { mode: "saved", id: ID }, verse: 2, step: "read" });
     expect(parseReadAddress(`?saved=${ID.toUpperCase()}`).target).toEqual({ mode: "saved", id: ID });
     for (const bad of ["?saved=", "?saved=nope", `?saved=${ID}x`, "?saved=../api"]) expect(parseReadAddress(bad).target, bad).toBeNull();
   });
@@ -26,7 +28,7 @@ describe("the saved reading's address", () => {
     const learner = "00000000-0000-4000-8000-000000000002";
     expect(parseReadAddress(`?saved=${ID}&learner=${learner.toUpperCase()}`).target).toEqual({ mode: "saved", id: ID, learner });
     expect(readAddress({ mode: "saved", id: ID, learner })).toBe(`/read?saved=${ID}&learner=${learner}`);
-    expect(readAddress({ mode: "saved", id: ID, learner }, { verse: 2, study: true })).toBe(`/read?saved=${ID}&learner=${learner}&verse=2&lens=study`);
+    expect(readAddress({ mode: "saved", id: ID, learner }, { verse: 2, step: "chant" })).toBe(`/read?saved=${ID}&learner=${learner}&verse=2&step=chant`);
     expect(parseReadAddress(`?saved=${ID}&learner=nope`).target).toEqual({ mode: "saved", id: ID });
     expect(parseReadAddress(`?learner=${learner}`).target).toEqual({ mode: "week", date: null, kind: null });
     expect(parseReadAddress(`?saved=nope&learner=${learner}`).target).toBeNull();
@@ -87,8 +89,10 @@ describe("the saved reading client", () => {
 
 describe("the saved reading page's parts", () => {
   const edit = (step: EditStep, notice = "") => renderToStaticMarkup(createElement(SavedReadingEdit, { step, panelId: "edit", name: "Synthetic reading", date: "2026-10-24", notice,
-    onName: () => {}, onDate: () => {}, onSave: () => {}, onCancel: () => {}, onAskRemove: () => {}, onRemove: () => {}, onKeep: () => {} }));
-  it("opens Edit inline with the name and date, and asks once before removing", () => {
+    onName: () => {}, onDate: () => {}, onSave: () => {}, onCancel: () => {} }));
+  const choices = (step: "choices" | "confirm" | "removing") => renderToStaticMarkup(createElement(SavedReadingEditChoices, { step, panelId: "edit", notice: "", canChangeVerses: true,
+    onVerses: () => {}, onDetails: () => {}, onCancel: () => {}, onAskRemove: () => {}, onRemove: () => {}, onKeep: () => {} }));
+  it("opens Edit inline with the name and date, and removal on Edit's top level asks once", () => {
     expect(edit("closed")).toBe("");
     expect(edit("closed", "Saved.")).toContain('role="status">Saved.</p>');
     const open = edit("open");
@@ -96,16 +100,16 @@ describe("the saved reading page's parts", () => {
     expect(open).toContain('value="Synthetic reading"');
     expect(open).toContain('type="date" name="date" value="2026-10-24"');
     expect(open).toContain(">Save changes</button>");
-    expect(open).toContain(">Remove reading</button>");
-    expect(open).not.toContain("can’t be undone");
-    const confirm = edit("confirm");
-    expect(confirm).toContain("Removes this reading with its marks and notes. This can’t be undone.");
-    expect(confirm).toContain(">Remove</button>");
-    expect(confirm).toContain(">Keep it</button>");
-    expect(confirm).not.toContain(">Remove reading</button>");
-    expect(edit("removing")).toMatch(/disabled="">Remove<\/button>/);
+    expect(open).not.toContain("Remove");
+    const top = choices("choices");
+    expect(top).toContain('data-testid="saved-remove"');
+    expect(top).not.toContain("can’t be undone");
+    const confirm = choices("confirm");
+    expect(confirm).toContain("can’t be undone");
+    expect(confirm).toMatch(/>Remove<\/button>/);
+    expect(choices("removing")).toMatch(/disabled="">Remove<\/button>/);
     expect(edit("open", "This reading changed elsewhere. The form shows what’s saved now.")).toContain('role="alert"');
-    for (const step of ["open", "confirm"] as const) expect(edit(step)).not.toMatch(/dialog|aria-modal|!/);
+    for (const markup of [edit("open"), confirm]) expect(markup).not.toMatch(/dialog|aria-modal|!/);
   });
   it("shows a verse's mark with the progress marks' words, and waits while it loads", () => {
     const marks = (mark: Parameters<typeof SavedVerseMarks>[0]["mark"], pending = false, notice = "") =>

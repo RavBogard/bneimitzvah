@@ -1,13 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FULL, longestEvent, mockVayera, TRIENNIAL, VAYERA_DATE, versesOf, VAYERA } from "./aliyot-fixture";
-import { closeMore, moreSheet, openMore } from "./more-sheet";
 
-// Release 1.9 N3 exit tests on the built, unconfigured production server: Vayera's aliyot in Lein and Study, one aliyah to a page, the picker and
-// `&pick=` carried to Print and Save, the festival Saturday with no aliyot, Choose verses' second tap and its Print, and the speed of the lens switch.
+// Release 1.9 N3 exit tests on the built, unconfigured production server: Vayera's aliyot in Chant and Read, one aliyah to a page, the picker and
+// `&pick=` carried to Print and Save, the festival Saturday with no aliyot, Choose verses' second tap and its Print, and the speed of moving between tabs.
 // Every reading and calendar answer is a synthetic route fulfilment with invented syllables, so the page's own client code is under test.
 // The browser clock is pinned so 2026-10-31 is another week, never "this week" (which the address leaves out).
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-10-21T15:00:00Z")); });
-const week = `/read?date=${VAYERA_DATE}`;
+const week = `/read?date=${VAYERA_DATE}&step=chant`;
 const all = versesOf(VAYERA);
 const sectionVerses = (ref: string) => versesOf(ref);
 const tabs = (page: Page) => page.getByRole("tablist", { name: "Reading sections" });
@@ -17,7 +16,7 @@ const reading = (page: Page, study: boolean) => expect(page.locator(study ? "[da
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 // The full portion in Study is the weekly home (2026-12-19, week-home.spec.ts), so Study's reader is walked on the triennial reading's sections.
-for (const study of [false, true]) {
+for (const study of [false]) {
   test(`Vayera shows Aliyah 1 to 7 and Maftir in ${study ? "Study" : "Lein"}, one aliyah to a page, and a page never ends inside one`, async ({ page }) => {
     await mockVayera(page);
     await page.goto(`${week}${study ? "&lens=study&pick=triennial" : ""}`);
@@ -59,9 +58,7 @@ test("&pick=aliyah-4 opens aliyah 4 and survives Print and Save", async ({ page 
   await reading(page, false);
   await expect(tab(page, "Aliyah 4")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => refs(page, false)).toEqual(sectionVerses("Genesis 19:21-21:4"));
-  await openMore(page);
-  await expect(page.getByLabel("Portion", { exact: true })).toHaveValue("aliyah-4");
-  await closeMore(page);
+  await expect(page.locator("[data-chant-tools]").getByLabel("Portion", { exact: true })).toHaveValue("aliyah-4");
   // Save, signed out: the way back from sign-in is this reading, this aliyah.
   const save = page.getByRole("link", { name: "Sign in to save", exact: true });
   await save.hover();
@@ -72,12 +69,12 @@ test("&pick=aliyah-4 opens aliyah 4 and survives Print and Save", async ({ page 
   // Print (in the row after the reading): the same pick; the sheet holds aliyah 4 and nothing else (read from its DOM; nothing is printed).
   const print = await page.getByRole("link", { name: "Print", exact: true }).getAttribute("href");
   expect(print).toBe(`/print?date=${VAYERA_DATE}&pick=aliyah-4`);
-  // Study keeps the pick too: the weekly home opens its Reading step at aliyah 4.
-  await page.getByRole("button", { name: "Study", exact: true }).click();
-  await expect(page.getByTestId("week-step-reading")).toHaveAttribute("aria-selected", "true");
+  // Read keeps the aliyah too: it opens on aliyah 4.
+  await page.getByTestId("reading-tab-read").click();
+  await expect(page.getByTestId("reading-tab-read")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tablist", { name: "Aliyot" }).getByRole("tab").nth(3)).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => page.locator("[data-week-choose] [data-verse-ref]").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.verseRef!))).toEqual(sectionVerses("Genesis 19:21-21:4"));
-  expect(new URL(page.url()).searchParams.get("lens")).toBe("study");
+  expect(new URL(page.url()).searchParams.get("step")).toBe("read");
   await page.goto(print!);
   await expect(page.locator("[data-print-sheet-document] tr[data-verse-ref]").first()).toBeVisible();
   const printed = await page.locator("[data-print-sheet-document] tr[data-verse-ref]").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.verseRef!));
@@ -89,22 +86,18 @@ test("the Portion picker offers Full, the triennial year, each aliyah and the Ma
   const mocked = await mockVayera(page);
   await page.goto(week);
   await reading(page, false);
-  // The control is in the More sheet; choosing closes the sheet and shows the reading chosen.
-  const picker = page.getByLabel("Portion", { exact: true });
-  await openMore(page);
+  // The control is in Chant's row; choosing shows the reading chosen.
+  const picker = page.locator("[data-chant-tools]").getByLabel("Portion", { exact: true });
   await expect(picker.locator("option")).toHaveText(["Full calendar portion", "Triennial portion (year 2)", "Aliyah 1", "Aliyah 2", "Aliyah 3", "Aliyah 4", "Aliyah 5", "Aliyah 6", "Aliyah 7", "Maftir"]);
   await expect(picker).toHaveValue("full");
   await picker.selectOption("aliyah-6");
-  await expect(moreSheet(page)).toBeHidden();
   await expect(tab(page, "Aliyah 6")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => refs(page, false)).toEqual(sectionVerses("Genesis 21:22-34"));
   // Full goes back to the whole portion from its start; it is the same pages, so the address drops the pick.
-  await openMore(page);
   await picker.selectOption("full");
   await expect.poll(() => refs(page, false)).toEqual(sectionVerses("Genesis 18:1-14"));
   expect(new URL(page.url()).searchParams.has("pick")).toBe(false);
   // The triennial reading is its own passage, read in its own sections.
-  await openMore(page);
   await picker.selectOption("triennial");
   await expect(tabs(page).getByRole("tab")).toHaveText(["Aliyah 1", "Aliyah 2", "Aliyah 3", "Aliyah 4", "Aliyah 5", "Aliyah 6", "Aliyah 7", "Maftir"]);
   await expect(tab(page, "Aliyah 5")).toBeVisible();
@@ -141,10 +134,8 @@ for (const mode of ["none", "fail"] as const) {
     await page.goto(`${week}&pick=aliyah-4`);
     await reading(page, false);
     await expect(tabs(page)).toHaveCount(0);
-    await openMore(page);
     await expect(page.getByLabel("Portion", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Next section", exact: true })).toHaveCount(0);
-    await closeMore(page);
     // Print says Full: its link is in the row after the reading.
     expect(await page.getByRole("link", { name: "Print", exact: true }).getAttribute("href")).toBe(`/print?date=${VAYERA_DATE}`);
     // The server's own pages: 100 verses, then the rest.
@@ -161,7 +152,7 @@ test("a second tap after one verse makes the range, the empty bar says how to ch
   await mockVayera(page);
   await page.goto(`${week}&pick=aliyah-1`);
   await reading(page, false);
-  await (await openMore(page)).getByRole("button", { name: "Choose verses", exact: true }).click();
+  await page.locator("[data-chant-tools]").getByRole("button", { name: "Choose verses", exact: true }).click();
   const bar = page.locator("[data-choose-bar]"), line = bar.locator("[data-choose-line]");
   await expect(line).toHaveText("Tap verse numbers to choose them.");
   await page.getByRole("button", { name: "Select Genesis 18:1", exact: true }).click();
@@ -178,49 +169,22 @@ test("a second tap after one verse makes the range, the empty bar says how to ch
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Genesis 18:1–10");
 });
 
-test("Study's DOM is a section, not a hundred verses, and the lens switches in under 500 ms at 4x CPU", async ({ page }, info) => {
+test("moving between Read and Chant stays under 500 ms at 4x CPU, and Chant's DOM is one aliyah", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "measured once, on the desktop project");
   test.setTimeout(120_000);
   await mockVayera(page);
-  // Before this change Study on Vayera drew its first 100 verses: 5,299 nodes in the document, 5,137 in the reading (the same synthetic verses, measured on main).
-  const BEFORE = { document: 5299, reading: 5137 };
-  // The full portion in Study is the weekly home (2026-12-19), so Study's reader is measured on the triennial reading's sections.
-  await page.goto(`${week}&lens=study&pick=triennial`);
-  const sizes: { section: string; verses: number; document: number; reading: number }[] = [];
-  for (const [n] of TRIENNIAL) {
-    const name = n === "M" ? "Maftir" : `Aliyah ${n}`;
-    await tab(page, name).click();
-    await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator("[data-study-rows] [data-verse-ref]").first()).toBeVisible();
-    sizes.push({ section: name, ...await page.evaluate(() => ({ verses: document.querySelectorAll("[data-study-rows] [data-verse-ref]").length, document: document.querySelectorAll("*").length, reading: document.querySelector(".assigned-study")!.querySelectorAll("*").length })) });
-  }
-  console.log("STUDY DOM", JSON.stringify(sizes), "BEFORE", JSON.stringify(BEFORE));
-  info.annotations.push({ type: "study-dom", description: JSON.stringify({ before: BEFORE, after: sizes }) });
-  // The first aliyah, the page Study opens on, is at least five times smaller; no section is as large as the old page.
-  expect(sizes[0].reading * 5).toBeLessThanOrEqual(BEFORE.reading);
-  for (const row of sizes) expect(row.reading * 2, row.section).toBeLessThanOrEqual(BEFORE.reading);
-  // The longest event while Lein and Study are switched, at 4x CPU, on the largest aliyah (the fourth).
-  await tab(page, "Aliyah 4").click();
-  await expect(page.locator("[data-study-rows] [data-verse-ref]").first()).toBeVisible();
+  await page.goto(`${week}&pick=aliyah-4`);
+  await reading(page, false);
+  expect(await page.locator(".study-verses [data-verse-ref]").count()).toBe(sectionVerses("Genesis 19:21-21:4").length);
   const longest: number[] = [];
-  for (const to of ["Lein", "Study", "Lein", "Study"] as const) {
-    const result = await longestEvent(page, 4, async () => { await page.getByRole("button", { name: to, exact: true }).click(); });
-    await expect(page.getByRole("button", { name: to, exact: true })).toHaveAttribute("aria-pressed", "true");
+  for (const to of ["read", "chant", "read", "chant"] as const) {
+    const result = await longestEvent(page, 4, async () => { await page.getByTestId(`reading-tab-${to}`).click(); });
+    await expect(page.getByTestId(`reading-tab-${to}`)).toHaveAttribute("aria-selected", "true");
     longest.push(Math.round(result.longest));
   }
+  console.log("TAB SWITCH longest event (ms) at 4x CPU", JSON.stringify(longest));
+  info.annotations.push({ type: "tab-switch-ms", description: JSON.stringify(longest) });
   expect(Math.max(...longest)).toBeLessThan(500);
-  // The passage is not mounted again by a lens change: the same verse element stays in the document across the switch back to Lein.
-  await page.getByRole("button", { name: "Lein", exact: true }).click();
-  await expect(page.locator(".study-verses [data-verse-ref]").first()).toBeVisible();
-  // Colors is Lein's (Study is a study sheet and colours nothing, 2026-10-28): measured there.
-  const colors = await longestEvent(page, 4, async () => { await page.getByRole("button", { name: "Colors", exact: true }).click(); });
-  console.log("LENS SWITCH longest event (ms) at 4x CPU", JSON.stringify(longest), "colors", Math.round(colors.longest));
-  info.annotations.push({ type: "lens-switch-ms", description: JSON.stringify({ longest, colors: Math.round(colors.longest) }) });
-  const player = await page.evaluate(() => { const section = document.querySelector(".assigned-study"); (window as unknown as { __same: Element | null }).__same = section; return Boolean(section); });
-  expect(player).toBe(true);
-  await page.getByRole("button", { name: "Study", exact: true }).click();
-  await expect(page.locator("[data-study-rows] [data-verse-ref]").first()).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { __same: Element | null }).__same === document.querySelector(".assigned-study"))).toBe(true);
 });
 
 test("the print sheet offers a side-by-side tikkun and Trope colors for a Torah reading, and both live in the address", async ({ page }) => {

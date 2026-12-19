@@ -17,20 +17,22 @@ async function setup(who: "admin" | "multi" = "admin") {
   const call = async (args: Record<string, unknown>) => { const r = await t.call(token, "study_link", args); texts.push(r.text); return r; };
   return { t, token, call, texts, loadReading };
 }
-const opened = (link: string) => { const url = new URL(link); expect(url.origin).toBe(ORIGIN); expect(url.pathname).toBe("/read"); expect(url.searchParams.get("lens")).toBe("study"); return parseReadAddress(url.search); };
+const opened = (link: string) => { const url = new URL(link); expect(url.origin).toBe(ORIGIN); expect(url.pathname).toBe("/read"); expect(url.searchParams.has("lens")).toBe(false);
+  // A placed reading opens on Read; a whole week opens on its own first tab (Overview).
+  const { step, ...rest } = parseReadAddress(url.search); expect([undefined, "read"]).toContain(step); return rest; };
 
 describe("study_link", () => {
-  it("opens a selection of separated groups in Study, read-only and for a tutor's connection too", async () => {
+  it("opens a selection of separated groups on Read, read-only and for a tutor's connection too", async () => {
     const { t, token, call, texts, loadReading } = await setup("multi");
     const listed = (await t.rpc(token, "tools/list")).body.result.tools.find((tool: { name: string }) => tool.name === "study_link");
     expect(listed.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     const result = (await call({ ref: "Genesis 1:1-5; Genesis 2:1-3" })).json();
     expect(result.ok).toBe(true);
-    expect(opened(result.link)).toEqual({ target: { mode: "ref", ref: "Genesis 1:1-5; Genesis 2:1-3", kind: "torah" }, verse: null, study: true });
+    expect(opened(result.link)).toEqual({ target: { mode: "ref", ref: "Genesis 1:1-5; Genesis 2:1-3", kind: "torah" }, verse: null });
     expect(result.reading).toMatchObject({ kind: "torah", passage: "Genesis 1:1–5; Genesis 2:1–3", segments: 2, verses: 8 });
     expect(result.reading.statement).toBe("Torah: Genesis 1:1–5; Genesis 2:1–3 (8 verses).");
     const prophets = (await call({ ref: "Isaiah 40:1-11", kind: "haftarah", verse: 3 })).json();
-    expect(opened(prophets.link)).toEqual({ target: { mode: "ref", ref: "Isaiah 40:1-11", kind: "haftarah" }, verse: 3, study: true });
+    expect(opened(prophets.link)).toEqual({ target: { mode: "ref", ref: "Isaiah 40:1-11", kind: "haftarah" }, verse: 3 });
     // A ref needs no calendar; nothing but numbers and names comes back: no verse text and no private data.
     expect(loadReading).not.toHaveBeenCalled();
     expect(texts.join("")).not.toMatch(/[֐-׿]|@|Bearer/);
@@ -39,7 +41,7 @@ describe("study_link", () => {
   it("names this Shabbat, another Shabbat, a parashah or a saved reading by id", async () => {
     const { call, loadReading } = await setup();
     const week = (await call({})).json();
-    expect(opened(week.link)).toEqual({ target: { mode: "week", date: thisShabbat(), kind: null }, verse: null, study: true });
+    expect(opened(week.link)).toEqual({ target: { mode: "week", date: thisShabbat(), kind: null }, verse: null });
     expect(week.reading.statement).toContain("Synthetic, Torah: Genesis 1:1–6 (6 verses)");
     expect(loadReading).toHaveBeenCalledWith(thisShabbat(), "diaspora");
     const date = addDays(thisShabbat(), 14);
@@ -51,7 +53,7 @@ describe("study_link", () => {
     expect(named.reading.statement).toBe("Lech-Lecha, Torah: Genesis 12:1–17:27 (126 verses).");
     expect(opened((await call({ parashah: "noach", kind: "haftarah" })).json().link).target).toEqual({ mode: "named", slug: "noach", passage: 2 });
     const id = "0f0e0d0c-0b0a-4908-8706-050403020100", saved = (await call({ savedReadingId: id, verse: 2 })).json();
-    expect(opened(saved.link)).toEqual({ target: { mode: "saved", id }, verse: 2, study: true });
+    expect(opened(saved.link)).toEqual({ target: { mode: "saved", id }, verse: 2 });
     expect(saved.reading.statement).toContain("this tool cannot see its name or verses");
   });
 

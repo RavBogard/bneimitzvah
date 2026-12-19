@@ -9,7 +9,7 @@ describe("the return address", () => {
   it("keeps same-origin relative addresses on the pages sign-in returns to", () => {
     for (const value of ["/", "/account", "/mine", "/readings", "/learn", "/learn/service", "/readings?add=1", "/read", "/read?date=2026-10-31", "/read?date=2026-10-31&kind=haftarah&verse=3&lens=study",
       "/read?ref=Genesis+18%3A1-10&kind=torah", "/read?reading=rosh-hashanah-1&passage=2", "/read?saved=0b0e9c8e-8f3c-4b8a-9a52-2a4c1e8f9d10",
-      readAddress({ mode: "ref", ref: "Genesis 18:1-33", kind: "torah", mark: "Genesis 18:1-5; 18:10" }, { verse: 4, study: true }),
+      readAddress({ mode: "ref", ref: "Genesis 18:1-33", kind: "torah", mark: "Genesis 18:1-5; 18:10" }, { verse: 4, step: "chant" }), "/read?date=2026-10-31&step=read&passage=Genesis+18%3A1-5",
       saveReturnAddress("/read?date=2026-10-31", ["Genesis 18:1-10"])])
       expect(returnAddress(value), value).toBe(value);
   });

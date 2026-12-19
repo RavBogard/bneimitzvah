@@ -49,7 +49,7 @@ for (const [kind, ref] of [['torah', 'Exodus 35:1'], ['haftarah', 'Micah 7:18']]
         return play.call(this);
       };
     });
-    await page.goto(`/read?${new URLSearchParams({ ref, kind })}`);
+    await page.goto(`/read?${new URLSearchParams({ ref, kind, step: "chant" })}`);
     const row = page.locator(`.study-verses [data-verse-ref="${ref}"]`).first();
     await expect(row).toBeVisible();
     const player = page.getByRole('region', { name: 'Reading playback', exact: true });
@@ -103,7 +103,7 @@ test("only the selected verse gets playback controls, including at 200% text", a
   await mockVayera(page, { mode: "none" });
   await page.route("**/api/shermet-audio/catalog", route => route.fulfill({ json: { refs: [firstRef, nextRef] } }));
   await page.route("**/api/shermet-audio?*", route => route.fulfill({ contentType: "audio/wav", body: syntheticAudio() }));
-  await page.goto("/read?" + new URLSearchParams({ ref: "Genesis 18:1-2", kind: "torah" }));
+  await page.goto("/read?" + new URLSearchParams({ ref: "Genesis 18:1-2", kind: "torah", step: "chant" }));
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   const verse = (ref: string) => page.getByTestId("study-verses").locator('[data-verse-ref="' + ref + '"]');
   const playVerse = (ref: string) => verse(ref).getByRole("button", { name: "Hear " + ref, exact: true });
@@ -193,7 +193,7 @@ test("the public reader plays a full collection track on demand and returns to W
   await page.route("**/api/shermet-audio/catalog", route => route.fulfill({ json: { refs: [ref] } }));
   await page.route("**/api/shermet-audio?*", route => route.fulfill({ contentType: "audio/wav", body: syntheticAudio() }));
   await page.route("https://karaites.org/uploads/**", route => route.fulfill({ contentType: "audio/wav", body: syntheticAudio() }));
-  await page.goto("/read?" + new URLSearchParams({ ref, kind: "torah" }));
+  await page.goto("/read?" + new URLSearchParams({ ref, kind: "torah", step: "chant" }));
   const reader = page.getByRole("region", { name: "Reading playback", exact: true });
   const wendy = reader.getByRole("combobox", { name: "Recording", exact: true });
   await expect(wendy).toHaveValue("shermet");

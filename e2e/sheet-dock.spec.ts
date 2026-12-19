@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openStudy } from "./study-sheet";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
 
@@ -12,7 +13,7 @@ const sheet = (page: Page) => page.getByRole("dialog");
 async function listening(page: Page, width = 390, torah = "Genesis 12:1-20") {
   await page.setViewportSize({ width, height: 844 });
   await syntheticCourseRoutes().install(page, { torah });
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.locator(".study-verses").getByRole("heading", { name: "Genesis 12:1", exact: true })).toBeVisible();
 }
 
@@ -130,7 +131,7 @@ test("a wider target for a word: a tap just above its letters, where no letter i
   test.skip(info.project.name !== "phone", "Touch is the case.");
   await page.setViewportSize({ width: 390, height: 844 });
   await mockStudy(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   const word = wordAt(page, "Genesis 1:2", 1);
   await word.scrollIntoViewIfNeeded();
   const box = (await word.boundingBox())!, scrolled = await page.evaluate(() => scrollY);
@@ -164,9 +165,10 @@ async function mockStudy(page: Page) {
   await page.route("**/api/public/**", route => {
     const url = new URL(route.request().url()), q = url.searchParams;
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-    if (url.pathname === "/api/public/reading") return json({ date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false },
-      torah: { kind: "torah", ranges: ["Genesis 1:1-3"], verseCount: 3, pages: [{ offset: 0, first: "Genesis 1:1", last: "Genesis 1:3" }] }, haftarah: null });
-    if (url.pathname === "/api/public/text") return json({ kind: "torah", date: q.get("date"), offset: 0, nextOffset: null, totalVerses: 3, translation: { key: "jps2023", status: "available" },
+    if (url.pathname === "/api/public/reading") { const torah = { kind: "torah", ranges: ["Genesis 1:1-3"], verseCount: 3, pages: [{ offset: 0, first: "Genesis 1:1", last: "Genesis 1:3" }] };
+      // Read's Commentaries ask for the chosen verses by ref.
+      return json(q.get("ref") ? { ref: q.get("ref"), kind: "torah", passage: torah, listening: { pocketTorah: false } } : { date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false }, torah, haftarah: null }); }
+    if (url.pathname === "/api/public/text") return json({ kind: "torah", ...q.get("ref") ? { ref: q.get("ref") } : { date: q.get("date") }, offset: 0, nextOffset: null, totalVerses: 3, translation: { key: "jps2023", status: "available" },
       verses: refs.map(ref => verseOf(ref, ref === "Genesis 1:2" ? word : [word[0], word[2]])), chapters: [{ ref: "Genesis 1", sefariaUrl: "https://www.sefaria.org/Genesis.1", fetchedAt: 0, hash: "c".repeat(64), editions: [studyEditions.mam, studyEditions.jps2023] }] });
     return json({ error: "unavailable" }, 503);
   });
@@ -175,7 +177,7 @@ async function mockStudy(page: Page) {
 test("the word card says a qamats qatan is o, only for a word the text marks with U+05C7", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "One device is enough.");
   await mockStudy(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await wordAt(page, "Genesis 1:2", 1).click();
   await expect(sheet(page).getByText("This vowel says o (qamats katan).", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -188,7 +190,7 @@ test("the sheet is modal and returns focus: Esc, Close and a swipe down all give
   test.skip(info.project.name !== "phone", "A phone is the case.");
   await page.setViewportSize({ width: 390, height: 844 });
   await mockStudy(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   const target = wordAt(page, "Genesis 1:3", 0);
   await target.click();
   await expect(sheet(page)).toBeVisible();

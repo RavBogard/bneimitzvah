@@ -23,11 +23,12 @@ export async function fetchWeeklyGuide(slug: string, signal: AbortSignal): Promi
 }
 
 export type WeeklyGuideState = Readonly<{ answer: WeeklyGuideAnswer | null; loading: boolean; failed: boolean; retry(): void }>;
-/** The guide for one portion, asked for once while the home is open; a failure can be retried. */
-export function useWeeklyGuide(slug: string): WeeklyGuideState {
+/** The guide for one portion, asked for once while its reading is open; a failure can be retried. Null asks for nothing. */
+export function useWeeklyGuide(slug: string | null): WeeklyGuideState {
   const [state, setState] = useState<{ key: string; answer?: WeeklyGuideAnswer | null; failed?: boolean } | null>(null), [attempt, setAttempt] = useState(0);
   const key = `${slug}|${attempt}`;
   useEffect(() => {
+    if (!slug) return;
     const controller = new AbortController();
     setState({ key });
     fetchWeeklyGuide(slug, controller.signal).then(answer => { if (!controller.signal.aborted) setState({ key, answer }); },
@@ -35,6 +36,7 @@ export function useWeeklyGuide(slug: string): WeeklyGuideState {
     return () => controller.abort();
   }, [slug, key]);
   const current = state?.key === key ? state : null, retry = useCallback(() => setAttempt(value => value + 1), []);
+  if (!slug) return { answer: null, loading: false, failed: false, retry };
   return { answer: current?.answer ?? null, loading: !current || current.answer === undefined && !current.failed, failed: Boolean(current?.failed), retry };
 }
 
@@ -55,6 +57,7 @@ function readWeeks<T>(key: string, valid: (value: unknown) => value is T): Recor
 }
 /** Sets (or, with null, drops) one date's value and keeps only the latest few weeks. */
 function writeWeek<T>(key: string, valid: (value: unknown) => value is T, date: string, value: T | null): void {
+  if (!DATE.test(date)) return;
   try {
     const all = readWeeks(key, valid);
     if (value !== null) all[date] = value; else delete all[date];

@@ -28,7 +28,7 @@ const problems: Record<Exclude<SaveProblem, null>, string> = {
   limit: "You have 100 saved readings, the most an account keeps. Remove one to save another.",
   unavailable: "The reading didn’t save. Try again.",
 };
-/** The sheet's words (spec 7); "Saved to My Readings." is its status line. */
+/** The sheet's words (spec 7); "In My Readings" is its status line. */
 export const SAVE_STRINGS = Object.freeze({
   title: "Add to My Readings",
   date: "Date you’re reading it (optional)",
@@ -83,7 +83,7 @@ type Ask = Readonly<{ passage: SavablePassage; saved?: () => void }>;
 export type SaveHandle = Readonly<{
   /** The pill for the title block; null once saved (the status line says so). */
   pill: Pill | null;
-  /** The sheet, and the "Saved to My Readings." line for under the title. */
+  /** The sheet, and the "In My Readings" line for under the title. */
   sheet: ReactNode; note: ReactNode;
   step: SaveStep;
   /** Asks about the account and opens the sheet for a selection from the Choose verses bar. `spend` is the return-from-sign-in offer, spent by the first answer. */
@@ -150,8 +150,8 @@ export function useSaveReading({ passage, whole, back, offer, onChoose, onSaved 
     onVerses={value => { if (value === "choose") { close(); window.setTimeout(() => onChoose?.(), 0); return; } setVerses(value); }} />;
   const pill: Pill | null = !passage || step === "saved" ? null : step === "signed-out"
     ? { key: "save", label: "Sign in to save", icon: "bookmark", onClick: () => {}, signIn: back }
-    : { key: "save", label: "Save", accessibleName: "Save to My Readings", icon: "bookmark", haspopup: "dialog", disabled: step === "checking" || step === "saving", onClick: () => ask(null) };
-  const note = step === "saved" ? <p className={styles.savedNote} role="status">Saved to <a href="/mine">My Readings</a>. {savedId && <a href={savedReadingHref(savedId)}>{SAVE_STRINGS.open}</a>}</p> : null;
+    : { key: "save", label: SAVE_STRINGS.title, icon: "bookmark", haspopup: "dialog", disabled: step === "checking" || step === "saving", onClick: () => ask(null) };
+  const note = step === "saved" ? <p className={styles.savedNote} role="status" data-testid="save-added">In <a href="/mine">My Readings</a> {savedId && <a href={savedReadingHref(savedId)}>{SAVE_STRINGS.open}</a>}</p> : null;
   return { pill, sheet, note, step, ask };
 }
 
@@ -161,5 +161,5 @@ export function SaveSelectionButton({ save, passage, onSaved, back, offer }: { s
   // Back from sign-in with a selection: the bar opens already choosing, and Save asks at once.
   useEffect(() => { if (offer?.current) save.ask(request.current, offer); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return save.step === "signed-out" ? <ReturnSignInLink className="button-secondary" back={back}>Sign in to save</ReturnSignInLink>
-    : <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={save.step === "checking" || save.step === "saving"} onClick={() => save.ask(request.current)}>Save</button>;
+    : <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={save.step === "checking" || save.step === "saving"} onClick={() => save.ask(request.current)}>{SAVE_STRINGS.title}</button>;
 }

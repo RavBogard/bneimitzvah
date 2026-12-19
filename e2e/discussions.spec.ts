@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
 import { sourceSefariaUrl } from "../src/lib/readings/shelf";
 import { creditLine, licenseLabel } from "../src/lib/readings/edition-credit";
-import { closeNotes, studyRail, verseNotes } from "./study-sheet";
+import { closeNotes, studyRail, verseNotes, openStudy } from "./study-sheet";
 
 // Curated discussions in the reader on the built, unconfigured production server. Every answer is a synthetic route
 // fulfilment: invented titles, citations and editions, numbered English only; the curator's name is invented too.
@@ -46,7 +46,7 @@ const reduced = async (page: Page) => page.emulateMedia({ reducedMotion: "reduce
 
 test("the marker is on the anchor verses only; opening it shows the sources with their credits, 'Selected by' apart, and Esc returns focus", async ({ page }) => {
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await expect(await marker(page, "Genesis 1:2")).toBeVisible();
   await expect(await marker(page, "Genesis 1:3")).toBeVisible();
   await expect(await marker(page, "Genesis 1:1")).toHaveCount(0);
@@ -87,7 +87,7 @@ async function openSources(page: Page) {
 test("the list is headed 'Sources'; a source opens at its verse with a Claude translation credited by the product name, and Back to this verse", async ({ page }) => {
   await reduced(page);
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   const sources = await openSources(page);
   await expect(sources.getByRole("heading", { name: "Sources", exact: true })).toBeVisible();
   await expect(page.locator("[data-sources-open]")).toHaveCount(0);
@@ -113,7 +113,7 @@ test("the list is headed 'Sources'; a source opens at its verse with a Claude tr
 
 test("a source Sefaria could not give shows its credit and its link and no text, never an error page", async ({ page }) => {
   await mock(page, { withText: false });
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await (await marker(page, "Genesis 1:3")).click();
   await expect(panel(page).getByText(`Claude translation for ${PRODUCT}`)).toBeVisible();
   await expect(panel(page).getByRole("link", { name: /on Sefaria$/ })).toBeVisible();
@@ -127,17 +127,17 @@ test("a source Sefaria could not give shows its credit and its link and no text,
 
 test("a reading with no discussions shows no heading and no marker, in Study and in Lein", async ({ page }) => {
   await mock(page, { none: true });
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await expect(row(page, "Genesis 1:2")).toBeVisible();
   await expect(page.locator("[data-sources-column], [data-sources-open], [data-sources-rail]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Sources on this verse" })).toHaveCount(0);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.locator("[data-sources-column], [data-sources-open], [data-sources-rail]")).toHaveCount(0);
 });
 
 test("Lein is for chanting: no list and no marker even where discussions exist", async ({ page }) => {
   await mock(page);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.locator("[data-verse-ref]").first()).toBeVisible();
   await expect(page.locator("[data-sources-column], [data-sources-open], [data-sources-rail]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Sources on this verse" })).toHaveCount(0);

@@ -2,15 +2,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { sourceSefariaUrl } from "../src/lib/readings/shelf";
 import { studyRangePlan } from "../src/components/portal/workspace/study/api";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
+import { openStudy } from "./study-sheet";
 import { FULL, mockVayera, VAYERA, VAYERA_DATE, verseOf, versesOf } from "./aliyot-fixture";
 
 // Release 1.9 N7 exit tests on the built, unconfigured production server: Vayera's portion summary (approved only, with its credit) in the Study reader's About
 // card and on the weekly home's Overview, and the Sources at the foot of the reading. Every answer is a synthetic route fulfilment: invented summary lines, invented sources
 // and syllables for the verses; no verse, translation or real summary anywhere.
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-10-21T15:00:00Z")); });
-const week = `/read?date=${VAYERA_DATE}&lens=study`;
-// The full portion in Study opens as the weekly home (2026-12-19); the Study reader's own About card and sources are seen through the triennial reading.
-const reader = `${week}&pick=triennial`;
+const week = `/read?date=${VAYERA_DATE}`;
+// The one reading page (2026-12-19): the approved summary is the Overview's; what was the Study reader is Read's Commentaries, opened here on verses of Vayera.
+const reader = "/read?ref=Genesis+18%3A1-19%3A38&kind=torah&step=read";
 const CREDIT = "Rabbi Daniel Bogard";
 const summary = (approved: boolean) => ({ reading: "vayera", summary: approved ? {
   reading: "vayera", revision: 1, credit: CREDIT, approvedAt: "2026-10-24T12:00:00.000Z",
@@ -41,24 +42,17 @@ const tab = (page: Page, name: string) => page.getByRole("tablist", { name: "Rea
 const firstVerse = (page: Page) => page.locator("[data-study-rows] [data-verse-ref]").first();
 const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1180;
 
-test("Vayera with an approved summary shows it in the About card atop Study, with the stamped credit and Read more", async ({ page }) => {
+test("Vayera's approved summary is the Overview's, asked for once by its slug; Commentaries and Chant do not repeat it", async ({ page }) => {
   const asked = await mock(page);
-  await page.goto(reader);
-  await expect(firstVerse(page)).toBeVisible();
-  await expect(block(page)).toBeVisible();
-  await expect(block(page).getByRole("heading", { name: "About this portion" })).toBeVisible();
-  await expect(block(page).getByText("A synthetic overview of a made-up portion, in two plain sentences.")).toBeVisible();
-  await expect(block(page).locator("strong", { hasText: "A made-up emphasis." })).toBeVisible();
-  await expect(block(page).locator("[data-portion-summary-credit]")).toHaveText(CREDIT);
-  await expect(block(page).getByRole("button", { name: "Read more" })).toBeVisible();
-  // No outline and no old block: the card is the one overview.
-  await expect(page.locator("[data-portion-summary], [data-portion-outline]")).toHaveCount(0);
-  // Atop Study: above the first verse; the page asked for the parashah's summary by its slug, and only once.
-  const above = (await block(page).boundingBox())!.y < (await firstVerse(page).boundingBox())!.y;
-  expect(above).toBe(true);
+  await page.goto(week);
+  const overview = page.locator('[data-reading-panel="overview"]');
+  await expect(overview.locator('[data-week-summary="approved"]')).toBeVisible();
+  await expect(overview.locator("[data-portion-summary-credit]")).toHaveText(CREDIT);
   expect(asked).toEqual(["?reading=vayera"]);
-  // Lein is for chanting: the summary is Study's.
-  await page.goto(`/read?date=${VAYERA_DATE}`);
+  await openStudy(page, reader);
+  await expect(firstVerse(page)).toBeVisible();
+  await expect(block(page)).toHaveCount(0);
+  await page.goto(`/read?date=${VAYERA_DATE}&step=chant`);
   await expect(page.locator(".study-verses [data-verse-ref]").first()).toBeVisible();
   await expect(block(page)).toHaveCount(0);
 });
@@ -67,7 +61,7 @@ test("a parashah with no approved summary (a draft is never served) shows no car
   for (const options of [{ summary: "draft" }, { summary: "failed" }] as const) {
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await mock(page, options);
-    await page.goto(reader);
+    await openStudy(page, reader);
     await expect(firstVerse(page)).toBeVisible();
     await expect(page.getByText("About this portion")).toHaveCount(0);
     await expect(page.locator("[data-study-about], [data-portion-summary-credit]")).toHaveCount(0);
@@ -78,7 +72,7 @@ test("on the weekly home an approved summary leads the Overview with its credit 
   await mock(page);
   await page.route("**/api/public/weekly-guide?*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(weeklyGuide) }));
   await page.goto(week);
-  const overview = page.locator('[data-week-panel="overview"]');
+  const overview = page.locator('[data-reading-panel="overview"]');
   await expect(overview.locator('[data-week-summary="approved"]')).toBeVisible();
   await expect(overview.locator("[data-portion-summary-credit]")).toHaveText(CREDIT);
   await expect(overview.locator("strong", { hasText: "A made-up emphasis." })).toBeVisible();
@@ -91,7 +85,7 @@ test("with no approved summary the Overview shows the draft, labeled as Claude's
   await mock(page, { summary: "draft" });
   await page.route("**/api/public/weekly-guide?*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(weeklyGuide) }));
   await page.goto(week);
-  const overview = page.locator('[data-week-panel="overview"]');
+  const overview = page.locator('[data-reading-panel="overview"]');
   await expect(overview.locator('[data-week-summary="draft"]')).toBeVisible();
   await expect(overview.locator('[data-guide-label="claude-draft"]')).toBeVisible();
   await expect(overview.locator('[data-testid="week-aliyah"][data-aliyah="3"]')).toContainText("Draft line 3");
@@ -108,7 +102,7 @@ test("an admin has one quiet way to manage summaries at the foot of the Overview
   await mock(page, { summary: "draft" });
   await page.addInitScript(() => { localStorage.setItem("crc-torah:signed-in/v1", "1"); localStorage.setItem("crc-torah:admin/v1", "1"); });
   await page.goto(week);
-  const overview = page.locator('[data-week-panel="overview"]');
+  const overview = page.locator('[data-reading-panel="overview"]');
   await expect(overview.getByTestId("week-aliyah")).toHaveCount(7);
   const manage = overview.getByRole("link", { name: "Manage summaries" });
   await expect(manage).toBeVisible();
@@ -117,7 +111,7 @@ test("an admin has one quiet way to manage summaries at the foot of the Overview
 
 test("the sources close the page, at every width, and open at their verse; there is no Sources button in the tool row", async ({ page }) => {
   await mock(page);
-  await page.goto(reader);
+  await openStudy(page, reader);
   await expect(firstVerse(page)).toBeVisible();
   await expect(page.locator("[data-sources-open], [data-sources-column]")).toHaveCount(0);
   await expect(page.getByTestId("study-toolbar").getByRole("button", { name: /Sources/ })).toHaveCount(0);
@@ -149,7 +143,7 @@ test("the sources close the page, at every width, and open at their verse; there
 test("on a laptop the notes column stands to the right of the verses and the Hebrew keeps its size", async ({ page }) => {
   test.skip(!wide(page), "a laptop-width project");
   await mock(page);
-  await page.goto(reader);
+  await openStudy(page, reader);
   await expect(firstVerse(page)).toBeVisible();
   const size = () => page.locator("[data-study-rows] [data-word-index]").first().evaluate(node => parseFloat(getComputedStyle(node).fontSize));
   // The Hebrew is the size setting's own (Standard is 2rem).
@@ -167,7 +161,7 @@ test("on a laptop the notes column stands to the right of the verses and the Heb
   // The same without any discussions.
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mock(page, { discussions: false });
-  await page.goto(reader);
+  await openStudy(page, reader);
   await expect(firstVerse(page)).toBeVisible();
   await expect(page.locator("[data-sources-rail]")).toHaveCount(0);
   expect(await size()).toBe(32);

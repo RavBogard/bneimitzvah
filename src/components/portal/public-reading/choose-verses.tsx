@@ -3,7 +3,6 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import type { VerseChoiceView } from "../workspace/study/verse-choice";
 import { countLine, countSelected, fitsGroups, selectionFromRanges, selectionLine, selectionRanges, tapVerse, SELECTION_MAX_GROUPS } from "../../../lib/readings/verse-selection";
 import { printAddress } from "../../../lib/print/print-address";
-import { useMore } from "./read-header";
 import styles from "./choose-verses.module.css";
 
 /** The words of Choose verses. "Choose verses", "Change verses" and "Whole portion" are the approved plan's; the rest are the plainest literal labels. */
@@ -61,7 +60,7 @@ export function useVerseChoice(plan: ChoosePlan | undefined, order: readonly str
   const [choosing, setChoosing] = useState(Boolean(plan?.autoStart));
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => plan?.autoStart ? selectionFromRanges(plan.start, kind) ?? new Set() : new Set());
   const [anchor, setAnchor] = useState<string | null>(null), [rangeMode, setRangeMode] = useState(false), [note, setNote] = useState(""), [saved, setSaved] = useState(false);
-  const opener = useRef<HTMLButtonElement | null>(null), restore = useRef(false), entered = useRef(false), more = useMore();
+  const opener = useRef<HTMLButtonElement | null>(null), restore = useRef(false), entered = useRef(false);
   const markedKey = plan?.marked?.join("; ") ?? "";
   const marked = useMemo(() => plan?.marked?.length ? selectionFromRanges(plan.marked, kind) ?? new Set<string>() : new Set<string>(), [markedKey, kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -91,7 +90,7 @@ export function useVerseChoice(plan: ChoosePlan | undefined, order: readonly str
     if (node && !entered.current) { entered.current = true; node.focus({ preventScroll: true }); }
   }, []);
   useEffect(() => { if (!choosing) entered.current = false; }, [choosing]);
-  // Back to the button that began it; with a More sheet that button is inside the closed sheet, so More itself takes the focus.
+  // Back to the button that began it (or, where the page began it, the page's own first control).
   useEffect(() => {
     if (choosing || !restore.current) return;
     restore.current = false;
@@ -102,8 +101,7 @@ export function useVerseChoice(plan: ChoosePlan | undefined, order: readonly str
   const told = useRef(plan?.onChoosing); told.current = plan?.onChoosing;
   useEffect(() => { told.current?.(choosing); return () => told.current?.(false); }, [choosing]);
   const view: VerseChoiceView | undefined = plan ? { choosing, selected, marked, onToggle } : undefined;
-  // In the More sheet the sheet closes first, so the bar that opens is the one that takes focus.
-  const button = plan && !plan.hideButton && !choosing ? <button type="button" ref={opener} className="button-secondary" onClick={() => more ? more.close(() => begin()) : begin()}>{plan.label}</button> : null;
+  const button = plan && !plan.hideButton && !choosing ? <button type="button" ref={opener} className="button-secondary" data-testid="choose-verses" onClick={() => begin()}>{plan.label}</button> : null;
   const live = rangeMode && anchor !== null ? `${countLine(count, ranges)}. ${CHOOSE_STRINGS.rangeFrom}` : count < 1 ? CHOOSE_STRINGS.hint : countLine(count, ranges);
   const barView = plan && choosing ? <ChooseBar barRef={focusBar} label={plan.label} line={live} note={note} rangeMode={rangeMode} canRange={anchor !== null} empty={count < 1} count={count} saved={saved}
     onRange={() => setRangeMode(value => !value)} onClear={() => { change(new Set()); setAnchor(null); setRangeMode(false); setNote(""); }} onCancel={leave}

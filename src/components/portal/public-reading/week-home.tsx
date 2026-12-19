@@ -1,56 +1,47 @@
 "use client";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ApprovedPortionSummary } from "../../../lib/portion-summary/credit";
-import { TANAKH_VERSE_COUNTS } from "../../../lib/readings/catalog";
-import { expandReadingRanges } from "../../../lib/readings/ranges";
-import { sectionOfPick, sectionsOf, type SectionRow } from "../../../lib/readings/sections";
+import { sectionsOf, type Section, type SectionRow } from "../../../lib/readings/sections";
 import { WEEKLY_SOURCE_KINDS, type WeeklySourceKind, type WeeklyStudyHighlight } from "../../../lib/readings/weekly-sources";
 import { useIdentity } from "../../site/identity-context";
 import { guideLabelState, guideLabelText } from "../workspace/study/guide-card";
 import { MarkdownLite } from "../workspace/study/markdown-lite";
 import { ShelfLinksCredit, SourceText } from "../workspace/study/shelf-view";
-import type { PublicSource } from "./api";
-import { ReadHeader } from "./read-header";
-import { parseReadAddress, type HomeStep, type ReadAddress } from "./urls";
+import { parseReadAddress, type ReadAddress } from "./urls";
 import { starKey, useWeeklyGuide, useWeekStars, type WeeklyGuideState, type WeekStar } from "./week-api";
-import { WeekPassage, type ReadingRequest, type VerseSources } from "./week-passage";
-import { AllPortions, WeekArrows } from "./week-nav";
+import type { VerseSources } from "./week-passage";
 import { sourcesLabelText, translationLabelText } from "./week-labels";
-import { usePageCache } from "./week-text";
 import { WeeklySources } from "./weekly-sources";
 import styles from "./week-home.module.css";
 
 /**
- * "This week" (Daniel, 2026-12-19): the weekly Torah portion in Study opens as a home in three steps along the top. Overview is the summary and the
- * seven aliyot; Sources is the week's picks, read on the page; Reading is choosing a short passage and reading it big and clean. Claude's text is
- * shown to everyone, labeled as not yet reviewed; an approved portion summary takes precedence. The step is in the address (`step=`).
+ * The weekly guide on the one reading page (Daniel, 2026-12-19; the whole-site rethink): Overview is the portion's summary and its seven aliyot;
+ * Sources is the guide's picks, read on the page. Any reading that is, or lies within, a regular weekly portion shows them. Claude's text is shown
+ * to everyone, labeled as not yet reviewed; an approved portion summary takes precedence. The tab is in the address (`step=`).
  */
-export type WeekStep = HomeStep;
-export const WEEK_STEPS: readonly { id: WeekStep; label: string }[] = Object.freeze([{ id: "overview", label: "Overview" }, { id: "sources", label: "Sources" }, { id: "reading", label: "Reading" }]);
-export const isWeekStep = (value: unknown): value is WeekStep => value === "overview" || value === "sources" || value === "reading";
 
-/** The step an address opens: the one it names, else Reading for a verse, an aliyah, a passage link or a selection, else Overview. */
-export const homeStepOf = (address: Pick<ReadAddress, "step" | "verse" | "pick" | "passage">, choosing = false): WeekStep =>
-  address.step ?? (address.verse !== null || sectionOfPick(address.pick) !== null || Boolean(address.passage) || choosing ? "reading" : "overview");
-/** Back and Forward between steps: the week's address is read again for the step and the place it names. */
+/** Back and Forward between tabs: the reading's address is read again for the tab and the place it names. */
 export function useAddressBack(onBack: (address: ReadAddress) => void) {
   const latest = useRef(onBack);
   useEffect(() => { latest.current = onBack; });
   useEffect(() => {
-    const back = () => { const parsed = parseReadAddress(window.location.search); if (parsed.target?.mode === "week") latest.current(parsed); };
+    const back = () => latest.current(parseReadAddress(window.location.search));
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
 }
 
-/** The words of the home that are not the Reading step's (house voice; the lead's call). */
+/** The words of Overview and Sources (house voice; the lead's call). */
 export const HOME_STRINGS = Object.freeze({
-  steps: "This week",
   aliyot: "Seven aliyot",
   readAround: "Read around this verse",
   sourcesLoading: "Loading sources…",
   sourcesFailed: "The sources didn’t load.",
   sourcesNone: "No sources are chosen for this portion yet.",
+  /** A reading that is part of a portion, when none of the guide's sources is on its verses. */
+  sourcesNoneHere: "None of this portion’s sources is on these verses.",
+  /** The one link from a part of a portion to all of the portion's sources. */
+  allSources: (portion: string) => `All sources for ${portion}`,
   tryAgain: "Try again",
   sourceTexts: "Source texts",
   sourceKinds: "Kinds of sources",
@@ -61,45 +52,26 @@ export const HOME_STRINGS = Object.freeze({
   unstar: (title: string) => `Remove star from ${title}`,
   /** After an aliyah's verse count on the Overview, when the guide has sources in it. */
   aliyahSources: (n: number) => n === 1 ? "1 source" : `${n} sources`,
+  /** The second way into an aliyah from the Overview: its Chant tab. */
+  chant: "Chant",
+  chantAliyah: (n: string) => n === "M" ? "Chant the maftir" : `Chant aliyah ${n}`,
 });
 /** The filter chips appear only from this many sources. */
 export const SOURCE_FILTER_FROM = 6;
 export { sourcesLabelText, translationLabelText };
 
-export function WeekHome({ name, line, note, loading, slug, date, today, onWeek, summary, source, sectionRows, step, onStep, place, onRequest, initialPassage, onChosen, onPassage, saveButton, commentaries }: {
-  name: string; line: ReactNode; note?: ReactNode; loading: boolean; slug: string; date: string;
-  /** This Shabbat (null until the page knows it), and the way to another Shabbat in the same step. */
-  today: string | null; onWeek(date: string): void;
-  summary: ApprovedPortionSummary | null; source: PublicSource | null;
-  /** The full portion's aliyot and maftir; null while the calendar has not answered. */
-  sectionRows: readonly SectionRow[] | null;
-  step: WeekStep; onStep(step: WeekStep): void;
-  /** Where Reading is asked to open, as the address names it: a verse by its position in the portion (`verse=`) or an aliyah (`pick=`); `seq` counts each ask. */
-  place: { seq: number; verse: number | null; section: string | null }; onRequest(place: { section: string } | { verse: number }): void;
-  initialPassage: string | null; onChosen(): void; onPassage(passage: string | null): void;
-  saveButton(ranges: readonly string[], line: string): ReactNode; commentaries(ref: string): ReactNode;
-}) {
-  const id = useId(), guide = useWeeklyGuide(slug), stars = useWeekStars(date, slug);
-  // Sources and Reading are drawn the first time they are opened and then kept, so a first verse or an open source survives a look at another step.
-  const [opened, setOpened] = useState<ReadonlySet<WeekStep>>(() => new Set([step]));
-  useEffect(() => { setOpened(current => current.has(step) ? current : new Set([...current, step])); }, [step]);
-  const allVerses = useMemo(() => { try { return source ? expandReadingRanges(source.passage.ranges, "torah", TANAKH_VERSE_COUNTS) : []; } catch { return []; } }, [source]);
-  const sections = useMemo(() => sectionRows ? sectionsOf(sectionRows, allVerses) : [], [sectionRows, allVerses]);
+/**
+ * A portion's guide, as the reading page uses it: the guide itself, the stars kept on this device for the portion's Shabbat, the guide's sources in
+ * portion order, the aliyot as sections of the portion, and the sources at their verses for Read. `date` is the Shabbat the stars belong to
+ * (null when the calendar does not reach the portion: the stars then last only this visit).
+ */
+export function usePortionGuide(slug: string | null, date: string | null, allVerses: readonly string[], rows: readonly SectionRow[] | null) {
+  const guide = useWeeklyGuide(slug), stars = useWeekStars(date ?? "", slug ?? "");
+  const sections = useMemo(() => rows ? sectionsOf(rows, allVerses) : [], [rows, allVerses]);
   // In portion order: by the verse each source is read with.
   const picks = useMemo(() => (guide.answer?.guide.highlights ?? []).filter(item => allVerses.includes(item.verse))
     .map((item, at) => ({ item, at })).sort((a, b) => allVerses.indexOf(a.item.verse) - allVerses.indexOf(b.item.verse) || a.at - b.at).map(row => row.item), [guide.answer, allVerses]);
-  const asked = place.verse !== null ? allVerses[place.verse - 1] ?? null : null;
-  const request = useMemo<ReadingRequest | null>(() => asked ? { seq: place.seq, verse: asked } : place.section ? { seq: place.seq, section: place.section } : null, [place.seq, place.section, asked]);
-  const keys = (event: KeyboardEvent<HTMLDivElement>) => {
-    const at = WEEK_STEPS.findIndex(row => row.id === step);
-    const to = event.key === "ArrowRight" ? (at + 1) % 3 : event.key === "ArrowLeft" ? (at + 2) % 3 : event.key === "Home" ? 0 : event.key === "End" ? 2 : null;
-    if (to === null || event.altKey || event.ctrlKey || event.metaKey) return;
-    event.preventDefault(); onStep(WEEK_STEPS[to].id); requestAnimationFrame(() => document.getElementById(`${id}-tab-${WEEK_STEPS[to].id}`)?.focus());
-  };
-  const panel = (which: WeekStep, children: ReactNode) => opened.has(which) || which === step
-    ? <div role="tabpanel" id={`${id}-panel-${which}`} aria-labelledby={`${id}-tab-${which}`} hidden={which !== step} className={styles.panel} data-week-panel={which}>{children}</div> : null;
-  const ready = source && sectionRows;
-  // The guide's sources at their verses (Reading, 2026-12-19): the same compact cards as Starred sources, under the verse that opens them.
+  // The guide's sources at their verses (Read, 2026-12-19): the same compact cards as Starred sources, under the verse that opens them.
   const verseSources = useMemo<VerseSources | null>(() => {
     const answer = guide.answer; if (!answer || !picks.length) return null;
     const at = new Map<string, WeeklyStudyHighlight[]>();
@@ -109,38 +81,24 @@ export function WeekHome({ name, line, note, loading, slug, date, today, onWeek,
   }, [guide.answer, picks, stars]);
   // The starred sources' refs in portion order, for Print with starred sources.
   const starredRefs = useMemo(() => [...new Set(picks.filter(item => isStarred(stars, item)).map(item => item.ref))], [picks, stars]);
-  return <div className={styles.home} data-week-home="">
-    <ReadHeader name={name} line={line} loading={loading} note={note} quiet after={<WeekArrows date={date} today={today} onWeek={onWeek} />}
-      sheetExtra={close => <AllPortions today={today} close={close} />} />
-    <div role="tablist" aria-label={HOME_STRINGS.steps} className={styles.steps} onKeyDown={keys}>
-      {WEEK_STEPS.map((row, at) => <button key={row.id} type="button" role="tab" id={`${id}-tab-${row.id}`} aria-controls={`${id}-panel-${row.id}`} aria-selected={row.id === step}
-        tabIndex={row.id === step ? 0 : -1} className={styles.step} data-testid={`week-step-${row.id}`} onClick={() => onStep(row.id)}>
-        <span className={styles.stepNumber} aria-hidden="true">{at + 1}</span><span>{row.label}</span></button>)}
-    </div>
-    {!ready ? <p role="status" className={styles.loading}>Loading the reading…</p> : <>
-      {panel("overview", <Overview summary={summary} guide={guide} rows={sectionRows} sections={sections} slug={slug} picks={picks} allVerses={allVerses} onAliyah={n => onRequest({ section: n })} />)}
-      {panel("sources", <Sources guide={guide} picks={picks} stars={stars} onVerse={verse => onRequest({ verse: allVerses.indexOf(verse) + 1 })} />)}
-      {panel("reading", <Reading key={date} date={date} source={source} allVerses={allVerses} sections={sections} request={request} initialPassage={initialPassage}
-        onChosen={onChosen} onPassage={onPassage} saveButton={saveButton} commentaries={commentaries} verseSources={verseSources} starredRefs={starredRefs}
-        starred={guide.answer && <StarredSources picks={picks} stars={stars} rabbiName={guide.answer.rabbiName} />} />)}
-    </>}
-  </div>;
+  const starred = guide.answer ? <StarredSources picks={picks} stars={stars} rabbiName={guide.answer.rabbiName} /> : null;
+  /** Whether the Sources tab has anything to show: while the guide is still loading it is assumed to. */
+  const hasSources = guide.loading || guide.failed || picks.length > 0;
+  return { guide, stars, sections, picks, verseSources, starredRefs, starred, hasSources };
 }
+export type PortionGuide = ReturnType<typeof usePortionGuide>;
 
-function Reading(props: Omit<Parameters<typeof WeekPassage>[0], "fetchPage">) {
-  const fetchPage = usePageCache(props.source);
-  return props.sections.length ? <WeekPassage {...props} fetchPage={fetchPage} /> : <p role="status">Loading the reading…</p>;
-}
-
-function Overview({ summary, guide, rows, sections, slug, picks, allVerses, onAliyah }: {
-  summary: ApprovedPortionSummary | null; guide: WeeklyGuideState; rows: readonly SectionRow[]; sections: ReturnType<typeof sectionsOf>; slug: string;
-  picks: readonly WeeklyStudyHighlight[]; allVerses: readonly string[]; onAliyah(n: string): void;
+/** Overview: the summary (an approved one, else the guide's labeled draft), then the aliyot, each opening Read there and offering Chant there. */
+export function Overview({ summary, guide, rows, sections, slug, picks, allVerses, onAliyah }: {
+  summary: ApprovedPortionSummary | null; guide: WeeklyGuideState; rows: readonly SectionRow[] | null; sections: readonly Section[]; slug: string;
+  picks: readonly WeeklyStudyHighlight[]; allVerses: readonly string[]; onAliyah(n: string, tab: "read" | "chant"): void;
 }) {
   const shortName = useIdentity().shortName, draft = summary ? null : guide.answer;
   const label = draft ? { origin: "claude" as const, reviewed: false, rabbiName: draft.rabbiName } : null;
   const prose = summary?.summary ?? draft?.guide.overview ?? null;
+  const lines = summary ? summary.outline.map(item => item.line) : draft?.guide.aliyot ?? [];
   const aliyot = sections.filter(row => row.n !== "M").map(row => ({
-    n: row.n, ref: (rows.find(item => item.n === row.n)?.ref ?? "").replace(/(\d)-(\d)/g, "$1–$2"), count: row.end - row.start,
+    n: row.n, ref: (rows?.find(item => item.n === row.n)?.ref ?? "").replace(/(\d)-(\d)/g, "$1–$2"), count: row.end - row.start,
     line: summary ? summary.outline.find(item => String(item.aliyah) === row.n)?.line ?? null : draft?.guide.aliyot[Number(row.n) - 1] ?? null,
     sources: picks.filter(item => { const at = allVerses.indexOf(item.verse); return at >= row.start && at < row.end; }).length,
   }));
@@ -150,10 +108,12 @@ function Overview({ summary, guide, rows, sections, slug, picks, allVerses, onAl
       {summary ? <p className={styles.label} data-portion-summary-credit="">{summary.credit}</p>
         : label && <p className={styles.label} data-guide-label={guideLabelState(label)}>{guideLabelText(label, shortName)}</p>}
     </div>}
+    {guide.loading && !prose && <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesLoading}</p>}
+    {aliyot.length > 0 ? <>
     <h2 className={styles.sectionHeading}>{HOME_STRINGS.aliyot}</h2>
     <ol className={styles.aliyot}>
-      {aliyot.map(row => <li key={row.n}>
-        <button type="button" className={styles.aliyah} data-testid="week-aliyah" data-aliyah={row.n} onClick={() => onAliyah(row.n)}>
+      {aliyot.map(row => <li key={row.n} className={styles.aliyahRow}>
+        <button type="button" className={styles.aliyah} data-testid="week-aliyah" data-aliyah={row.n} onClick={() => onAliyah(row.n, "read")}>
           <span className={styles.aliyahNumber} aria-hidden="true">{row.n}</span>
           <span className={styles.aliyahBody}>
             <span className={styles.aliyahMeta}><span className="sr-only">Aliyah {row.n}, </span><bdi dir="ltr">{row.ref}</bdi><span className={styles.aliyahCount}> · {row.count === 1 ? "1 verse" : `${row.count} verses`}</span>
@@ -162,22 +122,35 @@ function Overview({ summary, guide, rows, sections, slug, picks, allVerses, onAl
           </span>
           <svg className={styles.chevron} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
+        <button type="button" className={styles.aliyahChant} data-testid="week-aliyah-chant" data-aliyah={row.n} aria-label={HOME_STRINGS.chantAliyah(row.n)} onClick={() => onAliyah(row.n, "chant")}>
+          {noteIcon}<span>{HOME_STRINGS.chant}</span></button>
       </li>)}
-    </ol>
+    </ol></> : lines.length > 0 && <>
+    {/* The calendar gave no aliyot for this portion (it does not reach it, or reads it as half of a double): the guide's lines alone. */}
+    <h2 className={styles.sectionHeading}>{HOME_STRINGS.aliyot}</h2>
+    <ol className={styles.aliyot} data-testid="week-aliyah-lines">
+      {lines.map((line, at) => <li key={at} className={styles.aliyahPlain}><span className={styles.aliyahNumber} aria-hidden="true">{at + 1}</span>
+        <span className={styles.aliyahBody}><span className="sr-only">Aliyah {at + 1}, </span><span className={styles.aliyahLine}>{line}</span></span></li>)}
+    </ol></>}
     <WeeklySources slug={slug} />
   </div>;
 }
 
+const noteIcon = <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 17.5V5.5l10-2v12M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" /></svg>;
 type Stars = ReturnType<typeof useWeekStars>;
 type SourceFilter = WeeklySourceKind | "starred" | null;
 const isStarred = (stars: Stars, item: WeeklyStudyHighlight) => stars.starred.has(starKey(item));
 
-function Sources({ guide, picks, stars, onVerse }: { guide: WeeklyGuideState; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void }) {
+/** Sources: the guide's picks, each read on the page. `part`: the reading is part of the portion, so only the sources on its verses are shown, with
+ * one link to all of them. */
+export function Sources({ guide, picks, stars, onVerse, part }: { guide: WeeklyGuideState; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void;
+  part?: Readonly<{ name: string; href: string; verses: ReadonlySet<string> }> }) {
   const identity = useIdentity(), answer = guide.answer, [kind, setKind] = useState<SourceFilter>(null);
   const kinds = useMemo(() => WEEKLY_SOURCE_KINDS.filter(value => picks.some(item => item.kind === value)), [picks]);
   if (guide.failed) return <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesFailed} <button type="button" className={styles.inlineButton} onClick={guide.retry}>{HOME_STRINGS.tryAgain}</button></p>;
   if (guide.loading) return <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesLoading}</p>;
   if (!answer || picks.length === 0) return <p className={styles.loading}>{HOME_STRINGS.sourcesNone}</p>;
+  if (part) return <PartSources answer={answer} picks={picks.filter(item => part.verses.has(item.verse))} stars={stars} onVerse={onVerse} part={part} />;
   // Starred is a chip whenever something is starred, however few the sources; the kinds only from six sources of two or more kinds.
   const anyStarred = picks.some(item => isStarred(stars, item)), filtering = picks.length >= SOURCE_FILTER_FROM && kinds.length > 1;
   const shown: SourceFilter = kind === "starred" ? (anyStarred ? kind : null) : filtering && kind && kinds.includes(kind) ? kind : null;
@@ -195,7 +168,20 @@ function Sources({ guide, picks, stars, onVerse }: { guide: WeeklyGuideState; pi
   </div>;
 }
 
-/** Reading, once verses are chosen: the starred sources gathered under them, in portion order (nothing when none are starred). */
+/** The sources on a part of the portion: no filter chips (a part has few), then the one link to all of the portion's sources. */
+function PartSources({ answer, picks, stars, onVerse, part }: { answer: NonNullable<WeeklyGuideState["answer"]>; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void;
+  part: Readonly<{ name: string; href: string }> }) {
+  const identity = useIdentity();
+  return <div className={styles.sources}>
+    {picks.length > 0 ? <p className={styles.label} data-guide-label="claude-draft">{sourcesLabelText(identity.shortName, answer.rabbiName)}</p>
+      : <p className={styles.loading} data-testid="week-sources-none-here">{HOME_STRINGS.sourcesNoneHere}</p>}
+    {picks.map(item => <SourceCard key={starKey(item)} item={item} hidden={false} rabbiName={answer.rabbiName} starred={isStarred(stars, item)} onStar={stars.toggle} onVerse={onVerse} />)}
+    <p><a className={styles.allSourcesLink} href={part.href} data-testid="week-all-sources">{HOME_STRINGS.allSources(part.name)}</a></p>
+    {picks.length > 0 && <ShelfLinksCredit productName={identity.productName} label={HOME_STRINGS.sourceTexts} />}
+  </div>;
+}
+
+/** Read, once verses are chosen: the starred sources gathered under them, in portion order (nothing when none are starred). */
 function StarredSources({ picks, stars, rabbiName }: { picks: readonly WeeklyStudyHighlight[]; stars: Stars; rabbiName: string }) {
   const id = useId(), productName = useIdentity().productName, starred = picks.filter(item => isStarred(stars, item));
   if (!starred.length) return null;

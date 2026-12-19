@@ -3,7 +3,7 @@ import { commentaryCandidates, commentaryEditionUrl, parseCommentaryChapter } fr
 import { PHRASE_FAMILIES } from "../src/lib/trope/chart-catalog";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
 import { openMore } from "./more-sheet";
-import { verseNotes } from "./study-sheet";
+import { verseNotes, openStudy } from "./study-sheet";
 
 // 1.8.2 P1: Hebrew text, contrast and dark mode, measured in the browser on the built, unconfigured production server.
 // Every reading, commentary and print answer is a synthetic route fulfilment: invented syllables and numbered English only,
@@ -63,10 +63,11 @@ async function mock(page: Page, passage: Passage) {
   await page.route("**/api/public/**", route => {
     const url = new URL(route.request().url()), q = url.searchParams;
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-    if (url.pathname === "/api/public/reading") return json({ date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false }, torah, haftarah });
+    if (url.pathname === "/api/public/reading") return json(q.get("ref") ? { ref: q.get("ref"), kind: q.get("kind"), passage: q.get("kind") === "haftarah" ? haftarah : torah, listening: { pocketTorah: false } }
+      : { date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false }, torah, haftarah });
     if (url.pathname === "/api/public/text") {
       const isa = q.get("kind") === "haftarah", list = isa ? [makeVerse("Isaiah 54:1", 1, 8), makeVerse("Isaiah 54:2", 2, 8)] : verses;
-      return json({ kind: isa ? "haftarah" : "torah", date: q.get("date"), offset: 0, nextOffset: null, totalVerses: list.length, translation: { key: "jps2023", status: "available" }, verses: list,
+      return json({ kind: isa ? "haftarah" : "torah", ...q.get("ref") ? { ref: q.get("ref") } : { date: q.get("date") }, offset: 0, nextOffset: null, totalVerses: list.length, translation: { key: "jps2023", status: "available" }, verses: list,
         chapters: [{ ref: isa ? "Isaiah 54" : chapterName, sefariaUrl: isa ? "https://www.sefaria.org/Isaiah.54" : `https://www.sefaria.org/${passage.book}.${passage.chapter}`, fetchedAt: 0, hash: "c".repeat(64), editions: [studyEditions.mam, studyEditions.jps2023] }] });
     }
     if (url.pathname === "/api/public/commentary") {
@@ -83,7 +84,7 @@ async function open(page: Page, passage: Passage, options: { width: number; heig
   await page.emulateMedia({ colorScheme: options.dark ? "dark" : "light" });
   await page.setViewportSize({ width: options.width, height: options.height ?? 900 });
   await mock(page, passage);
-  await page.goto(options.path ?? "/read");
+  await page.goto(options.path ?? "/read?step=chant");
   await expect(page.locator(`[data-hebrew-ref="${passage.book} ${passage.chapter}:${passage.first}"], [data-study-rows] article`).first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForTimeout(250);
@@ -233,7 +234,7 @@ async function focused(page: Page, selector: string) {
 test("D5: the focus ring on a word and on a verse number is at least 3:1 on white and on every phrase fill (light)", async ({ page }) => {
   await open(page, gen18, { width: 412, size: "standard", colors: true });
   const values = [await focused(page, WORD)];
-  await (await openMore(page)).getByRole("button", { name: "Choose verses", exact: true }).click();
+  await page.locator("[data-chant-tools]").getByRole("button", { name: "Choose verses", exact: true }).click();
   values.push(await focused(page, NUMBER));
   for (const value of values) {
     expect(value.style).toBe("solid");
@@ -251,7 +252,7 @@ test("F2: in dark mode every /read verse number and its focus ring are at least 
   const ringed = [await focused(page, WORD)];
   // Verse numbers are plain superscripts until they can be chosen; both kinds are measured on what they sit on.
   const plain = await numbers();
-  await (await openMore(page)).getByRole("button", { name: "Choose verses", exact: true }).click();
+  await page.locator("[data-chant-tools]").getByRole("button", { name: "Choose verses", exact: true }).click();
   ringed.push(await focused(page, NUMBER));
   const buttons = await numbers();
   expect(plain).toHaveLength(14);
@@ -277,15 +278,15 @@ for (const dark of [false, true]) {
 }
 
 // ---- D6: forced colours ----
-test("D6: with forced colors, pressed Torah/Haftarah, Lein/Study and Colors differ from their neighbours and Start reading keeps a border", async ({ page }) => {
+test("D6: with forced colors, pressed Torah/Haftarah, the selected tab and Colors differ from their neighbours and Start reading keeps a border", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, gen18, { width: 412, size: "standard" });
   await page.emulateMedia({ forcedColors: "active" });
   const look = (locator: ReturnType<Page["getByRole"]>) => locator.evaluate(node => { const style = getComputedStyle(node); return `${style.backgroundColor}|${style.color}`; });
-  const pairs: [string, string][] = [["Lein", "Study"], ["Torah", "Haftarah"]];
+  const pairs: [string, string][] = [["chant", "read"], ["Torah", "Haftarah"]];
   for (const [on, off] of pairs) {
-    // Lein | Study are pressed buttons; Torah | Haftarah are underline tabs, the selected one marked by aria-selected.
-    const tabs = on === "Torah", named = (name: string) => tabs ? page.getByRole("tab", { name: new RegExp(`^${name}`) }) : page.getByRole("button", { name, exact: true });
+    // The page's tabs are tabs, the selected one marked by aria-selected; Torah | Haftarah are pressed buttons.
+    const tabs = on === "chant", named = (name: string) => tabs ? page.getByTestId(`reading-tab-${name}`) : page.getByTestId("passage-switch").getByRole("button", { name, exact: true });
     const pressed = named(on), other = named(off);
     await expect(pressed).toHaveAttribute(tabs ? "aria-selected" : "aria-pressed", "true");
     expect(await look(pressed), `${on} differs from ${off}`).not.toBe(await look(other));
@@ -321,8 +322,9 @@ for (const dark of [false, true]) {
 
 // ---- D15, D18: Study's commentary ----
 test("D15 and D18: Study's credit links and quoted-word buttons are at least 24px, and Hebrew inside Rashi's English is Hebrew in the Hebrew face", async ({ page }) => {
-  await open(page, gen18, { width: 360, height: 800, size: "standard", path: "/read?lens=study" });
-  // The commentary is with the verse's notes: at 360px, its Notes sheet (Study as a study sheet, 2026-10-28).
+  await open(page, gen18, { width: 360, height: 800, size: "standard" });
+  await openStudy(page);
+  // The commentary is with the verse's notes in Read's Commentaries: at 360px, inline under the verse.
   const first = await verseNotes(page, "Genesis 18:1");
   await expect(first.getByText("SYNTHETIC LEMMA THREE", { exact: false })).toBeVisible();
   const boxes = await page.locator('main a[href*="sefaria.org"], [data-commentary-ref] button[aria-pressed]').evaluateAll(nodes => nodes.map(node => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height, name: node.textContent?.trim().slice(0, 30) }; }));

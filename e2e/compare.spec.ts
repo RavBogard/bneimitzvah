@@ -3,7 +3,7 @@ import { studyEditions } from "../src/components/portal/workspace/study/credits"
 import { sefariaEditionUrl } from "../src/lib/readings/compare";
 import { creditLine, licenseLabel } from "../src/lib/readings/edition-credit";
 import { parseCommentaryChapter, commentaryCandidates, commentaryEditionUrl } from "../src/lib/readings/commentary";
-import { closeNotes, verseNotes } from "./study-sheet";
+import { closeNotes, verseNotes, openStudy } from "./study-sheet";
 
 // Compare on the built, unconfigured production server. Every reading, text and translations answer is a
 // synthetic route fulfilment: invented syllables, numbered English and invented edition titles only.
@@ -18,9 +18,10 @@ async function mock(page: Page, options: { translations?: "ok" | "fail" } = {}) 
   await page.route("**/api/public/**", route => {
     const url = new URL(route.request().url()), q = url.searchParams; calls.push(url.pathname + url.search);
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-    if (url.pathname === "/api/public/reading") return json({ date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false },
-      torah: { kind: "torah", ranges: ["Genesis 1:1-3"], verseCount: 3, pages: [{ offset: 0, first: "Genesis 1:1", last: "Genesis 1:3" }] }, haftarah: null });
-    if (url.pathname === "/api/public/text") return json({ kind: "torah", date: q.get("date"), offset: 0, nextOffset: null, totalVerses: 3, translation: { key: "jps2023", status: "available" },
+    if (url.pathname === "/api/public/reading") { const torah = { kind: "torah", ranges: ["Genesis 1:1-3"], verseCount: 3, pages: [{ offset: 0, first: "Genesis 1:1", last: "Genesis 1:3" }] };
+      // Read's Commentaries ask for the chosen verses by ref.
+      return json(q.get("ref") ? { ref: q.get("ref"), kind: "torah", passage: torah, listening: { pocketTorah: false } } : { date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false }, torah, haftarah: null }); }
+    if (url.pathname === "/api/public/text") return json({ kind: "torah", ...q.get("ref") ? { ref: q.get("ref") } : { date: q.get("date") }, offset: 0, nextOffset: null, totalVerses: 3, translation: { key: "jps2023", status: "available" },
       verses: refs.map(verseOf), chapters: [{ ref: "Genesis 1", sefariaUrl: "https://www.sefaria.org/Genesis.1", fetchedAt: 0, hash: "c".repeat(64), editions: [studyEditions.mam, studyEditions.jps2023] }] });
     if (url.pathname === "/api/public/translations") {
       if (failing) return json({ error: "unavailable" }, 503);
@@ -52,7 +53,7 @@ const panel = (page: Page) => page.locator("[data-verse-panel]");
 
 test("Compare opens one sheet for the verse: every other translation credited as Sefaria states it, then the Targum, and Esc gives focus back", async ({ page }) => {
   const sefaria = await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await expect(row(page, "Genesis 1:1")).toBeVisible();
   expect(sefaria.calls.some(call => call.startsWith("/api/public/translations"))).toBe(false); // only when opened
   const { opener, button } = await compare(page, "Genesis 1:2");
@@ -79,15 +80,16 @@ test("Compare opens one sheet for the verse: every other translation credited as
   await page.getByRole("dialog", { name: "Compare Genesis 1:3" }).getByRole("button", { name: "Close", exact: true }).click();
   await expect(compareSheets(page)).toHaveCount(0);
   await expect(third).toBeFocused();
-  // Lein has no Compare.
+  // Chant has no Compare.
   await closeNotes(page);
-  await page.getByRole("button", { name: "Lein", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^Compare/ })).toHaveCount(0);
+  await page.getByTestId("reading-tab-chant").click();
+  await expect(page.locator('[data-reading-panel="chant"] .study-verses [data-verse-ref]').first()).toBeVisible();
+  await expect(page.locator('[data-reading-panel="chant"]').getByRole("button", { name: /^Compare/ })).toHaveCount(0);
 });
 
 test("a failed Compare is one quiet line with Try again, and the reading is untouched", async ({ page }) => {
   const sefaria = await mock(page, { translations: "fail" });
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await (await compare(page, "Genesis 1:1")).button.click();
   await expect(panel(page).getByText("Translations aren’t available right now.")).toBeVisible();
   await expect(row(page, "Genesis 1:2")).toBeVisible();
@@ -98,7 +100,7 @@ test("a failed Compare is one quiet line with Try again, and the reading is unto
 
 test("the Compare sheet is modal: Tab never leaves it, and a tap outside closes it and gives focus back", async ({ page }) => {
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   const { opener, button } = await compare(page, "Genesis 1:1");
   await button.click();
   const sheet = page.getByRole("dialog", { name: "Compare Genesis 1:1" });

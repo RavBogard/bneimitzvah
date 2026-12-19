@@ -55,7 +55,7 @@ describe("saved readings over the MCP", () => {
     expect(opened.reading.statement).toBe("Admin's own: Torah, Genesis 1:1–3 (3 verses).");
     const study = new URL(opened.reading.studyLink), print = new URL(opened.reading.printLink);
     expect([study.origin, study.pathname, print.origin, print.pathname]).toEqual([ORIGIN, "/read", ORIGIN, "/print"]);
-    expect(parseReadAddress(study.search)).toEqual({ target: { mode: "saved", id: mine.id }, verse: null, study: true });
+    expect(parseReadAddress(study.search)).toEqual({ target: { mode: "saved", id: mine.id }, verse: null, step: "read" });
     expect(parsePrintAddress(print.search).target).toEqual({ mode: "saved", id: mine.id });
     // Only these keys: nothing a member writes on a verse.
     expect(Object.keys(opened.reading).sort()).toEqual(["createdAt", "date", "id", "kind", "name", "passage", "printLink", "ranges", "revision", "statement", "studyLink", "updatedAt", "verseCount"]);

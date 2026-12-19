@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { expect as ui } from "@playwright/test";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { eq, inArray } from "drizzle-orm";
-import { openMore } from "./more-sheet";
 import { browserFixture } from "./fixture";
 import { assertBrowserStartupAllowed, BROWSER_ORIGIN, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
@@ -56,6 +55,20 @@ async function signIn(tab: Page, email: string) {
 }
 const noHorizontalScroll = (tab: Page) => tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
+/** What was the Study lens is Read's Commentaries (one reading page, 2026-12-19): the Read tab, its section, More, Commentaries. */
+async function openCommentaries(tab: Page) {
+  await tab.getByTestId("reading-tab-read").click();
+  const notes = tab.locator("[data-week-commentaries] [data-verse-ref]");
+  if (await notes.first().isVisible()) return;
+  const use = tab.getByTestId("week-use-aliyah"), title = tab.getByTestId("week-passage-title");
+  await ui(use.or(title).first()).toBeVisible();
+  if (await use.isVisible()) await use.click();
+  await ui(title).toBeVisible();
+  await tab.getByTestId("week-more").click();
+  await tab.getByTestId("week-commentaries").click();
+  await ui(notes.first()).toBeVisible();
+}
+
 /** A verse's notes (Study v6, 2026-10-28): its commentary, actions and Yours, inline under the verse on a phone, or its open card in the notes column. */
 async function studyNotes(tab: Page, ref: string) {
   if ((tab.viewportSize()?.width ?? 0) < 900) { await ui(tab.locator(`[data-study-rows] article[data-verse-ref="${ref}"] [data-inline-notes]`)).toBeVisible(); return; }
@@ -68,11 +81,11 @@ async function studyNotes(tab: Page, ref: string) {
 it("a tutor-and-parent saves this week's Torah from /read and finds it under My Readings; the reading itself never asks first", async () => {
   for (const width of [360, 1280]) {
     const { tab, seen, prefs } = await visitor(width);
-    await tab.goto("/read", { waitUntil: "domcontentloaded" });
+    await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
     await ui(tab.getByRole("heading", { level: 1, name: "Synthetic portion", exact: true })).toBeVisible();
     // Never signed in here: Save is Sign in to save from the start (F4, N20), and nothing was asked.
     await ui(tab.getByRole("link", { name: "Sign in to save", exact: true })).toBeVisible();
-    await ui(tab.getByRole("button", { name: "Save to My Readings", exact: true })).toHaveCount(0);
+    await ui(tab.getByRole("button", { name: "Add to My Readings", exact: true })).toHaveCount(0);
     // Signed out in a browser that never signed in here, /read never asks about the account.
     expect(prefs).toEqual([]);
     await signIn(tab, "pg-tutor@example.test");
@@ -83,21 +96,21 @@ it("a tutor-and-parent saves this week's Torah from /read and finds it under My 
     prefs.length = 0;
     const mine = tab.locator("[data-my-readings]");
     seen.length = 0;
-    await tab.goto("/read", { waitUntil: "domcontentloaded" });
+    await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
     await ui(tab.getByRole("heading", { level: 1, name: "Synthetic portion", exact: true })).toBeVisible();
     await ui(tab.locator('[data-testid="study-verses"]')).toBeVisible();
     expect(seen).toEqual([]);
     // Having signed in here, /read asks for the account's preferences, and only that.
     await expect.poll(() => prefs).toEqual(["GET /api/saved/preferences"]);
-    await tab.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+    await tab.getByRole("button", { name: "Add to My Readings", exact: true }).click();
     const form = tab.getByRole("form", { name: "Add this reading" });
     await ui(form.getByLabel("Name")).toHaveValue("Synthetic portion · Torah");
     await form.getByLabel("Name").fill(`Creation at ${width}`);
     await form.getByRole("button", { name: "Add", exact: true }).click();
-    await ui(tab.getByRole("status").filter({ hasText: "Saved to My Readings." })).toBeVisible();
+    await ui(tab.getByRole("status").filter({ hasText: "In My Readings" })).toBeVisible();
     expect(seen).toEqual(["GET /api/saved/readings", "POST /api/saved/readings/create"]);
     expect(await noHorizontalScroll(tab)).toBe(true);
-    await tab.getByRole("status").filter({ hasText: "Saved to My Readings." }).getByRole("link", { name: "My Readings", exact: true }).click();
+    await tab.getByRole("status").filter({ hasText: "In My Readings" }).getByRole("link", { name: "My Readings", exact: true }).click();
     await ui(mine.getByRole("link", { name: new RegExp(`^Creation at ${width}\\b`) })).toContainText("Genesis 1:1–6:8");
     expect(await noHorizontalScroll(tab)).toBe(true);
   }
@@ -110,9 +123,9 @@ it("a tutor-and-parent saves this week's Torah from /read and finds it under My 
 
 it("Save, then sign in with the emailed code, comes back to the same reading with the same selection, offers Save, and saves those verses (N20)", async () => {
   const { tab, seen } = await visitor(390);
-  await tab.goto("/read?lens=study", { waitUntil: "domcontentloaded" });
+  await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(tab.getByRole("heading", { level: 1, name: "Synthetic portion", exact: true })).toBeVisible();
-  await (await openMore(tab)).getByRole("button", { name: "Choose verses", exact: true }).click();
+  await tab.locator("[data-chant-tools]").getByRole("button", { name: "Choose verses", exact: true }).click();
   await tab.getByRole("button", { name: "Select Genesis 1:2", exact: true }).click();
   await tab.getByRole("button", { name: "Select Genesis 1:4", exact: true }).click({ modifiers: ["Shift"] });
   const bar = tab.locator("[data-choose-bar]"), line = bar.locator("[data-choose-line]");
@@ -131,9 +144,9 @@ it("Save, then sign in with the emailed code, comes back to the same reading wit
   const form = tab.getByRole("form", { name: "Add this reading" });
   await ui(form.getByLabel("Name")).toHaveValue("Synthetic portion · Genesis 1:2–4");
   const url = new URL(tab.url());
-  expect(url.pathname).toBe("/read"); expect(url.searchParams.get("lens")).toBe("study"); expect(url.searchParams.has("save") || url.searchParams.has("choose")).toBe(false);
+  expect(url.pathname).toBe("/read"); expect(url.searchParams.get("step")).toBe("chant"); expect(url.searchParams.has("save") || url.searchParams.has("choose")).toBe(false);
   await form.getByRole("button", { name: "Add", exact: true }).click();
-  await ui(tab.getByRole("status").filter({ hasText: "Saved to My Readings." })).toBeVisible();
+  await ui(tab.getByRole("status").filter({ hasText: "In My Readings" })).toBeVisible();
   expect(seen).toContain("POST /api/saved/readings/create");
   const rows = await fixture.ownerDb.select().from(s.savedReading).where(eq(s.savedReading.name, "Synthetic portion · Genesis 1:2–4"));
   expect(rows.map(row => [row.kind, row.ranges, row.verseCount])).toEqual([["torah", "Genesis 1:2-4", 3]]);
@@ -149,16 +162,16 @@ it("a first sign-in has a shelf at once, so Save opens the form; a membership tu
   const memberships = await fixture.ownerDb.select().from(s.membership).where(eq(s.membership.userId, account.id));
   expect(memberships).toHaveLength(1);
   expect(await fixture.ownerDb.select().from(s.roleGrant).where(eq(s.roleGrant.membershipId, memberships[0].id))).toEqual([]);
-  await tab.goto("/read", { waitUntil: "domcontentloaded" });
+  await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(tab.getByRole("heading", { level: 1, name: "Synthetic portion", exact: true })).toBeVisible();
-  await tab.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+  await tab.getByRole("button", { name: "Add to My Readings", exact: true }).click();
   await ui(tab.getByRole("form", { name: "Add this reading" })).toBeVisible();
   expect(seen).toContain("GET /api/saved/readings");
   // The membership turned off (plan D2): the server answers 403 and the sheet says so, with no form and nothing to ask for.
   await fixture.ownerDb.update(s.membership).set({ disabledAt: new Date() }).where(eq(s.membership.id, memberships[0].id));
-  await tab.goto("/read", { waitUntil: "domcontentloaded" });
+  await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(tab.getByRole("heading", { level: 1, name: "Synthetic portion", exact: true })).toBeVisible();
-  await tab.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+  await tab.getByRole("button", { name: "Add to My Readings", exact: true }).click();
   await ui(tab.getByRole("status").filter({ hasText: "Saving isn’t available for this account." })).toBeVisible();
   await ui(tab.getByRole("form", { name: "Add this reading" })).toHaveCount(0);
   await fixture.ownerDb.update(s.membership).set({ disabledAt: null }).where(eq(s.membership.id, memberships[0].id));
@@ -167,9 +180,9 @@ it("a first sign-in has a shelf at once, so Save opens the form; a membership tu
 it("the member opens the saved reading from My Readings, marks a verse that stays marked after a reload, renames it and removes it", async () => {
   const { tab, seen } = await visitor(390);
   await signIn(tab, "pg-admin@example.test");
-  await tab.goto("/read", { waitUntil: "domcontentloaded" });
+  await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(tab.locator('[data-testid="study-verses"]')).toBeVisible();
-  await tab.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+  await tab.getByRole("button", { name: "Add to My Readings", exact: true }).click();
   const form = tab.getByRole("form", { name: "Add this reading" });
   await form.getByLabel("Name").fill("Admin creation");
   await form.getByRole("button", { name: "Add", exact: true }).click();
@@ -177,7 +190,7 @@ it("the member opens the saved reading from My Readings, marks a verse that stay
   await ui(tab.getByRole("heading", { level: 1, name: "Admin creation", exact: true })).toBeVisible();
   const id = new URL(tab.url()).searchParams.get("saved")!;
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
-  // Lein: choose the second verse, mark it, and find the mark again after a reload.
+  // Chant: choose the second verse, mark it, and find the mark again after a reload.
   const word = tab.locator('[data-testid="study-verses"] [data-verse-ref="Genesis 1:2"] [data-word-index="0"]').first();
   await word.click();
   const marks = tab.getByRole("group", { name: "How Genesis 1:2 is going" });
@@ -196,8 +209,7 @@ it("the member opens the saved reading from My Readings, marks a verse that stay
   await ui(tab.getByRole("heading", { level: 1, name: "Admin creation, renamed", exact: true })).toBeVisible();
   expect(await noHorizontalScroll(tab)).toBe(true);
   await tab.getByRole("button", { name: "Edit", exact: true }).click();
-  await tab.getByRole("button", { name: "Edit name and date", exact: true }).click();
-  await tab.getByRole("button", { name: "Remove reading", exact: true }).click();
+  await tab.getByTestId("saved-remove").getByRole("button").click();
   await tab.getByRole("button", { name: "Remove", exact: true }).click();
   // Removed, the reader goes back to the shelf, which no longer lists it (with nothing left it shows the empty shelf).
   await expect.poll(() => new URL(tab.url()).pathname).toBe("/mine");
@@ -253,7 +265,7 @@ it("an independent account can rehearse, resume after fresh sign-in, and share o
   await fixture.ownerDb.delete(rateLimit);
   await signIn(other, "pg-tutor@example.test");
   for (const page of [guest, other]) {
-    await page.goto(share, { waitUntil: "domcontentloaded" });
+    await page.goto(`${share}&step=chant`, { waitUntil: "domcontentloaded" });
     await ui(page.locator('[data-testid="study-verses"]')).toBeVisible();
     await ui(page.getByText(name, { exact: true })).toHaveCount(0);
     await ui(page.getByRole("link", { name: /Run-through/ })).toHaveCount(0);
@@ -280,11 +292,11 @@ it("another member's saved reading id opens nothing", async () => {
 it("on their own saved reading a member sees the stored note read-only in Yours (a stored translation is shown nowhere), stars a comment, and the drill reveals JPS only; no editor is offered, and no work is written or audited", async () => {
   const { tab, seen } = await visitor(390);
   await signIn(tab, "pg-admin@example.test");
-  await tab.goto("/read", { waitUntil: "domcontentloaded" });
+  await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(tab.locator('[data-testid="study-verses"]')).toBeVisible();
   // A public reading never shows Yours or stars: it does not ask about the account.
   await ui(tab.locator("[data-yours-ref], [data-star]")).toHaveCount(0);
-  await tab.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+  await tab.getByRole("button", { name: "Add to My Readings", exact: true }).click();
   await tab.getByRole("form", { name: "Add this reading" }).getByLabel("Name").fill("Admin study");
   await tab.getByRole("form", { name: "Add this reading" }).getByRole("button", { name: "Add", exact: true }).click();
   await tab.getByRole("link", { name: "Open", exact: true }).click();
@@ -297,8 +309,8 @@ it("on their own saved reading a member sees the stored note read-only in Yours 
     { tenantId: "crc", membershipId: saved.membershipId, savedReadingId: id, verseRef: "Genesis 1:1", stream: "note", text: "Synthetic private note.", version: 1 },
   ]);
   await tab.reload({ waitUntil: "domcontentloaded" });
-  await tab.getByRole("group", { name: "Reading lens", exact: true }).getByRole("button", { name: "Study", exact: true }).click();
-  // Study is a study sheet (2026-10-28): on a phone a verse's commentary and Yours are in its Notes sheet.
+  await openCommentaries(tab);
+  // On a phone a verse's commentary and Yours are inline under it.
   await studyNotes(tab, "Genesis 1:1");
   const first = tab.locator('[data-yours-ref="Genesis 1:1"]');
   await ui(first.getByTestId("yours-toggle")).toHaveAttribute("aria-expanded", "false");
@@ -308,7 +320,7 @@ it("on their own saved reading a member sees the stored note read-only in Yours 
   await ui(first.getByText("Synthetic private note.", { exact: true })).toBeVisible();
   await ui(first.locator('[data-yours-stream="translation"]')).toHaveCount(0); await ui(first.locator('[data-yours-stream="note"]')).toBeVisible();
   await ui(first.locator("textarea, form")).toHaveCount(0);
-  await ui(first.getByRole("button", { name: "Save to My Readings", exact: true })).toHaveCount(0);
+  await ui(first.getByRole("button", { name: "Add to My Readings", exact: true })).toHaveCount(0);
   // A star on the inline Rashi comment: pressed in place, and listed in Yours.
   const star = tab.getByRole("article", { name: "Rashi on Genesis 1:1" }).locator('[data-star="rashi|Genesis 1:1|1"]');
   await ui(star).toHaveAttribute("aria-pressed", "false");
@@ -320,22 +332,21 @@ it("on their own saved reading a member sees the stored note read-only in Yours 
     expect(height).toBeGreaterThanOrEqual(44);
   // After a reload all of it is still there, for this member.
   await tab.reload({ waitUntil: "domcontentloaded" });
-  await ui(tab.locator("[data-study-rows]")).toBeVisible();
+  await openCommentaries(tab);
   await studyNotes(tab, "Genesis 1:1");
   await ui(tab.getByRole("article", { name: "Rashi on Genesis 1:1" }).locator('[data-star="rashi|Genesis 1:1|1"]')).toHaveAttribute("aria-pressed", "true");
   await tab.locator('[data-yours-ref="Genesis 1:1"]').getByTestId("yours-toggle").click();
   await ui(tab.locator('[data-yours-ref="Genesis 1:1"]').getByText("Synthetic private note.", { exact: true })).toBeVisible();
-  // Lein: the drill reveals JPS only, with no own translation and no way into Yours.
-  await tab.getByRole("group", { name: "Reading lens", exact: true }).getByRole("button", { name: "Lein", exact: true }).click();
+  // Chant: the drill reveals JPS only, with no own translation and no way into Yours.
+  await tab.getByTestId("reading-tab-chant").click();
   await tab.locator('[data-testid="study-verses"] [data-verse-ref="Genesis 1:1"] [data-word-index="0"]').first().click();
   await tab.getByRole("button", { name: "Translate drill", exact: true }).click();
   const drill = tab.getByRole("region", { name: "Translate drill on Genesis 1:1", exact: true });
   await drill.getByRole("button", { name: "Reveal", exact: true }).click();
   await ui(drill.getByRole("heading", { name: "JPS", exact: true })).toBeVisible();
   await ui(drill.getByText(/My translation|Synthetic own words|Write one|Yours/)).toHaveCount(0);
-  // Unstarring deletes the star (in Study, where the comment and its star are).
-  await tab.getByRole("group", { name: "Reading lens", exact: true }).getByRole("button", { name: "Study", exact: true }).click();
-  await ui(tab.locator("[data-study-rows]")).toBeVisible();
+  // Unstarring deletes the star (in Read's Commentaries, where the comment and its star are).
+  await openCommentaries(tab);
   await studyNotes(tab, "Genesis 1:1");
   await tab.getByRole("article", { name: "Rashi on Genesis 1:1" }).locator('[data-star="rashi|Genesis 1:1|1"]').click();
   await ui(tab.getByRole("article", { name: "Rashi on Genesis 1:1" }).locator('[data-star="rashi|Genesis 1:1|1"]')).toHaveAttribute("aria-pressed", "false");

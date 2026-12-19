@@ -1,7 +1,7 @@
 /* The weekly home and the device's dark setting (Daniel, 2026-12-19). On screen the home follows prefers-color-scheme through the
    Song session tokens in globals.css (night-lake navy surfaces, the lightened action blue, the marigold focus ring), with the site bar
    and the page; e2e/week-dark.spec.ts measures its contrast. On paper it is always the light page: dark ink on white, whatever the
-   device's setting, so a passage printed in the evening reads as one printed by day. Only pages showing the weekly home are touched. */
+   device's setting, so a passage printed in the evening reads as one printed by day. Only pages showing the weekly home are touched: the reading page's Overview, Sources and Read panels carry its mark (2026-12-19). */
 @media print {
   :root:has([data-week-home]) {
     --lake-tint: #dbe8f6;

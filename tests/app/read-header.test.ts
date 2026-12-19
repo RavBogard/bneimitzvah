@@ -15,11 +15,11 @@ test("the button is Change, the sheet is Change reading, and nothing says More",
   expect(markup).toContain('aria-haspopup="dialog"');
 });
 
-test("Find a reading comes first while the sheet is open, then In this reading, then the rest; closed, the calendar is not asked for", () => {
-  const open = render(true);
-  const find = open.indexOf('data-testid="find-reading"'), group = open.indexOf(">In this reading</h3>"), slot = open.indexOf("data-more-slot");
-  expect([find, group, slot].every(at => at > -1)).toBe(true);
-  expect([find, group, slot]).toEqual([find, group, slot].toSorted((a, b) => a - b));
+test("Find a reading comes first while the sheet is open, then the sheet's own extra; closed, the calendar is not asked for", () => {
+  const open = renderToStaticMarkup(createElement(MoreScope, { initiallyOpen: true, children: createElement(ReadHeader, { name: "Vayera", line: "Torah", sheetExtra: () => createElement("p", { "data-testid": "sheet-extra" }) }) }));
+  const find = open.indexOf('data-testid="find-reading"'), extra = open.indexOf('data-testid="sheet-extra"');
+  expect(find).toBeGreaterThan(-1);
+  expect(extra).toBeGreaterThan(find);
   expect(open).toContain('data-place="sheet"');
   expect(render(false)).not.toContain('data-testid="find-reading"');
 });

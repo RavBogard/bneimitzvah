@@ -12,7 +12,6 @@ import { projectStudyVerse } from "../../src/lib/hebrew/study-tokens";
 import { expandReadingRanges } from "../../src/lib/readings/ranges";
 import { TANAKH_VERSE_COUNTS } from "../../src/lib/readings/catalog";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
-import { openMore } from "./more-sheet";
 import { browserFixture } from "./fixture";
 import { createSefariaCommentaryReader } from "../../src/server/study/commentary";
 import { syntheticCommentaryFetch } from "../helpers/commentary";
@@ -84,7 +83,7 @@ async function playing(tab: Page) {
 it("a signed-out visitor reads this week's portion, plays a verse and uses word tools", async () => {
   for (const mobile of [true, false]) {
     const { tab, seen } = await visitor(mobile);
-    const response = await tab.goto("/read", { waitUntil: "domcontentloaded" });
+    const response = await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
     expect(response?.status()).toBe(200);
     await ui(tab.getByRole("heading", { level: 1, name: "Synthetic portion", exact: true })).toBeVisible();
     await ui(tab.locator("[data-reading-ranges]")).toBeVisible();
@@ -102,7 +101,7 @@ it("a signed-out visitor reads this week's portion, plays a verse and uses word 
     // The second text page and the haftarah are one tap away.
     await tab.getByRole("button", { name: "Next text page", exact: true }).click();
     await ui(tab.getByTestId("page-position")).toHaveAttribute("data-page-first", "101"); await ui(tab.getByTestId("page-position")).toHaveAttribute("data-page-last", "146"); await ui(tab.getByTestId("page-position")).toHaveAttribute("data-page-total", "146");
-    await tab.getByRole("tablist", { name: "Reading text selection" }).getByRole("tab", { name: /^Haftarah/ }).click();
+    await tab.getByTestId("passage-switch").getByRole("button", { name: /^Haftarah/ }).click();
     await ui(reading(tab).getByRole("heading", { name: "Isaiah 1:1", exact: true })).toBeVisible();
     // Nothing on this page reached a signed-in route or carried a cookie.
     expect(seen.privateApi).toBe(false); expect(seen.cookie).toBe(false);
@@ -115,7 +114,7 @@ it("a signed-out visitor reads this week's portion, plays a verse and uses word 
       const target = resolve(capture), allowed = resolve(".local-logs") + sep;
       if (!target.startsWith(allowed)) throw Error("Capture directory refused");
       await mkdir(target, { recursive: true });
-      await tab.getByRole("tablist", { name: "Reading text selection" }).getByRole("tab", { name: /^Torah/ }).click();
+      await tab.getByTestId("passage-switch").getByRole("button", { name: /^Torah/ }).click();
       await ui(reading(tab).getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
       await tab.evaluate(() => scrollTo(0, 0));
       await tab.screenshot({ path: join(target, `public-reading-${mobile ? "phone" : "desktop"}.png`), fullPage: !mobile });
@@ -125,7 +124,7 @@ it("a signed-out visitor reads this week's portion, plays a verse and uses word 
 
 it("the public API answers the visitor directly, with noindex and no cookie, and has no recording route but PocketTorah's", async () => {
   const { tab } = await visitor(false);
-  await tab.goto("/read", { waitUntil: "domcontentloaded" });
+  await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(tab.getByRole("heading", { level: 1, name: "Synthetic portion", exact: true })).toBeVisible();
   const result = await tab.evaluate(async () => {
     const date = document.querySelector("main header time")!.getAttribute("datetime");
@@ -147,7 +146,7 @@ it("any reading: a named reading, a deep-linked verse that plays from the player
   for (const mobile of [true, false]) {
     const { tab, seen } = await visitor(mobile);
     // A deep link into "Any reading": the verse is selected in the player, ready, and plays on Play.
-    await tab.goto("/read?ref=Genesis+1%3A1-6%3A8&kind=torah&verse=1", { waitUntil: "domcontentloaded" });
+    await tab.goto("/read?ref=Genesis+1%3A1-6%3A8&kind=torah&verse=1&step=chant", { waitUntil: "domcontentloaded" });
     await ui(tab.getByRole("heading", { level: 1, name: "Genesis 1:1–6:8", exact: true })).toBeVisible();
     const player = tab.getByRole("region", { name: "Reading playback", exact: true });
     await selection(player, "Genesis 1:1", "verse");
@@ -155,18 +154,20 @@ it("any reading: a named reading, a deep-linked verse that plays from the player
     await tab.getByRole("group", { name: "Verse playback", exact: true }).getByRole("button", { name: "Pause", exact: true }).click();
     expect(seen.api).toContain("/api/public/reference/short");
     // A named reading from the catalog, by its address.
-    await tab.goto("/read?reading=bereshit", { waitUntil: "domcontentloaded" });
+    await tab.goto("/read?reading=bereshit&step=chant", { waitUntil: "domcontentloaded" });
     await ui(tab.getByRole("heading", { level: 1, name: "Bereshit", exact: true })).toBeVisible();
     await ui(reading(tab).getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
-    await tab.getByRole("tablist", { name: "Reading text selection" }).getByRole("tab", { name: /^Haftarah/ }).click();
+    await tab.getByTestId("passage-switch").getByRole("button", { name: /^Haftarah/ }).click();
     await ui(reading(tab).getByRole("heading", { name: "Isaiah 42:5", exact: true })).toBeVisible();
-    await ui(tab).toHaveURL(/\/read\?reading=bereshit&passage=2$/);
+    await ui(tab).toHaveURL(/\/read\?reading=bereshit&passage=2&step=chant$/);
     // The Readings index opens another reading in place of this one.
     await tab.goto("/readings", { waitUntil: "domcontentloaded" });
     // Coming up settles first (here the calendar fails, and its six held rows give way to one line), so the click lands on the link it aimed at.
     await ui(tab.getByTestId("readings-coming-up").locator('[aria-busy="true"]')).toHaveCount(0);
     await tab.getByRole("link", { name: "Shabbat Shekalim", exact: true }).click();
     await ui(tab.getByRole("heading", { level: 1, name: "Shabbat Shekalim", exact: true })).toBeVisible();
+    // A link names no tab, so the reading opens on its default tab; the reader is on Chant.
+    await tab.getByTestId("reading-tab-chant").click();
     await ui(reading(tab).getByRole("heading", { name: "Exodus 30:11", exact: true })).toBeVisible();
     expect(seen.api.some(path => path === "/api/public/reading")).toBe(true);
     expect(seen.privateApi).toBe(false); expect(seen.cookie).toBe(false);
@@ -182,10 +183,10 @@ async function controls44(tab: Page, scope: string) {
 }
 
 // Deliberate wording test for the public translate drill: approved copy, change only with the copy.
-it("the translate drill, signed out, in Lein only: hides every verse's English and Rashi, reveals, moves on and ends with the view as it was, storing nothing", async () => {
+it("the translate drill, signed out, on Chant only: hides every verse's English and Rashi, reveals, moves on and ends with the view as it was, storing nothing", async () => {
   for (const mobile of [true, false]) {
     const { tab, seen } = await visitor(mobile);
-    await tab.goto("/read", { waitUntil: "domcontentloaded" });
+    await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
     await ui(reading(tab).getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
     // The visitor's own English choice, made before the drill; the drill must leave it exactly as it is.
     await tab.getByRole("navigation", { name: "Reading tools", exact: true }).getByRole("button", { name: "English", exact: true }).click();
@@ -246,9 +247,9 @@ it("the translate drill, signed out, in Lein only: hides every verse's English a
     expect(seen.api.slice(api).every(publicApi)).toBe(true);
     expect(await tab.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))).toBe(stored);
     expect(await tab.evaluate(() => sessionStorage.length)).toBe(0);
-    // Study has no drill, and a visitor has no Yours row or stars.
-    await tab.getByRole("group", { name: "Reading lens", exact: true }).getByRole("button", { name: "Study", exact: true }).click();
-    await ui(tab.locator("[data-study-rows]")).toBeVisible();
+    // Read has no drill, and a visitor has no Yours row or stars.
+    await tab.getByTestId("reading-tab-read").click();
+    await ui(tab.locator('[data-reading-panel="read"]')).toBeVisible();
     await ui(tab.getByRole("button", { name: "Translate drill", exact: true })).toHaveCount(0);
     await ui(tab.locator("[data-yours-ref], [data-star]")).toHaveCount(0);
     expect(seen.privateApi).toBe(false); expect(seen.cookie).toBe(false);
@@ -257,7 +258,7 @@ it("the translate drill, signed out, in Lein only: hides every verse's English a
 
 it("on a phone, Next verse brings Reveal into view, Play plays the verse the drill is on, and the English button reads what is on screen", async () => {
   const { tab } = await visitor(true);
-  await tab.goto("/read", { waitUntil: "domcontentloaded" });
+  await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(reading(tab).getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
   const english = tab.getByRole("navigation", { name: "Reading tools", exact: true }).getByRole("button", { name: /^English/ });
   await english.click(); await ui(english).toHaveAttribute("aria-pressed", "true");
@@ -289,7 +290,7 @@ it("on a phone, Next verse brings Reveal into view, Play plays the verse the dri
 
 it("ending the drill on the verse it began shows Rashi as it was left", async () => {
   const { tab } = await visitor(false);
-  await tab.goto("/read", { waitUntil: "domcontentloaded" });
+  await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(reading(tab).getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
   await word(tab, "Genesis 1:1", 1).click(); await playing(tab);
   await tab.getByRole("group", { name: "Verse playback", exact: true }).getByRole("button", { name: "Pause", exact: true }).click();

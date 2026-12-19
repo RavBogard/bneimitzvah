@@ -49,16 +49,16 @@ export function useRun(source: PublicSource, fetchPage: (offset: number) => Prom
   return { run: current?.run ?? null, error: current?.error ?? null, retry: useCallback(() => setAttempt(value => value + 1), []) };
 }
 
-/** A Torah ref's own reading (the passage the Commentaries in More are read on), a failure's status, or null while loading. */
-export function useRefSource(ref: string) {
+/** A ref's own reading (the passage Read's Commentaries are read on), a failure's status, or null while loading. */
+export function useRefSource(ref: string, kind: "torah" | "haftarah" = "torah") {
   const [state, setState] = useState<{ key: string; source?: PublicSource; error?: number } | null>(null), [attempt, setAttempt] = useState(0);
-  const key = `${ref}|${attempt}`;
+  const key = `${kind}|${ref}|${attempt}`;
   useEffect(() => {
     const controller = new AbortController();
-    fetchPublicRefReading(ref, "torah", controller.signal).then(value => { if (!controller.signal.aborted) setState({ key, source: refSource(value) }); },
+    fetchPublicRefReading(ref, kind, controller.signal).then(value => { if (!controller.signal.aborted) setState({ key, source: refSource(value) }); },
       error => { if (!controller.signal.aborted) setState({ key, error: error instanceof PortalRequestError ? error.status : 503 }); });
     return () => controller.abort();
-  }, [ref, key]);
+  }, [ref, kind, key]);
   const current = state?.key === key ? state : null;
   return { source: current?.source ?? null, error: current?.error ?? null, attempt, retry: useCallback(() => setAttempt(value => value + 1), []) };
 }

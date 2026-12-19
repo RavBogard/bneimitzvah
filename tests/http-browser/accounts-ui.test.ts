@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { expect as ui } from "@playwright/test";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { openMore } from "./more-sheet";
 import { browserFixture } from "./fixture";
 import { assertBrowserStartupAllowed, BROWSER_ORIGIN, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
@@ -95,9 +94,9 @@ it("a person asks, an admin sees the count and approves, and the new member save
   await ui(asker.getByRole("heading", { name: "Ask to be linked", exact: true })).toHaveCount(0);
   await ui(asker.getByRole("heading", { name: "Your account can save readings", exact: true })).toHaveCount(0);
   await asker.goto("/read", { waitUntil: "domcontentloaded" });
-  await asker.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+  await asker.getByRole("button", { name: "Add to My Readings", exact: true }).click();
   await asker.getByRole("form", { name: "Add this reading" }).getByRole("button", { name: "Add", exact: true }).click();
-  await ui(asker.getByRole("status").filter({ hasText: "Saved to My Readings." })).toBeVisible();
+  await ui(asker.getByRole("status").filter({ hasText: "In My Readings" })).toBeVisible();
   const [member] = await fixture.ownerDb.select().from(s.tenantMember);
   expect(member).toMatchObject({ displayName: "Synthetic Asker", welcomeStatus: "skipped" });
 

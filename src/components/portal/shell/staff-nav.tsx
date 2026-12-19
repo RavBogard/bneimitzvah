@@ -52,7 +52,7 @@ function StaffStudents({ role, pathname, Link }: { role: StaffNavigationRole; pa
     return () => request.abort();
   }, [role, retry, open]);
   return <nav className={styles.nav} aria-label="Staff navigation" data-staff-nav>
-    <div className={styles.actions}><Link href="/read?lens=study">Study Torah</Link>{role === "admin" && <Link href="/preview" fullDocument>View as</Link>}</div>
+    <div className={styles.actions}><Link href="/read">Study Torah</Link>{role === "admin" && <Link href="/preview" fullDocument>View as</Link>}</div>
     <details className={styles.students} open={open} onToggle={event => {
       const expanded = event.currentTarget.open;
       setOpen(expanded);

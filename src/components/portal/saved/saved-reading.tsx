@@ -1,10 +1,16 @@
 "use client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { useStudyLens } from "../workspace/study-lens";
 import { fetchPublicRefReading, refSource } from "../public-reading/api";
-import { readAddress, sharePassagePath } from "../public-reading/urls";
+import { readAddress, sharePassagePath, type ReadTab } from "../public-reading/urls";
 import { printAddress } from "../../../lib/print/print-address";
-import { displayRange, go, longDate, PassageReading, replaceAddress, Shell, useStarter, type LabelledSource } from "../public-reading/view";
+import { displayRange, go, longDate, PassageReading, pushAddress, RefStudy, replaceAddress, Shell, TabLens, tabInAddress, useStarter, type LabelledSource } from "../public-reading/view";
+import { portionAddress, portionOf, ReadingTabs, ReadPanel, readingTabs, readSections, shownTab, TabPanel, useOpened, usePortionPlace } from "../public-reading/reading-page";
+import { Overview, Sources, useAddressBack, usePortionGuide } from "../public-reading/week-home";
+import type { ReadingRequest } from "../public-reading/week-passage";
+import { goToReading } from "../public-reading/heading-focus";
+import { usePortionSummary } from "../workspace/study/portion-summary";
+import { canonicalReadingRef } from "../../../lib/readings/reading-ref";
+import { pickOfSection } from "../../../lib/readings/sections";
 import { TANAKH_VERSE_COUNTS } from "../../../lib/readings/catalog";
 import { expandReadingRanges } from "../../../lib/readings/ranges";
 import { conflictMark, fetchSavedPage, parseSavedReading, removeSavedReading, setSavedMark, updateSavedReading, type SavedMark, type SavedPage, type SavedReading } from "./api";
@@ -26,6 +32,7 @@ import { NAMELESS_LEARNER } from "../../../lib/learner-name";
 const kindName = (kind: SavedReading["kind"]) => kind === "torah" ? "Torah" : "Haftarah";
 const workOf = (row: Extract<SavedPage, { state: "ready" }>["verses"][number]): VerseWork => ({ note: row.note });
 const PAGE = 10;
+const NO_VERSES: readonly string[] = Object.freeze([]);
 type Header = Readonly<{ status: "loading" } | { status: "ready"; reading: SavedReading } | { status: "signed-out" | "not-eligible" | "missing" | "failed" }>;
 type Text = Readonly<{ key: string; sources?: readonly LabelledSource[]; error?: boolean }>;
 /** The reading's own verses, its whole portion with them marked, or the same with Change verses already on. */
@@ -44,25 +51,38 @@ export function SavedReadingState({ status, onRetry }: { status: "signed-out" | 
 export type EditStep = "closed" | "open" | "saving" | "confirm" | "removing";
 const focusField = (node: HTMLElement | null) => { node?.focus(); };
 
-function SavedReadingEditChoices({ panelId, canChangeVerses, onVerses, onDetails, onCancel }: {
-  panelId: string; canChangeVerses: boolean; onVerses(): void; onDetails(): void; onCancel(): void;
+/** Edit's top level: Change verses, Edit name and date, and Remove from My Readings with its inline confirmation. */
+export function SavedReadingEditChoices({ panelId, step, notice, canChangeVerses, onVerses, onDetails, onCancel, onAskRemove, onRemove, onKeep }: {
+  panelId: string; step: "choices" | "confirm" | "removing"; notice: string; canChangeVerses: boolean;
+  onVerses(): void; onDetails(): void; onCancel(): void; onAskRemove(): void; onRemove(): void; onKeep(): void;
 }) {
-  return <div id={panelId} className={`${styles.panel} ${styles.editChoices}`} role="group" aria-label="Edit"
-    onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); onCancel(); } }}>
-    <button type="button" className="button-secondary" ref={canChangeVerses ? focusField : undefined} disabled={!canChangeVerses}
+  const confirming = step === "confirm" || step === "removing";
+  return <div id={panelId} className={`${styles.panel} ${styles.editChoices}`} role="group" aria-label="Edit" data-edit-step={step}
+    onKeyDown={event => { if (step !== "removing" && event.key === "Escape") { event.preventDefault(); onCancel(); } }}>
+    <button type="button" className="button-secondary" ref={canChangeVerses && !confirming ? focusField : undefined} disabled={!canChangeVerses || step === "removing"}
       aria-describedby={canChangeVerses ? undefined : `${panelId}-unavailable`} onClick={onVerses}>{CHOOSE_STRINGS.change}</button>
     {!canChangeVerses && <p id={`${panelId}-unavailable`} className="field-help">The verses aren’t available to edit.</p>}
-    <button type="button" className="button-secondary" ref={!canChangeVerses ? focusField : undefined} onClick={onDetails}>Edit name and date</button>
+    <button type="button" className="button-secondary" ref={!canChangeVerses && !confirming ? focusField : undefined} disabled={step === "removing"} onClick={onDetails}>Edit name and date</button>
+    <div className={styles.remove} data-testid="saved-remove">
+      {confirming ? <>
+        <p className={styles.confirmLine}>Removes this reading with its marks and notes. This can’t be undone.</p>
+        {notice && <p className="request-error" role="alert">{notice}</p>}
+        <div className={styles.actions}>
+          <button type="button" className={`button-secondary ${styles.danger}`} ref={focusField} disabled={step === "removing"} onClick={onRemove}>Remove</button>
+          <button type="button" className="button-secondary" disabled={step === "removing"} onClick={onKeep}>Keep it</button>
+        </div>
+      </> : <button type="button" className={`button-secondary ${styles.danger}`} onClick={onAskRemove}>Remove from My Readings</button>}
+    </div>
   </div>;
 }
 
-/** The name and date form, with its inline removal confirmation. */
-export function SavedReadingEdit({ step, panelId, name, date, notice, onName, onDate, onSave, onCancel, onAskRemove, onRemove, onKeep }: {
+/** The name and date form. Removal is on Edit's top level. */
+export function SavedReadingEdit({ step, panelId, name, date, notice, onName, onDate, onSave, onCancel }: {
   step: EditStep; panelId: string; name: string; date: string; notice: string;
-  onName(value: string): void; onDate(value: string): void; onSave(): void; onCancel(): void; onAskRemove(): void; onRemove(): void; onKeep(): void;
+  onName(value: string): void; onDate(value: string): void; onSave(): void; onCancel(): void;
 }) {
-  if (step === "closed") return notice ? <p className={styles.editNotice} role="status">{notice}</p> : null;
-  const busy = step === "saving" || step === "removing";
+  if (step === "closed" || step === "confirm" || step === "removing") return notice && step === "closed" ? <p className={styles.editNotice} role="status">{notice}</p> : null;
+  const busy = step === "saving";
   return <div id={panelId} className={styles.panel} data-edit-step={step}
     onKeyDown={event => { if (!busy && event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); onCancel(); } }}>
     <form className={styles.editForm} aria-label="Edit this reading" onSubmit={event => { event.preventDefault(); onSave(); }}>
@@ -76,15 +96,6 @@ export function SavedReadingEdit({ step, panelId, name, date, notice, onName, on
         <button type="button" className="button-secondary" disabled={busy} onClick={onCancel}>Cancel</button>
       </div>
     </form>
-    <div className={styles.remove}>
-      {step === "confirm" || step === "removing" ? <>
-        <p className={styles.confirmLine}>Removes this reading with its marks and notes. This can’t be undone.</p>
-        <div className={styles.actions}>
-          <button type="button" className={`button-secondary ${styles.danger}`} disabled={step === "removing"} onClick={onRemove}>Remove</button>
-          <button type="button" className="button-secondary" disabled={step === "removing"} onClick={onKeep}>Keep it</button>
-        </div>
-      </> : <button type="button" className={`button-secondary ${styles.danger}`} disabled={busy} onClick={onAskRemove}>Remove reading</button>}
-    </div>
   </div>;
 }
 
@@ -118,8 +129,10 @@ export function SavedVerseMarkReadOnly({ verseRef, mark }: { verseRef: string; m
  * With `learner` (plan D7, `&learner=<membershipId>`): the same page as the tutor who claims that learner, or the rabbi, reads it,
  * through the read-only staff routes: no Edit, no Change verses, the marks and the Yours row shown and nothing writable.
  */
-export function SavedReadingPage({ id, verse, learner = null }: { id: string; verse: number | null; learner?: string | null }) {
-  const lens = useStudyLens(), starter = useStarter(), editId = useId(), shareId = useId();
+export function SavedReadingPage({ id, verse, learner = null, step }: { id: string; verse: number | null; learner?: string | null; step?: ReadTab }) {
+  const starter = useStarter(), editId = useId(), shareId = useId();
+  // The tab (2026-12-19): a saved reading opens on Chant, where its marks are; Read, and Overview and Sources where it lies in a regular portion, beside it.
+  const [asked, setAsked] = useState<ReadTab | undefined>(step), pushNext = useRef(false);
   const [sharing, setSharing] = useState(false);
   const [header, setHeader] = useState<Header>({ status: "loading" }), [retry, setRetry] = useState(0), [linked, setLinked] = useState(verse);
   const [text, setText] = useState<Text | null>(null), [textRetry, setTextRetry] = useState(0);
@@ -168,7 +181,6 @@ export function SavedReadingPage({ id, verse, learner = null }: { id: string; ve
     return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("pageshow", restored); controller?.abort(); };
   }, [loadHeader]);
   // The address names the member's selection; a verse number inside the whole portion would mean something else on reload, so it is left out there.
-  useEffect(() => { replaceAddress(readAddress({ mode: "saved", id, ...learner ? { learner } : {} }, { verse: view === "selection" ? linked : null, study: lens.lens === "study" })); }, [id, learner, linked, lens.lens, view]);
 
   // The passage itself, by its canonical ref, from the same open routes as any reading.
   const textKey = reading ? JSON.stringify([reading.kind, reading.ranges]) : "";
@@ -226,6 +238,27 @@ export function SavedReadingPage({ id, verse, learner = null }: { id: string; ve
 
   // The whole portion that holds the selection, or the chapters it spans: where verses can be added as well as dropped.
   const context = useMemo(() => reading ? contextFor(reading.kind, verses) : null, [reading?.kind, verses]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The regular portion the saved verses lie in, for Overview and Sources; the guide's own page for the rest of it.
+  const portion = useMemo(() => reading ? portionOf(reading.kind, verses) : null, [reading?.kind, verses]); // eslint-disable-line react-hooks/exhaustive-deps
+  const portionPlace = usePortionPlace(portion);
+  const guide = usePortionGuide(portionPlace?.slug ?? null, portionPlace?.date ?? null, portionPlace?.verses ?? NO_VERSES, portionPlace?.rows ?? null);
+  const summary = usePortionSummary(portionPlace?.slug ?? null, Boolean(portionPlace));
+  const tabs = readingTabs(Boolean(portionPlace), guide.hasSources), tab = shownTab(asked, tabs, "chant"), opened = useOpened(reading ? tab : null);
+  const shownVerse = view === "selection" && tab === "chant" ? linked : null, stepNow = tabInAddress(tab, "chant", false);
+  useEffect(() => {
+    const address = readAddress({ mode: "saved", id, ...learner ? { learner } : {} }, { verse: shownVerse, step: stepNow });
+    if (pushNext.current) { pushNext.current = false; pushAddress(address); } else replaceAddress(address);
+  }, [id, learner, shownVerse, stepNow]);
+  useAddressBack(parsed => { if (parsed.target?.mode === "saved") setAsked(parsed.step); });
+  const toTab = (next: ReadTab) => { if (next !== tab) { pushNext.current = true; setAsked(next); } };
+  const [readAsk, setReadAsk] = useState<ReadingRequest | null>(null);
+  const part = Boolean(portion && reading && canonicalReadingRef(reading.ranges, reading.kind)?.ref !== portion.ref);
+  const toAliyah = (n: string, which: "read" | "chant") => { if (portionPlace) goToReading(portionAddress(portionPlace, which, { pick: pickOfSection("full", n) })); };
+  const toVerse = (ref: string) => {
+    if (!portionPlace) return;
+    if (!inReading.has(ref)) { goToReading(portionAddress(portionPlace, "read", { verse: ref })); return; }
+    pushNext.current = true; setAsked("read"); setReadAsk(current => ({ seq: (current?.seq ?? 1) + 1, verse: ref }));
+  };
   const enter = (next: Exclude<View, "change">) => {
     if (!reading) return;
     if (next === "selection") { setLinked(frame ? selectionPlace(reading.ranges, frame.ref, reading.kind, place.current) : null); setView("selection"); return; }
@@ -237,6 +270,8 @@ export function SavedReadingPage({ id, verse, learner = null }: { id: string; ve
     // Cross-book selections or long chapter spans can still be narrowed to their saved verses.
     const passage = context ?? { ref: reading.ranges, kind: reading.kind, name: null, whole: false };
     changeReturn.current = view;
+    // Changing the verses is done in Chant, where the marks are.
+    pushNext.current = true; setAsked("chant");
     setFrame(passage);
     setPortionVerse(positionInRef(passage.ref, passage.kind, place.current));
     setEdit("closed");
@@ -351,17 +386,38 @@ export function SavedReadingPage({ id, verse, learner = null }: { id: string; ve
       line={reading ? <>{viewing && <>{learnerName && learnerName !== NAMELESS_LEARNER ? <><bdi dir="auto">{learnerName}</bdi>’s</> : "A learner’s"} reading · </>}{reading.date ? <time dateTime={reading.date}>{longDate(reading.date)}</time> : "No date"} · {kindName(reading.kind)} <bdi dir="ltr">{displayRange([reading.ranges])}</bdi></> : ""} />
     {reading && canShare && sharing && <SharePassage key={JSON.stringify([reading.kind, reading.ranges, reading.date])}
       id={shareId} kind={reading.kind} ranges={reading.ranges} date={reading.date} />}
-    {reading && !viewing && (edit === "choices"
-      ? <SavedReadingEditChoices panelId={editId} canChangeVerses={verses.length > 0} onVerses={changeVerses} onDetails={openDetails} onCancel={dismissEdit} />
+    {reading && !viewing && (edit === "choices" || edit === "confirm" || edit === "removing"
+      ? <SavedReadingEditChoices panelId={editId} step={edit} notice={editNotice} canChangeVerses={verses.length > 0} onVerses={changeVerses} onDetails={openDetails} onCancel={dismissEdit}
+        onAskRemove={() => { setEditNotice(""); setEdit("confirm"); }} onRemove={remove} onKeep={() => { setEditNotice(""); setEdit("choices"); }} />
       : <SavedReadingEdit step={edit} panelId={editId} name={draft.name} date={draft.date} notice={editNotice}
         onName={value => setDraft(current => ({ ...current, name: value }))} onDate={value => setDraft(current => ({ ...current, date: value }))}
-        onSave={save} onCancel={dismissEdit} onAskRemove={() => { setEditNotice(""); setEdit("confirm"); }} onRemove={remove} onKeep={() => setEdit("open")} />)}
+        onSave={save} onCancel={dismissEdit} />)}
     {header.status !== "loading" && header.status !== "ready" && <SavedReadingState status={header.status} onRetry={() => setRetry(value => value + 1)} />}
     {reading && text?.key === textKey && text.error && <div className="workspace-state" role="status"><h2>The text didn’t load</h2><p>Check your connection and try again.</p>
       <button type="button" className="button-secondary" onClick={() => setTextRetry(value => value + 1)}>Try again</button></div>}
-    {reading && view === "selection" && sources && <OwnLayerScope value={own}><PassageReading key={textKey} sources={sources} index={0} onIndex={() => {}} verse={linked} onVerseLeft={() => setLinked(null)}
+    {reading && sources && <ReadingTabs tabs={tabs} tab={tab} onTab={toTab} />}
+    {reading && sources && <TabLens chant={false}>
+      {portionPlace && <TabPanel which="overview" tab={tab} opened={opened}>
+        <Overview summary={summary} guide={guide.guide} rows={portionPlace.rows} sections={guide.sections} slug={portionPlace.slug} picks={guide.picks} allVerses={portionPlace.verses} onAliyah={toAliyah} />
+      </TabPanel>}
+      {portionPlace && <TabPanel which="sources" tab={tab} opened={opened}>
+        <Sources guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse}
+          part={part ? { name: portionPlace.name, href: portionAddress(portionPlace, "sources"), verses: inReading } : undefined} />
+      </TabPanel>}
+      <TabPanel which="read" tab={tab} opened={opened}>
+        {/* The saved verses, opened whole; their Commentaries carry the member's own notes and stars (Yours), as Study did. */}
+        <ReadPanel key={textKey} kind={reading.kind} storeDate={null} readingDate={reading.date ?? undefined} scope={`saved:${reading.id}`} whole={canonicalReadingRef(reading.ranges, reading.kind)?.ref ?? null}
+          source={sources[0].source} allVerses={verses} sections={readSections(verses, [], displayRange([reading.ranges]))} request={readAsk} initialPassage={null} onChosen={() => {}}
+          // The verses alone: the reading's name and date stay with the account (Share passage is where a member chooses to share the date).
+          linkFor={passage => readAddress({ mode: "ref", ref: passage, kind: reading.kind }, { step: "read" })}
+          saveButton={() => null} commentaries={ref => <OwnLayerScope value={portionOwn}><RefStudy passage={ref} kind={reading.kind} date={reading.date ?? undefined} /></OwnLayerScope>}
+          {...portionPlace && reading.kind === "torah" ? { verseSources: guide.verseSources, starredRefs: guide.starredRefs, starred: guide.starred } : {}} />
+      </TabPanel>
+    </TabLens>}
+    {reading && tab === "chant" && <TabLens chant><TabPanel which="chant" tab={tab} opened={opened}>
+    {reading && view === "selection" && sources && <OwnLayerScope value={own}><PassageReading key={textKey} sources={sources} index={0} verse={linked} onVerseLeft={() => setLinked(null)}
       registerStart={starter.register} retry={textRetry} onRetry={() => setTextRetry(value => value + 1)} verseExtra={verseExtra} choose={plan} print={printAddress({ mode: "saved", id })} /></OwnLayerScope>}
-    {reading && view !== "selection" && frame && portionSources && <OwnLayerScope value={portionOwn}><PassageReading key={`portion:${view}:${frame.ref}`} sources={portionSources} index={0} onIndex={() => {}} verse={portionVerse} onVerseLeft={() => setPortionVerse(null)}
+    {reading && view !== "selection" && frame && portionSources && <OwnLayerScope value={portionOwn}><PassageReading key={`portion:${view}:${frame.ref}`} sources={portionSources} index={0} verse={portionVerse} onVerseLeft={() => setPortionVerse(null)}
       registerStart={starter.register} retry={textRetry} onRetry={() => setTextRetry(value => value + 1)} verseExtra={ref => inReading.has(ref) ? verseExtra(ref) : null} choose={plan} print={printAddress({ mode: "saved", id })} /></OwnLayerScope>}
     {reading && view !== "selection" && frame && !portionSources && (portionText?.key === JSON.stringify([frame.kind, frame.ref]) && portionText.error
       ? <div className="workspace-state" role="status"><h2>The text didn’t load</h2><p>Check your connection and try again.</p>
@@ -369,5 +425,6 @@ export function SavedReadingPage({ id, verse, learner = null }: { id: string; ve
           <button type="button" className="button-secondary" onClick={view === "change" ? cancelChange : () => enter("selection")}>{view === "change" ? CHOOSE_STRINGS.cancel : CHOOSE_STRINGS.backToSelection}</button></div></div>
       : <div><p role="status">Loading the text…</p>
         {view === "change" && <button type="button" className="button-secondary" onClick={cancelChange}>{CHOOSE_STRINGS.cancel}</button>}</div>)}
+    </TabPanel></TabLens>}
   </Shell></MoreScope>;
 }

@@ -32,14 +32,14 @@ test("Save on /read asks about the account only when pressed, and answers signed
   let answer = { status: 401, body: { error: "authentication-required" } as unknown };
   await page.route("**/api/saved/readings", route => json(route, answer.status, answer.body));
   // A browser never seen signed in here starts on Sign in to save (F4), still without asking.
-  await page.goto("/read?date=2026-10-24");
+  await page.goto("/read?date=2026-10-24&step=chant");
   await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in to save", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save to My Readings", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add to My Readings", exact: true })).toHaveCount(0);
   expect(saved).toEqual([]);
   await seenSignedIn(page); await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
-  const save = page.getByRole("button", { name: "Save to My Readings", exact: true });
+  const save = page.getByRole("button", { name: "Add to My Readings", exact: true });
   await expect(save).toBeVisible();
   // Visiting the reading never asks about a session; this browser was seen signed in, so the site bar shows the account control, not Sign in.
   expect(saved).toEqual([]);
@@ -53,7 +53,7 @@ test("Save on /read asks about the account only when pressed, and answers signed
   await signIn.focus();
   // The reading's own address (this week's is plain /read) with the save offer.
   const back = new URLSearchParams((await signIn.getAttribute("href"))!.replace(/^\/sign-in\?/, "")).get("return") ?? "";
-  expect(back).toMatch(/^\/read\?(date=2026-10-24&)?save=1$/);
+  expect(back).toMatch(/^\/read\?(date=2026-10-24&)?step=chant&save=1$/);
   expect(saved).toEqual(["/api/saved/readings"]);
   answer = { status: 403, body: { error: "forbidden" } };
   await seenSignedIn(page); await page.reload();
@@ -74,8 +74,8 @@ test("a member saves the passage on screen with its name and Shabbat filled in, 
     const posted: unknown[] = []; let createAnswer: { status: number; body: unknown } = { status: 200, body: { ok: true, reading: row(1) } };
     await page.route("**/api/saved/readings", route => json(route, 200, { ok: true, readings: [] }));
     await page.route("**/api/saved/readings/create", route => { posted.push(route.request().postDataJSON()); return json(route, createAnswer.status, createAnswer.body); });
-    await page.goto("/read?date=2026-10-24");
-    await page.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+    await page.goto("/read?date=2026-10-24&step=chant");
+    await page.getByRole("button", { name: "Add to My Readings", exact: true }).click();
     const form = page.getByRole("form", { name: "Add this reading" });
     await expect(form).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Add to My Readings", exact: true })).toBeVisible();
@@ -85,7 +85,7 @@ test("a member saves the passage on screen with its name and Shabbat filled in, 
     await expect(form.getByLabel("Name")).toHaveValue("Noach · Torah");
     await expect(form.getByLabel("Date you’re reading it (optional)")).toHaveValue("2026-10-24");
     expect(await noHorizontalScroll(page)).toBe(true);
-    await minSize(page, ["Save to My Readings", "Add"]);
+    await minSize(page, ["Add to My Readings", "Add"]);
     if (width === 360 && test.info().project.name === "phone") await page.screenshot({ path: test.info().outputPath("save-form-360.png"), fullPage: false });
     // Over the cap, the member is told plainly and the form stays.
     createAnswer = { status: 409, body: { ok: false, code: "limit" } };
@@ -95,12 +95,12 @@ test("a member saves the passage on screen with its name and Shabbat filled in, 
     await form.getByLabel("Name").fill("  My Noach  ");
     await form.getByLabel("Date you’re reading it (optional)").fill("");
     await form.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Saved to My Readings." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "In My Readings" })).toBeVisible();
     await expect(page.getByRole("link", { name: "My Readings", exact: true }).last()).toHaveAttribute("href", "/mine");
     expect(posted.at(-1)).toEqual({ name: "My Noach", date: null, kind: "torah", ranges: "Genesis 6:9-11:32" });
     // The haftarah is its own passage: Save starts over for it, named for it.
-    await page.getByRole("tab", { name: /^Haftarah/ }).click();
-    await page.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+    await page.getByTestId("passage-switch").getByRole("button", { name: /^Haftarah/ }).click();
+    await page.getByRole("button", { name: "Add to My Readings", exact: true }).click();
     await expect(page.getByRole("form", { name: "Add this reading" }).getByLabel("Name")).toHaveValue("Noach · Haftarah");
     await page.getByRole("dialog", { name: "Add to My Readings", exact: true }).getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByRole("form", { name: "Add this reading" })).toHaveCount(0);
@@ -152,7 +152,7 @@ test("a saved reading opens with its name and date, keeps Still working and Got 
     await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Add this reading" })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/read\\?saved=${savedRow.id}$`));
-    await expect(page.getByRole("button", { name: "Save to My Readings", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add to My Readings", exact: true })).toHaveCount(0);
     // Choosing a verse in Lein shows its mark; pressing again clears it.
     await firstWord(page, "Genesis 1:2").click();
     const marks = page.getByRole("group", { name: "How Genesis 1:2 is going" });
@@ -176,7 +176,7 @@ test("a saved reading opens with its name and date, keeps Still working and Got 
     await expect(edit).toHaveAttribute("aria-expanded", "true");
     await expect(choices.getByRole("button").first()).toBeFocused();
     await expect(changeVerses).toBeFocused();
-    await minSize(page, ["Change verses", "Edit name and date"]);
+    await minSize(page, ["Change verses", "Edit name and date", "Remove from My Readings"]);
     expect(await noHorizontalScroll(page)).toBe(true);
     await changeVerses.press("Escape");
     await expect(edit).toBeFocused();
@@ -193,7 +193,8 @@ test("a saved reading opens with its name and date, keeps Still working and Got 
     await details.click();
     await expect(form.getByLabel("Name")).toHaveValue("Synthetic reading 1");
     await expect(form.getByLabel("Date (optional)")).toHaveValue("2026-10-24");
-    await minSize(page, ["Save changes", "Cancel", "Remove reading"]);
+    await minSize(page, ["Save changes", "Cancel"]);
+    await expect(form.getByRole("button", { name: /Remove/ })).toHaveCount(0);
     expect(await noHorizontalScroll(page)).toBe(true);
     if (width === 360 && test.info().project.name === "phone") await page.screenshot({ path: test.info().outputPath("saved-reading-edit-360.png"), fullPage: true });
     await form.getByLabel("Name").fill("Creation, first week");
@@ -202,13 +203,14 @@ test("a saved reading opens with its name and date, keeps Still working and Got 
     await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
     await expect(edit).toBeFocused();
     expect(posts.update.at(-1)).toEqual({ id: savedRow.id, revision: 1, name: "Creation, first week", date: "2026-10-24" });
+    // Remove is on Edit's top level, with one inline confirmation.
     await edit.click();
-    await details.click();
-    await page.getByRole("button", { name: "Remove reading", exact: true }).click();
-    await expect(page.getByText("Removes this reading with its marks and notes. This can’t be undone.", { exact: true })).toBeVisible();
+    const remove = page.getByTestId("saved-remove");
+    await remove.getByRole("button").click();
+    await expect(remove.getByRole("button", { name: "Keep it", exact: true })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.getByRole("button", { name: "Keep it", exact: true }).click();
-    await page.getByRole("button", { name: "Remove reading", exact: true }).click();
+    await remove.getByRole("button", { name: "Keep it", exact: true }).click();
+    await remove.getByRole("button").click();
     await page.getByRole("button", { name: "Remove", exact: true }).click();
     await expect(page).toHaveURL(/\/mine$/);
     expect(posts.remove).toEqual([{ id: savedRow.id, revision: 2 }]);
@@ -266,8 +268,7 @@ test("an owner copies public passage snapshots and the included weekday survives
   expect([...copied.searchParams.entries()]).toEqual([["ref", "Genesis 1:1-3"], ["kind", "torah"], ["readingDate", date]]);
   await share.press("Enter");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Edit name and date", exact: true }).click();
-  await page.getByRole("button", { name: "Remove reading", exact: true }).click();
+  await page.getByTestId("saved-remove").getByRole("button").click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page).toHaveURL(/\/mine$/);
 
@@ -279,21 +280,22 @@ test("an owner copies public passage snapshots and the included weekday survives
     await publicPage.goto(copied.href);
     const expectedDate = publicPage.locator(`main time[datetime="${date}"]`);
     await expect(expectedDate.first()).toContainText("Friday");
+    await publicPage.getByTestId("reading-tab-chant").click();
     await expect(publicPage.getByTestId("verse-cue")).toBeVisible();
     const first = publicPage.getByRole("button", { name: "Hear Genesis 1:1", exact: true });
     await publicPage.getByRole("button", { name: "Start reading", exact: true }).click();
     await expect(first).toBeFocused();
     await expect(first).toBeInViewport();
     await expect(publicPage.getByRole("button", { name: "Share passage", exact: true })).toHaveCount(0);
-    await publicPage.getByRole("group", { name: "Reading lens", exact: true }).getByRole("button", { name: "Study", exact: true }).click();
-    await expect(publicPage).toHaveURL(/readingDate=2026-11-20&lens=study$/);
+    await publicPage.getByTestId("reading-tab-read").click();
+    await expect(publicPage).toHaveURL(/readingDate=2026-11-20&step=read$/);
     await expect(expectedDate.first()).toBeVisible();
     await publicPage.getByRole("link", { name: "Print", exact: true }).last().click();
     await expect(publicPage).toHaveURL(/readingDate=2026-11-20$/);
     await expect(expectedDate.first()).toBeVisible();
     await publicPage.getByRole("link", { name: "Back to the reading", exact: true }).click();
     await expect(expectedDate.first()).toBeVisible();
-    await publicPage.getByRole("group", { name: "Reading lens", exact: true }).getByRole("button", { name: "Lein", exact: true }).click();
+    await publicPage.getByTestId("reading-tab-chant").click();
     const signIn = publicPage.getByRole("link", { name: "Sign in to save", exact: true });
     await signIn.focus();
     const saveReturn = new URL(await signIn.getAttribute("href") ?? "", copied.origin).searchParams.get("return") ?? "";
@@ -303,7 +305,7 @@ test("an owner copies public passage snapshots and the included weekday survives
     await seenSignedIn(publicPage);
     await publicPage.route("**/api/saved/readings", route => json(route, 200, { ok: true, readings: [] }));
     await publicPage.goto(copied.href);
-    await publicPage.getByRole("button", { name: "Save to My Readings", exact: true }).click();
+    await publicPage.getByRole("button", { name: "Add to My Readings", exact: true }).click();
     const saveForm = publicPage.getByRole("form", { name: "Add this reading" });
     const dateField = saveForm.locator('input[type="date"]');
     await expect(dateField).toHaveValue(date);
@@ -312,7 +314,7 @@ test("an owner copies public passage snapshots and the included weekday survives
     const selection = publicPage.getByRole("region", { name: "Choose verses", exact: true });
     const printSelection = new URL((await selection.getByRole("link", { name: "Print", exact: true }).getAttribute("href"))!, copied.origin);
     expect([...printSelection.searchParams.entries()]).toEqual([["ref", "Genesis 1:2"], ["kind", "torah"], ["readingDate", date]]);
-    await selection.getByRole("button", { name: "Save", exact: true }).click();
+    await selection.getByRole("button", { name: "Add to My Readings", exact: true }).click();
     await expect(dateField).toHaveValue(date);
   } finally {
     await publicPage.close();

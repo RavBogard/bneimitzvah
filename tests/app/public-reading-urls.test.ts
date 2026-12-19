@@ -24,17 +24,23 @@ test("the /api/public paths are the server's closed keysets, in order, for a dat
   expect(selectorKey(date)).not.toBe(selectorKey(ref));
 });
 
-test("page addresses round-trip for every mode, with verse and Study", () => {
+test("page addresses round-trip for every mode, with verse and tab", () => {
   const targets: ReadTarget[] = [{ mode: "week", date: "2026-10-31", kind: null }, { mode: "week", date: "2026-10-31", kind: "haftarah" },
     { mode: "named", slug: "simchat-torah", passage: 2 }, { mode: "named", slug: "bereshit", passage: 1 }, { mode: "ref", ref: "Jonah 1:1-5", kind: "haftarah" }];
-  for (const target of targets) for (const verse of [null, 3]) for (const study of [false, true]) {
-    const address = readAddress(target, { verse, study });
-    expect(parseReadAddress(address.slice("/read".length)), address).toEqual({ target, verse, study });
+  for (const target of targets) for (const verse of [null, 3]) for (const step of ["overview", "sources", "read", "chant"] as const) {
+    const address = readAddress(target, { verse, step });
+    expect(parseReadAddress(address.slice("/read".length)), address).toEqual({ target, verse, step });
   }
   expect(readAddress({ mode: "week", date: "2026-10-24", kind: null }, { today: "2026-10-24" })).toBe("/read");
   expect(readAddress({ mode: "named", slug: "bereshit", passage: 1 })).toBe("/read?reading=bereshit");
-  expect(readAddress({ mode: "ref", ref: "Genesis 1:1-5", kind: "torah" }, { verse: 2, study: true })).toBe("/read?ref=Genesis+1%3A1-5&kind=torah&verse=2&lens=study");
-  expect(parseReadAddress("")).toEqual({ target: { mode: "week", date: null, kind: null }, verse: null, study: false });
+  expect(readAddress({ mode: "ref", ref: "Genesis 1:1-5", kind: "torah" }, { verse: 2, step: "read" })).toBe("/read?ref=Genesis+1%3A1-5&kind=torah&verse=2&step=read");
+  expect(parseReadAddress("")).toEqual({ target: { mode: "week", date: null, kind: null }, verse: null });
+  // Old addresses keep working: the Lein lens opens Chant, Study opens the page's first tab (Read when placed), step=reading opens Read.
+  expect(parseReadAddress("?lens=lein").step).toBe("chant");
+  expect(parseReadAddress("?lens=study").step).toBeUndefined();
+  expect(parseReadAddress("?lens=study&verse=3").step).toBe("read");
+  expect(parseReadAddress("?step=reading").step).toBe("read");
+  expect(parseReadAddress("?verse=3").step).toBe("chant");
   // A weekday date opens its Shabbat, as before.
   expect(parseReadAddress("?date=2026-10-22").target).toEqual({ mode: "week", date: "2026-10-24", kind: null });
 });
@@ -70,7 +76,7 @@ test("a passage snapshot has exactly the public ranges, kind and opted-in calend
   const shared = sharePassagePath(ref, "torah", target.readingDate);
   expect(shared).toBe("/read?ref=Genesis+1%3A2%3B+Genesis+2%3A1-3&kind=torah&readingDate=2026-11-20");
   expect(parseReadAddress(shared!.slice(5)).target).toEqual(target);
-  expect(parseReadAddress(readAddress(target, { study: true, verse: 4 }).slice(5))).toEqual({ target, study: true, verse: 4 });
+  expect(parseReadAddress(readAddress(target, { step: "read", verse: 4 }).slice(5))).toEqual({ target, step: "read", verse: 4 });
   const sheet = printAddress(target, DEFAULT_FORMAT);
   expect(parsePrintAddress(sheet.slice(6)).target).toEqual(target);
   expect(readAddressOfPrint(target, "2026-11-21")).toBe(shared);
@@ -107,7 +113,7 @@ test("a maximal selection returns from sign-in within the existing limit with th
   const ref = selection.join("; ");
   const readingDate = "2026-11-20";
   const target = { mode: "ref", ref, kind: "torah", readingDate } as const;
-  const back = saveReturnAddress(readAddress(target, { verse: 44, study: true }), selection);
+  const back = saveReturnAddress(readAddress(target, { verse: 44, step: "read" }), selection);
   expect(returnAddress(back)).toBe(back);
   expect(parseReadAddress(back.slice(5)).target).toEqual(target);
   expect(new URLSearchParams(back.slice(5)).get("save")).toBe("1");

@@ -11,7 +11,7 @@ test("the public reading is open to signed-out visitors, never asks for a sessio
   page.on("request", item => { const url = new URL(item.url()); if (url.pathname.startsWith("/api/")) api.push(url.pathname); if (item.headers().cookie) api.push("cookie"); });
   // The page-view counter's beacon ("path and day only"): one POST of the page's own address, with no cookie and no referrer.
   const counted = page.waitForRequest(item => new URL(item.url()).pathname === "/api/public/view");
-  const response = await page.goto("/read");
+  const response = await page.goto("/read?step=chant");
   expect(response?.status()).toBe(200);
   expect(response?.headers()["x-robots-tag"]).toBeUndefined();
   await expect(page).toHaveTitle("This week’s reading | CRC Torah");
@@ -19,7 +19,7 @@ test("the public reading is open to signed-out visitors, never asks for a sessio
   await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Reading unavailable", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Change", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Change reading", exact: true })).toBeEnabled();
   expect(api.length).toBeGreaterThan(0);
   expect(api.every(path => path === "/api/public/reading" || path === "/api/public/aliyot" || path === "/api/public/view")).toBe(true);
   const beacon = await counted;
@@ -36,5 +36,5 @@ test("the public reading is open to signed-out visitors, never asks for a sessio
   expect(robotsText).toMatch(/^Disallow: \/$/im);
   const home = await page.goto("/");
   expect(home?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
-  await expect(page.getByRole("link", { name: "Practice a reading", exact: true })).toHaveAttribute("href", "/read");
+  await expect(page.getByRole("link", { name: "Practice a reading", exact: true })).toHaveAttribute("href", "/read?step=chant");
 });

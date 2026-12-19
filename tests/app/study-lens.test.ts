@@ -9,7 +9,7 @@ import { VersePanelScope } from "../../src/components/portal/workspace/study/ver
 import { ReadingToolbar as Toolbar } from "../../src/components/portal/workspace/reading-toolbar";
 const ReadingToolbar = Toolbar as FunctionComponent<NonNullable<Parameters<typeof Toolbar>[0]>>;
 import { LensSwitch } from "../../src/components/portal/workspace/lens-switch";
-import { readingAddress } from "../../src/components/portal/public-reading/view";
+import { readAddress } from "../../src/components/portal/public-reading/urls";
 import type { CommentaryVerseState } from "../../src/components/portal/workspace/study/commentary-api";
 import type { CommentaryComment, CommentaryEdition } from "../../src/lib/readings/commentary";
 import { commentaryCandidates, commentaryEditionUrl, parseCommentaryChapter } from "../../src/lib/readings/commentary";
@@ -109,11 +109,23 @@ test("the Women's Commentary covers the Torah only: chosen on a haftarah it says
   expect(inLens(createElement(ReadingToolbar, { worksCorpus: "neviim" }), "study")).toContain('aria-label="Commentaries: Rashi"');
 });
 
-test("the weekly address carries another Shabbat and the Study lens, and this week's Lein is plain /read", () => {
-  expect(readingAddress("2026-10-24", "2026-10-24", "lein")).toBe("/read");
-  expect(readingAddress("2026-10-24", "2026-10-24", "study")).toBe("/read?lens=study");
-  expect(readingAddress("2026-10-31", "2026-10-24", "lein")).toBe("/read?date=2026-10-31");
-  expect(readingAddress("2026-10-31", "2026-10-24", "study")).toBe("/read?date=2026-10-31&lens=study");
+test("the weekly address carries another Shabbat and the tab, and this week's first tab is plain /read", () => {
+  const week = (date: string) => ({ mode: "week", date, kind: null }) as const;
+  expect(readAddress(week("2026-10-24"), { today: "2026-10-24" })).toBe("/read");
+  expect(readAddress(week("2026-10-24"), { today: "2026-10-24", step: "chant" })).toBe("/read?step=chant");
+  expect(readAddress(week("2026-10-31"), { today: "2026-10-24" })).toBe("/read?date=2026-10-31");
+  expect(readAddress(week("2026-10-31"), { today: "2026-10-24", step: "read" })).toBe("/read?date=2026-10-31&step=read");
+});
+
+test("a fixed lens scope holds its lens and never stores one", () => {
+  const storage = memory();
+  const original = globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+  try {
+    const markup = renderToStaticMarkup(createElement(StudyLensScope, { storageKey: LENS_STORAGE.weekly, fixed: "study", children: createElement(LensSwitch) }));
+    expect(markup).toMatch(/aria-pressed="true" data-lens="study"/);
+    for (const value of storage.data.values()) expect(JSON.parse(value)).not.toHaveProperty("lens");
+  } finally { Object.defineProperty(globalThis, "localStorage", { value: original, configurable: true }); }
 });
 
 test("a comment leads with Rashi's quoted words; an English edition's repeat of them is dropped only when its letters match", () => {

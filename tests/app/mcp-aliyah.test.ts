@@ -100,7 +100,7 @@ describe("portion and pick", () => {
     expect(link.ok).toBe(true);
     const url = new URL(link.link);
     expect(url.pathname).toBe("/read");
-    expect(parseReadAddress(url.search)).toEqual({ target: { mode: "week", date: info.date, kind: null }, verse: null, study: true, pick: "aliyah-4" });
+    expect(parseReadAddress(url.search)).toEqual({ target: { mode: "week", date: info.date, kind: null }, verse: null, step: "read", pick: "aliyah-4" });
     expect(link.reading).toMatchObject({ name: "Vayera", date: info.date, kind: "torah", pick: "aliyah-4", passage: "Genesis 19:21–21:4", verses: 40 });
     expect(link.reading.statement).toContain("Torah, aliyah 4: Genesis 19:21–21:4 (40 verses)");
 
@@ -129,7 +129,7 @@ describe("portion and pick", () => {
     expect(parseReadAddress(new URL(haftarah.link).search).target).toEqual({ mode: "week", date, kind: "haftarah" });
     expect(haftarah.reading.passage).toBe("II Kings 4:1–37");
     const whole = await link({});
-    expect(parseReadAddress(new URL(whole.link).search)).toMatchObject({ target: { mode: "week", date }, study: true });
+    expect(parseReadAddress(new URL(whole.link).search)).toMatchObject({ target: { mode: "week", date } });
     expect(new URL(whole.link).searchParams.has("pick")).toBe(false);
     // A pick alone is this coming Shabbat's; a verse counts within the whole portion for an aliyah.
     expect((await call(admin, "study_link", { pick: "aliyah-2" })).json().reading).toMatchObject({ name: "Shemot", date: thisShabbat(), passage: "Exodus 1:11–22" });

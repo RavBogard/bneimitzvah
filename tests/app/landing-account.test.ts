@@ -149,7 +149,7 @@ describe("the signed-out door and the page's one lake pill", () => {
     for (const account of [null, { kind: "sign-in" } as const, { kind: "account", saved: true, roles: ["tutor"], count: null, pinned: null } as const]) {
       const markup = renderToStaticMarkup(createElement(FrontDoor, { account, children: null }));
       expect(markup.match(/button-start/g)).toHaveLength(1);
-      expect(markup).toContain('<a class="button-start" href="/read">Practice a reading</a>');
+      expect(markup).toContain('<a class="button-start" href="/read?step=chant">Practice a reading</a>');
       expect(markup).toMatch(/class="button-hero-secondary[^"]*"[^>]*href="\/learn"[^>]*>Learn to lein<\/a>/);
     }
   });

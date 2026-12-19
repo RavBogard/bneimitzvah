@@ -41,18 +41,26 @@ export const selectorKey = (selector: ReadingSelector) => selector.by === "date"
  * A `ref` address may add `&readingDate=YYYY-MM-DD` (the preparation date, on any day of the week).
  * A `ref` address may add `&mark=<canonical ref>`: the verses of a selection, marked in the whole portion it came from (1.7).
  * Any of them may add `&verse=<n>` (1-based, within the passage shown: that verse opens selected, in the
- * player when recordings are on) and `&lens=study`.
+ * player when recordings are on).
  * A Shabbat's Torah may add `&pick=` (release 1.9 N3), the words /print takes: `triennial`, `aliyah-1` to `aliyah-7` or `maftir`
  * (`full`, the whole portion, is left out). An aliyah or the maftir opens on that section; the triennial opens that reading.
- * The weekly home (Study on a Shabbat's regular portion, 2026-12-19) may add `&step=sources` or `&step=reading` (Overview, the first, is left out),
- * and on Reading `&passage=<canonical Torah ref>`, the verses chosen (a link to the passage; the page checks it lies inside that week's portion).
+ * Any of them may add `&step=overview|sources|read|chant`, the tab of the one reading page (2026-12-19, the whole-site rethink); without it the
+ * page opens on its default tab. A Shabbat's Torah on Read may add `&passage=<canonical Torah ref>`, the verses chosen (a link to the passage;
+ * the page checks it lies inside that week's portion).
+ * Old addresses keep working: `lens=lein` is Chant; `lens=study` is the default tab, or Read with a verse, an aliyah, a passage or a selection
+ * coming back from sign-in; `step=reading` is Read; and with no lens and no step, a verse, an aliyah or a selection (the Lein reader's deep
+ * links) is Chant.
  */
 export type ReadTarget = Readonly<{ mode: "week"; date: string | null; kind: StudyKind | null }>
   | Readonly<{ mode: "named"; slug: string; passage: number }>
   | Readonly<{ mode: "ref"; ref: string; kind: StudyKind; mark?: string; readingDate?: string }>
   | Readonly<{ mode: "saved"; id: string; learner?: string }>;
-export type HomeStep = "overview" | "sources" | "reading";
-export type ReadAddress = Readonly<{ target: ReadTarget | null; verse: number | null; study: boolean; pick?: PortionPick; step?: HomeStep; passage?: string }>;
+/** The four tabs of the one reading page, in order. */
+export type ReadTab = "overview" | "sources" | "read" | "chant";
+export const READ_TABS: readonly ReadTab[] = Object.freeze(["overview", "sources", "read", "chant"]);
+export const isReadTab = (value: unknown): value is ReadTab => value === "overview" || value === "sources" || value === "read" || value === "chant";
+/** `step`: the tab the address names, directly or through an old address; absent, the page opens on its default tab. */
+export type ReadAddress = Readonly<{ target: ReadTarget | null; verse: number | null; step?: ReadTab; pick?: PortionPick; passage?: string }>;
 /** The weekly home's chosen verses in the address: one canonical Torah ref, else nothing (a value that is not one is ignored). */
 export const WEEK_PASSAGE_PARAM = "passage";
 export function weekPassageParam(value: string | null): string | null {
@@ -72,16 +80,16 @@ function validReadingDate(value: unknown): string | undefined {
 /** Reads a /read query. `target` is null when the address names something that cannot be opened. */
 export function parseReadAddress(search: string): ReadAddress {
   let params: URLSearchParams;
-  try { params = new URLSearchParams(search); } catch { return { target: null, verse: null, study: false }; }
-  const verse = positive(params.get("verse"), READ_VERSE_MAX), study = params.get("lens") === "study";
+  try { params = new URLSearchParams(search); } catch { return { target: null, verse: null }; }
+  const verse = positive(params.get("verse"), READ_VERSE_MAX);
   const slug = params.get("reading"), ref = params.get("ref"), saved = params.get("saved");
   if (saved !== null) {
     const learner = params.get("learner");
-    return { target: SAVED_ID.test(saved) ? { mode: "saved", id: saved.toLowerCase(), ...learner !== null && SAVED_ID.test(learner) ? { learner: learner.toLowerCase() } : {} } : null, verse, study };
+    return { target: SAVED_ID.test(saved) ? { mode: "saved", id: saved.toLowerCase(), ...learner !== null && SAVED_ID.test(learner) ? { learner: learner.toLowerCase() } : {} } : null, verse, ...tabOf(params, verse !== null) };
   }
   if (slug !== null) {
     const reading = namedReading(slug), passage = params.get("passage") === null ? 1 : positive(params.get("passage"), 64);
-    return { target: reading && passage !== null && passage <= reading.passages.length ? { mode: "named", slug: reading.slug, passage } : null, verse, study };
+    return { target: reading && passage !== null && passage <= reading.passages.length ? { mode: "named", slug: reading.slug, passage } : null, verse, ...tabOf(params, verse !== null) };
   }
   if (ref !== null) {
     const kind = kindOf(params.get("kind")), canonical = kind && canonicalReadingRef(ref, kind);
@@ -90,20 +98,35 @@ export function parseReadAddress(search: string): ReadAddress {
     const inside = canonical && marked && marked.verses.every(item => canonical.verses.includes(item));
     const dates = params.getAll("readingDate");
     const readingDate = dates.length === 1 ? validReadingDate(dates[0]) : undefined;
-    return { target: canonical ? { mode: "ref", ref: canonical.ref, kind: canonical.kind, ...readingDate ? { readingDate } : {}, ...inside ? { mark: marked.ref } : {} } : null, verse, study };
+    return { target: canonical ? { mode: "ref", ref: canonical.ref, kind: canonical.kind, ...readingDate ? { readingDate } : {}, ...inside ? { mark: marked.ref } : {} } : null, verse, ...tabOf(params, verse !== null) };
   }
   const date = params.get("date");
   let shabbat: string | null = null;
   if (date !== null && /^\d{4}-\d{2}-\d{2}$/.test(date)) { try { shabbat = isSaturday(date) ? date : shabbatOnOrAfter(date); } catch { shabbat = null; } }
-  const kind = kindOf(params.get("kind")), pick = params.get("pick"), step = params.get("step"), passages = params.getAll(WEEK_PASSAGE_PARAM);
+  const kind = kindOf(params.get("kind")), pick = params.get("pick"), passages = params.getAll(WEEK_PASSAGE_PARAM);
   const passage = kind !== "haftarah" && passages.length === 1 ? weekPassageParam(passages[0]) : null;
+  const picked = kind !== "haftarah" && isPortionPick(pick) && pick !== "full" ? pick : null;
   // Only a Shabbat's Torah has aliyot; anything else carries no pick.
-  return { target: { mode: "week", date: shabbat, kind }, verse, study, ...kind !== "haftarah" && isPortionPick(pick) && pick !== "full" ? { pick } : {},
-    ...kind !== "haftarah" && (step === "overview" || step === "sources" || step === "reading") ? { step } : {}, ...passage ? { passage } : {} };
+  return { target: { mode: "week", date: shabbat, kind }, verse, ...tabOf(params, verse !== null || picked !== null, passage !== null), ...picked ? { pick: picked } : {}, ...passage ? { passage } : {} };
+}
+/**
+ * The tab an address names. `placed`: it names a verse or an aliyah; `chosen`: it carries a weekly passage link. An old address is read as it
+ * was meant: Lein is Chant; Study opens Read where it named a place (the weekly home did), else the default tab; with neither lens nor step, a
+ * place or a selection coming back from sign-in was the Lein reader's.
+ */
+function tabOf(params: URLSearchParams, placed: boolean, chosen = false): { step?: ReadTab } {
+  const step = params.get("step"), lens = params.get("lens"), choosing = params.get("save") === "1" && params.has("choose");
+  if (isReadTab(step)) return { step };
+  if (step === "reading") return { step: "read" };
+  if (lens === "lein") return { step: "chant" };
+  if (lens === "study") return placed || chosen || choosing ? { step: "read" } : {};
+  if (chosen) return { step: "read" };
+  return placed || choosing ? { step: "chant" } : {};
 }
 
-/** The shareable address of a target; this week's Lein with nothing selected is plain /read. */
-export function readAddress(target: ReadTarget, options: { today?: string | null; verse?: number | null; study?: boolean; pick?: PortionPick | null; step?: HomeStep; passage?: string | null } = {}): string {
+/** The shareable address of a target; this week with nothing chosen, on its default tab, is plain /read. `step` is written as given: a page leaves
+ * out its own default tab. */
+export function readAddress(target: ReadTarget, options: { today?: string | null; verse?: number | null; pick?: PortionPick | null; step?: ReadTab; passage?: string | null } = {}): string {
   const entries: [string, string][] = [];
   if (target.mode === "week") {
     if (target.date && target.date !== options.today) entries.push(["date", target.date]);
@@ -120,10 +143,9 @@ export function readAddress(target: ReadTarget, options: { today?: string | null
     if (target.mark) entries.push(["mark", target.mark]);
   }
   if (options.verse) entries.push(["verse", String(options.verse)]);
-  if (options.study) entries.push(["lens", "study"]);
-  if (target.mode === "week" && options.step && options.step !== "overview") entries.push(["step", options.step]);
-  // The passage belongs to Reading: written only there, and only as a canonical Torah ref.
-  const passage = target.mode === "week" && target.kind !== "haftarah" && options.step === "reading" ? weekPassageParam(options.passage ?? null) : null;
+  if (options.step) entries.push(["step", options.step]);
+  // The passage belongs to Read: written only there, and only as a canonical Torah ref.
+  const passage = target.mode === "week" && target.kind !== "haftarah" && options.step === "read" ? weekPassageParam(options.passage ?? null) : null;
   if (passage) entries.push([WEEK_PASSAGE_PARAM, passage]);
   return entries.length ? `/read?${query(entries)}` : "/read";
 }
@@ -160,13 +182,13 @@ export function saveReturnAddress(address: string, ranges?: readonly string[]): 
 
   // Long custom passages can otherwise contain the same verses in both ref and choose.
   // Return to the exact selection with its own Save offer, inside the existing sign-in limit.
-  const { target, study } = parseReadAddress(address.slice(path.length));
+  const { target, step } = parseReadAddress(address.slice(path.length));
   if (target?.mode !== "ref") return back;
   const ref = ranges?.length ? joinReadingRef(ranges) : target.ref;
   const compact = sharePassagePath(ref, target.kind, target.readingDate);
   if (!compact) return back;
-  const compactStudy = study ? `${compact}&lens=study&save=1` : null;
-  return returnAddress(compactStudy) ?? `${compact}&save=1`;
+  const compactTab = step ? `${compact}&step=${step}&save=1` : null;
+  return returnAddress(compactTab) ?? `${compact}&save=1`;
 }
 /** The public calendar: no query at all (a closed keyset of none). */
 export const publicCalendarPath = () => "/api/public/calendar";

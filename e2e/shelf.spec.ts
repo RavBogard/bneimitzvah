@@ -3,7 +3,7 @@ import { studyEditions } from "../src/components/portal/workspace/study/credits"
 import { shelfSefariaUrl, sourceSefariaUrl } from "../src/lib/readings/shelf";
 import { creditLine, licenseLabel } from "../src/lib/readings/edition-credit";
 import { parseCommentaryChapter, commentaryCandidates, commentaryEditionUrl } from "../src/lib/readings/commentary";
-import { closeNotes, verseNotes } from "./study-sheet";
+import { closeNotes, verseNotes, openStudy } from "./study-sheet";
 
 // More on this verse on the built, unconfigured production server. Every answer is a synthetic route
 // fulfilment: invented titles, citations and syllables, numbered English only.
@@ -27,9 +27,10 @@ async function mock(page: Page, options: { shelf?: "ok" | "fail"; source?: "ok" 
   await page.route("**/api/public/**", route => {
     const url = new URL(route.request().url()), q = url.searchParams;
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-    if (url.pathname === "/api/public/reading") return json({ date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false },
-      torah: { kind: "torah", ranges: ["Genesis 1:1-3"], verseCount: 3, pages: [{ offset: 0, first: "Genesis 1:1", last: "Genesis 1:3" }] }, haftarah: null });
-    if (url.pathname === "/api/public/text") return json({ kind: "torah", date: q.get("date"), offset: 0, nextOffset: null, totalVerses: 3, translation: { key: "jps2023", status: "available" },
+    if (url.pathname === "/api/public/reading") { const torah = { kind: "torah", ranges: ["Genesis 1:1-3"], verseCount: 3, pages: [{ offset: 0, first: "Genesis 1:1", last: "Genesis 1:3" }] };
+      // Read's Commentaries ask for the chosen verses by ref.
+      return json(q.get("ref") ? { ref: q.get("ref"), kind: "torah", passage: torah, listening: { pocketTorah: false } } : { date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false }, torah, haftarah: null }); }
+    if (url.pathname === "/api/public/text") return json({ kind: "torah", ...q.get("ref") ? { ref: q.get("ref") } : { date: q.get("date") }, offset: 0, nextOffset: null, totalVerses: 3, translation: { key: "jps2023", status: "available" },
       verses: refs.map(verseOf), chapters: [{ ref: "Genesis 1", sefariaUrl: "https://www.sefaria.org/Genesis.1", fetchedAt: 0, hash: "c".repeat(64), editions: [studyEditions.mam, studyEditions.jps2023] }] });
     if (url.pathname === "/api/public/related") return shelfFails ? json({ error: "unavailable" }, 503) : json({ ...shelfFor(q.get("verse")!), productName: "Synthetic Portal" });
     if (url.pathname === "/api/public/source") {
@@ -57,7 +58,7 @@ const pills = (page: Page) => panel(page).getByRole("group", { name: "Kinds of t
 
 test("More on this verse: kinds of texts as wrapping pills, curated works, a citation that opens in place with its credit, and Esc", async ({ page }) => {
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   const button = await more(page, "Genesis 1:2");
   await button.scrollIntoViewIfNeeded();
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -104,7 +105,7 @@ test("More on this verse: kinds of texts as wrapping pills, curated works, a cit
 
 test("failures are one quiet line with Try again, for the shelf and for one text", async ({ page }) => {
   const sefaria = await mock(page, { shelf: "fail", source: "fail" });
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await (await more(page, "Genesis 1:1")).click();
   await expect(panel(page).getByText("More on this verse isn’t available right now.")).toBeVisible();
   sefaria.recoverShelf();
@@ -117,24 +118,25 @@ test("failures are one quiet line with Try again, for the shelf and for one text
   await expect(row(page, "Genesis 1:2")).toBeVisible();
 });
 
-test("with reduced motion the panel opens at once, and Lein offers no shelf", async ({ page }) => {
+test("with reduced motion the panel opens at once, and Chant offers no shelf", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await (await more(page, "Genesis 1:3")).click();
   await expect(panel(page)).toBeVisible();
   // The sheet's rise snaps: no animation at all.
   expect(await page.getByRole("dialog", { name: "More on Genesis 1:3" }).evaluate(node => getComputedStyle(node).animationName)).toBe("none");
   await page.keyboard.press("Escape");
   await closeNotes(page);
-  await page.getByRole("button", { name: "Lein", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Everything on this verse", exact: true })).toHaveCount(0);
+  await page.getByTestId("reading-tab-chant").click();
+  await expect(page.locator('[data-reading-panel="chant"] .study-verses [data-verse-ref]').first()).toBeVisible();
+  await expect(page.locator('[data-reading-panel="chant"]').getByRole("button", { name: "Everything on this verse", exact: true })).toHaveCount(0);
   await expect(panel(page)).toHaveCount(0);
 });
 
 test("an opened Targum or Talmud text is marked Aramaic; a midrash stays Hebrew", async ({ page }) => {
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await (await more(page, "Genesis 1:1")).click();
   await pills(page).getByRole("button", { name: /^Talmud/ }).click();
   await panel(page).getByRole("button", { name: "Synthetic Tractate 2a:1", exact: true }).click();
@@ -150,7 +152,7 @@ test("an opened Targum or Talmud text is marked Aramaic; a midrash stays Hebrew"
 
 test("a text opened in More on this verse names its English, leads with it, credits it first, and its Hebrew follows the size control (N5)", async ({ page }) => {
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await (await more(page, "Genesis 1:2")).click();
   await panel(page).getByRole("button", { name: "Ramban on Genesis 1:2 · 3 comments", exact: true }).click();
   // The segment with English leads in English under an "English" tag; the segment with Hebrew only has no tag.
@@ -162,7 +164,7 @@ test("a text opened in More on this verse names its English, leads with it, cred
     await page.keyboard.press("Escape");
     await closeNotes(page);
     await page.getByRole("button", { name: /^Text size/ }).click();
-    await page.locator(`.toolbar-menu [data-size="${id}"]`).click();
+    await page.locator(`.toolbar-menu:popover-open [data-size="${id}"]`).click();
     await (await more(page, "Genesis 1:2")).click();
     const ramban = panel(page).getByRole("button", { name: "Ramban on Genesis 1:2 · 3 comments", exact: true });
     if ((await ramban.getAttribute("aria-expanded")) !== "true") await ramban.click();

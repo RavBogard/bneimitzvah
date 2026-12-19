@@ -40,7 +40,7 @@ test("off the torah origin nothing is installable: no manifest link, no touch-ic
 
 test("with the loopback seam, the installed app links the manifest and registers the worker", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("crc.offline.force-installed", "1"));
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.locator('link[rel="manifest"][href="/api/public/manifest"]')).toHaveCount(1);
   await expect(page.locator('link[rel="apple-touch-icon"][href="/brand/apple-180.png"]')).toHaveCount(1);
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration("/"))?.active?.scriptURL ?? null), { timeout: 30_000 }).toMatch(/\/sw\.js$/);
@@ -83,16 +83,16 @@ test("offline, the installed app opens this week's reading from its shell and a 
   test.skip(testInfo.project.name !== "phone", "one device is enough for the worker");
   test.setTimeout(240_000);
   const app = await installedApp(context);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.getByRole("heading", { level: 1, name: "Synthetic", exact: true })).toBeVisible();
   await saved(page);
   for (const pack of await packs(page)) expect(pack.assets.every(asset => asset === "/api/shermet-audio/catalog" || /^\/(?:api\/public\/(?:reading|text|reference\/short|aliyot|portion-summary)\?|reference-audio\/short-v1\/[a-f0-9]{64}\.mp3$)/.test(asset)), pack.key).toBe(true);
   // One controlled visit, so every build file the reader loads is in the shell.
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.locator(".study-verses").getByRole("heading", { name: "Genesis 12:1", exact: true })).toBeVisible();
 
   await app.offline(true);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.getByRole("heading", { level: 1, name: "Synthetic", exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".study-verses").getByRole("heading", { name: "Genesis 12:1", exact: true })).toBeVisible();
   await expect(page.locator("[data-offline-pill]")).toHaveText(/^Offline · saved until \w{3} \d{1,2} \w{3}$/);
@@ -113,7 +113,7 @@ test("offline, the installed app opens this week's reading from its shell and a 
     await cache.put(key, new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } }));
   }, [OFFLINE_CACHE, INDEX] as const);
   app.state.fromWorker.length = 0;
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.getByRole("heading", { name: "The reading didn’t load", exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("[data-offline-expiry]")).toContainText("Saved readings stay on this device for 14 days after you last opened CRC Torah online.");
   expect(app.state.fromWorker.filter(path => path.startsWith("/reference-audio/") || /^\/api\/public\/(?:reading|text|reference|aliyot|portion-summary)/.test(path))).toEqual([]);
@@ -128,7 +128,7 @@ test("offline on a phone, an exact owner-pack passage reopens from the built rea
   // synthetic public sources and the ordinary owner-checked packer.
   await context.route("**/api/offline/packs", route => app.state.offline ? route.abort("internetdisconnected")
     : route.fulfill({ json: { owner, packs: [{ kind: "torah", ref, name: null }], evening: false } }));
-  const href = "/read?ref=Genesis+1%3A1-3&kind=torah";
+  const href = "/read?ref=Genesis+1%3A1-3&kind=torah&step=chant";
   await page.goto(href);
   await expect(page.locator('.study-verses [data-verse-ref="Genesis 1:1"]')).toBeVisible();
   await expect.poll(() => page.evaluate(async ([name, key, expectedOwner, expectedRef]) => {
@@ -285,10 +285,10 @@ test("offline, a normally saved Shermet verse plays at its teaching tempo withou
   });
   await saved(page);
   expect((await packs(page)).find(pack => pack.key.startsWith("week:"))?.assets).toContain(`/api/shermet-audio?${new URLSearchParams({ ref })}`);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.locator(`.study-verses [data-verse-ref="${ref}"]`)).toBeVisible();
   const before = networkMedia; app.state.fromWorker.length = 0;
-  await app.offline(true); await page.goto("/read");
+  await app.offline(true); await page.goto("/read?step=chant");
   const row = page.locator(`.study-verses [data-verse-ref="${ref}"]`);
   await expect(row).toBeVisible({ timeout: 30_000 });
   await row.locator('[data-word-index="0"]').first().click();

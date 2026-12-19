@@ -31,9 +31,9 @@ test("the home is CRC Torah's front door: This week, then the Beit Mitzvah door,
   expect(beit).toBeGreaterThan(week);
   expect(learn).toBeGreaterThan(beit);
   expect(markup).toContain(">This Shabbat</p>");
-  expect(markup).toContain('<a class="button-start" href="/read">Practice a reading</a>');
+  expect(markup).toContain('<a class="button-start" href="/read?step=chant">Practice a reading</a>');
   // Study opens the same reading in the Study lens.
-  expect(markup).toContain('href="/read?lens=study">Study Torah</a>');
+  expect(markup).toContain('href="/read">Study Torah</a>');
   expect(markup).toContain('id="beit-mitzvah-title"');
   expect(markup).toContain(">Your readings</h2>");
   expect(markup).toContain(">Save the readings you’re working on, mark verses, keep notes. Beit Mitzvah students and families find their assigned reading and tutor here too.</p>");
@@ -69,8 +69,8 @@ test("while This week loads it shows one quiet skeleton line, and Lein and Study
   const markup = renderToStaticMarkup(createElement(ThisWeekView, { state: { date: "2026-10-24", status: "loading" } }));
   expect(markup.match(/data-skeleton/g)).toHaveLength(1);
   expect(markup).toContain('<span class="sr-only">This week’s reading</span>');
-  expect(markup).toContain('href="/read">Practice a reading</a>');
-  expect(markup).toContain('href="/read?lens=study">Study Torah</a>');
+  expect(markup).toContain('href="/read?step=chant">Practice a reading</a>');
+  expect(markup).toContain('href="/read">Study Torah</a>');
   expect(markup).not.toMatch(/spinner|Loading/i);
 });
 
@@ -80,8 +80,8 @@ test("when the reading call fails, This week says so plainly and Lein and Study 
     expect(markup).toContain('id="this-week-title"');
     expect(markup).toMatch(/<h1 [^>]*id="this-week-title"[^>]*>This week’s reading<\/h1>/);
     expect(markup).not.toContain("data-skeleton");
-    expect(markup).toContain('href="/read">Practice a reading</a>');
-    expect(markup).toContain('href="/read?lens=study">Study Torah</a>');
+    expect(markup).toContain('href="/read?step=chant">Practice a reading</a>');
+    expect(markup).toContain('href="/read">Study Torah</a>');
     expect(markup.includes("Saturday, October 24, 2026")).toBe(date !== null);
   }
 });
@@ -101,8 +101,8 @@ test("on a Saturday the home leads with the next Shabbat: its label, its own add
   expect(markup).toContain(">Next Shabbat</p>");
   expect(markup).not.toContain(">This Shabbat</p>");
   expect(markup).toContain('<time dateTime="2026-10-31">Saturday, October 31, 2026</time>');
-  expect(markup).toContain('href="/read?date=2026-10-31">Practice a reading</a>');
-  expect(markup).toContain('href="/read?date=2026-10-31&amp;lens=study">Study Torah</a>');
+  expect(markup).toContain('href="/read?date=2026-10-31&amp;step=chant">Practice a reading</a>');
+  expect(markup).toContain('href="/read?date=2026-10-31">Study Torah</a>');
   expect(markup).toContain('href="/read">This Shabbat</a>');
   // Any other day: as before, and no second link.
   const plain = renderToStaticMarkup(createElement(ThisWeekView, { state: { date: "2026-10-24", status: "ready", week: week("2026-10-24") } }));
@@ -121,7 +121,7 @@ test("invitation and sign-in entry stay plain pages with no doors, even if asked
     expect(markup).not.toContain("data-door");
     expect(markup).not.toContain("Learn to lein");
     expect(markup).not.toContain("this-week-title");
-    expect(markup).not.toContain('href="/read?lens=study"');
+    expect(markup).not.toContain('lens=');
     expect(markup).toContain('<h2 id="entry-title"');
     expect(markup).toContain('>CRC Torah</a>');
   }
@@ -161,7 +161,7 @@ test("Find a reading sits under the hero and above the doors, with the Coming up
   expect(markup).toContain('data-place="home"');
   expect(markup).toMatch(/<label[^>]*>Find a reading<\/label>/);
   // The hero's Lein and Study stay, and the chips are placeholders until the calendar arrives.
-  expect(markup).toContain('href="/read">Practice a reading</a>');
+  expect(markup).toContain('href="/read?step=chant">Practice a reading</a>');
   expect(markup).toContain('data-state="loading"');
 });
 

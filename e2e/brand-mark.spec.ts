@@ -51,7 +51,7 @@ test("from 320px the bar is one line with the disc and the name always shown; th
   test.skip(info.project.name !== "desktop", "Sets its own widths");
   for (const width of [320, 340, 360, BETA_BREAKPOINT - 1, BETA_BREAKPOINT, 400, 430, 479, 480, 559, 560, 600, 1024]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/read");
+    await page.goto("/read?step=chant");
     const state = await barState(page);
     expect(state.overflow, `${width}px overflow`).toBeLessThanOrEqual(0);
     expect(state.lines, `${width}px one line`).toBe(1);

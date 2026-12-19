@@ -79,8 +79,9 @@ export function ThisWeekView({ state, quiet = false, label, titleRef, actions }:
       {week?.torah && <> · Torah <bdi dir="ltr">{displayRange(week.torah.ranges)}</bdi></>}
       {week?.haftarah && <> · Haftarah <bdi dir="ltr">{displayRange(week.haftarah.ranges)}</bdi></>}</p>
     <div className={styles.actions}>{actions ?? <>
-      <a className={quiet ? "button-hero-secondary" : "button-start"} href={state.next && state.date ? readAddress({ mode: "week", date: state.date, kind: null }) : "/read"}>Practice a reading</a>
-      <a className="button-hero-secondary" href={state.next && state.date ? readAddress({ mode: "week", date: state.date, kind: null }, { study: true }) : "/read?lens=study"}>Study Torah</a>
+      {/* The one reading page (2026-12-19): practicing opens its Chant tab, studying its Overview (the page's first tab). */}
+      <a className={quiet ? "button-hero-secondary" : "button-start"} href={state.next && state.date ? readAddress({ mode: "week", date: state.date, kind: null }, { step: "chant" }) : "/read?step=chant"}>Practice a reading</a>
+      <a className="button-hero-secondary" href={state.next && state.date ? readAddress({ mode: "week", date: state.date, kind: null }) : "/read"}>Study Torah</a>
     </>}</div>
   </section>;
 }

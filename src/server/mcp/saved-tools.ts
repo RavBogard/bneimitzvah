@@ -28,7 +28,7 @@ const described = (origin: string, reading: McpSavedReading) => {
   const target = { mode: "saved" as const, id: reading.id };
   return { ...reading, passage: display(reading.ranges),
     statement: `${reading.name}: ${reading.kind === "torah" ? "Torah" : "Haftarah"}, ${display(reading.ranges)} (${reading.verseCount} verse${reading.verseCount === 1 ? "" : "s"})${reading.date ? `, for ${reading.date}` : ""}.`,
-    studyLink: `${origin}${readAddress(target, { today: null, study: true })}`, printLink: `${origin}${printAddress(target, undefined, { today: null })}` };
+    studyLink: `${origin}${readAddress(target, { today: null, step: "read" })}`, printLink: `${origin}${printAddress(target, undefined, { today: null })}` };
 };
 const HINTS: Readonly<Record<string, string>> = Object.freeze({
   conflict: "The reading changed since your last read (in the portal or another conversation): current is how it stands now. Show the person, then resend with its revision if they still want the change.",

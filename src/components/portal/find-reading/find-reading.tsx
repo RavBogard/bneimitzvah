@@ -50,13 +50,13 @@ export function keyAction(key: string, active: number, count: number): { active:
 }
 
 type ViewProps = Readonly<{
-  place: FindPlace; study?: boolean; add?: boolean; prepare?: boolean; calendar: FindCalendar; text: string; active: number;
+  place: FindPlace; add?: boolean; prepare?: boolean; calendar: FindCalendar; text: string; active: number;
   onText?(text: string): void; onKey?(event: KeyboardEvent<HTMLInputElement>): void; onOpen?(address: string): void; onRetry?(): void;
   onPickDate?(date: string): void; inputRef?: React.Ref<HTMLInputElement>; dateRef?: React.Ref<HTMLInputElement>; onActive?(index: number): void;
 }>;
 
 /** The field and its answers, with every state passed in: the page's state lives in `FindReading`. */
-export function FindReadingView({ place, study, add, prepare, calendar, text, active, onText, onKey, onOpen, onRetry, onPickDate, inputRef, dateRef, onActive }: ViewProps) {
+export function FindReadingView({ place, add, prepare, calendar, text, active, onText, onKey, onOpen, onRetry, onPickDate, inputRef, dateRef, onActive }: ViewProps) {
   const id = useId(), list = `${id}-list`, optionId = (i: number) => `${id}-option-${i}`;
   const rows = calendar.status === "ready" ? calendar.rows : [], today = calendar.status === "ready" ? calendar.today : null;
   const results = useMemo(() => text.trim() ? findReadings(text, { calendar: rows, today: today ?? congregationToday() }) : [], [text, rows, today]);
@@ -78,7 +78,7 @@ export function FindReadingView({ place, study, add, prepare, calendar, text, ac
     <ul id={list} className={styles.results} role="listbox" aria-label="Readings found" hidden={results.length === 0}>
       {results.map((result, i) => <li key={`${result.kind}-${result.kind === "named" ? result.slug : result.kind === "date" ? result.date : result.ref}`} id={optionId(i)} role="option" aria-selected={i === active}
         className={styles.option} data-active={i === active ? "" : undefined} onMouseEnter={() => onActive?.(i)} onMouseDown={event => event.preventDefault()}
-        onClick={() => onOpen?.(addressOf(result, { study, add, prepare }))}>{resultLabel(result)}</li>)}
+        onClick={() => onOpen?.(addressOf(result, { add, prepare }))}>{resultLabel(result)}</li>)}
     </ul>
     <p className={styles.none} role="status">{noMatch ? NO_MATCH_LINE(text.trim()) : ""}</p>
     {place !== "index" && <div className={styles.coming} data-state={calendar.status}>
@@ -88,7 +88,7 @@ export function FindReadingView({ place, study, add, prepare, calendar, text, ac
         : <ul className={styles.chips} aria-labelledby={`${id}-coming`} aria-busy={calendar.status === "loading"}>
           {calendar.status === "loading" ? Array.from({ length: CHIP_COUNT }, (_, i) => <li key={i} className={styles.chipSkeleton} aria-hidden="true" />)
             : chips.map(row => {
-              const address = row.date === shabbatOnOrAfter(calendar.today) ? readAddress({ mode: "week", date: row.date, kind: null }, { today: row.date, study }) : readAddress({ mode: "week", date: row.date, kind: null }, { study });
+              const address = row.date === shabbatOnOrAfter(calendar.today) ? readAddress({ mode: "week", date: row.date, kind: null }, { today: row.date }) : readAddress({ mode: "week", date: row.date, kind: null });
               const href = add ? saveReturnAddress(address) : address;
               return <li key={row.date}><a className={styles.chip} href={href} data-chip-date={row.date} onClick={open(href)}>{chipLabel(row, calendar.today)}</a></li>;
             })}
@@ -99,10 +99,10 @@ export function FindReadingView({ place, study, add, prepare, calendar, text, ac
 }
 
 /**
- * Opening: `onOpen(address)` when given (the Change sheet closes first), else the browser goes there. `study` keeps the Study lens;
+ * Opening: `onOpen(address)` when given (the Change sheet closes first), else the browser goes there. A reading opens on its own first tab;
  * `add` carries the save offer to the reading it opens (the way back from "Add a reading" on My Readings).
  */
-export function FindReading({ place, study, add, prepare, onOpen }: { place: FindPlace; study?: boolean; add?: boolean; prepare?: boolean; onOpen?(address: string): void }) {
+export function FindReading({ place, add, prepare, onOpen }: { place: FindPlace; add?: boolean; prepare?: boolean; onOpen?(address: string): void }) {
   const [calendar, setCalendar] = useState<FindCalendar>({ status: "loading" }), [text, setText] = useState(""), [active, setActive] = useState(-1);
   const [attempt, setAttempt] = useState(0), dateRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -115,14 +115,14 @@ export function FindReading({ place, study, add, prepare, onOpen }: { place: Fin
   const rows = calendar.status === "ready" ? calendar.rows : [], today = calendar.status === "ready" ? calendar.today : null;
   const results = useMemo(() => text.trim() ? findReadings(text, { calendar: rows, today: today ?? congregationToday() }) : [], [text, rows, today]);
   const go = (address: string) => { if (onOpen) onOpen(address); else goToReading(address); };
-  return <FindReadingView place={place} study={study} add={add} prepare={prepare} calendar={calendar} text={text} active={active} dateRef={dateRef}
+  return <FindReadingView place={place} add={add} prepare={prepare} calendar={calendar} text={text} active={active} dateRef={dateRef}
     onText={value => { setText(value); setActive(-1); }} onActive={setActive} onOpen={go} onRetry={() => setAttempt(n => n + 1)}
     onKey={event => {
       if (event.key === "Escape") { setText(""); setActive(-1); return; }
       const action = keyAction(event.key, active, results.length);
       if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter") event.preventDefault();
       setActive(action.active);
-      if (action.open !== null) go(addressOf(results[action.open], { study, add, prepare }));
+      if (action.open !== null) go(addressOf(results[action.open], { add, prepare }));
     }}
-    onPickDate={value => { try { go(addressOf({ kind: "date", date: shabbatOnOrAfter(value), name: null }, { study, add })); } catch { /* not a date */ } }} />;
+    onPickDate={value => { try { go(addressOf({ kind: "date", date: shabbatOnOrAfter(value), name: null }, { add })); } catch { /* not a date */ } }} />;
 }

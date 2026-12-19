@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
 import { parseReadAddress, readAddress } from "../../src/components/portal/public-reading/urls";
-import { homeStepOf } from "../../src/components/portal/public-reading/week-home";
 import { parsePrintAddress, printAddress, PRINT_PATH } from "../../src/lib/print/print-address";
 import { DEFAULT_FORMAT } from "../../src/lib/print/sheet-format";
 import { MAX_PRINTED_STARS, parseStarParams, printableStarred, starredHighlights, starEntries } from "../../src/lib/print/starred";
@@ -11,22 +10,22 @@ import type { WeeklyStudyHighlight } from "../../src/lib/readings/weekly-sources
 // verse references, invented citations and invented text runs; no licensed text.
 const week = { mode: "week", date: "2026-10-31", kind: null } as const;
 
-test("a passage link: one canonical Torah ref, written only on Reading, read back in canonical form, anything else ignored", () => {
-  const address = readAddress(week, { study: true, step: "reading", passage: "Genesis 18:30-19:3" });
-  expect(address).toBe("/read?date=2026-10-31&lens=study&step=reading&passage=Genesis+18%3A30-19%3A3");
-  expect(parseReadAddress(address.slice(5))).toMatchObject({ target: week, study: true, step: "reading", passage: "Genesis 18:30-19:3" });
-  // Not on another step, not for a haftarah, and not when it is not a passage.
-  expect(readAddress(week, { study: true, step: "sources", passage: "Genesis 18:30-19:3" })).not.toContain("passage=");
-  expect(readAddress({ ...week, kind: "haftarah" }, { study: true, step: "reading", passage: "Genesis 18:30-19:3" })).not.toContain("passage=");
-  expect(readAddress(week, { study: true, step: "reading", passage: "Genesis 99:1" })).not.toContain("passage=");
+test("a passage link: one canonical Torah ref, written only on Read, read back in canonical form, anything else ignored", () => {
+  const address = readAddress(week, { step: "read", passage: "Genesis 18:30-19:3" });
+  expect(address).toBe("/read?date=2026-10-31&step=read&passage=Genesis+18%3A30-19%3A3");
+  expect(parseReadAddress(address.slice(5))).toMatchObject({ target: week, step: "read", passage: "Genesis 18:30-19:3" });
+  // Not on another tab, not for a haftarah, and not when it is not a passage.
+  expect(readAddress(week, { step: "sources", passage: "Genesis 18:30-19:3" })).not.toContain("passage=");
+  expect(readAddress({ ...week, kind: "haftarah" }, { step: "read", passage: "Genesis 18:30-19:3" })).not.toContain("passage=");
+  expect(readAddress(week, { step: "read", passage: "Genesis 99:1" })).not.toContain("passage=");
   for (const bad of ["Genesis 99:1", "Isaiah 54:1-5", "", "x".repeat(400), "Genesis 18:1-5&passage=Genesis 18:6"])
     expect(parseReadAddress(`?date=2026-10-31&passage=${encodeURIComponent(bad)}`).passage, bad).toBeUndefined();
   expect(parseReadAddress("?date=2026-10-31&passage=Genesis+18:1-5&passage=Genesis+18:6").passage).toBeUndefined();
   expect(parseReadAddress("?date=2026-10-31&kind=haftarah&passage=Genesis+18:1-5").passage).toBeUndefined();
-  // A link opens Reading; the step it names wins.
-  expect(homeStepOf({ verse: null, passage: "Genesis 18:1-5" })).toBe("reading");
-  expect(homeStepOf({ verse: null, passage: "Genesis 18:1-5", step: "sources" })).toBe("sources");
-  expect(homeStepOf({ verse: null })).toBe("overview");
+  // A link opens Read; the tab it names wins; with neither, the page's own first tab.
+  expect(parseReadAddress("?date=2026-10-31&passage=Genesis+18%3A1-5").step).toBe("read");
+  expect(parseReadAddress("?date=2026-10-31&passage=Genesis+18%3A1-5&step=sources").step).toBe("sources");
+  expect(parseReadAddress("?date=2026-10-31").step).toBeUndefined();
 });
 
 test("print with starred sources: the default address is unchanged; stars ride only on a dated Torah passage, deduplicated, well formed and capped", () => {

@@ -97,7 +97,7 @@ test("a pick names a section, and a section names a pick", () => {
 });
 
 test("&pick= is read and written for a Shabbat's Torah, and for nothing else", () => {
-  expect(parseReadAddress("?date=2026-10-31&pick=aliyah-4")).toEqual({ target: { mode: "week", date: "2026-10-31", kind: null }, verse: null, study: false, pick: "aliyah-4" });
+  expect(parseReadAddress("?date=2026-10-31&pick=aliyah-4")).toEqual({ target: { mode: "week", date: "2026-10-31", kind: null }, verse: null, step: "chant", pick: "aliyah-4" });
   expect(parseReadAddress("?date=2026-10-31&pick=maftir&lens=study").pick).toBe("maftir");
   expect(parseReadAddress("?date=2026-10-31&pick=triennial").pick).toBe("triennial");
   // Full is the default and is left out; nonsense and a haftarah carry none.
@@ -105,7 +105,7 @@ test("&pick= is read and written for a Shabbat's Torah, and for nothing else", (
     expect(parseReadAddress(search), search).not.toHaveProperty("pick");
   const target = { mode: "week", date: "2026-10-31", kind: null } as const;
   expect(readAddress(target, { today: "2026-10-24", pick: "aliyah-4" })).toBe("/read?date=2026-10-31&pick=aliyah-4");
-  expect(readAddress(target, { today: "2026-10-24", pick: "aliyah-4", verse: 3, study: true })).toBe("/read?date=2026-10-31&pick=aliyah-4&verse=3&lens=study");
+  expect(readAddress(target, { today: "2026-10-24", pick: "aliyah-4", verse: 3, step: "read" })).toBe("/read?date=2026-10-31&pick=aliyah-4&verse=3&step=read");
   expect(readAddress(target, { today: "2026-10-31", pick: "aliyah-4" })).toBe("/read?pick=aliyah-4");
   expect(readAddress(target, { today: "2026-10-24", pick: "full" })).toBe("/read?date=2026-10-31");
   expect(readAddress({ ...target, kind: "haftarah" }, { today: "2026-10-24", pick: "aliyah-4" })).toBe("/read?date=2026-10-31&kind=haftarah");

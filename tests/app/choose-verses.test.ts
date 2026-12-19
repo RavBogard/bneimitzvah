@@ -104,9 +104,9 @@ test("going back to a selection opens at the verse the reader was on, or the sel
 
 test("a /read address carries the marked selection only when it is a valid passage inside the whole one", () => {
   const whole = "Genesis 12:1-17:27", mark = "Genesis 12:1-3; Genesis 12:8-9";
-  const address = readAddress({ mode: "ref", ref: whole, kind: "torah", mark }, { verse: 4, study: true });
-  expect(address).toBe(`/read?ref=${encodeURIComponent(whole).replace(/%20/g, "+")}&kind=torah&mark=${encodeURIComponent(mark).replace(/%20/g, "+")}&verse=4&lens=study`);
-  expect(parseReadAddress(address.slice(address.indexOf("?")))).toEqual({ target: { mode: "ref", ref: whole, kind: "torah", mark }, verse: 4, study: true });
+  const address = readAddress({ mode: "ref", ref: whole, kind: "torah", mark }, { verse: 4, step: "chant" });
+  expect(address).toBe(`/read?ref=${encodeURIComponent(whole).replace(/%20/g, "+")}&kind=torah&mark=${encodeURIComponent(mark).replace(/%20/g, "+")}&verse=4&step=chant`);
+  expect(parseReadAddress(address.slice(address.indexOf("?")))).toEqual({ target: { mode: "ref", ref: whole, kind: "torah", mark }, verse: 4, step: "chant" });
   const plain = readAddress({ mode: "ref", ref: whole, kind: "torah" });
   expect(plain).not.toContain("mark");
   expect(parseReadAddress(plain.slice(plain.indexOf("?"))).target).toEqual({ mode: "ref", ref: whole, kind: "torah" });

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { commentaryCandidates, commentaryEditionUrl, parseCommentaryChapter } from "../src/lib/readings/commentary";
 import { thisShabbat } from "../src/lib/readings/public-shabbat";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
-import { closeNotes, verseNotes } from "./study-sheet";
+import { closeNotes, verseNotes, openStudy } from "./study-sheet";
 
 // The built, unconfigured production server. Every reading and commentary answer is a synthetic
 // route fulfilment: invented syllables and numbered English only, never a verse, a translation or a
@@ -40,11 +40,12 @@ async function mock(page: Page, options: Mocks = {}) {
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (url.pathname === "/api/public/reading") {
       const strip = ({ refs: _r, chapter: _c, ...rest }: (typeof passages)[keyof typeof passages]) => rest;
+      if (q.get("ref")) return json({ ref: q.get("ref"), kind: q.get("kind"), passage: strip(passages[q.get("kind") as "torah" | "haftarah"]), listening: { pocketTorah: false } });
       return json({ date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false }, torah: strip(passages.torah), haftarah: strip(passages.haftarah) });
     }
     if (url.pathname === "/api/public/text") {
       const passage = passages[q.get("kind") as "torah" | "haftarah"], [book, number] = [passage.chapter.slice(0, passage.chapter.lastIndexOf(" ")), passage.chapter.slice(passage.chapter.lastIndexOf(" ") + 1)];
-      return json({ kind: passage.kind, date: q.get("date"), offset: 0, nextOffset: null, totalVerses: passage.verseCount, translation: { key: "jps2023", status: "available" },
+      return json({ kind: passage.kind, ...q.get("ref") ? { ref: q.get("ref") } : { date: q.get("date") }, offset: 0, nextOffset: null, totalVerses: passage.verseCount, translation: { key: "jps2023", status: "available" },
         verses: passage.refs.map((ref, index) => verseOf(ref, index)),
         chapters: [{ ref: passage.chapter, sefariaUrl: `https://www.sefaria.org/${encodeURIComponent(book)}.${number}`, fetchedAt: 0, hash: "c".repeat(64), editions: [studyEditions.mam, studyEditions.jps2023] }] });
     }
@@ -61,43 +62,45 @@ async function mock(page: Page, options: Mocks = {}) {
 }
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const rows = (page: Page) => page.locator("[data-study-rows] article[data-verse-ref]");
+/** Read's Commentaries on the passage Read has chosen (a haftarah opens whole; a Torah passage comes back chosen from this device). */
+async function commentaries(page: Page) {
+  const use = page.getByTestId("week-use-aliyah"), title = page.getByTestId("week-passage-title");
+  await expect(use.or(title).first()).toBeVisible();
+  if (await use.isVisible()) await use.click();
+  await page.getByTestId("week-more").click();
+  await page.getByTestId("week-commentaries").click();
+  await expect(rows(page).first()).toBeVisible();
+}
 
-test("/read opens in Lein; the switch opens Study verse rows with Rashi on the chosen verse, drops the tikkun and is remembered in this browser", async ({ page }) => {
+test("Chant keeps the tikkun; Read's Commentaries opens the verse rows with Rashi on each verse and no tikkun", async ({ page }) => {
   await mock(page);
-  await page.goto("/read");
-  const lein = page.getByRole("button", { name: "Lein", exact: true }), study = page.getByRole("button", { name: "Study", exact: true });
-  await expect(lein).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/read?step=chant");
   await expect(page.locator(".study-verses")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Tikkun/ })).toBeVisible();
   await expect(page.locator("[data-study-rows]")).toHaveCount(0);
-  await study.click();
-  await expect(study).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/\/read\?lens=study$/);
+  await expect(page.getByRole("group", { name: "Reading lens" })).toHaveCount(0);
+  await openStudy(page);
   await expect(rows(page)).toHaveCount(3);
   await expect(page.getByRole("button", { name: /^Tikkun/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Commentaries/ })).toBeVisible();
-  // English starts on in Study, in the verse's row; Rashi is with the verse's notes (the column, or inline on a phone), English-led, the quoted words in Hebrew in its header.
+  // English is on in the verse's row; Rashi is with the verse's notes (the column, or inline on a phone), English-led, the quoted words in Hebrew in its header.
   await expect(rows(page).nth(0).getByText("Synthetic translation Genesis 1:1")).toBeVisible();
   const first = await verseNotes(page, "Genesis 1:1");
   await expect(first.locator('[data-note-work="rashi"]').first()).toBeVisible();
   await expect(first.getByText("SYNTHETIC LEMMA ONE — synthetic comment one.")).toBeVisible();
   await expect(first.locator("bdi[lang=he]").first()).toHaveText("דֵּה וְזַח");
-  // Rashi's own Hebrew words are with it (on a phone, behind More).
   const moreHebrew = first.getByRole("button", { name: "More", exact: true }).first();
   if (await moreHebrew.count()) await moreHebrew.click();
   await expect(first.getByText("חִי כָּל", { exact: false }).first()).toBeVisible();
-  // Verse 2 has no comment, so it has no line in the column and no inline notes.
   await expect((await verseNotes(page, "Genesis 1:2")).locator('[data-note-work="rashi"]')).toHaveCount(0);
-  // Credit at the work's foot: edition, licence, via Sefaria, linked.
   await expect(page.getByText(/Metsudah Publications, 2009, via Sefaria \(CC BY\)/).first()).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Study", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(rows(page)).toHaveCount(3);
+  // No lens is remembered: the reader's own place in the address is all that comes back.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("crc-torah-lens-v1:weekly") ?? "{}").lens)).toBeUndefined();
 });
 
 test("Study plays nothing and colours nothing: plain Hebrew, no Colors, Hear verse or listen bar, a row and its notes column on a wide screen and inline notes on a phone; Lein keeps them", async ({ page }) => {
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await expect(rows(page)).toHaveCount(3);
   await expect(page.locator("[data-study-rows] [data-family]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Colors", exact: true })).toHaveCount(0);
@@ -123,14 +126,14 @@ test("Study plays nothing and colours nothing: plain Hebrew, no Colors, Hear ver
     expect(hebrew.y).toBeLessThan(english.y);
     expect((await rows(page).nth(0).getByRole("button", { name: "Copy", exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  // Lein restores Colors as it was left.
-  await page.getByRole("button", { name: "Lein", exact: true }).click();
+  // Chant keeps Colors as it was left.
+  await page.getByTestId("reading-tab-chant").click();
   await expect(page.getByRole("button", { name: "Colors", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("/read?lens=study opens Study directly; a commentary whose quoted words are in the verse once has a letter on the word and on its note, and an unmatched quote has none", async ({ page }) => {
+test("Commentaries open on the verses; a commentary whose quoted words are in the verse once has a letter on the word and on its note, and an unmatched quote has none", async ({ page }) => {
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await expect(rows(page)).toHaveCount(3);
   const first = await verseNotes(page, "Genesis 1:1");
   await expect(rows(page).nth(0).locator(".study-lemma-letter")).toHaveText("a");
@@ -146,7 +149,7 @@ test("/read?lens=study opens Study directly; a commentary whose quoted words are
 
 test("Lein stays quiet: the selected verse's tools gain Rashi (n), closed, opening in place, and absent where Rashi is silent", async ({ page }) => {
   await mock(page);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.locator(".study-verses")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Rashi/ })).toHaveCount(0);
   await page.locator('[data-hebrew-ref="Genesis 1:1"] [data-word-index="0"]').click();
@@ -168,11 +171,11 @@ test("Lein stays quiet: the selected verse's tools gain Rashi (n), closed, openi
 
 test("a commentary failure is a quiet line with Try again and never holds back the Hebrew", async ({ page }) => {
   const server = await mock(page, { commentary: "fail" });
-  await page.goto("/read?lens=study");
+  const notes = await openStudy(page);
   await expect(rows(page)).toHaveCount(3);
   await expect(rows(page).nth(0).locator(".study-hebrew")).toBeVisible();
-  // Rashi, the default, says so on its own line.
-  const status = page.getByRole("status"), line = (text: string) => status.locator("p", { hasText: text });
+  // Rashi, the default, says so on its own line (a status in Commentaries; Read's own copy-link status is outside them).
+  const status = notes.getByRole("status"), line = (text: string) => status.locator("p", { hasText: text });
   await expect(line("Rashi isn’t available right now.")).toBeVisible();
   server.recover();
   await line("Rashi isn’t available right now.").getByRole("button", { name: "Try again", exact: true }).click();
@@ -182,7 +185,7 @@ test("a commentary failure is a quiet line with Try again and never holds back t
 
 test("in Lein a commentary outage shows nothing under the selected verse, and Up close reads with its spaces", async ({ page }) => {
   await mock(page, { commentary: "fail" });
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await page.locator('[data-hebrew-ref="Genesis 1:1"] [data-word-index="0"]').click();
   const up = page.getByRole("button", { name: "View Genesis 1:1 up close", exact: true });
   await expect(up).toBeVisible();
@@ -194,7 +197,7 @@ test("in Lein a commentary outage shows nothing under the selected verse, and Up
 
 test("Study opens with Rashi on the Torah; Commentaries can add the Women's Commentary in its own colour and it is remembered; on the haftarah Rashi on the Prophets shows", async ({ page }) => {
   const server = await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await expect(rows(page)).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Commentaries: Rashi", exact: true })).toBeVisible();
   // The Women's Commentary is not on: no request, and verse 2 (where only it speaks) has no entries.
@@ -207,13 +210,14 @@ test("Study opens with Rashi on the Torah; Commentaries can add the Women's Comm
   await expect(second.getByText("synthetic paragraph")).toBeVisible();
   expect(server.calls.some(call => call.startsWith("/api/public/commentary?work=womens"))).toBe(true);
   // On the haftarah Rashi on the Prophets shows.
-  await page.getByRole("tab", { name: /^Haftarah/ }).click();
+  await page.getByTestId("passage-switch").getByRole("button", { name: /^Haftarah/ }).click();
+  await commentaries(page);
   await expect(rows(page)).toHaveCount(2);
   await expect((await verseNotes(page, "Isaiah 54:1")).getByText("Synthetic prophet comment")).toBeVisible();
   // The choice is remembered in this browser like any other.
-  await page.getByRole("tab", { name: /^Torah/ }).click();
-  await expect(rows(page)).toHaveCount(3);
+  await page.getByTestId("passage-switch").getByRole("button", { name: /^Torah/ }).click();
   await page.reload();
+  await commentaries(page);
   await expect(rows(page)).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Commentaries: Rashi, Women’s Commentary", exact: true })).toBeVisible();
 });
@@ -221,14 +225,14 @@ test("Study opens with Rashi on the Torah; Commentaries can add the Women's Comm
 test("at 360px every Study row fits with no horizontal scroll, the toolbar is one row of at most five, and controls are 44px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await mock(page);
-  await page.goto("/read?lens=study");
+  await openStudy(page);
   await expect(rows(page)).toHaveCount(3);
   expect(await noHorizontalScroll(page)).toBe(true);
   const items = page.locator(".study-toolbar .study-tool");
   expect(await items.count()).toBeLessThanOrEqual(5);
   const tops = await items.evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1);
-  for (const control of [page.getByRole("button", { name: "Lein", exact: true }), page.getByRole("button", { name: "Study", exact: true }), ...await items.all(), rows(page).nth(0).getByRole("button", { name: "Copy", exact: true })]) {
+  for (const control of [page.getByTestId("reading-tab-read"), page.getByTestId("reading-tab-chant"), ...await items.all(), rows(page).nth(0).getByRole("button", { name: "Copy", exact: true })]) {
     const box = await control.boundingBox();
     expect(box && box.height >= 44, "control is at least 44px tall").toBe(true);
   }
@@ -239,7 +243,8 @@ test("at 360px every Study row fits with no horizontal scroll, the toolbar is on
     expect(box && box.height >= 44, "control is at least 44px tall").toBe(true);
   }
   await closeNotes(page);
-  await page.getByRole("tab", { name: /^Haftarah/ }).click();
+  await page.getByTestId("passage-switch").getByRole("button", { name: /^Haftarah/ }).click();
+  await commentaries(page);
   await expect(rows(page)).toHaveCount(2);
   expect(await noHorizontalScroll(page)).toBe(true);
 });

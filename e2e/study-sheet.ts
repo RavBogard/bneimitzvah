@@ -32,3 +32,20 @@ export async function verseNotes(page: Page, ref: string): Promise<Locator> {
   await expect(item.locator("[data-study-notes]")).toBeVisible();
   return item;
 }
+
+/**
+ * The one reading page (2026-12-19): what was the Study lens is Read's Commentaries. Opens `address` (Read on this week by default), takes the
+ * section shown (or the passage the address already chose) and opens Commentaries, where the verse rows, their notes and the verse tools are.
+ */
+export async function openStudy(page: Page, address = "/read?step=read"): Promise<Locator> {
+  await page.goto(address);
+  const use = page.getByTestId("week-use-aliyah"), title = page.getByTestId("week-passage-title");
+  await expect(use.or(title).first()).toBeVisible();
+  if (await use.isVisible()) await use.click();
+  await expect(title).toBeVisible();
+  await page.getByTestId("week-more").click();
+  await page.getByTestId("week-commentaries").click();
+  const notes = page.locator("[data-week-commentaries]");
+  await expect(notes.locator("[data-verse-ref]").first()).toBeVisible();
+  return notes;
+}

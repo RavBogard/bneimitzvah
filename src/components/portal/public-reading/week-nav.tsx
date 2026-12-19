@@ -9,7 +9,7 @@ import { readAddress } from "./urls";
 import styles from "./week-home.module.css";
 
 /**
- * Stepping between weeks on the weekly home (Daniel, 2026-12-19, approving the comparison's item 7; the 2026-10-27 ruling retired week arrows from
+ * Stepping between weeks on a Shabbat's reading page (Daniel, 2026-12-19, approving the comparison's item 7; the 2026-10-27 ruling retired week arrows from
  * the general reader, and they return only here): the previous and next Shabbat beside Change, a way back to this week when the page is on another,
  * and in the Change sheet every portion, by book, opening the next Shabbat it is read.
  */
@@ -32,7 +32,7 @@ export function WeekArrows({ date, today, onWeek }: { date: string; today: strin
     <button type="button" className={styles.weekArrow} aria-label={WEEK_NAV_STRINGS.previous} data-testid="week-previous" onClick={() => onWeek(addDays(date, -7))}>{chevron("M14.5 6l-6 6 6 6")}</button>
     <button type="button" className={styles.weekArrow} aria-label={WEEK_NAV_STRINGS.next} data-testid="week-next" onClick={() => onWeek(addDays(date, 7))}>{chevron("M9.5 6l6 6-6 6")}</button>
     </span>
-    {today && today !== date && <a className={styles.thisWeek} href={readAddress({ mode: "week", date: null, kind: null }, { study: true })} data-testid="week-this"
+    {today && today !== date && <a className={styles.thisWeek} href={readAddress({ mode: "week", date: null, kind: null })} data-testid="week-this"
       onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onWeek(today); }}>{WEEK_NAV_STRINGS.thisWeek}</a>}
   </span>;
 }
@@ -49,8 +49,8 @@ export function AllPortions({ today, close }: { today: string | null; close(then
     return () => controller.abort();
   }, [open, attempt]);
   const books = useMemo(() => allPortions(calendar.status === "ready" ? calendar.rows : [], congregationToday()), [calendar]);
-  // A portion the calendar does not reach (or while it is not here) opens as a named reading, in Study as here.
-  const href = (slug: string, next: string | null) => next ? readAddress({ mode: "week", date: next, kind: null }, { today, study: true }) : readAddress({ mode: "named", slug, passage: 1 }, { study: true });
+  // A portion the calendar does not reach (or while it is not here) opens as a named reading; each on its first tab, the Overview.
+  const href = (slug: string, next: string | null) => next ? readAddress({ mode: "week", date: next, kind: null }, { today }) : readAddress({ mode: "named", slug, passage: 1 });
   return <section className={styles.allPortions} aria-labelledby={`${id}-heading`} data-testid="week-all-portions">
     <h3 id={`${id}-heading`} className={styles.allHeading}>
       <button type="button" className={styles.allToggle} aria-expanded={open} aria-controls={`${id}-list`} data-testid="week-all-portions-toggle" onClick={() => setOpen(value => !value)}>

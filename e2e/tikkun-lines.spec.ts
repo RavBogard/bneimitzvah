@@ -98,7 +98,7 @@ async function open(page: Page, sample: Sample, options: { width: number; size: 
   await page.emulateMedia({ colorScheme: options.dark ? "dark" : "light" });
   await page.setViewportSize({ width: options.width, height: 900 });
   await mock(page, sample);
-  await page.goto("/read");
+  await page.goto("/read?step=chant");
   await expect(page.locator(".study-verses [data-tikkun-ref]").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   // Lines settle once measured; wait for a stable count of rows.
