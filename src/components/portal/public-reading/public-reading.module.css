@@ -66,6 +66,17 @@
 .portion select { display: inline-block; width: auto; max-width: 100%; min-height: 44px; }
 /* Choose verses and Whole portion, under the lens row. */
 .chooseRow { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin-block: 0.5rem 1rem; }
+/* Study's weekly preparation sits beside its approved About card on a wide reading desk. */
+.studyPrep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.58fr); gap: 0 1.5rem; align-items: start; }
+.studyPrep:not(:has([data-study-about])) { grid-template-columns: minmax(0, 68ch); }
+.studyPrep:not(:has([data-study-about])) > :global([data-weekly-guide]) { grid-column: 1; }
+.guideTrigger { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 44px; padding-inline: 0.625rem; border: 0; background: transparent; color: var(--color-action); font: inherit; font-size: 0.9375rem; font-weight: 700; }
+.guideTrigger::after { content: ""; inline-size: 0.45rem; block-size: 0.45rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.125rem) rotate(45deg); transition: transform 160ms var(--ease-settle); }
+.guideTrigger[aria-expanded="true"] { color: var(--color-ink); }
+.guideTrigger[aria-expanded="true"]::after { transform: translateY(0.125rem) rotate(225deg); }
+.guideTrigger:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 6px; }
+.studyPrep > :global([data-study-about]) { grid-column: 1; }
+.studyPrep > :global([data-weekly-guide]), .studyPrep > :global([data-weekly-guide]) + * { grid-column: 2; }
 @media (max-width: 640px) {
   .readHeader { margin-block-end: .25rem; }
   .readHeader .titleLine { line-height: 1.4; }
@@ -77,6 +88,10 @@
   .weeks > :global(.button-hero-secondary) { flex: 1 1 auto; justify-content: center; }
   .picker { flex: 1 1 100%; justify-content: space-between; }
   .signIn a { width: 100%; }
+  .studyPrep { display: block; }
+  :global(.reading-lens-row):has(.guideTrigger) .passageTabs { flex: 1 1 auto; min-width: 0; }
+  :global(.reading-lens-row):has(.guideTrigger) .passageTab { gap: 0; }
+  :global(.reading-lens-row):has(.guideTrigger) .passageTab small { display: none; }
 }
 /* The workspace reading (Hebrew first, 2026-10-28): the name and its pills share one row at every width; the name may wrap, a pill never does. */
 :global(.reading-hero) .titleRow { flex-wrap: nowrap; align-items: flex-start; }

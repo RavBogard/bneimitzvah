@@ -47,7 +47,7 @@ export type ChoosePlan = Readonly<{
   /** Told when choosing starts and ends, so the page can put away its own Save of the whole passage while the bar's Save is the one. */
   onChoosing?(choosing: boolean): void;
   /** Hands the page the way to start choosing (null while choosing), for the Save sheet's Choose verses row. */
-  register?(begin: (() => void) | null): void;
+  register?(begin: ((add?: readonly string[]) => void) | null): void;
   /** The verse the reader is on, as it changes, so a whole portion (or the way back) opens at the same place. */
   onPlace?(ref: string | null): void;
 }>;
@@ -76,9 +76,11 @@ export function useVerseChoice(plan: ChoosePlan | undefined, order: readonly str
     change(next); setAnchor(ref); setRangeMode(false);
   }, [order, selected, anchor, rangeMode]);
 
-  const begin = () => {
+  const begin = (add?: readonly string[]) => {
     if (!plan) return;
-    change(selectionFromRanges(plan.start, kind) ?? new Set()); setAnchor(null); setRangeMode(false); setNote(""); setChoosing(true);
+    const incoming = selectionFromRanges(add ?? plan.start, kind) ?? new Set<string>(), next = add && choosing ? new Set([...selected, ...incoming]) : incoming;
+    if (!fitsGroups(order, next)) { setNote(CHOOSE_STRINGS.tooMany); return; }
+    change(next); setAnchor(null); setRangeMode(false); setNote(""); setChoosing(true);
   };
   const registered = useRef(plan?.register); registered.current = plan?.register;
   useEffect(() => { registered.current?.(plan && !choosing ? begin : null); });
@@ -101,13 +103,15 @@ export function useVerseChoice(plan: ChoosePlan | undefined, order: readonly str
   useEffect(() => { told.current?.(choosing); return () => told.current?.(false); }, [choosing]);
   const view: VerseChoiceView | undefined = plan ? { choosing, selected, marked, onToggle } : undefined;
   // In the More sheet the sheet closes first, so the bar that opens is the one that takes focus.
-  const button = plan && !plan.hideButton && !choosing ? <button type="button" ref={opener} className="button-secondary" onClick={() => more ? more.close(begin) : begin()}>{plan.label}</button> : null;
+  const button = plan && !plan.hideButton && !choosing ? <button type="button" ref={opener} className="button-secondary" onClick={() => more ? more.close(() => begin()) : begin()}>{plan.label}</button> : null;
+  // Weekly Study exposes the same chooser without opening the More sheet; its selection, Save and Print state remain this hook's state.
+  const directButton = plan && !plan.hideButton && !choosing ? <button type="button" ref={opener} className="button-secondary" onClick={() => begin()}>{plan.label}</button> : null;
   const live = rangeMode && anchor !== null ? `${countLine(count, ranges)}. ${CHOOSE_STRINGS.rangeFrom}` : count < 1 ? CHOOSE_STRINGS.hint : countLine(count, ranges);
   const barView = plan && choosing ? <ChooseBar barRef={focusBar} label={plan.label} line={live} note={note} rangeMode={rangeMode} canRange={anchor !== null} empty={count < 1} count={count} saved={saved}
     onRange={() => setRangeMode(value => !value)} onClear={() => { change(new Set()); setAnchor(null); setRangeMode(false); setNote(""); }} onCancel={leave}
     save={count > 0 ? plan.save({ kind, ranges, count, line: selectionLine(ranges) }, () => setSaved(true)) : null}
     print={count > 0 ? printAddress({ mode: "ref", ref: ranges.join("; "), kind, readingDate: plan.readingDate }) : null} /> : null;
-  return { view, button, extra: plan && !choosing ? plan.extra : null, bar: barView, choosing };
+  return { view, button, directButton, add: begin, extra: plan && !choosing ? plan.extra : null, bar: barView, choosing };
 }
 
 /** A link between a selection and its whole portion. It opens at the verse the reader is on: `href(place)` is the address with that verse, `base` the one without (new tab, copied link). */

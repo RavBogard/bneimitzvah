@@ -1,0 +1,8 @@
+.sources { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.375rem 0.75rem; margin-block: 0.25rem 0.875rem; color: var(--color-muted); font-size: 0.875rem; line-height: 1.45; }
+.label { color: var(--color-ink); font-weight: 700; }
+.sources a { color: var(--color-action); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.sources a:hover { color: var(--color-ink); }
+.sources a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: 3px; }
+.review { margin-inline-start: auto; font-size: 0.8125rem; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 599.98px) { .review { margin-inline-start: 0; } }

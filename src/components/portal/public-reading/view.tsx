@@ -61,6 +61,7 @@ import { rareTropeNote, rareTropesIn } from "../../../lib/readings/rare-tropes";
 import styles from "./public-reading.module.css";
 import drillStyles from "./translate-drill.module.css";
 import { SiteBar } from "../../site/site-bar";
+import { WeeklyGuide } from "./weekly-guide";
 
 export const displayRange = (ranges: readonly string[]) => ranges.join("; ").replace(/(\d)-(\d)/g, "$1–$2");
 const statusOf = (error: unknown) => error instanceof PortalRequestError ? error.status : 503;
@@ -254,6 +255,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick }: { initia
   const shown = sources[index]?.source.passage;
   // The parashah's approved summary (N7), asked for only while Study shows its Torah.
   const summary = usePortionSummary(shown?.kind === "torah" ? parashahSlug(current?.parashah) : null, lens.lens === "study");
+  const weeklySlug = shown?.kind === "torah" && !triennialSource ? parashahSlug(current?.parashah) : null;
   // The sections the Torah is read in: the full portion's aliyot, or the triennial reading's own.
   const division = triennialSource ? "triennial" : "full";
   const sectionRows = useMemo(() => portions ? division === "triennial" ? portions.triennial?.aliyot : portions.full : undefined, [portions, division]);
@@ -266,10 +268,12 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick }: { initia
   const weekShown = Boolean(week && week.date === date && (week.value || week.error));
   useHeadingFocus(weekShown);
   const savePassage = current && shown ? { title: current.parashah, label: effectivePick !== "full" ? PORTION_LABELS[effectivePick] : shown.kind === "torah" ? "Torah" : "Haftarah", kind: shown.kind, ranges: picked ? picked.split("; ") : shown.ranges, date: current.date } : null;
-  const chooser = useRef<(() => void) | null>(null);
+  const chooser = useRef<((add?: readonly string[]) => void) | null>(null);
   const wholeRanges = shown && current ? (shown.kind === "torah" ? current.torah?.ranges : current.haftarah?.ranges) ?? shown.ranges : null;
   const save = useSaveReading({ passage: sources.length > 0 ? savePassage : null, whole: wholeRanges, back: back.forSave(), offer: back.passageOffer, onChoose: () => chooser.current?.() });
   const choosePlan: ChoosePlan | undefined = current ? { label: CHOOSE_STRINGS.choose, start: saveReturn.choose ?? [], autoStart: Boolean(saveReturn.choose), onChoosing: setChoosing, onPlace: ref => { back.place.current = ref; },
+    // A dated practice sheet is meaningful only from this Shabbat's full Torah Study guide; Lein and every other reader retain their existing URLs.
+    readingDate: shown?.kind === "torah" && division === "full" && lens.lens === "study" ? current.date : undefined,
     register: begin => { chooser.current = begin; },
     save: (selection, saved) => <SaveSelectionButton save={save} passage={{ title: current.parashah, label: selection.line, kind: selection.kind, ranges: selection.ranges, date: current.date }} onSaved={saved} back={back.forSave(selection.ranges)} offer={back.choiceOffer} /> } : undefined;
 
@@ -296,7 +300,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick }: { initia
             verse={linked} onVerseLeft={() => setLinked(null)} registerStart={starter.register} retry={retry} onRetry={() => setRetry(value => value + 1)} choose={choosePlan}
             sectionRows={sectionRows} section={sectionOfPick(effectivePick)} onSection={n => { if (division === "full") { setPick(pickOfSection("full", n)); setLinked(null); } }}
             portion={shown?.kind === "torah" ? <PortionPicker portions={portions} pick={effectivePick} onPick={next => { setPick(next); setLinked(null); }} /> : undefined}
-            summary={summary} summaryJump={division === "full"}
+            summary={summary} summaryJump={division === "full"} weeklySlug={weeklySlug}
             foot={shown?.kind === "torah" && rareNote ?<p className="field-help" data-rare-trope="">{rareNote}</p> : undefined}
             print={printHref} blessings={<SiddurBlessings torah={Boolean(current.torah)} haftarah={Boolean(current.haftarah)} />} />}
     </>}
@@ -384,7 +388,7 @@ function focusVerse(ref: string) {
  * `verse` (1-based in the passage shown) opens that verse selected: Word tools on it, and in the player
  * when recordings are on, ready to play. Any other choice lets it go (`onVerseLeft`).
  */
-export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, registerStart, retry, onRetry, verseExtra, choose, sectionRows, section, onSection, portion, foot, print, blessings, summary, summaryJump }: {
+export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, registerStart, retry, onRetry, verseExtra, choose, sectionRows, section, onSection, portion, foot, print, blessings, summary, summaryJump, weeklySlug }: {
   sources: readonly LabelledSource[]; index: number; onIndex(index: number): void; verse: number | null; onVerseLeft(): void;
   registerStart(start: (() => void) | null): void; retry: number; onRetry(): void;
   /** In Lein, shown under the selected verse before Up close (a saved reading's Working and Got it marks). */
@@ -403,6 +407,7 @@ export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, re
   print?: string; blessings?: ReactNode;
   /** The parashah's approved summary (1.9 N7), shown atop Study on the Torah; and whether its outline lines go to the page's sections (the full portion's aliyot, not the triennial reading's). */
   summary?: ApprovedPortionSummary | null; summaryJump?: boolean;
+  weeklySlug?: string | null;
 }) {
   const source = (sources[index] ?? sources[0]).source, passage = source.passage, kind = passage.kind, key = selectorKey(source.selector);
   const allVerses = useMemo(() => { try { return expandReadingRanges(passage.ranges, kind, TANAKH_VERSE_COUNTS); } catch { return []; } }, [passage, kind]);
@@ -418,7 +423,7 @@ export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, re
   const windows = useMemo<readonly PageWindow[]>(() => sections.length ? sections.map((row, at) => ({ start: row.start, end: row.end, section: at }))
     : passage.pages.map((row, at) => ({ start: row.offset, end: passage.pages[at + 1]?.offset ?? passage.verseCount, section: -1 })), [sections, passage]);
   const windowAt = (position: number) => Math.max(0, sections.length ? sectionIndexAt(sections, position) : windows.findIndex(row => position >= row.start && position < row.end));
-  const [pendingTab, setPendingTab] = useState<string | null>(null);
+  const [pendingTab, setPendingTab] = useState<string | null>(null), [guideOpen, setGuideOpen] = useState(false);
   const [win, setWin] = useState(() => { const asked = section ? sections.findIndex(row => row.n === section) : -1; return asked >= 0 ? asked : linkedIndex !== null ? windowAt(linkedIndex) : 0; });
   // Told another section (a pick from the Portion control) after the page is open: go to it; told none (the whole portion): back to the first.
   const askedSection = useRef(section);
@@ -441,7 +446,7 @@ export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, re
   const playback = useRef<ReadingPlayerHandle | null>(null), registerPlayback = useCallback((value: ReadingPlayerHandle | null) => { playback.current = value; }, []);
   const tools = useRef<WordToolsHandle | null>(null), registerTools = useCallback((value: WordToolsHandle | null) => { tools.current = value; }, []);
   const shortPages = useRef(new Map<string, Promise<PublicShortPage>>()), serverPages = useRef(new Map<string, Promise<StudyPage>>()), pendingPlace = useRef<{ key: string; ref: string; wordIndex: number } | null>(null);
-  const textAnchor = useRef<HTMLDivElement | null>(null), openings = useRef(0), group = useId(), prefs = useReadingPrefs(), lens = useStudyLens(), study = lens.lens === "study";
+  const textAnchor = useRef<HTMLDivElement | null>(null), openings = useRef(0), group = useId(), guideId = useId(), prefs = useReadingPrefs(), lens = useStudyLens(), study = lens.lens === "study";
   // A deep-linked verse is shown selected in the player without playing; the first other choice releases it,
   // and that choice runs after the release so the player is never suspended under it.
   const deferred = useRef<(() => void) | null>(null), linkShown = useRef(false);
@@ -478,18 +483,19 @@ export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, re
   }, [audio]);
   const keyOf = (at: PageWindow | undefined) => JSON.stringify([key, kind, at?.start ?? 0, at?.end ?? 0]);
   const textKey = keyOf(range);
+  // One cache serves the shown text, a next-section preview, and the guide's opening-verse previews.
+  const fetchPage = useCallback((offset: number) => {
+    const id = JSON.stringify([key, kind, offset]);
+    let work = serverPages.current.get(id);
+    if (!work) { work = fetchPublicText(source, offset, new AbortController().signal); serverPages.current.set(id, work); void work.catch(() => serverPages.current.delete(id)); }
+    return work;
+  }, [source, key, kind]);
   // This passage's own canonical ref, which is how its curated discussions are asked for (the same for a Shabbat, a named reading or any passage).
   const discussionRef = passage.ranges.join("; "), discussionPassage = useMemo(() => ({ ref: discussionRef, kind }), [discussionRef, kind]);
   useEffect(() => {
     let live = true;
     audio.stopAll(); setText({ key: textKey }); setPlayingWord(null);
     // The server's pages are the unit of fetching and caching; a section is cut from the one or two pages it lies on, and the next section's first verse comes along to be previewed.
-    const fetchPage = (offset: number) => {
-      const id = JSON.stringify([key, kind, offset]);
-      let work = serverPages.current.get(id);
-      if (!work) { work = fetchPublicText(source, offset, new AbortController().signal); serverPages.current.set(id, work); void work.catch(() => serverPages.current.delete(id)); }
-      return work;
-    };
     const compose = async (): Promise<{ page: StudyPage; preview: StudyVerse | null }> => {
       if (!sections.length) return { page: await fetchPage(range.start), preview: null };
       const next = nextWin === null ? null : windows[nextWin];
@@ -506,7 +512,7 @@ export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, re
     };
     compose().then(result => { if (live) setText({ key: textKey, ...result }); }, error => { if (live) setText({ key: textKey, error: statusOf(error) }); });
     return () => { live = false; };
-  }, [source, key, kind, passage, sections, windows, range, nextWin, textKey, retry, audio]);
+  }, [passage, sections, windows, range, nextWin, textKey, retry, audio, fetchPage]);
   const page = text?.key === textKey ? text.page : undefined, preview = text?.key === textKey ? text.preview ?? null : null;
   const standaloneTracks = useMemo(() => !listening && page ? humanTracksForVerses(page.verses.map(verse => verse.ref), availableHumanTracks(identity)) : [], [identity, listening, page]);
   // Print's labels ("Aliyah 4", "Maftir") above the verse where a section begins on this page, in either lens.
@@ -593,6 +599,12 @@ export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, re
   const pagerFocus = useRef<number | null>(null), pagerTo = (next: number) => { pagerFocus.current = next; changeWin(next); };
   // An outline line of the portion summary: that aliyah's page, with focus on its first verse; the aliyah already open only takes the reader to its text.
   const goAliyah = (n: string) => { const at = sections.findIndex(row => row.n === n); if (at < 0) return; if (at === win) focusReading(); else pagerTo(at); };
+  const openingForAliyah = useCallback(async (n: string) => {
+    const section = sections.find(row => row.n === n); if (!section) return null;
+    const offset = passage.pages.filter(row => row.offset <= section.start).at(-1)?.offset;
+    if (offset === undefined) return null;
+    try { return (await fetchPage(offset)).verses[section.start - offset]?.english ?? null; } catch { return null; }
+  }, [sections, passage.pages, fetchPage]);
   useEffect(() => { if (page && pagerFocus.current !== null && pagerFocus.current === win) { pagerFocus.current = null; focusReading(); } }); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { registerStart(page ? () => start.current() : null); return () => registerStart(null); }, [page, registerStart]);
 
@@ -641,11 +653,13 @@ export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, re
             event.preventDefault(); changeIndex(to); requestAnimationFrame(() => document.getElementById(`${group}-passage-${to}`)?.focus());
           }} onClick={() => changeIndex(at)}>{row.label}{row.source.passage.kind === "haftarah" && <small dir="ltr">{displayRange(row.source.passage.ranges)}</small>}</button>)}
       </div>}
+      {study && kind === "torah" && summaryJump && weeklySlug && sectionRows && <button type="button" className={styles.guideTrigger} aria-expanded={guideOpen} aria-controls={guideId} onClick={() => setGuideOpen(value => !value)}>Aliyah guide</button>}
       <LensSwitch onChange={() => leinLink.clear()} />
       {/* Start reading stays where the reading begins (spec 6): scroll to the text and, with recordings, play the first verse. */}
       <button type="button" className={`button-start ${styles.start}`} disabled={!page} onClick={() => start.current()}>Start reading</button>
     </div>
-    {(choice.button || choice.extra || portion) && !more && <div className={styles.chooseRow}>{portion}{choice.button}{choice.extra}</div>}
+    {/* Study keeps its selection control with the weekly preparation guide, above the text. Lein retains the compact row here. */}
+    {(!study || kind !== "torah" || !summaryJump || !weeklySlug || !sectionRows) && (choice.button || choice.extra || portion) && !more && <div className={styles.chooseRow}>{portion}{choice.button}{choice.extra}</div>}
     {/* With a More sheet (N5) the Portion control and Choose verses live in it, put there while it is open. */}
     {more?.slot && createPortal(<>{portion}{choice.button}{choice.extra && <div className={styles.moreList} onClick={() => more.close()}>{choice.extra}</div>}
       {/* Go to verse: a chapter of this reading, from the sheet. The sheet closes first, then the text scrolls there and focus goes to it. */}
@@ -654,7 +668,10 @@ export function PassageReading({ sources, index, onIndex, verse, onVerseLeft, re
           <option value="" disabled>Chapter</option>{chapters.map(row => <option key={row.key} value={row.key}>{row.label}</option>)}
         </select></label>}</>, more.slot)}
     {/* The portion summary (1.9 N7): atop Study, only an approved one, only on a parashah's Torah. Its outline goes to an aliyah where the page has it as a section. */}
-    {study && kind === "torah" && summary && <PublicAbout kind={kind} summary={summary} />}
+    {study && kind === "torah" && (summary || summaryJump && weeklySlug && sectionRows) && <div className={styles.studyPrep}>
+      {summary && <PublicAbout kind={kind} summary={summary} />}
+      {summaryJump && weeklySlug && sectionRows && <WeeklyGuide id={guideId} open={guideOpen} onClose={() => setGuideOpen(false)} slug={weeklySlug} summary={summary ?? null} sectionRows={sectionRows} allVerses={allVerses} sections={sections} current={sections[range.section]?.n ?? null} english={lens.english} onAliyah={goAliyah} onAdd={n => { const ref = sectionRows.find(row => row.n === n)?.ref; if (ref) choice.add([ref]); }} opening={openingForAliyah} choose={choice.directButton} />}
+    </div>}
     {/* Curated discussions (1.7 M6b), in Study, only where this passage has any: one tap to the Sheet here; on a laptop they are the column beside the verses, below. */}
     {sources.length > 1 && !more && <p className={`field-help ${styles.passageNote}`}><bdi dir="ltr">{displayRange(passage.ranges)}</bdi></p>}
     {/* The section chips (N3): a tab for each aliyah, in the sticky bar above the text. The page below changes with the tab, so one panel serves them all. */}

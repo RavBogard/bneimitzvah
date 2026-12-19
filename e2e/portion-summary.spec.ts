@@ -71,6 +71,65 @@ test("a parashah with no approved summary (a draft is never served) shows no car
   }
 });
 
+test("the approved guide opens from its direct trigger, names the outline, and moves focus to the requested aliyah", async ({ page }) => {
+  await mock(page);
+  await page.goto(week);
+  await expect(firstVerse(page)).toBeVisible();
+  await page.getByText("Aliyah guide", { exact: true }).first().click();
+  const guide = page.locator("[data-weekly-guide]");
+  await expect(guide.getByText("Synthetic outline line for aliyah 2", { exact: true })).toBeVisible();
+  await guide.locator('[data-weekly-aliyah="2"]').click();
+  const first = page.locator('[data-study-rows] [data-verse-ref="Genesis 18:15"]');
+  await expect(first).toBeVisible();
+  await expect(first.locator("button[data-verse-number]")).toBeFocused();
+  await expect(guide.getByText("Synthetic outline line for aliyah 2", { exact: true })).toBeHidden();
+});
+
+test("a draft keeps the weekly guide's local links and loads opening previews without publishing a summary", async ({ page }) => {
+  await mock(page, { summary: "draft" });
+  await page.goto(week);
+  await expect(firstVerse(page)).toBeVisible();
+  await expect(block(page)).toHaveCount(0);
+  await page.getByText("Aliyah guide", { exact: true }).first().click();
+  const guide = page.locator("[data-weekly-guide]");
+  await expect(guide.getByRole("link", { name: /In a nutshell/ })).toHaveAttribute("target", "_blank");
+  await expect(guide.getByRole("link", { name: /Aliyah summary/ })).toHaveAttribute("referrerpolicy", "no-referrer");
+  await expect(guide.getByText("Synthetic translation Genesis 18:1", { exact: true })).toBeVisible();
+  await expect(guide.getByText("Synthetic outline line for aliyah 1", { exact: true })).toHaveCount(0);
+});
+
+test("Add adds an entire aliyah, closes and jumps to it, then Print preserves the week's date after a verse is trimmed", async ({ page }) => {
+  await mock(page);
+  await page.goto(week);
+  await expect(firstVerse(page)).toBeVisible();
+  await page.getByText("Aliyah guide", { exact: true }).first().click();
+  const guide = page.locator("[data-weekly-guide]");
+  await guide.locator('[data-add-aliyah="2"]').click();
+  await expect(guide.locator('[data-add-aliyah="2"]')).toBeHidden();
+  const first = page.locator('[data-study-rows] [data-verse-ref="Genesis 18:15"]');
+  await expect(first).toBeVisible();
+  await expect(first.locator("button[data-verse-number]")).toBeFocused();
+  const chooser = page.locator("[data-choose-bar]");
+  await expect(chooser.locator("[data-choose-line]")).toHaveText("19 verses: Genesis 18:15–33");
+  await page.getByRole("button", { name: "Select Genesis 18:15", exact: true }).click();
+  const print = new URL((await chooser.getByRole("link", { name: "Print", exact: true }).getAttribute("href"))!, page.url());
+  expect(print.pathname).toBe("/print");
+  expect(print.searchParams.get("ref")).toBe("Genesis 18:16-33");
+  expect(print.searchParams.get("kind")).toBe("torah");
+  expect(print.searchParams.get("readingDate")).toBe(VAYERA_DATE);
+});
+
+test("the weekly guide belongs only to full-portion Study, never Lein or triennial", async ({ page }) => {
+  await mock(page);
+  await page.goto(`/read?date=${VAYERA_DATE}`);
+  await expect(page.locator(".study-verses [data-verse-ref]").first()).toBeVisible();
+  await expect(page.locator("[data-weekly-guide]")).toHaveCount(0);
+  await page.goto(`${week}&pick=triennial`);
+  await expect(firstVerse(page)).toBeVisible();
+  await expect(page.locator("[data-weekly-guide]")).toHaveCount(0);
+  await expect(page.getByText("Aliyah guide", { exact: true })).toHaveCount(0);
+});
+
 test("the sources close the page, at every width, and open at their verse; there is no Sources button in the tool row", async ({ page }) => {
   await mock(page);
   await page.goto(week);
