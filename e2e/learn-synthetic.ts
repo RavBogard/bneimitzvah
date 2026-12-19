@@ -27,7 +27,7 @@ const SYL = ["בָּ", "גַ", "דָ", "הַ", "זָ", "חַ", "טָ", "כָּ",
 const word = (accent: string, n: number) => `${SYL[n % SYL.length]}${accent}${SYL[(n + 3) % SYL.length]}`;
 const ending = (n: number) => `${SYL[n % SYL.length]}ֽ${SYL[(n + 5) % SYL.length]}׃`;
 /** The guided beginner examples have five invented units: mercha, tipcha, etnachta, tipcha, sof pasuk. */
-const GUIDED_ENDING_REFS = new Set(["Exodus 25:8", "Genesis 42:26", "Numbers 33:5"]);
+const GUIDED_ENDING_REFS = new Set(["Genesis 42:26", "Numbers 33:5"]);
 type Example = { ref: string; words: [number, number]; firstWord: string; lastWord: string; tropes?: string[]; phrases?: { family: string; words: [number, number] }[] };
 
 type LookWord = { ref: string; word: number; text: string };
@@ -48,6 +48,11 @@ export function syntheticWords(ref: string, kind: string): string[] {
   const looks = lookWords(ref, kind);
   if (!examples.length && !looks.length) return [word(CP.mercha, 0), word(CP.tipcha, 1), word(CP.mercha, 2), word(CP.etnachta, 3), word(CP.munach, 4), word(CP["zakef-katan"], 5), word(CP.mercha, 6), word(CP.tipcha, 7), ending(8)];
   const units = new Map<number, string>();
+  // Keep the catalogue's existing edge words for Exodus while filling its two interior tipcha marks.
+  if (ref === "Exodus 25:8" && kind === "torah") {
+    units.set(1, word(CP.tipcha, 1));
+    units.set(3, word(CP.tipcha, 3));
+  }
   for (const e of examples) { units.set(e.words[0], e.firstWord); units.set(e.words[1], e.lastWord); }
   for (const l of looks) if (!units.has(l.word)) units.set(l.word, l.text);
   for (const e of examples) {
