@@ -4,7 +4,7 @@ import type { ApprovedPortionSummary } from "../../../lib/portion-summary/credit
 import { TANAKH_VERSE_COUNTS } from "../../../lib/readings/catalog";
 import { expandReadingRanges } from "../../../lib/readings/ranges";
 import { sectionOfPick, sectionsOf, type SectionRow } from "../../../lib/readings/sections";
-import type { WeeklyStudyHighlight } from "../../../lib/readings/weekly-sources";
+import { WEEKLY_SOURCE_KINDS, type WeeklySourceKind, type WeeklyStudyHighlight } from "../../../lib/readings/weekly-sources";
 import { useIdentity } from "../../site/identity-context";
 import { guideLabelState, guideLabelText } from "../workspace/study/guide-card";
 import { MarkdownLite } from "../workspace/study/markdown-lite";
@@ -51,9 +51,15 @@ export const HOME_STRINGS = Object.freeze({
   sourcesNone: "No sources are chosen for this portion yet.",
   tryAgain: "Try again",
   sourceTexts: "Source texts",
+  sourceKinds: "Kinds of sources",
+  allKinds: "All",
 });
+/** The filter chips appear only from this many sources. */
+export const SOURCE_FILTER_FROM = 6;
 /** The Sources step's label, in the pattern of the guides' "Written by Claude for {shortName} · not yet reviewed by {rabbiName}". */
 export const sourcesLabelText = (shortName: string, rabbiName: string) => `Chosen by Claude for ${shortName} · not yet reviewed by ${rabbiName}`;
+/** Under Claude's own English of a source Sefaria has no English for. */
+export const translationLabelText = (shortName: string, rabbiName: string) => `Translated by Claude for ${shortName} · not yet reviewed by ${rabbiName}`;
 
 export function WeekHome({ name, line, note, loading, slug, date, summary, source, sectionRows, step, onStep, place, onRequest, initialPassage, onChosen, saveButton, commentaries }: {
   name: string; line: ReactNode; note?: ReactNode; loading: boolean; slug: string; date: string;
@@ -138,35 +144,49 @@ function Overview({ summary, guide, rows, sections, slug, onAliyah }: {
 }
 
 function Sources({ guide, allVerses, onVerse }: { guide: WeeklyGuideState; allVerses: readonly string[]; onVerse(verse: string): void }) {
-  const identity = useIdentity(), answer = guide.answer;
+  const identity = useIdentity(), answer = guide.answer, [kind, setKind] = useState<WeeklySourceKind | null>(null);
   // In portion order: by the verse each source is read with.
   const picks = useMemo(() => (answer?.guide.highlights ?? []).filter(item => allVerses.includes(item.verse))
     .map((item, at) => ({ item, at })).sort((a, b) => allVerses.indexOf(a.item.verse) - allVerses.indexOf(b.item.verse) || a.at - b.at).map(row => row.item), [answer, allVerses]);
+  const kinds = useMemo(() => WEEKLY_SOURCE_KINDS.filter(value => picks.some(item => item.kind === value)), [picks]);
   if (guide.failed) return <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesFailed} <button type="button" className={styles.inlineButton} onClick={guide.retry}>{HOME_STRINGS.tryAgain}</button></p>;
   if (guide.loading) return <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesLoading}</p>;
   if (!answer || picks.length === 0) return <p className={styles.loading}>{HOME_STRINGS.sourcesNone}</p>;
+  const filtering = picks.length >= SOURCE_FILTER_FROM && kinds.length > 1, shown = filtering && kind && kinds.includes(kind) ? kind : null;
   return <div className={styles.sources}>
     <p className={styles.label} data-guide-label="claude-draft">{sourcesLabelText(identity.shortName, answer.rabbiName)}</p>
-    {picks.map(item => <SourceCard key={`${item.ref}|${item.verse}`} item={item} onVerse={onVerse} />)}
+    {filtering && <div className={styles.kindChips} role="group" aria-label={HOME_STRINGS.sourceKinds} data-testid="week-source-kinds">
+      {[null, ...kinds].map(value => <button key={value ?? "all"} type="button" className={styles.kindChip} aria-pressed={value === shown} data-kind={value ?? "all"}
+        onClick={() => setKind(value)}>{value ?? HOME_STRINGS.allKinds}</button>)}
+    </div>}
+    {/* A card filtered out is hidden rather than dropped, so a text already loaded stays loaded. */}
+    {picks.map(item => <SourceCard key={`${item.ref}|${item.verse}`} item={item} hidden={shown !== null && item.kind !== shown} rabbiName={answer.rabbiName} onVerse={onVerse} />)}
     <ShelfLinksCredit productName={identity.productName} label={HOME_STRINGS.sourceTexts} />
   </div>;
 }
 
-/** One source: what it is, its title, then its text on the page (asked for only as the card nears the screen) and one way to its verse. */
-function SourceCard({ item, onVerse }: { item: WeeklyStudyHighlight; onVerse(verse: string): void }) {
-  const card = useRef<HTMLElement | null>(null), [near, setNear] = useState(false), id = useId();
+/**
+ * One source: what it is, its title and what it says, then its text on the page in Hebrew and English together (Daniel, 2026-12-19: "Hebrew and
+ * English right there"; asked for only as the card nears the screen), and one way to its verse. A source Sefaria has no English for shows
+ * Claude's own translation under the Hebrew, labeled.
+ */
+function SourceCard({ item, hidden, rabbiName, onVerse }: { item: WeeklyStudyHighlight; hidden: boolean; rabbiName: string; onVerse(verse: string): void }) {
+  const card = useRef<HTMLElement | null>(null), [near, setNear] = useState(false), id = useId(), shortName = useIdentity().shortName;
   useEffect(() => {
-    const node = card.current; if (!node || near) return;
+    const node = card.current; if (!node || near || hidden) return;
     if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
     const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { setNear(true); observer.disconnect(); } }, { rootMargin: "600px 0px" });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [near]);
-  return <article ref={card} className={styles.card} aria-labelledby={`${id}-title`} data-testid="week-source" data-source-verse={item.verse}>
+  }, [near, hidden]);
+  const translation = useMemo(() => item.translation ? { text: item.translation,
+    label: <p className={styles.translationLabel} data-guide-label="claude-translation">{translationLabelText(shortName, rabbiName)}</p> } : undefined, [item.translation, shortName, rabbiName]);
+  return <article ref={card} className={styles.card} hidden={hidden} data-source-translated={item.translation ? "" : undefined} aria-labelledby={`${id}-title`} data-testid="week-source" data-source-verse={item.verse} data-source-kind={item.kind}>
     <p className={styles.cardMeta}><span>{item.kind}</span> · <bdi dir="ltr">{item.ref}</bdi></p>
     <h3 id={`${id}-title`} className={styles.cardTitle}>{item.title}</h3>
+    {item.note && <MarkdownLite text={item.note} className={styles.cardNote} heClass={styles.hebrewRun} />}
     <div className={styles.cardText} data-source-text={near ? "" : undefined}>
-      {near ? <SourceText reference={item.ref} language={item.kind === "Talmud" ? "arc" : "he"} /> : <div className={styles.cardPlaceholder} aria-hidden="true" />}
+      {near ? <SourceText reference={item.ref} language={item.kind === "Talmud" ? "arc" : "he"} bilingual translation={translation} /> : <div className={styles.cardPlaceholder} aria-hidden="true" />}
     </div>
     <button type="button" className={styles.readAround} data-testid="week-source-read" onClick={() => onVerse(item.verse)}>
       {HOME_STRINGS.readAround}<span className={styles.readAroundRef}> · <bdi dir="ltr">{item.verse}</bdi></span>

@@ -60,7 +60,7 @@ const CLAMP_SLACK = 2;
  * When the quoted words are found once in the verse, pointing at the comment
  * underlines them there; tapping the quoted words keeps them underlined.
  */
-export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, language = "he", star, englishTag = false }: {
+export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, language = "he", star, englishTag = false, bilingual = false }: {
   comment: CommentaryComment; words: readonly string[]; verseRef: string; onLink?: LinkHandler; pinned?: boolean;
   /** A member's star on this comment (their own saved reading only), first in the comment's controls. */
   star?: ReactNode;
@@ -68,6 +68,8 @@ export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, lang
   language?: "he" | "arc";
   /** Names the English text with an "English" tag (More on this verse, 1.9 N5): the English leads, and the Hebrew or Aramaic is behind its own button. */
   englishTag?: boolean;
+  /** Both languages at once (the weekly Sources step, Daniel 2026-12-19): the Hebrew or Aramaic above, the English under it, with no Hebrew button. */
+  bilingual?: boolean;
 }) {
   const id = useId(), parts = useMemo(() => commentaryParts(comment), [comment]);
   const linkable = Boolean(onLink), match = useMemo(() => linkable ? matchDibbur(parts.dibbur, words) : null, [linkable, parts.dibbur, words]);
@@ -92,6 +94,8 @@ export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, lang
     {quoted}<span className="sr-only"> (show in the verse)</span></button> : quoted : null;
   const hebrewText = <>{parts.dibbur && <strong>{parts.dibbur}</strong>}{parts.dibbur && parts.hebrew && " "}{parts.hebrew && <Runs runs={parts.hebrew} />}</>;
   const hasHebrew = !leadsInHebrew && Boolean(parts.hebrew || parts.dibbur);
+  if (bilingual) return <BilingualEntry language={language} hebrew={parts.hebrew || parts.dibbur ? hebrewText : null}
+    english={lemma || english ? <>{lemma}{lemma && english && " "}{english && <Runs runs={english} mixed />}</> : null} />;
   return <div className={styles.entry} data-linkable={match ? "true" : undefined} data-pinned={pinned ? "true" : undefined}
     onPointerEnter={match ? event => { if (event.pointerType === "mouse") onLink?.("hover", match); } : undefined}
     onPointerLeave={match ? event => { if (event.pointerType === "mouse") onLink?.("hover", null); } : undefined}
@@ -107,6 +111,37 @@ export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, lang
       {star}
       {(overflows || expanded) && <button type="button" aria-expanded={expanded} aria-controls={`${id}-text`} onClick={() => setExpanded(value => !value)}>{expanded ? "Less" : "More"}</button>}
       {hasHebrew && <button type="button" aria-expanded={hebrew} aria-controls={`${id}-hebrew`} lang="en" onClick={() => setHebrew(value => !value)}>Hebrew</button>}
+    </div>}
+  </div>;
+}
+
+/** A comment's Hebrew or Aramaic alone: Rashi's quoted words in bold, then the rest; null when it has none. */
+export function commentHebrew(comment: CommentaryComment): ReactNode {
+  const parts = commentaryParts(comment);
+  return parts.dibbur || parts.hebrew ? <>{parts.dibbur && <strong>{parts.dibbur}</strong>}{parts.dibbur && parts.hebrew && " "}{parts.hebrew && <Runs runs={parts.hebrew} />}</> : null;
+}
+/**
+ * A text in both languages, each kept to a few lines until one More opens them together. `paragraphs` keeps the English's own line breaks
+ * (Claude's translation of a source, written in paragraphs).
+ */
+export function BilingualEntry({ language, hebrew, english, paragraphs = false }: { language: "he" | "arc"; hebrew: ReactNode; english: ReactNode; paragraphs?: boolean }) {
+  const id = useId(), [expanded, setExpanded] = useState(false), [overflows, setOverflows] = useState(false);
+  const he = useRef<HTMLParagraphElement | null>(null), en = useRef<HTMLParagraphElement | null>(null);
+  useLayoutEffect(() => {
+    if (expanded) return;
+    const measure = () => setOverflows([he.current, en.current].some(element => element && element.scrollHeight > element.clientHeight + CLAMP_SLACK));
+    measure();
+    if (typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(measure);
+    for (const element of [he.current, en.current]) if (element) observer.observe(element);
+    return () => observer.disconnect();
+  }, [expanded, hebrew, english]);
+  const clamp = expanded ? "" : styles.clampedLong;
+  return <div className={`${styles.entry} ${styles.bilingual}`} data-bilingual="">
+    {hebrew && <p ref={he} id={`${id}-hebrew`} lang={language} dir="rtl" className={`${styles.text} ${styles.hebrewText} ${clamp}`} data-source-language="he">{hebrew}</p>}
+    {english && <p ref={en} id={`${id}-text`} lang="en" dir="ltr" className={`${styles.text} ${styles.bilingualEnglish} ${paragraphs ? styles.paragraphs : ""} ${clamp}`} data-source-language="en">{english}</p>}
+    {(overflows || expanded) && <div className={styles.controls}>
+      <button type="button" aria-expanded={expanded} aria-controls={[hebrew && `${id}-hebrew`, english && `${id}-text`].filter(Boolean).join(" ")} onClick={() => setExpanded(value => !value)}>{expanded ? "Less" : "More"}</button>
     </div>}
   </div>;
 }

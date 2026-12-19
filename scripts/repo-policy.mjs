@@ -16,6 +16,15 @@ const COURSE_DATA = "src/lib/learn/lessons.json";
 // This one reviewed set of original outlines, titles and citation metadata. Changing the prose requires a new review.
 const WEEKLY_DRAFTS = "src/server/guide-admin/weekly-drafts.json";
 const WEEKLY_DIGEST = "4e0fcd5207ae4aafabc46b3380a4a3fa7d018a9ab66a0cc34c1b45dd5f8b0181";
+// The fuller weekly guides, one reviewed file per portion, each pinned the same way; a file not listed here is outside the allow-list.
+const WEEKLY_GUIDE_DIR = "src/server/guide-admin/weekly/";
+const WEEKLY_GUIDE_DIGESTS = new Map([
+  ["shemot", "458e0dc46a083c0f802446540f1c472146d3bb3599110870fb1613dcf26453e7"],
+  ["vaera", "589a18e9b406abaf27084ebb58d19a7a43e0dccf3826212f19ea82fa5bea9111"],
+  ["vayechi", "4f676cd93c9a2b953f1b80dcd154efd2e1b03221d38e716e76ea1403962c841a"],
+]);
+const WEEKLY_GUIDE_FILES = new Set([...WEEKLY_GUIDE_DIGESTS.keys()].map(slug => `${WEEKLY_GUIDE_DIR}${slug}.json`));
+const reviewedDigest = text => createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex");
 const COURSE_PRIVATE_FIELDS = /"(?:alignScore|recording|indexWords)"\s*:|[A-Za-z]:[\\/]+private[\\/]/i;
 // The service course (release 2.0): structure and the congregation's approved teaching only. course.json may hold Hebrew
 // nowhere but its alphabet table (single letters and vowel marks); a congregation file holds no Hebrew at all. Both are
@@ -47,7 +56,7 @@ function siddurFeedProblem(text) {
   if (LICENSED_LANE.test(text)) return "licensed siddur lane marker";
   if (SIDDUR_FEED_SHAPE.test(text) && new Set([...text.matchAll(SIDDUR_FEED_FIELDS)].map(match => match[0].replace(/\s/g, ""))).size >= 2) return "siddur feed content";
 }
-const CONFIGS = new Set(["package.json", "package-lock.json", "tsconfig.json", ".impeccable/config.json", ".impeccable/design.json", COURSE_DATA, WEEKLY_DRAFTS]);
+const CONFIGS = new Set(["package.json", "package-lock.json", "tsconfig.json", ".impeccable/config.json", ".impeccable/design.json", COURSE_DATA, WEEKLY_DRAFTS, ...WEEKLY_GUIDE_FILES]);
 const DRIZZLE_METADATA = /^src\/server\/db\/migrations\/meta\/(?:_journal|[0-9]{4}_snapshot)\.json$/;
 function reviewedCrons(text) {
   try {
@@ -127,7 +136,8 @@ export function entryProblems(path, content = "") {
   if (file === SHERMET_LIBRARY_FILE) { const problem = shermetMetadataProblem(text); if (problem) problems.push(problem); }
   if (data && (file === SERVICE_COURSE_FILE || SERVICE_COURSE_TENANT.test(file))) { const problem = serviceCourseProblem(file, text); if (problem) problems.push(problem); }
   if (file === COURSE_DATA && COURSE_PRIVATE_FIELDS.test(text)) problems.push("private index field in course data");
-  if (file === WEEKLY_DRAFTS && createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex") !== WEEKLY_DIGEST) problems.push("weekly drafts differ from reviewed content");
+  if (file === WEEKLY_DRAFTS && reviewedDigest(text) !== WEEKLY_DIGEST) problems.push("weekly drafts differ from reviewed content");
+  if (WEEKLY_GUIDE_FILES.has(file) && reviewedDigest(text) !== WEEKLY_GUIDE_DIGESTS.get(file.slice(WEEKLY_GUIDE_DIR.length, -".json".length))) problems.push("weekly guide differs from reviewed content");
   if (file === "vercel.json" && !reviewedCrons(text)) problems.push("deployment config must contain only the reviewed daily jobs");
   if (migrationMetadata) {
     try {

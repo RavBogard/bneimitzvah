@@ -1,14 +1,20 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
 import { PortalRequestError } from "../../api";
 import { compositionDates, isInlineWork, sourceSefariaUrl, type ShelfGroupKey, type ShelfWork } from "../../../../lib/readings/shelf";
-import { CommentaryEntry } from "./commentary-view";
+import { BilingualEntry, CommentaryEntry, commentHebrew, Runs } from "./commentary-view";
 import { fetchShelf, fetchSourceText, type ShelfView as ShelfAnswer, type SourceTextAnswer } from "./shelf-api";
 import { licenseLabel } from "../../../../lib/readings/edition-credit";
 import styles from "./commentary.module.css";
 
 /** One linked text, opened in place: its segments (three lines, then More; Hebrew in place), then its credit. */
-export function SourceText({ reference, language }: { reference: string; language: "he" | "arc" }) {
+/**
+ * `bilingual` shows each segment's Hebrew (or Aramaic) and English together, with the editions on one compact line (the weekly Sources step);
+ * `translation` there stands in for a missing English: Claude's own, with its label under it, while the Hebrew still comes from Sefaria.
+ */
+export function SourceText({ reference, language, bilingual = false, translation }: {
+  reference: string; language: "he" | "arc"; bilingual?: boolean; translation?: Readonly<{ text: string; label: ReactNode }>;
+}) {
   const [state, setState] = useState<{ key: string; value?: SourceTextAnswer; status?: number } | null>(null), [retry, setRetry] = useState(0);
   const key = `${reference}|${retry}`;
   useEffect(() => {
@@ -24,6 +30,21 @@ export function SourceText({ reference, language }: { reference: string; languag
   if (!current.value) return current.status === 404 ? <p className={styles.status}>{onSefaria}</p>
     : <p className={styles.status} role="status">This text isn’t available right now. <button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>;
   const { segments, editions, sefariaUrl } = current.value;
+  if (bilingual) {
+    // Claude's translation is of the whole citation: all of Sefaria's Hebrew, then the translation, under one More.
+    const hebrew = translation && segments.map(commentHebrew).filter(Boolean).map((node, index) => <Fragment key={index}>{index > 0 && " "}{node}</Fragment>);
+    const shown = translation ? editions.filter(edition => edition.language !== "en") : [...editions].sort((a, b) => Number(a.language === "en") - Number(b.language === "en"));
+    return <div className={styles.sourceTextBilingual}>
+      {translation ? <>
+        <BilingualEntry language={language} hebrew={hebrew?.length ? hebrew : null} english={<Runs runs={[{ text: translation.text }]} mixed />} paragraphs />
+        {translation.label}
+      </> : segments.map((segment, index) => <CommentaryEntry key={index} comment={segment} words={[]} verseRef={reference} language={language} bilingual />)}
+      <p className={`${styles.compareCredit} ${styles.compactCredit}`} data-source-credit="">
+        {shown.map((edition, index) => <Fragment key={edition.language}>{index > 0 && " · "}{edition.language === "he" ? "Hebrew" : "English"}: <a href={edition.url} target="_blank" rel="noopener noreferrer">{edition.credit}</a></Fragment>)}
+        {shown.length === 0 && <a href={sefariaUrl} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{reference}</bdi> on Sefaria</a>}
+      </p>
+    </div>;
+  }
   return <div className={styles.sourceText}>
     {segments.map((segment, index) => <CommentaryEntry key={index} comment={segment} words={[]} verseRef={reference} language={language} englishTag />)}
     <p className={styles.compareCredit}>

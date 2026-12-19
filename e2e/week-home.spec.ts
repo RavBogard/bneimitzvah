@@ -13,16 +13,31 @@ const HIGHLIGHTS = [
   { verse: "Genesis 21:5", ref: "Rashi on Genesis 21:5:1", kind: "Commentary", title: "A synthetic second source" },
   { verse: "Genesis 22:1", ref: "Sanhedrin 89b", kind: "Talmud", title: "A synthetic third source" },
 ];
+// The fuller shape (2026-12-19): a note on every source, the two newer kinds, and one source whose English is Claude's own translation.
+const FULLER = [
+  { verse: "Genesis 18:1", ref: "Genesis Rabbah 48:9", kind: "Midrash" },
+  { verse: "Genesis 18:2", ref: "Rashi on Genesis 18:2:1", kind: "Commentary" },
+  { verse: "Genesis 18:14", ref: "Sefat Emet, Genesis, Vayera 1:1", kind: "Hasidic", translation: "A synthetic translation of an invented segment." },
+  { verse: "Genesis 18:25", ref: "Rashi on Genesis 18:25:1", kind: "Commentary" },
+  { verse: "Genesis 19:26", ref: "Genesis Rabbah 51:5", kind: "Midrash" },
+  { verse: "Genesis 21:17", ref: "Bava Metzia 86b", kind: "Talmud" },
+  { verse: "Genesis 22:1", ref: "Rashi on Genesis 22:1:1", kind: "Commentary" },
+  { verse: "Genesis 22:12", ref: "Synthetic Modern Essay 1:1", kind: "Modern" },
+].map((row, index) => ({ ...row, title: `A synthetic fuller source ${index + 1}`, note: `A synthetic note on source ${index + 1}, in one plain sentence.` }));
+const fullerGuide = { reading: "vayera", rabbiName: "Rabbi Synthetic", guide: { overview: "A synthetic first paragraph.\n\nA synthetic second paragraph.",
+  aliyot: [1, 2, 3, 4, 5, 6, 7].map(n => `A synthetic paragraph for aliyah ${n}, long enough to wrap onto a second line on a phone screen and keep going.`), highlights: FULLER } };
 const guide = { reading: "vayera", rabbiName: "Rabbi Synthetic", guide: { overview: "A synthetic overview of a made-up portion, in two plain sentences. A second synthetic sentence.",
   aliyot: [1, 2, 3, 4, 5, 6, 7].map(n => `Synthetic line for aliyah ${n}.`), highlights: HIGHLIGHTS } };
 const reply = (body: unknown, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
 
-async function mock(page: Page) {
+async function mock(page: Page, answer: unknown = guide) {
   await mockVayera(page);
-  await page.route("**/api/public/weekly-guide?*", route => route.fulfill(reply(guide)));
+  await page.route("**/api/public/weekly-guide?*", route => route.fulfill(reply(answer)));
   await page.route("**/api/public/portion-summary?*", route => route.fulfill(reply({ reading: "vayera", summary: null })));
   await page.route("**/api/public/source?*", route => {
     const ref = new URL(route.request().url()).searchParams.get("ref")!;
+    // Sefaria has no English for the source the guide translates itself.
+    if (ref.startsWith("Sefat Emet")) return route.fulfill(reply({ ref, sefariaUrl: sourceSefariaUrl(ref), segments: [{ hebrew: [{ text: "אָב גַּד הוּ" }], english: null }], editions: [edition(ref, "he", "Synthetic Hebrew Edition", "Public Domain")] }));
     return route.fulfill(reply({ ref, sefariaUrl: sourceSefariaUrl(ref), segments: [{ hebrew: [{ text: "אָב גַּד הוּ" }], english: [{ text: `Synthetic segment of ${ref}.` }] }], editions: [edition(ref, "he", "Synthetic Hebrew Edition", "Public Domain"), edition(ref, "en", "Synthetic English Edition", "")] }));
   });
 }
@@ -80,6 +95,57 @@ test("an aliyah in the overview opens Reading at that aliyah, and a source opens
   await expect(row(page, "Genesis 21:5")).toBeInViewport();
   await expect(row(page, "Genesis 21:5").getByRole("button", { name: "Select Genesis 21:5" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("week-just-this")).toBeVisible();
+});
+
+test("fuller sources show their note and both languages at once, Claude's own translation is labeled, and the kind chips narrow the cards", async ({ page }) => {
+  await mock(page, fullerGuide);
+  await page.goto(`${week}&step=sources`);
+  const cards = page.getByTestId("week-source");
+  await expect(cards).toHaveCount(FULLER.length);
+  // Both languages on the card itself, with no Hebrew button.
+  const first = cards.first();
+  await expect(first.locator('[data-source-language="he"]')).toBeVisible();
+  await expect(first.locator('[data-source-language="en"]')).toBeVisible();
+  await expect(first.getByRole("button", { name: "Hebrew" })).toHaveCount(0);
+  await expect(first.locator("[data-source-credit]")).toBeVisible();
+  // The translated source: Sefaria's Hebrew, then Claude's English with its label.
+  const translated = page.locator('[data-testid="week-source"][data-source-translated]');
+  await expect(translated).toHaveCount(1);
+  await translated.scrollIntoViewIfNeeded();
+  await expect(translated.locator('[data-source-language="he"]')).toBeVisible();
+  await expect(translated.locator('[data-source-language="en"]')).toHaveText(FULLER[2].translation!);
+  await expect(translated.locator('[data-guide-label="claude-translation"]')).toBeVisible();
+  await expect(page.locator('[data-guide-label="claude-translation"]')).toHaveCount(1);
+  // Chips: All and only the kinds present, as toggles.
+  const chips = page.getByTestId("week-source-kinds").getByRole("button");
+  await expect(chips).toHaveCount(6);
+  await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("week-source-kinds").locator('[data-kind="Commentary"]').click();
+  await expect(page.getByTestId("week-source-kinds").locator('[data-kind="Commentary"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.first()).toHaveAttribute("aria-pressed", "false");
+  await expect(cards.locator("visible=true")).toHaveCount(FULLER.filter(row => row.kind === "Commentary").length);
+  await page.getByTestId("week-source-kinds").locator('[data-kind="Modern"]').click();
+  await expect(cards.locator("visible=true")).toHaveCount(1);
+  await chips.first().click();
+  await expect(cards.locator("visible=true")).toHaveCount(FULLER.length);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // With fewer than six sources there are no chips.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mock(page);
+  await page.goto(`${week}&step=sources`);
+  await expect(page.getByTestId("week-source")).toHaveCount(HIGHLIGHTS.length);
+  await expect(page.getByTestId("week-source-kinds")).toHaveCount(0);
+});
+
+test("the overview's paragraphs and long aliyah rows: each row stays one left-aligned button", async ({ page }) => {
+  await mock(page, fullerGuide);
+  await page.goto(week);
+  await expect(page.locator(`[data-week-summary] p[dir="auto"]`)).toHaveCount(2);
+  const rows = page.getByTestId("week-aliyah");
+  await expect(rows).toHaveCount(7);
+  await expect(rows.first().locator("button")).toHaveCount(0);
+  expect(await rows.first().evaluate(node => getComputedStyle(node).textAlign)).toMatch(/start|left/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("a first verse and a last verse across an aliyah break make the passage; it survives a reload and Print asks for exactly those verses", async ({ page }) => {

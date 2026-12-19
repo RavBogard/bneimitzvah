@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+import { readdirSync, readFileSync } from "node:fs";
 import drafts from "../../src/server/guide-admin/weekly-drafts.json";
-import { weeklyReadingSlug, weeklyStudyCatalog, weeklyStudyDraft, weeklyStudyGuide } from "../../src/lib/readings/weekly-sources";
+import { WEEKLY_GUIDE_FILES } from "../../src/server/guide-admin/weekly";
+import { WEEKLY_SOURCE_KINDS, weeklyReadingSlug, weeklyStudyCatalog, weeklyStudyDraft, weeklyStudyFullGuide, weeklyStudyGuide } from "../../src/lib/readings/weekly-sources";
+import { canonicalReadingRef } from "../../src/lib/readings/reading-ref";
 import { handlePublicReadingRequest, type PublicRuntime } from "../../src/server/http/public-reading";
 import { parseWeeklyGuide, weeklyGuidePath } from "../../src/components/portal/public-reading/week-api";
 import { unavailableExtras } from "../helpers/translations";
@@ -36,6 +39,62 @@ describe("weekly study drafts", () => {
     expect(weeklyStudyGuide({ ...draft, overview: "\u0000" })).toBeNull();
     expect(weeklyStudyDraft("vayera", { ...draft, highlights: [{ ...draft.highlights[0], verse: "Genesis 1:1" }] })).toBeNull();
     expect(weeklyStudyDraft("vayera", { ...draft, highlights: [{ ...draft.highlights[0], ref: "not a source" }] })).toBeNull();
+  });
+});
+
+// A fuller guide re-anchored to Vayera, with invented words only: ten sources in verse order, each with a note, one with its own translation.
+const fullerVerses = ["Genesis 18:1", "Genesis 18:2", "Genesis 18:14", "Genesis 18:25", "Genesis 19:1", "Genesis 19:26", "Genesis 21:1", "Genesis 21:17", "Genesis 22:1", "Genesis 22:12"];
+const fuller = {
+  overview: "A synthetic first paragraph.\n\nA synthetic second paragraph.",
+  aliyot: Array.from({ length: 7 }, (_, index) => `Synthetic paragraph for aliyah ${index + 1}, a few invented sentences long.`),
+  highlights: fullerVerses.map((verse, index) => ({ verse, ref: `Rashi on ${verse}:1`, kind: WEEKLY_SOURCE_KINDS[index % 5], title: `Synthetic title ${index + 1}`, note: `Synthetic note ${index + 1}.`,
+    ...index === 3 ? { translation: "Synthetic translation, invented for the test." } : {} })),
+};
+
+describe("fuller weekly guides", () => {
+  it("accepts notes, a translation and the two new kinds, and keeps strict keys and lengths", () => {
+    expect(weeklyStudyFullGuide("vayera", fuller)).toEqual(fuller);
+    expect(weeklyStudyGuide(fuller)?.highlights[3].translation).toBeDefined();
+    expect(weeklyStudyGuide({ ...fuller, highlights: [{ ...fuller.highlights[0], extra: "x" }] })).toBeNull();
+    expect(weeklyStudyGuide({ ...fuller, highlights: [{ ...fuller.highlights[0], note: "" }] })).toBeNull();
+    expect(weeklyStudyGuide({ ...fuller, highlights: [{ ...fuller.highlights[0], note: "x".repeat(1_501) }] })).toBeNull();
+    expect(weeklyStudyGuide({ ...fuller, highlights: [{ ...fuller.highlights[0], translation: "x".repeat(8_001) }] })).toBeNull();
+    expect(weeklyStudyGuide({ ...fuller, highlights: [{ ...fuller.highlights[0], note: "a\nb" }] })).toBeNull();
+    expect(weeklyStudyGuide({ ...fuller, aliyot: [...fuller.aliyot.slice(0, 6), "a\nb"] })).toBeNull();
+  });
+
+  it("requires ten to fifteen sources, each with a note, in verse order and inside the portion", () => {
+    expect(weeklyStudyFullGuide("vayera", { ...fuller, highlights: fuller.highlights.slice(0, 9) })).toBeNull();
+    expect(weeklyStudyFullGuide("vayera", { ...fuller, highlights: [...fuller.highlights, ...fuller.highlights.slice(-6).map(row => ({ ...row, verse: "Genesis 22:12", ref: "Rashi on Genesis 22:12:1" }))] })).toBeNull();
+    expect(weeklyStudyFullGuide("vayera", { ...fuller, highlights: [...fuller.highlights].reverse() })).toBeNull();
+    const { note: _note, ...bare } = fuller.highlights[0];
+    expect(weeklyStudyFullGuide("vayera", { ...fuller, highlights: [bare, ...fuller.highlights.slice(1)] })).toBeNull();
+    expect(weeklyStudyFullGuide("noach", fuller)).toBeNull();
+  });
+
+  it("replaces a portion's thin draft in the catalog, and a malformed fuller file invalidates the catalog", () => {
+    const catalog = weeklyStudyCatalog(drafts, { vayera: fuller });
+    expect(catalog?.vayera).toEqual(fuller);
+    expect(catalog?.noach).toEqual(weeklyStudyCatalog(drafts)?.noach);
+    expect(weeklyStudyCatalog(drafts, { vayera: { ...fuller, aliyot: [] } })).toBeNull();
+    expect(weeklyStudyCatalog(drafts, { "vezot-haberakhah": fuller })).toBeNull();
+  });
+
+  it("every file in guide-admin/weekly is listed and valid: seven aliyot and ten to fifteen single in-portion verses in order", () => {
+    const directory = new URL("../../src/server/guide-admin/weekly/", import.meta.url);
+    const files = readdirSync(directory).filter(name => name.endsWith(".json")).map(name => name.slice(0, -5)).sort();
+    expect(files.length).toBeGreaterThan(0);
+    expect(Object.keys(WEEKLY_GUIDE_FILES).sort()).toEqual(files);
+    for (const slug of files) {
+      const raw = readFileSync(new URL(`${slug}.json`, directory), "utf8");
+      const guide = weeklyStudyFullGuide(slug, JSON.parse(raw));
+      expect(guide, slug).not.toBeNull();
+      expect(guide!.aliyot, slug).toHaveLength(7);
+      expect(guide!.highlights.length, slug).toBeGreaterThanOrEqual(10);
+      expect(guide!.highlights.length, slug).toBeLessThanOrEqual(15);
+      for (const highlight of guide!.highlights) expect(canonicalReadingRef(highlight.verse, "torah")?.verses, `${slug} ${highlight.ref}`).toHaveLength(1);
+    }
+    expect(weeklyStudyCatalog(drafts, WEEKLY_GUIDE_FILES)).not.toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { entryProblems, inspectRepository, repositoryGit } from "../scripts/repo-policy.mjs";
@@ -13,6 +13,24 @@ test("weekly guide drafts must match the reviewed file at its exact path", async
   assert.deepEqual(entryProblems(path, catalog), []);
   assert.ok(entryProblems(path, catalog.replace("Genesis", "Other")).includes("weekly drafts differ from reviewed content"));
   assert.ok(entryProblems("nested/" + path, catalog).includes("data file outside reviewed allow-list"));
+});
+
+test("each fuller weekly guide must match its reviewed digest at its exact path; an unlisted file in the directory is outside the allow-list", async () => {
+  // Every file present is pinned (a file dropped in without its digest fails here).
+  const slugs = (await readdir(new URL("../src/server/guide-admin/weekly/", import.meta.url))).filter(name => name.endsWith(".json")).map(name => name.slice(0, -5));
+  assert.ok(["shemot", "vaera", "vayechi"].every(slug => slugs.includes(slug)));
+  for (const slug of slugs) {
+    const path = `src/server/guide-admin/weekly/${slug}.json`;
+    const guide = await readFile(new URL("../" + path, import.meta.url), "utf8");
+    assert.deepEqual(entryProblems(path, guide), [], slug);
+    assert.ok(entryProblems(path, guide.replace("Genesis", "Other").replace("Exodus", "Other")).includes("weekly guide differs from reviewed content"), slug);
+    assert.ok(entryProblems("nested/" + path, guide).includes("data file outside reviewed allow-list"), slug);
+  }
+  const vaera = await readFile(new URL("../src/server/guide-admin/weekly/vaera.json", import.meta.url), "utf8");
+  for (const neighbor of ["src/server/guide-admin/weekly/bo.json", "src/server/guide-admin/weekly/VAERA.json", "src/server/guide-admin/weekly/vaera.json.bak.json", "src/server/guide-admin/weekly/nested/vaera.json"]) {
+    assert.ok(entryProblems(neighbor, vaera).includes("data file outside reviewed allow-list"), neighbor);
+  }
+  assert.ok(entryProblems("src/server/guide-admin/weekly/vaera.json", vaera + "THE " + "JPS TANAKH").some(problem => /licensed-text/.test(problem)));
 });
 
 test("policy rejects prohibited filenames regardless of location and case", () => {
