@@ -12,6 +12,8 @@
 
 /* Phone: Hebrew first with its number beside it, the English under it, then that verse's entries. */
 .row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "he num" "en en" "inline inline"; column-gap: 0.25rem; align-items: start; padding-block: 1.25rem 1rem; scroll-margin-top: 5rem; }
+/* Something drawn across the row after the verse (the weekly home's sources at their verse). */
+.after { grid-column: 1 / -1; min-width: 0; }
 .row + .row::before, :global(.student-aliyah) + .row::before, .part + .row::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 1px; background: var(--color-rule); }
 .number { grid-area: num; display: flex; flex-direction: column; align-items: center; gap: 0.125rem; padding-block-start: max(0px, calc((var(--hebrew-size, 2rem) * 2 - 44px) / 2)); }
 .numberButton { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--color-ink); font: 750 0.875rem/1 "Bricolage Grotesque", system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }

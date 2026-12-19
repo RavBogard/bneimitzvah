@@ -100,7 +100,7 @@ Daniel approved the [six-milestone learning and staff workflow plan](2026-11-20-
 - Course glosses: Claude drafts and they go live. Learn lesson text: Claude writes it, live at once, editable later. 2026-10-24 and 2026-10-22. P20 "Settled decisions"; S "1.5 rulings" (7).
 - No talk-it-over questions; no licensing of Plaut or Fields. 2026-10-28. BK 3, 4.
 - Booklet: per-student print route; the student's own verses in full, the rest summarised; trope colour by default; blessings, service parts, ceremony facts and a no-vowels practice page; new students first. 2026-10-28. BK 10 to 15.
-- Study view: plain uncoloured Hebrew with the notes rail (Study v6 approved); chanting stays in Lein and Learn. 2026-10-28. S "Return point, 2026-10-28 evening" (#155, #157).
+- The Read tab shows plain uncoloured Hebrew with English; chanting (trope colours, recordings, tikkun, practice) is the Chant tab and Learn. 2026-12-19, in session. Replaces "Study view ... chanting stays in Lein and Learn" (2026-10-28).
 - Default commentaries: Rashi and The Torah: A Women's Commentary. 2026-10-22. M "Current 1.0 scope".
 - No translation picker; the main text is JPS 2023. 2026-10-21. M ruling 12 amendment.
 - No visible transliteration; syllables and stress in Hebrew letters instead. Exception: the service course offers transliteration on request. 2026-10-16 and 2026-10-24. M ruling 13 (PR 38); P20 "Settled decisions".
@@ -111,8 +111,8 @@ Daniel approved the [six-milestone learning and staff workflow plan](2026-11-20-
 - CRC's weekly reading is the standard Hebcal reading; CRC observes two-day holidays. 2026-10-22 and 2026-10-24. M "Current 1.0 scope"; P19 decision 15.
 - Morning service 10:00; Havdalah service 4:00 reads the following Shabbat's parashah; an unknown slot must be resolved, never assumed. 2026-10-16. M ruling 5 (PR 34).
 - Readings are custom by default with the whole parashah shown; typical lengths are guidance, not caps. 2026-10-16. M ruling 5 (PR 35).
-- Lein and Study page by aliyah with a picker. 2026-10-24. P19 decision 2.
-- Navigation: one site bar; My Readings is home for every non-admin role; the admin alone keeps a tab bar; the week arrows are retired. 2026-10-27. RN decisions 17 to 25; S "Daniel, 2026-10-27, evening". Replaces the tab bar for every role (P19 decision 1).
+- Chant pages by aliyah with a picker; Read chooses a first and last verse. 2026-12-19, in session. Replaces "Lein and Study page by aliyah with a picker" (2026-10-24).
+- Navigation: the same four places for everyone, in the same position on every page (This week, Readings, Learn, My Readings or Sign in), with a fifth, Program, for staff and tutors; on a phone they sit in a bottom bar for everyone; the account icon holds only personal things. 2026-12-19, in session (see "Decided 2026-12-19 (the whole-site rethink)"). Replaces "one site bar; the admin alone keeps a tab bar" (2026-10-27). My Readings stays home for every non-admin role.
 - Offline: 14 days; install and offline work on both domains; a student's assigned reading and a member's three nearest saved readings go offline. 2026-10-22 to 2026-10-24. S "Daniel, 2026-10-22 (1.5 planning)" and "2026-10-23 late"; P19 decision 14.
 - Analytics: aggregate, cookieless page counts on public pages only. 2026-10-23. M "Popup rulings" and item 9.
 
@@ -201,7 +201,23 @@ Plan: `docs/planning/2026-12-19-weekly-prep/PLAN.md`, "This week, in three steps
 
 - The weekly Torah portion opens as "This week" with three steps along the top: Overview (a summary of about 350 words and a paragraph per aliyah), Sources (ten to fifteen texts readable on the page, Hebrew and English) and Reading (a short picked passage, pointed Hebrew with English to glance at, and a print sheet). It is for everyone, signed in or out, on phone and iPad first. Only the weekly Torah portion for now: no haftarah, festivals or stepping ahead.
 - Claude-written portion summaries, aliyah paragraphs and source picks show to everyone at once, labeled as written by Claude and not yet reviewed; review changes the label, not visibility. An approved summary still takes precedence. Replaces "nothing shows until Daniel approves" for portion summaries (2026-10-24, section 5).
-- Any signed-in person may star sources and keep the week's chosen verses, as private bookmarks. Narrows "members collect nothing" (2026-10-24, section 1): still no source sheets, no sharing, no writing in the app.
+- Anyone may star sources and keep the week's chosen verses, as private bookmarks, kept on the device only (Daniel did not approve keeping them with the account, later the same day). Narrows "members collect nothing" (2026-10-24, section 1): still no source sheets, no sharing, no writing in the app.
 - Where Sefaria has no English for a source, a translation written by Claude ahead of time may be shown, labeled as Claude's and not yet reviewed.
 - Sources draw on the classical core, Hasidic and mystical works, and modern and feminist voices, with no quota: the texts a well-read rabbi would expect for the portion.
 - The look stays "Song session", cleaned up: fewer controls, clearer hierarchy.
+- Later on 2026-12-19, after a comparison with Chabad.org and other tools (Daniel approved items "1 4 5 6 7 12"): sources are marked at their verses in Reading; a word in the chosen passage opens its word card in one tap; the chosen passage has a link that can be shared; the passage may be printed together with the person's own starred sources (a handout of one's own bookmarks; still no building, saving or sharing of source sheets in the app); This week can step to next week, earlier weeks and a full list of portions (replaces "no stepping ahead" above); and the weekly home follows the device's dark setting.
+- Not approved from the same comparison (Daniel 2026-12-19: "None of the rest are approved"), so not to be built or raised again unless Daniel asks: a short list of big questions per portion; hiding and revealing the English to practice translating (Daniel uses the page while preparing, not live; the printed passage is the cheat sheet); the haftarah in the weekly home; keeping past years' passages and stars with the account (so no migration for the weekly home); marking repeated or key words; and listing or reviewing the weekly guides, or adding one's own sources, on the Guides page.
+
+
+## Decided 2026-12-19 (Daniel, in session; the whole-site rethink)
+
+Plan: `docs/planning/2026-12-19-whole-site-rethink/PLAN.md`. Daniel: "the entire UI/ux/menu structure/division into sections/etc has probably become convoluted and needs to be thought through from scratch"; of the plan: "This makes sense. All approved."
+
+- One reading page: every reading (this week's portion, a holiday, a haftarah, an assigned reading, a saved reading, any verses) opens as the same page with the tabs Overview, Sources, Read and Chant; a tab with nothing to show does not appear. Replaces the Lein/Study lens as the way the reader is divided.
+- The tab is named "Chant"; "lein" stays in the site's description of itself.
+- A haftarah or holiday reading gets Read and Chant only: still no haftarah or festival guide content (unchanged from earlier the same day).
+- One word per thing: "This week" means only the portion (the admin's page becomes "Needs you"); "Practice" means only verse-by-verse work with marks; "Run-through" is one page; "Lessons" are meetings with a tutor and the Learn units are "the course"; saved readings are always "My Readings".
+- One guide per portion: the weekly guide is what any reading from that portion shows; an approved summary replaces its overview; a student's personal notes sit on top.
+- Approved small gaps: honorees get a link to the blessings lesson with audio; Email settings stops being a dead end while notifications are parked; the Claude consent line is corrected; Claude can invite families; the weekly guide goes in the offline pack; a short first-visit hint per role; a Claude tool to correct a weekly guide's notes and sources (not a Guides-page review, which stays declined).
+- Left for later, each needing its own decision: word and topic search, a calendar choice for other congregations, account deletion and data download, a web editor for per-student notes.
+- Another coder is redoing the Learn to chant lessons (Daniel, same day): this work does not touch the `/learn` pages or their components.

@@ -6,7 +6,7 @@ import { WEEKLY_GUIDE_FILES } from "../../src/server/guide-admin/weekly";
 import { WEEKLY_SOURCE_KINDS, weeklyReadingSlug, weeklyStudyCatalog, weeklyStudyDraft, weeklyStudyFullGuide, weeklyStudyGuide } from "../../src/lib/readings/weekly-sources";
 import { canonicalReadingRef } from "../../src/lib/readings/reading-ref";
 import { handlePublicReadingRequest, type PublicRuntime } from "../../src/server/http/public-reading";
-import { parseWeeklyGuide, weeklyGuidePath } from "../../src/components/portal/public-reading/week-api";
+import { parseWeeklyGuide, readWeekPassage, readWeekStars, rememberWeekPassage, rememberWeekStars, WEEK_STARS_KEY, weeklyGuidePath } from "../../src/components/portal/public-reading/week-api";
 import { unavailableExtras } from "../helpers/translations";
 
 const draft = {
@@ -124,4 +124,40 @@ describe("the public weekly guide route", () => {
     expect((await ask("/api/public/weekly-guide")).status).toBe(400);
     expect((await ask(weeklyGuidePath("vayera"), { method: "POST" })).status).toBe(405);
   });
+});
+
+describe("the week's stars on this device", () => {
+  const withStorage = (run: (store: Map<string, string>) => void) => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", { localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); } } });
+    try { run(store); } finally { vi.unstubAllGlobals(); }
+  };
+  const star = { ref: "Genesis Rabbah 48:9", verse: "Genesis 18:1" };
+
+  it("keeps each Shabbat's stars for its portion, drops a week emptied of stars and keeps only the passage memory's weeks", () => withStorage(store => {
+    rememberWeekStars("2026-10-31", "vayera", [star]);
+    expect(readWeekStars("2026-10-31", "vayera")).toEqual([star]);
+    expect(readWeekStars("2026-10-31", "noach")).toEqual([]);
+    rememberWeekStars("2026-10-31", "vayera", []);
+    expect(JSON.parse(store.get(WEEK_STARS_KEY)!)).toEqual({});
+    for (let day = 1; day <= 8; day++) { rememberWeekStars(`2026-11-0${day}`, "vayera", [star]); rememberWeekPassage(`2026-11-0${day}`, "Genesis 18:1-5"); }
+    expect(Object.keys(JSON.parse(store.get(WEEK_STARS_KEY)!))).toEqual(Object.keys(JSON.parse(store.get("crc-torah:week-passage/v1")!)));
+    expect(readWeekStars("2026-11-01", "vayera")).toEqual([]);
+    expect(readWeekPassage("2026-11-08")).toBe("Genesis 18:1-5");
+  }));
+
+  it("ignores corrupt or oversized data", () => withStorage(store => {
+    for (const raw of ["not json", "[]", JSON.stringify({ "2026-10-31": { reading: "vayera", stars: [{ ...star, extra: 1 }] } }),
+      JSON.stringify({ "2026-10-31": { reading: "vayera", stars: Array.from({ length: 25 }, (_, n) => ({ ref: `Rashi ${n}`, verse: "Genesis 18:1" })) } }),
+      JSON.stringify({ "2026-10-31": { reading: "vayera", stars: [{ ref: "x".repeat(241), verse: "Genesis 18:1" }] } }),
+      JSON.stringify({ "2026-10-31": { reading: "vayera", stars: [{ ref: "Rashi\u0000", verse: "Genesis 18:1" }] } }),
+      JSON.stringify({ "not-a-date": { reading: "vayera", stars: [star] } })]) {
+      store.set(WEEK_STARS_KEY, raw);
+      expect(readWeekStars("2026-10-31", "vayera"), raw).toEqual([]);
+    }
+    // A corrupt week is dropped on the next write; the others stay.
+    store.set(WEEK_STARS_KEY, JSON.stringify({ "2026-10-24": { reading: "lech-lecha", stars: [star] }, "2026-10-17": "junk" }));
+    rememberWeekStars("2026-10-31", "vayera", [star]);
+    expect(Object.keys(JSON.parse(store.get(WEEK_STARS_KEY)!)).sort()).toEqual(["2026-10-24", "2026-10-31"]);
+  }));
 });

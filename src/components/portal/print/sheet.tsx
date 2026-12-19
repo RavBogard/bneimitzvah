@@ -27,7 +27,7 @@ import type { DiscussionsAnswer } from "../../../lib/discussions/answer";
 import { commentarySummary } from "../workspace/study/commentary-text";
 import { workLabel } from "../workspace/reading-toolbar";
 import { fetchPublicAliyot } from "./api";
-import { PrintDocument, type SheetHeading, type SheetText } from "./document";
+import { PrintDocument, STARRED_TITLE, type SheetHeading, type SheetText } from "./document";
 import styles from "./print.module.css";
 import { colorStudyVerse } from "../../../lib/hebrew/study-annotations";
 import { PhraseLegend, StudyHebrew } from "../workspace/study/annotations";
@@ -35,6 +35,15 @@ import { PhraseLegend, StudyHebrew } from "../workspace/study/annotations";
 import "../../../styles/hebrew-font.module.css";
 import "../../../styles/stam-font.module.css";
 import { SiteBar } from "../../site/site-bar";
+import { useIdentity } from "../../site/identity-context";
+import { parashahSlug } from "../../../lib/portion-summary/reading";
+import { weeklyReadingSlug } from "../../../lib/readings/weekly-sources";
+import { printableStarred, starredHighlights, type StarredText } from "../../../lib/print/starred";
+import { fetchWeeklyGuide } from "../public-reading/week-api";
+import { translationLabelText } from "../public-reading/week-labels";
+import { fetchSourceText } from "../workspace/study/shelf-api";
+import type { WeeklyStudyHighlight } from "../../../lib/readings/weekly-sources";
+import type { SheetShow } from "../../../lib/print/sheet-format";
 
 const MAX_PAGES = 10; // A passage is at most 1,000 verses, 100 to a text page.
 const kindName = (kind: "torah" | "haftarah") => kind === "torah" ? "Torah" : "Haftarah";
@@ -190,6 +199,35 @@ function useSheetDiscussions(sheet: Sheet | null) {
     retry: () => { setState(null); setAttempt(value => value + 1); } };
 }
 
+type StarredLoad = Readonly<{ key: string } & ({ status: "loading" } | { status: "failed" } | { status: "ready"; rabbiName: string; items: readonly Readonly<{ item: WeeklyStudyHighlight; text: StarredText | null }>[] })>;
+/**
+ * The weekly home's "Print with starred sources" (2026-12-19). The address names the citations; they print only where they are sources of the
+ * guide for the Shabbat the passage is dated (its full Torah portion), fetched by the same public routes the weekly home reads: the week, its
+ * guide, and each source's text. A text that does not load prints its heading and note alone; printing waits until every text has answered.
+ */
+function useStarredSources(target: PrintTarget | null | undefined, stars: readonly string[], show: SheetShow) {
+  const shortName = useIdentity().shortName;
+  const date = target?.mode === "ref" && target.kind === "torah" ? target.readingDate ?? null : null;
+  const key = date && stars.length ? JSON.stringify([date, stars]) : null, [attempt, setAttempt] = useState(0), [load, setLoad] = useState<StarredLoad | null>(null);
+  useEffect(() => {
+    if (!key || !date) return;
+    const controller = new AbortController(), signal = controller.signal, at = `${key}|${attempt}`;
+    setLoad({ key: at, status: "loading" });
+    (async () => {
+      const week = await fetchPublicWeek(date, signal), slug = parashahSlug(week.parashah);
+      const verses = week.torah ? expandReadingRanges(week.torah.ranges, "torah", TANAKH_VERSE_COUNTS) : [];
+      const answer = weeklyReadingSlug(slug) ? await fetchWeeklyGuide(slug, signal) : null;
+      const chosen = answer ? starredHighlights(answer.guide.highlights, stars, verses) : [];
+      const items = await Promise.all(chosen.map(async item => ({ item, text: await fetchSourceText(item.ref, signal).catch(error => { if (signal.aborted) throw error; return null; }) })));
+      return { rabbiName: answer?.rabbiName ?? "", items };
+    })().then(value => { if (!signal.aborted) setLoad({ key: at, status: "ready", ...value }); }, () => { if (!signal.aborted) setLoad({ key: at, status: "failed" }); });
+    return () => controller.abort();
+  }, [key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const current = key && load?.key === `${key}|${attempt}` ? load : null;
+  const sources = useMemo(() => current?.status === "ready" ? current.items.map(row => printableStarred(row.item, row.text, show, translationLabelText(shortName, current.rabbiName))) : [], [current, show, shortName]);
+  return { sources, status: !key ? "none" as const : !current || current.status === "loading" ? "loading" as const : current.status, retry: () => setAttempt(value => value + 1) };
+}
+
 /**
  * The reader's print sheet (Daniel, 2026-10-23): a reading laid out for the Torah table, Hebrew and English side by side,
  * in the format the address names. With no address it is this coming Shabbat's Torah reading in the default format.
@@ -199,9 +237,9 @@ export function PrintSheetPage() {
   const productName = useProductName();
   const [today, setToday] = useState<string | null>(null), [target, setTarget] = useState<PrintTarget | null | undefined>(undefined), [format, setFormat] = useState<SheetFormat>(DEFAULT_FORMAT);
   const [load, setLoad] = useState<Load | null>(null), [retry, setRetry] = useState(0), [chooser, setChooser] = useState(false), [printing, setPrinting] = useState<"idle" | "preparing" | "error">("idle");
-  const chooserId = useId(), gate = useRef(false);
-  useEffect(() => { const parsed = parsePrintAddress(window.location.search); setToday(thisShabbat()); setTarget(parsed.target); setFormat(parsed.format); if (!parsed.target) setChooser(true); }, []);
-  useEffect(() => { if (target && today) replaceAddress(printAddress(target, format, { today })); }, [target, format, today]);
+  const chooserId = useId(), gate = useRef(false), [stars, setStars] = useState<readonly string[]>([]);
+  useEffect(() => { const parsed = parsePrintAddress(window.location.search); setToday(thisShabbat()); setTarget(parsed.target); setFormat(parsed.format); setStars(parsed.stars); if (!parsed.target) setChooser(true); }, []);
+  useEffect(() => { if (target && today) replaceAddress(printAddress(target, format, { today, stars })); }, [target, format, today, stars]);
   const key = target && today ? JSON.stringify([target, today, retry]) : null;
   useEffect(() => {
     if (!target || !today || !key) return;
@@ -225,13 +263,16 @@ export function PrintSheetPage() {
   const colored = useColoredHebrew(sheet, colorsApply(shown));
   const discussions = useSheetDiscussions(sheet);
   const appendix = useAppendix(sheet, shown, discussions.answer);
+  const starred = useStarredSources(target, stars, shown.show);
   // Printing waits for the commentary and the discussions chosen: a sheet printed before (or without) one would silently lack it.
-  const commentaryPending = appendix.progress.some(row => row.status === "loading" || row.status === "failed") || format.discussions && (discussions.status === "loading" || discussions.status === "failed");
+  const commentaryPending = appendix.progress.some(row => row.status === "loading" || row.status === "failed") || format.discussions && (discussions.status === "loading" || discussions.status === "failed")
+    || starred.status === "loading" || starred.status === "failed";
   // A saved reading's own name stays on the page; the tab title (and so history and a saved PDF's name) says "My reading", as /read does.
   useDocumentTitle(pageTitle(productName, ...(target?.mode === "saved" ? ["My reading"] : sheet ? [sheet.heading.title] : []), "Print"));
 
   const set = <K extends keyof SheetFormat>(field: K, value: SheetFormat[K]) => setFormat(value === format[field] ? format : Object.freeze({ ...format, [field]: value }));
-  const open = (next: PrintTarget) => { setTarget(next); setChooser(false); setPrinting("idle"); };
+  // Another reading leaves the starred sources behind: they belong to the passage they were starred for.
+  const open = (next: PrintTarget) => { setTarget(next); setStars([]); setChooser(false); setPrinting("idle"); };
   const weekTarget = (date: string, kind: "torah" | "haftarah" | null = null, pick: PortionPick = "full"): PrintTarget => ({ mode: "week", date, kind, pick });
   const shownDate = target?.mode === "week" ? target.date ?? today : null;
   async function print() {
@@ -297,12 +338,17 @@ export function PrintSheetPage() {
           </div>
           {sheet && <CommentaryChoices format={format} refs={sheet.text.verses.map(verse => verse.ref)} progress={appendix.progress} retry={appendix.retry}
             onChange={commentary => setFormat(current => Object.freeze({ ...current, commentary }))} />}
+          {starred.status !== "none" && <div className={styles.group} data-testid="print-starred-status">
+            {starred.status === "ready" && <p className={styles.help}>{starred.sources.length ? `${STARRED_TITLE} print after the reading.` : `None of the ${STARRED_TITLE.toLowerCase()} are this reading’s.`}</p>}
+            {starred.status === "loading" && <p className={styles.help} role="status">Loading {STARRED_TITLE.toLowerCase()}…</p>}
+            {starred.status === "failed" && <p className={styles.help} role="status">{STARRED_TITLE} aren’t available right now. <button type="button" onClick={starred.retry}>Try again</button></p>}
+          </div>}
           {sheet && <DiscussionChoice on={format.discussions} offered={discussions.answer !== null} status={discussions.status} retry={discussions.retry}
             onChange={value => setFormat(current => Object.freeze({ ...current, discussions: value }))} />}
         </form>
         <div className={styles.paperFrame}>
           <div id="print-sheet-paper" className={styles.paper} data-paper={format.paper} data-orientation={format.orientation} tabIndex={-1}>
-            {sheet ? <PrintDocument heading={sheet.heading} text={sheet.text} markers={sheet.markers} format={shown} productName={productName} appendix={appendix.groups} hebrew={colored} />
+            {sheet ? <PrintDocument heading={sheet.heading} text={sheet.text} markers={sheet.markers} format={shown} productName={productName} appendix={appendix.groups} starred={starred.sources} hebrew={colored} />
               : <Status load={current} unavailable={target === null} onRetry={() => setRetry(value => value + 1)} onThisWeek={today ? () => open(weekTarget(today)) : undefined} />}
           </div>
         </div>

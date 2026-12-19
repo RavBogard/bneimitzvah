@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
+import "./week-scheme.css";
 import { PracticeDateReplay } from "../components/portal/offline/practice-completion";
 import { OfflineRuntime } from "../components/portal/offline/runtime";
 import { PracticeNavigationGuard } from "../components/learn/child-practice";

@@ -63,7 +63,8 @@ test("a loose format record (the MCP's) is checked field by field and never gues
 test("print addresses: plain /print is this Shabbat; every reading form and a portion pick round-trip with the format", () => {
   const today = thisShabbat(), next = addDays(today, 7);
   expect(printAddress({ mode: "week", date: today, kind: null, pick: "full" }, DEFAULT_FORMAT, { today })).toBe(PRINT_PATH);
-  expect(parsePrintAddress("")).toEqual({ target: { mode: "week", date: null, kind: null, pick: "full" }, format: DEFAULT_FORMAT });
+  // `stars` (2026-12-19, print with starred sources) is empty on every address that is not a dated weekly-home passage.
+  expect(parsePrintAddress("")).toEqual({ target: { mode: "week", date: null, kind: null, pick: "full" }, format: DEFAULT_FORMAT, stars: [] });
   // A link from the MCP always names its date.
   expect(printAddress({ mode: "week", date: today, kind: null, pick: "full" }, DEFAULT_FORMAT, { today: null })).toBe(`/print?date=${today}`);
   const big = { ...DEFAULT_FORMAT, size: "huge" as const };
@@ -76,7 +77,7 @@ test("print addresses: plain /print is this Shabbat; every reading form and a po
   ]) {
     const address = printAddress(target, big, { today });
     expect(address.startsWith("/print?")).toBe(true);
-    expect(parsePrintAddress(address.slice(PRINT_PATH.length))).toEqual({ target, format: big });
+    expect(parsePrintAddress(address.slice(PRINT_PATH.length))).toEqual({ target, format: big, stars: [] });
   }
   // A haftarah has no portion; an unknown pick is the whole reading; an unopenable reading is null.
   expect(parsePrintAddress("?kind=haftarah&pick=aliyah-2").target).toMatchObject({ kind: "haftarah", pick: "full" });

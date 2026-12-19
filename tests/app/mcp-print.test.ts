@@ -27,7 +27,8 @@ describe("print_sheet_link", () => {
     expect(listed.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     const result = (await call({})).json();
     expect(result.ok).toBe(true);
-    expect(target(result.link)).toEqual({ target: { mode: "week", date: thisShabbat(), kind: null, pick: "full" }, format: DEFAULT_FORMAT });
+    // `stars` (2026-12-19) is only for the weekly home's dated passages; an MCP link never carries any.
+    expect(target(result.link)).toEqual({ target: { mode: "week", date: thisShabbat(), kind: null, pick: "full" }, format: DEFAULT_FORMAT, stars: [] });
     expect(result.reading).toMatchObject({ name: "Synthetic", kind: "torah", portion: "full", passage: "Genesis 1:1–6", verses: 6 });
     expect(result.reading.statement).toContain("Synthetic, Torah, the whole parashah: Genesis 1:1–6 (6 verses)");
     expect(result.format).toContain("Hebrew (vowels and trope) and English (JPS 2023) side by side");
@@ -40,7 +41,7 @@ describe("print_sheet_link", () => {
     const { call } = await setup();
     const date = addDays(thisShabbat(), 14);
     const aliyah = (await call({ date: addDays(date, -2), portion: "aliyah-2", format: { size: "huge", show: "hebrew", numbers: false } })).json();
-    expect(target(aliyah.link)).toEqual({ target: { mode: "week", date, kind: null, pick: "aliyah-2" }, format: { ...DEFAULT_FORMAT, size: "huge", show: "hebrew", numbers: false } });
+    expect(target(aliyah.link)).toEqual({ target: { mode: "week", date, kind: null, pick: "aliyah-2" }, format: { ...DEFAULT_FORMAT, size: "huge", show: "hebrew", numbers: false }, stars: [] });
     expect(aliyah.reading.passage).toBe("Genesis 1:4–6");
     expect(aliyah.format).toContain("Hebrew only (vowels and trope), large print, no verse numbers");
     const haftarah = (await call({ kind: "haftarah" })).json();
