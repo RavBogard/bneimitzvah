@@ -33,7 +33,7 @@ import { labelsIn, pickOfSection, sectionIndexAt, sectionOfPick, sectionsOf, typ
 import { PORTION_LABELS, portionPicks, portionRef, type PortionPick, type WeekPortions } from "../../../lib/print/portions";
 import { fetchPublicAliyot } from "../print/api";
 import { PortionPicker } from "./portion-picker";
-import { SectionTabs } from "../../ui";
+import { SectionTabs, Sheet } from "../../ui";
 import { NextSection } from "../workspace/study/next-section";
 import { thisShabbat } from "../../../lib/readings/public-shabbat";
 import { fetchPublicRefReading, fetchPublicShortPage, fetchPublicText, fetchPublicWeek, fetchPublicWordAids, fetchPublicWordDetails, refSource, weekSource,
@@ -155,7 +155,7 @@ export function Shell({ title, children, signedIn: verified = false, back, settl
     {/* Where there is a reading on the page, "Skip to the reading" lands on it (the dock and the words are then its first stops), not at the top of the page it already is at; without one, on the page's main. */}
     <a className="skip-link" href="#public-reading-main" onClick={event => { const text = document.querySelector<HTMLElement>("[data-reading-text]"); if (!text) return; event.preventDefault(); text.focus({ preventScroll: true }); text.scrollIntoView({ block: "start" }); }}>Skip to the reading</a>
     <SiteBar signedIn={verified || undefined} back={back} />
-    <main id="public-reading-main" className="workspace-main">
+    <main id="public-reading-main" className="workspace-main public-reading-main">
       <div className="reading-workspace reading-with-work"><section aria-labelledby="public-reading-title">
         {children}
         {!signedIn && settled && <section className={styles.signIn} aria-labelledby="public-sign-in-heading" data-testid="public-sign-in">
@@ -353,9 +353,10 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
 
   return <MoreScope><Shell title={WEEK_TITLE} back={back.here} settled={weekShown}>
     <ReadHeader name={current ? title : week?.error ? "Reading unavailable" : "Loading the reading"} loading={!current && !week?.error} pills={choosing || !save.pill ? [] : [save.pill]} note={save.note}
-      line={date ? <><time dateTime={date}>{longDate(date)}</time>{current?.torah && <> · Torah <bdi dir="ltr">{displayRange(current.torah.ranges)}</bdi></>}{current?.haftarah && <> · Haftarah <bdi dir="ltr">{displayRange(current.haftarah.ranges)}</bdi></>}<OfflinePill /></> : ""}
+      // With the Torah | Haftarah switch the line is the date alone: the switch says which passage is showing and carries its verses.
+      line={date ? <><time dateTime={date}>{longDate(date)}</time>{sources.length < 2 && <>{current?.torah && <> · Torah <bdi dir="ltr">{displayRange(current.torah.ranges)}</bdi></>}{current?.haftarah && <> · Haftarah <bdi dir="ltr">{displayRange(current.haftarah.ranges)}</bdi></>}</>}<OfflinePill /></> : ""}
       after={date ? <WeekArrows date={date} today={today} onWeek={toWeek} /> : undefined} sheetExtra={close => <AllPortions today={today} close={close} />}
-      switcher={<PassageSwitch labels={sources.map(row => ({ label: row.label, kind: row.source.passage.kind }))} index={index} onIndex={toPassage} />} />
+      switcher={<PassageSwitch labels={sources.map(row => ({ label: row.label, kind: row.source.passage.kind }))} index={index} onIndex={toPassage} shown={shown ? displayRange(shown.ranges) : undefined} />} />
     {save.sheet}
     {current && sources.length > 0 && <ReadingTabs tabs={tabs} tab={tab} onTab={toTab} />}
     <ReadingBlock reserve={!week?.error && !(current && !sources.length)}>
@@ -500,9 +501,9 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
 
   return <MoreScope><Shell title={title} back={back.here} settled={loaded !== null}>
     <ReadHeader name={loaded?.error ? "Reading unavailable" : title} loading={loaded === null} pills={choosing || !save.pill ? [] : [save.pill]} note={save.note}
-      line={named ? <>{GROUP_EYEBROW[named.group]} · {passages.map((row, at) => <span key={at}>{at > 0 && " · "}{row.label} <bdi dir="ltr">{displayRange([row.ref])}</bdi></span>)}</>
+      line={named ? <>{GROUP_EYEBROW[named.group]}{passages.length < 2 && passages.map((row, at) => <span key={at}> · {row.label} <bdi dir="ltr">{displayRange([row.ref])}</bdi></span>)}</>
         : <>{readingDate ? <time dateTime={readingDate}>{longDate(readingDate)}</time> : "Any reading"} · {passages.map((row, at) => <span key={at}>{at > 0 && " · "}<bdi dir="ltr">{displayRange([row.ref])}</bdi></span>)}</>}
-      switcher={<PassageSwitch labels={passages.map(row => ({ label: row.label, kind: row.kind }))} index={index} onIndex={toPassage} />} />
+      switcher={<PassageSwitch labels={passages.map(row => ({ label: row.label, kind: row.kind }))} index={index} onIndex={toPassage} shown={passages[index] ? displayRange([passages[index].ref]) : undefined} />} />
     {save.sheet}
     {sources.length > 0 && <ReadingTabs tabs={tabs} tab={tab} onTab={toTab} />}
     <ReadingBlock reserve={!loaded?.error}>
@@ -555,6 +556,11 @@ function focusVerse(ref: string) {
  * `verse` (1-based in the passage shown) opens that verse selected: Word tools on it, and in the player
  * when recordings are on, ready to play. Any other choice lets it go (`onVerseLeft`).
  */
+/** A phone: Chant's verse tools go behind the Verses button below 700px. */
+const NARROW = "(max-width: 699.98px)", VERSES_LABEL = "Verses";
+const subscribeNarrow = (change: () => void) => { if (typeof matchMedia !== "function") return () => undefined; const query = matchMedia(NARROW); query.addEventListener("change", change); return () => query.removeEventListener("change", change); };
+const isNarrow = () => typeof matchMedia === "function" && matchMedia(NARROW).matches;
+
 export function PassageReading({ sources, index, verse, onVerseLeft, registerStart, retry, onRetry, verseExtra, choose, sectionRows, section, onSection, portion, foot, print, blessings, bare = false }: {
   /** The passages, and the one shown (`index`): the page's own passage switch chooses it, and the page draws this again (by key) for another. */
   sources: readonly LabelledSource[]; index: number; verse: number | null; onVerseLeft(): void;
@@ -576,6 +582,10 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
   /** Inside Read's Commentaries: no Start reading or Chant's row, which Read's own controls replace. */
   bare?: boolean;
 }) {
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+  const [versesOpen, setVersesOpen] = useState(false), versesButton = useRef<HTMLButtonElement | null>(null), versesFocus = useRef<(() => HTMLElement | null) | null>(null);
+  const closeVerses = (focus?: () => HTMLElement | null) => { versesFocus.current = focus ?? null; setVersesOpen(false); };
+  useEffect(() => { if (!versesOpen) versesFocus.current = null; }, [versesOpen]);
   const source = (sources[index] ?? sources[0]).source, passage = source.passage, kind = passage.kind, key = selectorKey(source.selector);
   const allVerses = useMemo(() => { try { return expandReadingRanges(passage.ranges, kind, TANAKH_VERSE_COUNTS); } catch { return []; } }, [passage, kind]);
   // Mount the transport before discovery wherever the cantor recordings play: the first gesture must reach the
@@ -800,20 +810,39 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
     onHide={() => { setDrill({ revealed: null }); setAnnounce(DRILL_STRINGS.hidden); drillFocus.current = "reveal"; }}
     onNext={drillNextVerse} onRestart={drillRestart} onEnd={drillEnd} />;
 
+  // Chant's verse tools: the Portion control, Choose verses (or the way to the whole portion) and Go to chapter. Inline from 700px; on a phone they
+  // sit behind one quiet Verses button, in a sheet, so the text starts higher (2026-12-19 fix round).
+  const hasVerseTools = Boolean(portion || choice.button || choice.extra || chapters.length > 1);
+  const goToChapter = (key: string) => {
+    const next = chapters.find(row => row.key === key); if (!next) return;
+    if (versesOpen) closeVerses(() => { jumpTo(next.first); focusVerse(next.first); return document.activeElement instanceof HTMLElement ? document.activeElement : null; });
+    else { jumpTo(next.first); focusVerse(next.first); }
+  };
+  const verseTools = <div className={styles.chooseRow} onChangeCapture={event => { if (versesOpen && (event.target as Element).closest(`.${styles.portion}`)) closeVerses(); }}>
+    {portion}{choice.button}{choice.extra}
+    {chapters.length > 1 && <label className={styles.goTo}><span className="sr-only">Go to verse</span>
+      <select aria-label="Go to verse" value="" onChange={event => goToChapter(event.target.value)}>
+        <option value="" disabled>Go to chapter</option>{chapters.map(row => <option key={row.key} value={row.key}>{row.label}</option>)}
+      </select></label>}
+  </div>;
+
   return <VersePanelScope passage={discussionPassage}>
     <WordPanelSource host={wordHost} />
     {/* Chant's one row (2026-12-19): Start reading where the reading begins (spec 6), then what is in this reading: the Portion control, Choose
         verses and the way to its whole portion, and Go to verse. The passage switch and Change are in the page's header. */}
     {!bare && <div className={`reading-lens-row ${styles.lensRow}`} data-chant-tools="">
       <button type="button" className={`button-start ${styles.start}`} disabled={!page} onClick={() => start.current()}>Start reading</button>
-      {(portion || choice.button || choice.extra || chapters.length > 1) && <div className={styles.chooseRow}>
-        {portion}{choice.button}{choice.extra}
-        {chapters.length > 1 && <label className={styles.goTo}><span className="sr-only">Go to verse</span>
-          <select aria-label="Go to verse" value="" onChange={event => { const next = chapters.find(row => row.key === event.target.value); if (next) { jumpTo(next.first); focusVerse(next.first); } }}>
-            <option value="" disabled>Go to chapter</option>{chapters.map(row => <option key={row.key} value={row.key}>{row.label}</option>)}
-          </select></label>}
-      </div>}
+      {hasVerseTools && (narrow
+        ? <button type="button" ref={versesButton} className={`button-secondary ${styles.versesButton}`} data-verses-button="" aria-haspopup="dialog" onClick={() => setVersesOpen(true)}>{VERSES_LABEL}</button>
+        : verseTools)}
     </div>}
+    {!bare && narrow && hasVerseTools && <Sheet open={versesOpen} onClose={() => closeVerses()} title={VERSES_LABEL} closeLabel="Close" returnFocusTo={() => versesFocus.current?.() ?? null}>
+      {/* A button here does its work first, then the sheet closes (focus to the choosing bar when choosing began); a portion or a chapter closes it too. */}
+      <div className={styles.versesSheet} data-verses-sheet=""
+        onClick={event => { const target = (event.target as Element).closest("button, a"); if (target?.tagName === "BUTTON") closeVerses(() => document.querySelector<HTMLElement>("[data-choose-bar]")); }}>
+        {versesOpen && verseTools}
+      </div>
+    </Sheet>}
     {/* The section chips (N3): a tab for each aliyah, in the sticky bar above the text. The page below changes with the tab, so one panel serves them all. */}
     {/* 1.9 N16 re-measure (axe heading-order): the outline above the verses' own level-4 headings, said only to assistive technology. */}
     <h2 className="sr-only">{kind === "torah" ? "Torah" : "Haftarah"}</h2>
@@ -835,9 +864,8 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
               works={workStates} choice={choice.view}
               onPick={ref => { const at = page.verses.findIndex(row => row.ref === ref); if (at >= 0) release(() => setFocus(at)); }} />
           </> : <>
-            {!choice.view?.choosing && <p className={styles.verseCue} data-testid="verse-cue">
-              {listening ? "Select a word or verse number to listen." : "Select a Hebrew word to explore it."}
-            </p>}
+            {/* With recordings the dock's Hear verse teaches listening, so the line is only for a reading without them (2026-12-19 fix round). */}
+            {!choice.view?.choosing && !listening && <p className={styles.verseCue} data-testid="verse-cue">Select a Hebrew word to explore it.</p>}
             <FlowingStudyText passageRef={listening ? passageRef : undefined} verses={page.verses} assignment={assignment} group={group} activeWord={playingWord} listening={listening} showEnglish={prefs.translation} englishHidden={drillVerse ? DRILL_STRINGS.hidden : undefined} tikkun={kind === "torah" ? prefs.tikkunView : "off"}
             sections={labels} linked={linkedVerse(leinLink, page.verses)} onVerse={listening ? at => hear(at) : undefined} onWord={chooseWord} choice={choice.view} />
           </>}

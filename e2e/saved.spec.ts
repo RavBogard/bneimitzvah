@@ -281,7 +281,8 @@ test("an owner copies public passage snapshots and the included weekday survives
     const expectedDate = publicPage.locator(`main time[datetime="${date}"]`);
     await expect(expectedDate.first()).toContainText("Friday");
     await publicPage.getByTestId("reading-tab-chant").click();
-    await expect(publicPage.getByTestId("verse-cue")).toBeVisible();
+    // With recordings the dock's Hear verse teaches listening: no cue line above the text.
+    await expect(publicPage.getByTestId("verse-cue")).toHaveCount(0);
     const first = publicPage.getByRole("button", { name: "Hear Genesis 1:1", exact: true });
     await publicPage.getByRole("button", { name: "Start reading", exact: true }).click();
     await expect(first).toBeFocused();

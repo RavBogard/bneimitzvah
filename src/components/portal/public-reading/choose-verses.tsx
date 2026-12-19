@@ -90,11 +90,11 @@ export function useVerseChoice(plan: ChoosePlan | undefined, order: readonly str
     if (node && !entered.current) { entered.current = true; node.focus({ preventScroll: true }); }
   }, []);
   useEffect(() => { if (!choosing) entered.current = false; }, [choosing]);
-  // Back to the button that began it (or, where the page began it, the page's own first control).
+  // Back to the button that began it (or, when it began in Chant's Verses sheet on a phone, the Verses button; else the page's own first control).
   useEffect(() => {
     if (choosing || !restore.current) return;
     restore.current = false;
-    const back = opener.current?.isConnected && opener.current.getClientRects().length > 0 ? opener.current : document.querySelector<HTMLElement>("[data-more-button]") ?? opener.current;
+    const back = opener.current?.isConnected && opener.current.getClientRects().length > 0 ? opener.current : document.querySelector<HTMLElement>("[data-verses-button]") ?? document.querySelector<HTMLElement>("[data-more-button]") ?? opener.current;
     back?.focus();
   });
 

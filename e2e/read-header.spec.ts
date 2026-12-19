@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { commentaryCandidates, commentaryEditionUrl, parseCommentaryChapter } from "../src/lib/readings/commentary";
 import { mockVayera, VAYERA_DATE } from "./aliyot-fixture";
-import { closeMore, moreButton, moreSheet, openMore } from "./more-sheet";
+import { chantTools, chooseOpener, closeChantTools, closeMore, moreButton, moreSheet, openMore } from "./more-sheet";
 import { closeNotes, openStudy, verseNotes } from "./study-sheet";
 
 // 1.9 N5 on the built, unconfigured production server: the public /read header and its Change sheet (B6).
@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("20
 const week = `/read?date=${VAYERA_DATE}&step=chant`;
 const firstWord = (page: Page) => page.locator(".study-verses [data-verse-ref] [data-word-index], [data-study-rows] [data-verse-ref] [data-word-index]").first();
 
-test("on a Pixel 7 the first Hebrew starts above y 580 in Chant with the week's aliyot and haftarah", async ({ page }, info) => {
+test("on a Pixel 7 the first Hebrew starts above y 470 in Chant with the week's aliyot and haftarah", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "A phone-width check");
   await mockVayera(page, { mode: "ok" }, { haftarah: true });
   await page.goto(week);
@@ -20,9 +20,9 @@ test("on a Pixel 7 the first Hebrew starts above y 580 in Chant with the week's 
   await expect(firstWord(page)).toBeVisible();
   const y = Math.round((await firstWord(page).boundingBox())!.y);
   console.log("FIRST HEBREW y on a Pixel 7 in Chant", y);
-  // The one reading page (2026-12-19): the title block (the week arrows beside the name), the Torah | Haftarah switch, the four tabs, Chant's
-  // two-column row and the aliyah tabs stand above the text. The four tabs cost what the old 420 did not hold; about 555 measured.
-  expect(y).toBeLessThan(580);
+  // The one reading page (2026-12-19 fix round): the name with the week arrows, the date, Change and Save in one quiet row, the Torah | Haftarah
+  // switch with the verses, the four tabs, Start reading with Verses, and the aliyah tabs stand above the text. About 450 measured.
+  expect(y).toBeLessThan(470);
 });
 
 test("the title block is the name, one muted line of date and ranges, Change, Save and the week arrows; the Change sheet holds Find a reading and All portions; Print and the blessings are at the foot", async ({ page }) => {
@@ -30,16 +30,19 @@ test("the title block is the name, one muted line of date and ranges, Change, Sa
   await page.goto(week);
   const header = page.locator("header", { has: page.locator("#public-reading-title") }).first();
   await expect(page.getByRole("heading", { level: 1, name: "Vayera", exact: true })).toBeVisible();
-  await expect(header.locator("[data-reading-ranges]")).toContainText("Saturday, October 31, 2026 · Torah Genesis 18:1–22:24 · Haftarah Isaiah 54:1–55:5");
+  // With the Torah | Haftarah switch the line is the date alone; the switch carries the verses of the passage showing.
+  await expect(header.locator("[data-reading-ranges]")).toHaveText("Saturday, October 31, 2026");
+  await expect(page.getByTestId("passage-switch").locator("[data-passage-range]")).toHaveText("Genesis 18:1–22:24");
   await expect(page.getByTestId("week-previous")).toBeVisible();
   await expect(header.getByRole("button", { name: "Change reading", exact: true })).toBeVisible();
   // Signed out (never signed in here), the Save pill is the way to sign in and come back.
   await expect(header.getByRole("link", { name: "Sign in to save", exact: true })).toBeVisible();
-  // What is in this reading sits with Chant: the Portion control, Choose verses and Go to verse.
-  const tools = page.locator("[data-chant-tools]");
+  // What is in this reading sits with Chant: the Portion control, Choose verses and Go to verse (on a phone, in the Verses sheet).
+  const tools = await chantTools(page);
   await expect(tools.getByLabel("Portion", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("choose-verses")).toBeVisible();
+  await expect(tools.getByTestId("choose-verses")).toBeVisible();
   await expect(tools.getByLabel("Go to verse", { exact: true })).toBeVisible();
+  await closeChantTools(page);
   const sheet = await openMore(page);
   await expect(sheet.getByRole("heading", { name: "Change reading", exact: true })).toBeFocused();
   await expect(sheet.getByRole("combobox", { name: "Find a reading", exact: true })).toBeVisible();
@@ -98,7 +101,7 @@ test("from the top of the page the dock is reached in a pinned number of Tab pre
   console.log("TAB PRESSES FROM THE TOP TO THE DOCK", dock, JSON.stringify(stops));
   expect(dock).toBeGreaterThan(0);
   // Measured on the one reading page: skip link, the site bar, Change, Save, the week arrows, the Torah and Haftarah buttons, the selected tab,
-  // Start reading, Portion, Choose verses, Go to verse and the first aliyah tab. Pinned so a new stop fails here.
+  // Start reading, Verses (on a phone) and the first aliyah tab. Pinned so a new stop fails here.
   expect(stops).toContain("Change reading");
   expect(dock).toBeLessThanOrEqual(20);
 });
@@ -109,19 +112,19 @@ test("Start reading, where the text begins, puts focus in the reading; Choose ve
   await expect(firstWord(page)).toBeVisible();
   await page.getByRole("button", { name: "Start reading", exact: true }).click();
   await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest(".study-verses")))).toBe(true);
-  await page.getByTestId("choose-verses").click();
+  await (await chantTools(page)).getByTestId("choose-verses").click();
   await expect(page.locator("[data-choose-bar]")).toBeFocused();
   const box = (await page.locator("[data-choose-bar]").boundingBox())!;
   expect(box.height).toBeLessThan(110);
   await page.locator("[data-choose-bar]").getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByTestId("choose-verses")).toBeFocused();
+  await expect(chooseOpener(page)).toBeFocused();
 });
 
 test("choosing a portion in Chant's row opens that aliyah; a Coming up chip in Change opens that Shabbat", async ({ page }) => {
   await mockVayera(page);
   await page.goto(week);
   await expect(firstWord(page)).toBeVisible();
-  await page.locator("[data-chant-tools]").getByLabel("Portion", { exact: true }).selectOption("aliyah-3");
+  await (await chantTools(page)).getByLabel("Portion", { exact: true }).selectOption("aliyah-3");
   await expect(page.getByRole("tab", { name: "Aliyah 3", exact: true })).toHaveAttribute("aria-selected", "true");
   const sheet = await openMore(page);
   await expect(sheet.locator("[data-chip-date]")).toHaveCount(4);
@@ -136,7 +139,7 @@ test("Go to verse in Chant's row takes the reader to the first verse of that cha
   await mockVayera(page);
   await page.goto(week);
   await expect(firstWord(page)).toBeVisible();
-  const select = page.locator("[data-chant-tools]").getByLabel("Go to verse", { exact: true });
+  const select = (await chantTools(page)).getByLabel("Go to verse", { exact: true });
   const chapters = await select.locator("option:not([disabled])").allTextContents();
   expect(chapters.length).toBeGreaterThan(1);
   await select.selectOption({ index: 1 });

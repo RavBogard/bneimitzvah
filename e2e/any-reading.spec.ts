@@ -60,7 +60,7 @@ test("the Readings index opens a parashah, a holiday and a custom passage of the
   await expect(page).toHaveURL(/\/read\?reading=noach$/);
   await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
   await expect(page).toHaveTitle("Noach | CRC Torah");
-  await expect(page.locator("[data-reading-ranges]")).toContainText("Parashah · Torah");
+  await expect(page.locator("[data-reading-ranges]")).toHaveText("Parashah");
   // A link that names no tab opens the reading's first: a parashah's Overview.
   await expect(page.getByTestId("reading-tab-overview")).toHaveAttribute("aria-selected", "true");
   await page.getByTestId("reading-tab-chant").click();

@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { studyRangePlan } from "../src/components/portal/workspace/study/api";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
-import { openMore } from "./more-sheet";
+import { chantTools, chooseOpener, openMore } from "./more-sheet";
 import { TANAKH_VERSE_COUNTS } from "../src/lib/readings/catalog";
 import { expandReadingRanges } from "../src/lib/readings/ranges";
 
@@ -103,7 +103,7 @@ test("Save, then sign in, comes back to the same reading with the same selection
   await page.route("**/api/auth/sign-in/code", route => { codes.push(route.request().postDataJSON()); signedIn = true; return json(route, 200, { ok: true, next: posted.at(-1)?.return ?? "/" }); });
   await page.goto(`/read?ref=${encodeURIComponent(PORTION)}&kind=torah&step=chant`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.locator("[data-chant-tools]").getByRole("button", { name: "Choose verses", exact: true }).click();
+  await (await chantTools(page)).getByRole("button", { name: "Choose verses", exact: true }).click();
   await verse(page, 2).click();
   await verse(page, 5).click({ modifiers: ["Shift"] });
   await verse(page, 9).click();

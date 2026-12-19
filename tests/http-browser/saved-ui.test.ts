@@ -125,7 +125,9 @@ it("Save, then sign in with the emailed code, comes back to the same reading wit
   const { tab, seen } = await visitor(390);
   await tab.goto("/read?step=chant", { waitUntil: "domcontentloaded" });
   await ui(tab.getByRole("heading", { level: 1, name: "Synthetic portion", exact: true })).toBeVisible();
-  await tab.locator("[data-chant-tools]").getByRole("button", { name: "Choose verses", exact: true }).click();
+  // On a phone Choose verses is in Chant's Verses sheet.
+  await tab.locator("[data-chant-tools] [data-verses-button]").click();
+  await tab.locator("[data-verses-sheet]").getByRole("button", { name: "Choose verses", exact: true }).click();
   await tab.getByRole("button", { name: "Select Genesis 1:2", exact: true }).click();
   await tab.getByRole("button", { name: "Select Genesis 1:4", exact: true }).click({ modifiers: ["Shift"] });
   const bar = tab.locator("[data-choose-bar]"), line = bar.locator("[data-choose-line]");
@@ -339,7 +341,8 @@ it("on their own saved reading a member sees the stored note read-only in Yours 
   await ui(tab.locator('[data-yours-ref="Genesis 1:1"]').getByText("Synthetic private note.", { exact: true })).toBeVisible();
   // Chant: the drill reveals JPS only, with no own translation and no way into Yours.
   await tab.getByTestId("reading-tab-chant").click();
-  await tab.locator('[data-testid="study-verses"] [data-verse-ref="Genesis 1:1"] [data-word-index="0"]').first().click();
+  // Read stays drawn (hidden) once opened, with its Commentaries' own verse rows, so the word is taken from the Chant panel.
+  await tab.locator('[data-reading-panel="chant"] [data-testid="study-verses"] [data-verse-ref="Genesis 1:1"] [data-word-index="0"]').first().click();
   await tab.getByRole("button", { name: "Translate drill", exact: true }).click();
   const drill = tab.getByRole("region", { name: "Translate drill on Genesis 1:1", exact: true });
   await drill.getByRole("button", { name: "Reveal", exact: true }).click();

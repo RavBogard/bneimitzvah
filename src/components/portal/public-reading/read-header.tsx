@@ -55,10 +55,12 @@ export function ReadHeader({ name, line, pills = [], note, loading, after, sheet
 }
 
 /** The quiet switch between a reading's passages (Torah | Haftarah, or a named reading's own): it changes what Read and Chant show. */
-export function PassageSwitch({ labels, index, onIndex }: { labels: readonly { label: string; kind: "torah" | "haftarah"; range?: string }[]; index: number; onIndex(index: number): void }) {
+export function PassageSwitch({ labels, index, onIndex, shown }: { labels: readonly { label: string; kind: "torah" | "haftarah"; range?: string }[]; index: number; onIndex(index: number): void;
+  /** The verses of the passage showing, muted at the end of the switch (the date line then carries the date alone). */ shown?: string }) {
   if (labels.length < 2) return null;
   return <div className={styles.passageSwitch} role="group" aria-label="Passage" data-testid="passage-switch">
     {labels.map((row, at) => <button key={at} type="button" className={styles.passageTab} aria-pressed={at === index} data-passage-tab={row.kind}
       onClick={() => { if (at !== index) onIndex(at); }}>{row.label}{row.range && <> <small dir="ltr">{row.range}</small></>}</button>)}
+    {shown && <span className={styles.switchRange} data-passage-range=""><bdi dir="ltr">{shown}</bdi></span>}
   </div>;
 }

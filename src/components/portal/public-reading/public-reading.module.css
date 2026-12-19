@@ -33,6 +33,7 @@
 /* The quiet Torah | Haftarah switch under the title (2026-12-19): underlined words, never a second row of tabs. */
 .passageSwitch { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0.25rem 0 0; }
 .passageSwitch .passageTab { cursor: pointer; }
+.switchRange { align-self: center; margin-inline-start: auto; color: var(--color-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .passageTab small { color: var(--color-muted); font-size: 0.8125rem; font-weight: 400; }
 /* Start reading, where the text begins. */
 :global(.assigned-study) > .verseCue { margin: .5rem 0 0; color: var(--color-muted); font-size: var(--text-callout); line-height: 1.3; }
@@ -79,20 +80,14 @@
 @media (max-width: 640px) {
   .readHeader { margin-block-end: .25rem; }
   .readHeader .titleLine { line-height: 1.4; }
-  .after { order: 0; margin-inline-start: auto; }
-  .after + .tools { flex: 1 1 100%; justify-content: flex-start; margin-inline-start: 0; }
-  /* Chant's row on a phone: two columns, Start reading beside Choose verses, then Portion beside Go to chapter, so the text starts a row higher. */
-  :global(.reading-lens-row).lensRow { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: .5rem; }
-  .lensRow > .start { min-width: 0; padding-inline: .5rem; white-space: normal; }
-  .lensRow > .chooseRow { display: contents; }
-  .lensRow > .chooseRow > * { min-width: 0; }
-  .lensRow > .chooseRow > button { order: 1; justify-content: center; }
-  .lensRow > .chooseRow > .portion { order: 2; display: block; min-height: 0; }
-  .lensRow > .chooseRow > .portion > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .lensRow > .chooseRow > :is(.portion, .goTo) select { width: 100%; padding-inline: .625rem 1.75rem; font-size: .9375rem; }
-  .lensRow > .chooseRow > button { padding-inline: .5rem; font-size: .9375rem; }
-  .lensRow > .chooseRow > .goTo { order: 3; }
-  .lensRow > .chooseRow > a { order: 4; grid-column: 1 / -1; }
+  /* The title block on a phone: the name with the week arrows, then the date, then Change and Save as one quiet row. */
+  .readHeader .titleBlock { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; }
+  .readHeader .titleRow { display: contents; }
+  .readHeader .readTitle { flex: 1 1 8rem; }
+  .readHeader .after { order: 0; margin-inline-start: auto; }
+  .readHeader .titleLine { order: 1; flex: 1 1 100%; }
+  .readHeader .tools { order: 2; flex: 1 1 100%; justify-content: flex-start; margin-inline: -.625rem 0; max-width: none; }
+  .readHeader .titleBlock > :not(.titleRow, .titleLine) { order: 3; flex: 1 1 100%; }
   /* The first line can sit directly below its instruction on a phone. */
   :global(.assigned-study) > .verseCue { margin-block: .25rem; }
   .verseCue + :global(.study-verses) > :first-child > p[lang="he"] { margin-block-start: .25rem; }
@@ -111,3 +106,13 @@
 /* Staff have two pills (Change, Manage): on a narrow phone they drop under the name rather than squeeze it mid-word (tutor walk 2026-10-28, finding 9). */
 @media (max-width: 479.98px) { :global(.reading-hero) .titleRow:has(.tools > :nth-child(2)) { flex-wrap: wrap; } }
 @media (max-width: 359.98px) { :global(.reading-hero) .pill { padding-inline: 0.75rem; gap: 0.25rem; } }
+/* The reading page starts right under the site bar at every width: no empty band above the title (2026-12-19). */
+main:global(.public-reading-main) { padding-top: 1rem; }
+main:global(.public-reading-main) > :global(.reading-workspace) { margin-top: 0; }
+/* Chant on a phone: Start reading and one quiet Verses button; the Portion control, Choose verses and Go to chapter are in its sheet. */
+.versesButton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding-inline: 1rem; }
+.versesSheet .chooseRow { display: grid; gap: 0.75rem; }
+.versesSheet .chooseRow > * { width: 100%; }
+.versesSheet .portion, .versesSheet .goTo { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; color: var(--color-muted); font-weight: 600; }
+.versesSheet .portion select, .versesSheet .goTo select { flex: 1 1 10rem; min-width: 0; min-height: 44px; }
+.versesSheet .chooseRow > :global(.button-secondary) { justify-content: center; }

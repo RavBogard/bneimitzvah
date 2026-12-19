@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FULL, longestEvent, mockVayera, TRIENNIAL, VAYERA_DATE, versesOf, VAYERA } from "./aliyot-fixture";
+import { chantTools, closeChantTools } from "./more-sheet";
 
 // Release 1.9 N3 exit tests on the built, unconfigured production server: Vayera's aliyot in Chant and Read, one aliyah to a page, the picker and
 // `&pick=` carried to Print and Save, the festival Saturday with no aliyot, Choose verses' second tap and its Print, and the speed of moving between tabs.
@@ -58,7 +59,8 @@ test("&pick=aliyah-4 opens aliyah 4 and survives Print and Save", async ({ page 
   await reading(page, false);
   await expect(tab(page, "Aliyah 4")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => refs(page, false)).toEqual(sectionVerses("Genesis 19:21-21:4"));
-  await expect(page.locator("[data-chant-tools]").getByLabel("Portion", { exact: true })).toHaveValue("aliyah-4");
+  await expect((await chantTools(page)).getByLabel("Portion", { exact: true })).toHaveValue("aliyah-4");
+  await closeChantTools(page);
   // Save, signed out: the way back from sign-in is this reading, this aliyah.
   const save = page.getByRole("link", { name: "Sign in to save", exact: true });
   await save.hover();
@@ -87,18 +89,18 @@ test("the Portion picker offers Full, the triennial year, each aliyah and the Ma
   await page.goto(week);
   await reading(page, false);
   // The control is in Chant's row; choosing shows the reading chosen.
-  const picker = page.locator("[data-chant-tools]").getByLabel("Portion", { exact: true });
+  const picker = (await chantTools(page)).getByLabel("Portion", { exact: true });
   await expect(picker.locator("option")).toHaveText(["Full calendar portion", "Triennial portion (year 2)", "Aliyah 1", "Aliyah 2", "Aliyah 3", "Aliyah 4", "Aliyah 5", "Aliyah 6", "Aliyah 7", "Maftir"]);
   await expect(picker).toHaveValue("full");
   await picker.selectOption("aliyah-6");
   await expect(tab(page, "Aliyah 6")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => refs(page, false)).toEqual(sectionVerses("Genesis 21:22-34"));
   // Full goes back to the whole portion from its start; it is the same pages, so the address drops the pick.
-  await picker.selectOption("full");
+  await (await chantTools(page)).getByLabel("Portion", { exact: true }).selectOption("full");
   await expect.poll(() => refs(page, false)).toEqual(sectionVerses("Genesis 18:1-14"));
   expect(new URL(page.url()).searchParams.has("pick")).toBe(false);
   // The triennial reading is its own passage, read in its own sections.
-  await picker.selectOption("triennial");
+  await (await chantTools(page)).getByLabel("Portion", { exact: true }).selectOption("triennial");
   await expect(tabs(page).getByRole("tab")).toHaveText(["Aliyah 1", "Aliyah 2", "Aliyah 3", "Aliyah 4", "Aliyah 5", "Aliyah 6", "Aliyah 7", "Maftir"]);
   await expect(tab(page, "Aliyah 5")).toBeVisible();
   expect(new URL(page.url()).searchParams.get("pick")).toBe("triennial");
@@ -152,7 +154,7 @@ test("a second tap after one verse makes the range, the empty bar says how to ch
   await mockVayera(page);
   await page.goto(`${week}&pick=aliyah-1`);
   await reading(page, false);
-  await page.locator("[data-chant-tools]").getByRole("button", { name: "Choose verses", exact: true }).click();
+  await (await chantTools(page)).getByRole("button", { name: "Choose verses", exact: true }).click();
   const bar = page.locator("[data-choose-bar]"), line = bar.locator("[data-choose-line]");
   await expect(line).toHaveText("Tap verse numbers to choose them.");
   await page.getByRole("button", { name: "Select Genesis 18:1", exact: true }).click();
