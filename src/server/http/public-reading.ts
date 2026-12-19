@@ -283,7 +283,10 @@ export async function handlePublicReadingRequest(request: Request, withPublic: P
           case "weekly-guide": {
             // The same answer for every caller (no session is read): the congregation's saved correction of the guide when it still passes the
             // files' validator, else the repository file, and never who saved it. A correction reaches every cache within about ten minutes.
-            const served = weeklyGuideServed(query.reading, await runtime.weeklyGuideCorrection(query.reading));
+            // The weekly home never depends on the correction lookup: if it fails (the table not there yet, the database away), the file is served.
+            let correction: unknown = null;
+            try { correction = await runtime.weeklyGuideCorrection(query.reading); } catch (error) { recordFailure(error, "public-reading/weekly-guide-correction"); }
+            const served = weeklyGuideServed(query.reading, correction);
             if (!served) return definiteNotFound();
             return json({ reading: query.reading, rabbiName: await runtime.rabbiName(), guide: served.guide as unknown as JsonValue }, 300);
           }

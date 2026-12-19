@@ -113,6 +113,26 @@ describe("weekly guide corrections through Claude", () => {
     expect(await audits()).toHaveLength(0);
   });
 
+  it("refuses a valid guide too large to store or load, before the database", async () => {
+    const { json, rows, audits } = await setup();
+    const guide = corrected();
+    while (guide.highlights.length < 15) guide.highlights.push(structuredClone(guide.highlights[guide.highlights.length - 1]));
+    // Synthetic two-byte letters, each translation at the validator's 8000-character limit: valid, but over 200 KiB in all.
+    for (const highlight of guide.highlights) highlight.translation = "\u05d0".repeat(8000);
+    expect(await json("save_weekly_guide", { reading: "vayera", guide })).toMatchObject({ ok: false, code: "too-large", hint: expect.stringMatching(/Nothing was saved\.$/) });
+    expect(await rows()).toHaveLength(0);
+    expect(await audits()).toHaveLength(0);
+  });
+
+  it("serves the file when the correction lookup itself fails, so the weekly home never depends on it", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const runtime: PublicRuntime = { resolveTenant: async () => undefined, reading: {} as PublicRuntime["reading"], commentary: async () => { throw new Error("unused"); }, ...unavailableExtras,
+      weeklyGuideCorrection: async () => { throw new Error("Synthetic missing table"); } };
+    const response = await handlePublicReadingRequest(new Request(`${ORIGIN}/api/public/weekly-guide?reading=vayera`), async action => action(runtime));
+    expect(response.status).toBe(200);
+    expect((await response.json()).guide).toEqual(FILE);
+  });
+
   it("never serves a stored correction that no longer passes the validator: the file is served and get_weekly_guide says so", async () => {
     const { t, json, owner, served } = await setup();
     for (const guide of [{ overview: "Only an overview." }, { ...corrected(), highlights: corrected().highlights.slice(0, 3) }]) {
