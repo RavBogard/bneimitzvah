@@ -1,20 +1,20 @@
 "use client";
 import type { CSSProperties, ReactNode } from "react";
-import { COURSE, familyColor, lessonMinutes, pathLessons, type Lesson, type Melody } from "../../lib/learn/course";
-import { courseDone, emptyProgress, isDone, isUnlocked, localDay, reviewSummary, type Progress } from "../../lib/learn/progress";
+import { COURSE, familyColor, lessonById, pathLessons, type Lesson, type Melody } from "../../lib/learn/course";
+import { emptyProgress, isDone, isUnlocked, localDay, reviewSummary, type Progress } from "../../lib/learn/progress";
 import { recommendedLesson } from "../../lib/learn/recommendation";
 import { reviewLine } from "../../lib/learn/review-line";
 import { preparationHref } from "../../lib/learn/passage-preparation";
 import { openPractice } from "../../lib/learn/practice";
 import { DRAFTED } from "./activity-copy";
-import { ContourMark, FamilyChip, icons } from "./bits";
+import { ContourMark, icons } from "./bits";
 import { firstVerseOf, ownAssigned, useOwnReading, type OwnReading } from "./own-reading";
 import { LearnPracticeDisclosure } from "../portal/practice-visibility/disclosure";
 import { useProgress } from "./services";
 import { useVerseReview } from "./own-verses";
 import { PersonalStudyLink } from "./scoped-learning";
 import { useChildLearning } from "./child-practice";
-import { LearningStart } from "./learning-start";
+import { CHANT_ORDER, chantHref, chantReturnAvailable, nextChantLesson } from "../../lib/learn/chant-course";
 import styles from "./learn.module.css";
 import { signInAddress } from "../../lib/site/return-address";
 import { SiteBar } from "../site/site-bar";
@@ -74,9 +74,12 @@ export function CourseHome() {
   const child = useChildLearning(), { progress: loaded, account, until } = useProgress();
   const progress = loaded ?? emptyProgress(), ready = loaded !== null;
   const next = recommendedLesson(progress), review = ready ? reviewSummary(progress, localDay(Date.now()), until) : null;
+  const chantNext = nextChantLesson(progress);
+  const returnReady = ready && chantReturnAvailable(progress, Date.now());
   const haftarahOpen = isUnlocked(progress, pathLessons("haftarah")[0]);
   // 1.9 N17: a student whose own reading is a haftarah sees that path first; the order of the two paths is otherwise unchanged.
   const own = useOwnReading(), mine = own.status === "ready" ? own : null, haftarahFirst = !!mine?.haftarah && !mine.torah;
+  const priorityReading = mine?.[haftarahFirst ? "haftarah" : "torah"] ?? null;
   // 1.9 N19: opening Learn brings the student's Got it and Solid verses into their own verse cards.
   useVerseReview(!!mine);
   const paths = (["torah", "haftarah"] as const).map(melody => melody === "torah"
@@ -90,30 +93,29 @@ export function CourseHome() {
     <main id="learn-main" className={styles.main} aria-busy={!ready}>
       <div className={styles.home}>
         <div className={styles.homeLead}>
-          <h1 className={styles.title}>Learn to lein</h1>
-          <p className={styles.intro} data-testid="learn-intro">Hear a phrase, chant it yourself, then connect it to a reading. Return to words, sounds and joins whenever you need help.</p>
+          <h1 className={styles.title}>Learn to chant Torah</h1>
+          <p className={styles.intro} data-testid="learn-intro">Begin with a real verse, or open a reading you are preparing.</p>
           {mine && !child && <p className={styles.ownLink}><a href="/mine/reading" data-testid="learn-open-reading">Open my reading</a></p>}
           {account.state === "synced" && !child && <PersonalStudyLink course="learn" eligible={isStudent} />}
-          {courseDone(progress) ? <section className={styles.next} aria-labelledby="learn-next"><h2 id="learn-next" className={styles.nextTitle}>Keep preparing readings</h2><p><a href="/learn/prepare">Prepare a passage</a> or revisit a lesson below.</p></section>
-            : next && <section className={styles.next} aria-labelledby="learn-next" data-next={next.id}>
-              <div className={styles.nextTop}><span className={styles.nextLabel}>Next</span>{next.family && <FamilyChip family={next.family} melody={next.melody} />}</div>
-              <h2 id="learn-next" className={styles.nextTitle}>{next.title}</h2>
-              <p className={styles.nextLine}>{next.summary}</p>
-              <div className={styles.nextAction}><a className="button-start" href={`/learn/${next.id}`} aria-describedby="learn-next">Start</a><span className={styles.minutes}>about {lessonMinutes(next)} minutes</span></div>
-            </section>}
+          {!haftarahFirst && <section className={styles.next} aria-labelledby="chant-next" data-chant-next={(chantNext ?? lessonById("torah-sof-pasuk")!).id}>
+            <h2 id="chant-next" className={styles.nextTitle}>{chantNext ? chantNext.id === "torah-sof-pasuk" ? "Chant your first Torah verse" : chantNext.title : "Prepare a passage"}</h2>
+            <div className={styles.nextAction}><a className="button-start" href={chantNext ? chantHref(chantNext) : "/learn/prepare"} aria-describedby="chant-next">{chantNext ? "Start" : "Prepare a passage"}</a><span className={styles.minutes}>{chantNext ? "a short practice" : "keep building your reading"}</span></div>
+          </section>}
+          {priorityReading && <a className={styles.review} href={preparationHref(firstVerseOf(priorityReading), priorityReading.kind)} data-assigned-passage><span>Prepare my {priorityReading.kind === "haftarah" ? "haftarah" : "Torah"} reading</span>{icons.arrow}</a>}
+          {returnReady && <a className={styles.review} href="/learn/chant?lesson=return" data-chant-return><span>Try a familiar ending on new words</span>{icons.arrow}</a>}
           {review && <a className={styles.review} href="/learn/review"><span>{reviewLine(review)}</span>{icons.arrow}</a>}
           {/* 1.9 N19: a student with their own reading runs through it, no audio and colours off. */}
           {mine && <a className={styles.review} href="/learn/run-through" data-run-through><span>Run-through</span>{icons.arrow}</a>}
           {/* Student gaps A1 (Daniel, 2026-11-16): the service course, the blessings and prayers a student leads, for a student with their own reading. */}
-          {mine && <a className={styles.review} href="/learn/service" data-service-course><span>{SERVICE_COPY.home.title}</span>{icons.arrow}</a>}
+          <a className={styles.review} href="/learn/service" data-service-course><span>{SERVICE_COPY.home.title}</span>{icons.arrow}</a>
           {ready && <QuickTenLinks progress={progress} />}
-          <LearningStart />
-          <nav className={styles.links} aria-label="Course"><a href="/trope-chart">Trope chart</a><a href="/learn/about">About</a>{mine && <a href="/mine">My Readings</a>}</nav>
+          <details><summary>Choose a Torah chanting lesson</summary><ul>{CHANT_ORDER.map(id => { const lesson = lessonById(id)!; return <li key={id}><a href={chantHref(lesson)}>{lesson.title}</a></li>; })}</ul></details>
+          <nav className={styles.links} aria-label="Course"><a href="/learn/prepare">Prepare a passage</a><a href="/learn/prepare?kind=haftarah">Prepare a haftarah</a><a href="/trope-chart">Trope chart</a><a href="/learn/about">About</a>{mine && <a href="/mine">My Readings</a>}</nav>
           {/* 1.9 N23: what the tutor sees of Learn, told to the student; behind the same release gate as the tutor's lines. */}
           <LearnPracticeDisclosure signedIn={account.state === "synced"} isStudent={child ? selectedStudent : isStudent} />
           {!child && account.state !== "synced" && <p className={styles.saved} data-testid="learn-saved-note">Progress is saved on this device. <a href={signInAddress("/learn")}>Sign in</a> with Google or an email code to return to Learn to lein.</p>}
         </div>
-        <div className={styles.paths}>{paths}</div>
+        <div className={styles.paths}><details data-next={next?.id}><summary>Trope reference course</summary><p className={styles.muted}>Use the full course, chart and practice activities whenever you want more detail.</p>{next && <p><a href={`/learn/${next.id}`}>Continue with {next.title}</a></p>}{paths}</details></div>
       </div>
     </main>
   </div>;

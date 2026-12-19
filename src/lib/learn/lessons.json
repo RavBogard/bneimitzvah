@@ -529,9 +529,9 @@
       "summary": "Phrases, marks and the two halves of a verse",
       "goal": "After this you can hear that a verse is made of short phrases, each with its own small tune.",
       "body": [
-        "Torah is chanted, not read. Every word carries a small mark, above or below a letter, and the marks tell the reader which tune to sing. You do not need to read music. You need to hear about ten short tunes and know which mark each one belongs to.",
-        "The marks come in phrases. A phrase is two or three words that run together and end on a mark with a tune of its own. The color on this site belongs to the whole phrase, not to one word.",
-        "Every verse has two halves. The first half rests on a mark called etnachta. The second half ends on sof pasuk. Listen for the rest, then the ending."
+        "Torah is chanted, not read. Small marks above or below letters guide the melody. You do not need to read music to begin. Start by hearing a short phrase and singing it back.",
+        "Marks work together in phrases. A phrase can be one word or several words that run together and settle on a mark. The color on this site belongs to the whole phrase, not to one word.",
+        "Many verses have a rest in the middle, called etnachta, and all verses end at sof pasuk. Short verses can go straight to the ending. Listen for a rest when this verse has one, then for the ending."
       ],
       "listenFor": "Two places where the tune settles: a rest in the middle of the verse, and a lower, final landing at the end.",
       "examples": [
@@ -657,10 +657,10 @@
       "goal": "After this you can hear the end of a verse coming and know the mark that ends it.",
       "body": [
         "Sof pasuk is the ending. It is the only phrase that is in every single verse, so it is the first tune to learn. The last word carries a small vertical line under its stressed syllable, and the verse closes with a colon-like sign.",
-        "The phrase is usually three words: mercha, tipcha, then the ending. Mercha stays level. Tipcha lifts and falls back. The last word steps down to the lowest note of the verse and stays there. Sometimes a fourth word, a second mercha, comes between tipcha and the end.",
-        "When you hear the tune land low and stop, the verse is over. Breathe there."
+        "The phrase often has words leading into the ending. In this melody, tipcha turns and the final word settles. Sometimes a second mercha comes between tipcha and the end.",
+        "When you hear the tune settle and stop, the verse is over. Breathe there."
       ],
-      "listenFor": "The last word drops to the lowest note in the verse and rests on it.",
+      "listenFor": "The final word settles and holds until the verse is over.",
       "examples": [
         {
           "ref": "Numbers 6:26",
@@ -2167,7 +2167,7 @@
       "body": [
         "Zakef gadol is zakef's bigger form: the two dots with a vertical line beside them. It stands on its own word with no words leading in, which is why it needs a bigger tune to fill the space.",
         "The tune rises, holds high with a small lean, and comes back down to settle. Zakef katan is a quick peak; zakef gadol stays up longer and ends the same way. If you hear the peak hold, it is gadol.",
-        "This is the last of the Torah families. After it you can hear everything in a regular verse."
+        "This is one of the last Torah phrase families in the reference course. Keep using real verses to recognize familiar phrases and meet the ones that are new."
       ],
       "listenFor": "A rise that holds at the top with a small lean, then settles; longer than the small zakef's peak.",
       "examples": [
@@ -2332,7 +2332,7 @@
       "summary": "Lein the Torah's first verse, Genesis 1:1",
       "goal": "After this you have leined Genesis 1:1, one part at a time and then whole.",
       "body": [
-        "You can hear all ten phrases. Now put them together on one verse: Genesis 1:1, the first verse of the Torah. It has two parts, and you have learned every mark in it.",
+        "Now put two familiar phrases together on one verse: Genesis 1:1, the first verse of the Torah. It has a rest and an ending.",
         "Learn it one part at a time. Hear the first part, chant it back, then try it without the recording. Do the same with the second part, then connect the two and chant the whole verse. Breathe at the rest and at the end.",
         "The reader's version is one good version. If your cantor or tutor sings a phrase differently, theirs wins. For another verse after this one, try Exodus 25:8. It is shorter."
       ],

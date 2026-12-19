@@ -49,7 +49,8 @@ describe("N19a: the Torah first-verse lesson is fixed on Genesis 1:1, with Exodu
     expect(lesson.summary).toBe("Lein the Torah's first verse, Genesis 1:1");
     expect(lesson.goal).toBe("After this you have leined Genesis 1:1, one part at a time and then whole.");
     expect(lesson.body).toEqual([
-      "You can hear all ten phrases. Now put them together on one verse: Genesis 1:1, the first verse of the Torah. It has two parts, and you have learned every mark in it.",
+      // The guided path reaches this verse before the full reference catalog.
+      "Now put two familiar phrases together on one verse: Genesis 1:1, the first verse of the Torah. It has a rest and an ending.",
       "Learn it one part at a time. Hear the first part, chant it back, then try it without the recording. Do the same with the second part, then connect the two and chant the whole verse. Breathe at the rest and at the end.",
       "The reader's version is one good version. If your cantor or tutor sings a phrase differently, theirs wins. For another verse after this one, try Exodus 25:8. It is shorter.",
     ]);

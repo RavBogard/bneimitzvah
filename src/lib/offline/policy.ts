@@ -57,7 +57,7 @@ export const HINT_DISMISSED_KEY = "crc.offline.install-dismissed";
 
 /** Static pages the worker keeps as the app shell; a navigation that fails offline falls back to one of them.
  * The Learn to lein lesson pages join them (shell.ts adds one per lesson). */
-export const SHELL_BASE_PAGES: readonly string[] = Object.freeze(["/read", "/offline", "/recordings", "/learn", "/learn/about", "/learn/review",
+export const SHELL_BASE_PAGES: readonly string[] = Object.freeze(["/read", "/offline", "/recordings", "/learn", "/learn/chant", "/learn/about", "/learn/review",
   // 2.0 SC6 (A4 10): the service course's home, About, Review and Quick ten; shell.ts adds one page per open lesson.
   "/learn/service", "/learn/service/about", "/learn/service/review", "/learn/service/practice/quick-ten"]);
 /** App code: cache-first into the shell cache. */

@@ -186,7 +186,7 @@ test("a return address that names another site, or anything but one of our pages
   }
 });
 
-for (const [course, title] of [["/learn", "Learn to lein"], ["/learn/service", "Learn the service"]] as const) {
+for (const [course, title, heading] of [["/learn", "Learn to lein", "Learn to chant Torah"], ["/learn/service", "Learn the service", "Learn the service"]] as const) {
   test(`email and Google from ${title} return to that course home`, async ({ page, baseURL }) => {
     let signedIn = false;
     const posted: unknown[] = [];
@@ -217,16 +217,16 @@ for (const [course, title] of [["/learn", "Learn to lein"], ["/learn/service", "
     await page.getByLabel("Sign-in code").fill("123456");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(new URL(course, baseURL).href);
-    await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     signedIn = false;
     await followCourseSignIn();
     await page.getByRole("button", { name: "Continue with Google", exact: true }).click();
     await expect(page).toHaveURL(new URL(course, baseURL).href);
-    await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     expect(posted).toEqual([{ email: address, return: course }, { return: course }]);
     await page.goto(`/sign-in?return=${encodeURIComponent(course)}`);
     await expect(page).toHaveURL(new URL(course, baseURL).href);
-    await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     expect(posted).toHaveLength(2);
   });
 }

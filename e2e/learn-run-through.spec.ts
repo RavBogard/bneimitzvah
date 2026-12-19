@@ -73,7 +73,7 @@ test("a signed-out visitor gets no Run-through row and no run, and asks for no v
   const asked: string[] = []; page.on("request", request => asked.push(new URL(request.url()).pathname));
   await page.route("**/api/learn/progress**", route => json(route, { error: "unauthenticated" }, 401));
   await page.goto("/learn");
-  await expect(page.getByRole("heading", { level: 1, name: "Learn to lein" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Learn to chant Torah" })).toBeVisible();
   await expect(page.locator("[data-run-through]")).toHaveCount(0);
   await page.goto("/learn/run-through");
   await expect(page.getByRole("link", { name: "Back to the path" }).first()).toBeVisible();

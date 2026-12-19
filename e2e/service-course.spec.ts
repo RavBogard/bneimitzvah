@@ -92,17 +92,16 @@ test("the course home opens at 360 px: the next lesson, the links, every unit, a
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-// Student gaps A1 (Daniel approved linking the course on 2026-11-16): a signed-in student reaches it from the pinned card on My Readings and from the Learn home
-// (e2e/student-today.spec.ts, tests/app/learn-run-through.test.ts). For everyone else the pages are as they were, and the course stays out of the sitemap.
-test("signed out, the front door, the reader, Learn to lein, the trope chart and sign-in do not link the course, and the sitemap leaves it out", async ({ page, request }) => {
-  for (const path of ["/", "/read", "/learn", "/learn/about", "/trope-chart", "/offline", "/sign-in"]) {
+// December 19 navigation decision: Learn links the service course for everyone.
+test("signed out, Learn links the service course and the sitemap leaves it out", async ({ page, request }) => {
+  for (const path of ["/", "/read", "/learn/about", "/trope-chart", "/offline", "/sign-in"]) {
     const response = await request.get(path);
     if (response.status() !== 200) continue;
     expect(await response.text(), path).not.toContain("/learn/service");
   }
   const sitemap = await request.get("/sitemap.xml"); expect((await sitemap.text()), "sitemap").not.toContain("/learn/service");
   const robots = await request.get("/robots.txt"); expect((await robots.text())).toContain("Disallow: /");
-  await page.goto("/learn"); await expect(page.locator("a[href*='learn/service']")).toHaveCount(0);
+  await page.goto("/learn"); await expect(page.getByRole("link", { name: "Learn the service", exact: true })).toHaveAttribute("href", "/learn/service");
 });
 
 test("every one of the 37 morning lessons opens at 360 px and runs to its Done screen with the siddur link on its own page", async ({ page }) => {

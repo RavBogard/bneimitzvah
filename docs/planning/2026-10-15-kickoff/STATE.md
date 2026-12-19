@@ -2,6 +2,12 @@
 
 Updated 2026-12-19. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
 
+## Learn to chant Torah, December 19
+
+[Research](../../superpowers/research/2026-12-19-torah-chanting.md) and [plan, listening notes and comparison protocol](../../superpowers/plans/2026-12-19-torah-chanting.md). Daniel asked for the full implementation. The public /learn/chant path uses eleven existing Torah course IDs. Start with Exodus 25:8, try the ending in Genesis 42:26, then return to new words in Numbers 33:5 after three days. Word replay, letters only and passage preparation support independent attempts. Reference courses and progress remain available. No microphone, new score or generated audio.
+
+Integrated on codex/torah-chant-research-1219 with the December 19 site work. Checked all 35 guided steps and both return steps against live text and timing metadata. Confirmed timed human playback and Hebrew highlighting in a local browser. Software checks do not establish learning. Next educational check is a live, equal-time comparison with simple replay when Daniel starts the family pilot.
+
 ## This week, December 19
 
 [Plan and Daniel's answers](../2026-12-19-weekly-prep/PLAN.md); rulings in `RULINGS.md`, "Decided 2026-12-19". Daniel found the morning's fold-out Weekly prep panel cluttered and "not a home". It is replaced. The weekly Torah portion in Study (where torah.centralreform.org lands) now opens as **This week** with three steps, for everyone, phone and iPad first:
