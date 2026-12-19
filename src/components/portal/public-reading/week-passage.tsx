@@ -46,7 +46,7 @@ export const READING_STRINGS = Object.freeze({
  * the chosen verses alone, big and clean, with Print, Change verses and one quiet More. The passage is kept on this device for the week.
  * The selection is the reader's own model (verse-selection.ts, drawn through Study's VerseChoiceView), with a fixed first-then-last rule.
  */
-export function WeekPassage({ date, source, allVerses, sections, fetchPage, request, initialPassage, onChosen, saveButton, commentaries }: {
+export function WeekPassage({ date, source, allVerses, sections, fetchPage, request, initialPassage, onChosen, saveButton, commentaries, starred }: {
   date: string; source: PublicSource; allVerses: readonly string[]; sections: readonly Section[]; fetchPage(offset: number): Promise<StudyPage>;
   request: ReadingRequest | null; initialPassage: string | null;
   /** Told when a passage is chosen, so the page drops a verse or aliyah from its address. */
@@ -55,6 +55,8 @@ export function WeekPassage({ date, source, allVerses, sections, fetchPage, requ
   saveButton(ranges: readonly string[], line: string): ReactNode;
   /** The ordinary Study reader for these verses, with its notes and word tools. */
   commentaries(ref: string): ReactNode;
+  /** The week's starred sources, drawn under the chosen verses (not while choosing). */
+  starred?: ReactNode;
 }) {
   const verseSet = useMemo(() => new Set(allVerses), [allVerses]);
   const inPortion = (ref: string | null) => { const canonical = ref ? canonicalReadingRef(ref, "torah") : null; return canonical && canonical.verses.every(verse => verseSet.has(verse)) ? canonical.ref : null; };
@@ -93,7 +95,7 @@ export function WeekPassage({ date, source, allVerses, sections, fetchPage, requ
         kept={passage} onChoose={choose} onKeep={() => { setFirst(null); setChoosing(false); }} scrollTo={scrollTo} />
       : <VersePanelScope><Chosen id={id} date={date} passage={passage} source={source} allVerses={allVerses} fetchPage={fetchPage}
         onChange={() => { setChoosing(true); setFirst(null); const start = canonicalReadingRef(passage, "torah")?.verses[0]; if (start) { setSection(sectionOf(start)); scrollTo.current = start; } }}
-        saveButton={saveButton} commentaries={commentaries} /></VersePanelScope>}
+        saveButton={saveButton} commentaries={commentaries} starred={starred} /></VersePanelScope>}
   </div>;
 }
 
@@ -150,9 +152,9 @@ export function LoadFailed({ status, onRetry }: { status: number; onRetry(): voi
   return <div role="status"><p>{status === 429 ? RATE_LIMITED_MESSAGE : "The verses didn’t load. Check your connection and try again."}</p><button type="button" className="button-secondary" onClick={onRetry}>Try again</button></div>;
 }
 
-function Chosen({ id, date, passage, source, allVerses, fetchPage, onChange, saveButton, commentaries }: {
+function Chosen({ id, date, passage, source, allVerses, fetchPage, onChange, saveButton, commentaries, starred }: {
   id: string; date: string; passage: string; source: PublicSource; allVerses: readonly string[]; fetchPage(offset: number): Promise<StudyPage>;
-  onChange(): void; saveButton(ranges: readonly string[], line: string): ReactNode; commentaries(ref: string): ReactNode;
+  onChange(): void; saveButton(ranges: readonly string[], line: string): ReactNode; commentaries(ref: string): ReactNode; starred?: ReactNode;
 }) {
   const canonical = canonicalReadingRef(passage, "torah"), verses = canonical?.verses ?? [];
   const start = allVerses.indexOf(verses[0] ?? ""), end = start + verses.length;
@@ -201,5 +203,6 @@ function Chosen({ id, date, passage, source, allVerses, fetchPage, onChange, sav
             </ol>
             <div className="study-more"><StudyCredits chapters={run.chapters} summary="About this text" /></div>
           </>}
+    {starred}
   </section>;
 }

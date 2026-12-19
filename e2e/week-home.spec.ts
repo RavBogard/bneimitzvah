@@ -137,6 +137,62 @@ test("fuller sources show their note and both languages at once, Claude's own tr
   await expect(page.getByTestId("week-source-kinds")).toHaveCount(0);
 });
 
+test("stars keep sources for the week on this device: the Starred chip narrows the cards, and starred sources gather under the chosen verses", async ({ page }) => {
+  await mock(page);
+  await page.goto(`${week}&step=sources`);
+  const cards = page.getByTestId("week-source"), star = (at: number) => cards.nth(at).getByTestId("week-source-star");
+  await expect(cards).toHaveCount(HIGHLIGHTS.length);
+  // No chips until something is starred (fewer than six sources).
+  await expect(page.getByTestId("week-source-kinds")).toHaveCount(0);
+  await expect(star(0)).toHaveAttribute("aria-pressed", "false");
+  await expect(star(0)).toHaveAccessibleName(new RegExp(HIGHLIGHTS[0].title));
+  expect((await star(0).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await star(2).click();
+  await star(0).click();
+  await expect(star(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(star(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(star(0)).toHaveAccessibleName(new RegExp(HIGHLIGHTS[0].title));
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("crc-torah:week-stars/v1") ?? "null") as Record<string, { reading: string; stars: { ref: string }[] }>);
+  expect(Object.keys(kept)).toEqual([VAYERA_DATE]);
+  expect(kept[VAYERA_DATE].reading).toBe("vayera");
+  expect(kept[VAYERA_DATE].stars.map(row => row.ref).sort()).toEqual([HIGHLIGHTS[0].ref, HIGHLIGHTS[2].ref].sort());
+  // The stars survive a reload; the Starred chip shows only them.
+  await page.reload();
+  await expect(star(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(star(1)).toHaveAttribute("aria-pressed", "false");
+  await expect(star(2)).toHaveAttribute("aria-pressed", "true");
+  const chips = page.getByTestId("week-source-kinds");
+  await expect(chips.getByRole("button")).toHaveCount(2);
+  await chips.locator('[data-kind="starred"]').click();
+  await expect(chips.locator('[data-kind="starred"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(cards.locator("visible=true")).toHaveCount(2);
+  await chips.locator('[data-kind="all"]').click();
+  await expect(cards.locator("visible=true")).toHaveCount(HIGHLIGHTS.length);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Reading: nothing while choosing; once verses are chosen, the starred sources in portion order, each with its text and its star.
+  await step(page, "reading").click();
+  await expect(page.getByTestId("week-choose-line")).toBeVisible();
+  await expect(page.getByTestId("week-starred")).toHaveCount(0);
+  await page.getByTestId("week-use-aliyah").click();
+  await expect(page.getByTestId("week-passage-title")).toBeVisible();
+  const starred = page.getByTestId("week-starred"), gathered = starred.getByTestId("week-starred-source");
+  await expect(gathered).toHaveCount(2);
+  expect(await gathered.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-source-verse")))).toEqual([HIGHLIGHTS[0].verse, HIGHLIGHTS[2].verse]);
+  await expect(starred.getByRole("heading")).toHaveCount(3);
+  await gathered.first().scrollIntoViewIfNeeded();
+  await expect(gathered.first().locator('[data-source-language="he"]')).toBeVisible();
+  await expect(gathered.first().locator('[data-source-language="en"]')).toBeVisible();
+  await expect(gathered.getByTestId("week-source-read")).toHaveCount(0);
+  await gathered.first().getByTestId("week-source-star").click();
+  await expect(gathered).toHaveCount(1);
+  await gathered.first().getByTestId("week-source-star").click();
+  await expect(starred).toHaveCount(0);
+  await step(page, "sources").click();
+  await expect(star(0)).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("week-source-kinds")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("crc-torah:week-stars/v1"))).toBe("{}");
+});
+
 test("the overview's paragraphs and long aliyah rows: each row stays one left-aligned button", async ({ page }) => {
   await mock(page, fullerGuide);
   await page.goto(week);

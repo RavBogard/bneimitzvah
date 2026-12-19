@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PortalRequestError } from "../api";
 import { getJson } from "./api";
 import { plainCredit } from "../../../lib/readings/edition-credit";
@@ -45,19 +45,67 @@ export function useWeeklyGuide(slug: string): WeeklyGuideState {
 export const WEEK_PASSAGE_KEY = "crc-torah:week-passage/v1";
 const KEPT_WEEKS = 6;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-function readAll(): Record<string, string> {
+/** One value per Shabbat date under `key`; a date or value that fails `valid`, or anything unreadable, is left out. */
+function readWeeks<T>(key: string, valid: (value: unknown) => value is T): Record<string, T> {
   try {
-    const raw = JSON.parse(window.localStorage.getItem(WEEK_PASSAGE_KEY) ?? "null") as unknown;
+    const raw = JSON.parse(window.localStorage.getItem(key) ?? "null") as unknown;
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-    return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter((entry): entry is [string, string] => DATE.test(entry[0]) && typeof entry[1] === "string" && canonicalReadingRef(entry[1], "torah")?.ref === entry[1]));
+    return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter((entry): entry is [string, T] => DATE.test(entry[0]) && valid(entry[1])));
   } catch { return {}; }
 }
-export function readWeekPassage(date: string): string | null { return readAll()[date] ?? null; }
-export function rememberWeekPassage(date: string, ref: string | null): void {
+/** Sets (or, with null, drops) one date's value and keeps only the latest few weeks. */
+function writeWeek<T>(key: string, valid: (value: unknown) => value is T, date: string, value: T | null): void {
   try {
-    const all = readAll();
-    if (ref) all[date] = ref; else delete all[date];
+    const all = readWeeks(key, valid);
+    if (value !== null) all[date] = value; else delete all[date];
     const kept = Object.keys(all).sort().slice(-KEPT_WEEKS);
-    window.localStorage.setItem(WEEK_PASSAGE_KEY, JSON.stringify(Object.fromEntries(kept.map(key => [key, all[key]]))));
-  } catch { /* Storage blocked: the passage stays for this visit. */ }
+    window.localStorage.setItem(key, JSON.stringify(Object.fromEntries(kept.map(item => [item, all[item]]))));
+  } catch { /* Storage blocked: it stays for this visit. */ }
+}
+const isPassage = (value: unknown): value is string => typeof value === "string" && canonicalReadingRef(value, "torah")?.ref === value;
+export function readWeekPassage(date: string): string | null { return readWeeks(WEEK_PASSAGE_KEY, isPassage)[date] ?? null; }
+export function rememberWeekPassage(date: string, ref: string | null): void { writeWeek(WEEK_PASSAGE_KEY, isPassage, date, ref); }
+
+/**
+ * The week's starred sources, kept on this device only (Daniel, 2026-12-19: "Mark the two or three sources you plan to use and see them gathered
+ * with your verses"; a private bookmark, no sharing): per Shabbat date, the portion and each starred source's ref and verse, the same weeks as
+ * the passage. Nothing about the person is stored.
+ */
+export const WEEK_STARS_KEY = "crc-torah:week-stars/v1";
+export type WeekStar = Readonly<{ ref: string; verse: string }>;
+type WeekStars = Readonly<{ reading: string; stars: readonly WeekStar[] }>;
+/** No more stars a week than a guide has sources. */
+const MAX_STARS = 24;
+const plain = (value: unknown, maximum: number): value is string => typeof value === "string" && value.length > 0 && value.length <= maximum && !/[\x00-\x1f\x7f]/.test(value);
+const isStar = (value: unknown): value is WeekStar => {
+  const row = value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  return Boolean(row) && Object.keys(row!).length === 2 && plain(row!.ref, 240) && plain(row!.verse, 120);
+};
+const isWeekStars = (value: unknown): value is WeekStars => {
+  const row = value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  return Boolean(row) && Object.keys(row!).length === 2 && plain(row!.reading, 80) && Array.isArray(row!.stars) && row!.stars.length > 0 && row!.stars.length <= MAX_STARS && row!.stars.every(isStar);
+};
+export const starKey = (star: WeekStar) => `${star.ref}|${star.verse}`;
+/** The stars kept for this Shabbat, if they were made for this portion. */
+export function readWeekStars(date: string, reading: string): readonly WeekStar[] {
+  const kept = readWeeks(WEEK_STARS_KEY, isWeekStars)[date];
+  return kept && kept.reading === reading ? kept.stars.map(star => Object.freeze({ ref: star.ref, verse: star.verse })) : [];
+}
+export function rememberWeekStars(date: string, reading: string, stars: readonly WeekStar[]): void {
+  const value = stars.slice(0, MAX_STARS).map(star => ({ ref: star.ref, verse: star.verse }));
+  writeWeek(WEEK_STARS_KEY, isWeekStars, date, value.length ? { reading, stars: value } : null);
+}
+/** The week's stars, read from this device once the home is open and written back on each change. */
+export function useWeekStars(date: string, reading: string) {
+  const [state, setState] = useState<{ key: string; stars: readonly WeekStar[] }>({ key: "", stars: [] }), key = `${date}|${reading}`;
+  useEffect(() => { setState({ key, stars: readWeekStars(date, reading) }); }, [date, reading, key]);
+  const stars = state.key === key ? state.stars : [];
+  const starred = useMemo(() => new Set(stars.map(starKey)), [stars]);
+  const toggle = useCallback((star: WeekStar) => setState(current => {
+    const base = current.key === key ? current.stars : [], has = base.some(item => starKey(item) === starKey(star));
+    const next = has ? base.filter(item => starKey(item) !== starKey(star)) : [...base, { ref: star.ref, verse: star.verse }].slice(-MAX_STARS);
+    rememberWeekStars(date, reading, next);
+    return { key, stars: next };
+  }), [date, reading, key]);
+  return { starred, toggle };
 }
