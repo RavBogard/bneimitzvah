@@ -1,7 +1,7 @@
 "use client";
 import type { CSSProperties, ReactNode } from "react";
 import { COURSE, familyColor, lessonById, pathLessons, type Lesson, type Melody } from "../../lib/learn/course";
-import { courseDone, emptyProgress, isDone, isUnlocked, localDay, reviewSummary, type Progress } from "../../lib/learn/progress";
+import { emptyProgress, isDone, isUnlocked, localDay, reviewSummary, type Progress } from "../../lib/learn/progress";
 import { recommendedLesson } from "../../lib/learn/recommendation";
 import { reviewLine } from "../../lib/learn/review-line";
 import { preparationHref } from "../../lib/learn/passage-preparation";
@@ -14,7 +14,7 @@ import { useProgress } from "./services";
 import { useVerseReview } from "./own-verses";
 import { PersonalStudyLink } from "./scoped-learning";
 import { useChildLearning } from "./child-practice";
-import { CHANT_ORDER, chantHref, nextChantLesson } from "../../lib/learn/chant-course";
+import { CHANT_ORDER, chantHref, chantReturnAvailable, nextChantLesson } from "../../lib/learn/chant-course";
 import styles from "./learn.module.css";
 import { signInAddress } from "../../lib/site/return-address";
 import { SiteBar } from "../site/site-bar";
@@ -75,9 +75,11 @@ export function CourseHome() {
   const progress = loaded ?? emptyProgress(), ready = loaded !== null;
   const next = recommendedLesson(progress), review = ready ? reviewSummary(progress, localDay(Date.now()), until) : null;
   const chantNext = nextChantLesson(progress);
+  const returnReady = ready && chantReturnAvailable(progress, Date.now());
   const haftarahOpen = isUnlocked(progress, pathLessons("haftarah")[0]);
   // 1.9 N17: a student whose own reading is a haftarah sees that path first; the order of the two paths is otherwise unchanged.
   const own = useOwnReading(), mine = own.status === "ready" ? own : null, haftarahFirst = !!mine?.haftarah && !mine.torah;
+  const priorityReading = mine?.[haftarahFirst ? "haftarah" : "torah"] ?? null;
   // 1.9 N19: opening Learn brings the student's Got it and Solid verses into their own verse cards.
   useVerseReview(!!mine);
   const paths = (["torah", "haftarah"] as const).map(melody => melody === "torah"
@@ -96,10 +98,11 @@ export function CourseHome() {
           {mine && !child && <p className={styles.ownLink}><a href="/mine/reading" data-testid="learn-open-reading">Open my reading</a></p>}
           {account.state === "synced" && !child && <PersonalStudyLink course="learn" eligible={isStudent} />}
           {!haftarahFirst && <section className={styles.next} aria-labelledby="chant-next" data-chant-next={(chantNext ?? lessonById("torah-sof-pasuk")!).id}>
-            <h2 id="chant-next" className={styles.nextTitle}>{chantNext?.id === "torah-sof-pasuk" || !chantNext ? "Chant your first Torah verse" : chantNext.title}</h2>
-            <div className={styles.nextAction}><a className="button-start" href={chantHref(chantNext)} aria-describedby="chant-next">Start</a><span className={styles.minutes}>a short practice</span></div>
+            <h2 id="chant-next" className={styles.nextTitle}>{chantNext ? chantNext.id === "torah-sof-pasuk" ? "Chant your first Torah verse" : chantNext.title : "Prepare a passage"}</h2>
+            <div className={styles.nextAction}><a className="button-start" href={chantNext ? chantHref(chantNext) : "/learn/prepare"} aria-describedby="chant-next">{chantNext ? "Start" : "Prepare a passage"}</a><span className={styles.minutes}>{chantNext ? "a short practice" : "keep building your reading"}</span></div>
           </section>}
-          {courseDone(progress) ? <p className={styles.ownLink}><a href="/learn/prepare">Prepare a passage</a></p> : next && <details className={styles.next} data-next={next.id}><summary>Trope reference course</summary><p>{next.summary}</p><p><a href={`/learn/${next.id}`}>Open {next.title}</a></p></details>}
+          {priorityReading && <a className={styles.review} href={preparationHref(firstVerseOf(priorityReading), priorityReading.kind)} data-assigned-passage><span>Prepare my {priorityReading.kind === "haftarah" ? "haftarah" : "Torah"} reading</span>{icons.arrow}</a>}
+          {returnReady && <a className={styles.review} href="/learn/chant?lesson=return" data-chant-return><span>Try a familiar ending on new words</span>{icons.arrow}</a>}
           {review && <a className={styles.review} href="/learn/review"><span>{reviewLine(review)}</span>{icons.arrow}</a>}
           {/* 1.9 N19: a student with their own reading runs through it, no audio and colours off. */}
           {mine && <a className={styles.review} href="/learn/run-through" data-run-through><span>Run-through</span>{icons.arrow}</a>}
@@ -112,7 +115,7 @@ export function CourseHome() {
           <LearnPracticeDisclosure signedIn={account.state === "synced"} isStudent={child ? selectedStudent : isStudent} />
           {!child && account.state !== "synced" && <p className={styles.saved} data-testid="learn-saved-note">Progress is saved on this device. <a href={signInAddress("/learn")}>Sign in</a> with Google or an email code to return to Learn to lein.</p>}
         </div>
-        <div className={styles.paths}><details><summary>All trope reference lessons</summary><p className={styles.muted}>Use the full course, chart and practice activities whenever you want more detail.</p>{paths}</details></div>
+        <div className={styles.paths}><details data-next={next?.id}><summary>Trope reference course</summary><p className={styles.muted}>Use the full course, chart and practice activities whenever you want more detail.</p>{next && <p><a href={`/learn/${next.id}`}>Continue with {next.title}</a></p>}{paths}</details></div>
       </div>
     </main>
   </div>;
