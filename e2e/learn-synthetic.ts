@@ -48,8 +48,8 @@ export function syntheticWords(ref: string, kind: string): string[] {
   const looks = lookWords(ref, kind);
   if (!examples.length && !looks.length) return [word(CP.mercha, 0), word(CP.tipcha, 1), word(CP.mercha, 2), word(CP.etnachta, 3), word(CP.munach, 4), word(CP["zakef-katan"], 5), word(CP.mercha, 6), word(CP.tipcha, 7), ending(8)];
   const units = new Map<number, string>();
-  // Keep the catalogue's existing edge words for Exodus while filling its two interior tipcha marks.
-  if (ref === "Exodus 25:8" && kind === "torah") {
+  // Keep the catalogue's edge words and supply the interior tipcha accents for the two guided verses.
+  if ((ref === "Exodus 25:8" || ref === "Numbers 24:5") && kind === "torah") {
     units.set(1, word(CP.tipcha, 1));
     units.set(3, word(CP.tipcha, 3));
   }
