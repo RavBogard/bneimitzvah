@@ -27,7 +27,7 @@ test("each fuller weekly guide must match its reviewed digest at its exact path;
     assert.ok(entryProblems("nested/" + path, guide).includes("data file outside reviewed allow-list"), slug);
   }
   const vaera = await readFile(new URL("../src/server/guide-admin/weekly/vaera.json", import.meta.url), "utf8");
-  for (const neighbor of ["src/server/guide-admin/weekly/bo.json", "src/server/guide-admin/weekly/VAERA.json", "src/server/guide-admin/weekly/vaera.json.bak.json", "src/server/guide-admin/weekly/nested/vaera.json"]) {
+  for (const neighbor of ["src/server/guide-admin/weekly/not-a-portion.json", "src/server/guide-admin/weekly/VAERA.json", "src/server/guide-admin/weekly/vaera.json.bak.json", "src/server/guide-admin/weekly/nested/vaera.json"]) {
     assert.ok(entryProblems(neighbor, vaera).includes("data file outside reviewed allow-list"), neighbor);
   }
   assert.ok(entryProblems("src/server/guide-admin/weekly/vaera.json", vaera + "THE " + "JPS TANAKH").some(problem => /licensed-text/.test(problem)));

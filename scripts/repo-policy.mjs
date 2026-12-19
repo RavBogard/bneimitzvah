@@ -19,9 +19,15 @@ const WEEKLY_DIGEST = "4e0fcd5207ae4aafabc46b3380a4a3fa7d018a9ab66a0cc34c1b45dd5
 // The fuller weekly guides, one reviewed file per portion, each pinned the same way; a file not listed here is outside the allow-list.
 const WEEKLY_GUIDE_DIR = "src/server/guide-admin/weekly/";
 const WEEKLY_GUIDE_DIGESTS = new Map([
+  ["beshalach", "3e19284ce3de1d4deca63f1ae3858a4a6fd127cc4f7e28741688392e14878161"],
+  ["bo", "185d39b7a043b431c93f449bdd6004ad34ab03e2358802b5e4edd330a9c94f40"],
+  ["mishpatim", "aecf5c2e6797643d33de162d8d9e2eee11f902594c44daf3195eadc8010e0af2"],
   ["shemot", "458e0dc46a083c0f802446540f1c472146d3bb3599110870fb1613dcf26453e7"],
+  ["terumah", "2fb7787cae26dc8c710455a2d17d23856ab3eb80daf801c077c9f6b5c39259e3"],
+  ["tetzaveh", "598501cb4ba978073988cb2c56a5f2e6ccce0397156baf0ad904230266c800e0"],
   ["vaera", "589a18e9b406abaf27084ebb58d19a7a43e0dccf3826212f19ea82fa5bea9111"],
   ["vayechi", "4f676cd93c9a2b953f1b80dcd154efd2e1b03221d38e716e76ea1403962c841a"],
+  ["yitro", "13684ed2a1de9bcba6945194f12fb48ec55fac7899fc8c52450705ca889b0f6a"],
 ]);
 const WEEKLY_GUIDE_FILES = new Set([...WEEKLY_GUIDE_DIGESTS.keys()].map(slug => `${WEEKLY_GUIDE_DIR}${slug}.json`));
 const reviewedDigest = text => createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex");
