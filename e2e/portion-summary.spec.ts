@@ -4,20 +4,23 @@ import { studyRangePlan } from "../src/components/portal/workspace/study/api";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
 import { FULL, mockVayera, VAYERA, VAYERA_DATE, verseOf, versesOf } from "./aliyot-fixture";
 
-// Release 1.9 N7 exit tests on the built, unconfigured production server: Vayera's portion summary (approved only, with its credit), its outline going to each
-// aliyah, and the Sources column (a laptop) or button (a phone). Every answer is a synthetic route fulfilment: invented summary lines, invented sources
+// Release 1.9 N7 exit tests on the built, unconfigured production server: Vayera's portion summary (approved only, with its credit) in the Study reader's About
+// card and on the weekly home's Overview, and the Sources at the foot of the reading. Every answer is a synthetic route fulfilment: invented summary lines, invented sources
 // and syllables for the verses; no verse, translation or real summary anywhere.
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-10-21T15:00:00Z")); });
 const week = `/read?date=${VAYERA_DATE}&lens=study`;
+// The full portion in Study opens as the weekly home (2026-12-19); the Study reader's own About card and sources are seen through the triennial reading.
+const reader = `${week}&pick=triennial`;
 const CREDIT = "Rabbi Daniel Bogard";
 const summary = (approved: boolean) => ({ reading: "vayera", summary: approved ? {
   reading: "vayera", revision: 1, credit: CREDIT, approvedAt: "2026-10-24T12:00:00.000Z",
   summary: "A synthetic overview of a made-up portion, in two plain sentences. **A made-up emphasis.**\n\nA second made-up paragraph.",
   outline: [1, 2, 3, 4, 5, 6, 7].map(aliyah => ({ aliyah, line: `Synthetic outline line for aliyah ${aliyah}` })) } : null });
 const HE = "Synthetic Hebrew Edition";
+const weeklyGuide = { reading: "vayera", rabbiName: "Rabbi Synthetic", guide: { overview: "A synthetic draft overview in one plain sentence.", aliyot: [1, 2, 3, 4, 5, 6, 7].map(n => `Draft line ${n}`), highlights: [] } };
 const discussions = (q: URLSearchParams) => ({ ref: q.get("ref"), kind: q.get("kind"), productName: "Synthetic Portal", complete: true, truncated: false,
-  discussions: [{ slug: "synthetic-question", title: "A synthetic question", kind: "torah", revision: 1, updatedAt: "2026-10-24T00:00:00.000Z", anchors: ["Genesis 18:2", "Genesis 19:22"],
-    sources: [["Synthetic Midrash 1:1", "Genesis 18:2"], ["Synthetic Midrash 2:2", "Genesis 19:22"]].map(([ref, anchorRef], at) => ({ position: at + 1, ref, anchorRef, kind: "translation",
+  discussions: [{ slug: "synthetic-question", title: "A synthetic question", kind: "torah", revision: 1, updatedAt: "2026-10-24T00:00:00.000Z", anchors: ["Genesis 18:2", "Genesis 19:12"],
+    sources: [["Synthetic Midrash 1:1", "Genesis 18:2"], ["Synthetic Midrash 2:2", "Genesis 19:12"]].map(([ref, anchorRef], at) => ({ position: at + 1, ref, anchorRef, kind: "translation",
       credit: "Claude translation for Synthetic Portal", translation: { body: `Synthetic translated line ${at + 1}.`, originalEdition: HE }, sefariaUrl: sourceSefariaUrl(ref, { language: "he", title: HE }),
       details: { selectedBy: "Selected by Rabbi Synthetic" }, text: null })) }] });
 /** The Vayera fixture plus this milestone's two answers (a route registered later wins over the fixture's). */
@@ -40,7 +43,7 @@ const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1180;
 
 test("Vayera with an approved summary shows it in the About card atop Study, with the stamped credit and Read more", async ({ page }) => {
   const asked = await mock(page);
-  await page.goto(week);
+  await page.goto(reader);
   await expect(firstVerse(page)).toBeVisible();
   await expect(block(page)).toBeVisible();
   await expect(block(page).getByRole("heading", { name: "About this portion" })).toBeVisible();
@@ -64,109 +67,57 @@ test("a parashah with no approved summary (a draft is never served) shows no car
   for (const options of [{ summary: "draft" }, { summary: "failed" }] as const) {
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await mock(page, options);
-    await page.goto(week);
+    await page.goto(reader);
     await expect(firstVerse(page)).toBeVisible();
     await expect(page.getByText("About this portion")).toHaveCount(0);
     await expect(page.locator("[data-study-about], [data-portion-summary-credit]")).toHaveCount(0);
   }
 });
 
-test("the approved guide opens from its direct trigger, names the outline, and moves focus to the requested aliyah", async ({ page }) => {
+test("on the weekly home an approved summary leads the Overview with its credit and outline lines, ahead of any draft", async ({ page }) => {
   await mock(page);
+  await page.route("**/api/public/weekly-guide?*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(weeklyGuide) }));
   await page.goto(week);
-  await expect(firstVerse(page)).toBeVisible();
-  await page.getByText("Weekly prep", { exact: true }).first().click();
-  const guide = page.locator("[data-weekly-guide]");
-  await expect(guide.getByText("Synthetic outline line for aliyah 2", { exact: true })).toBeVisible();
-  await guide.locator('[data-weekly-aliyah="2"]').click();
-  const first = page.locator('[data-study-rows] [data-verse-ref="Genesis 18:15"]');
-  await expect(first).toBeVisible();
-  await expect(first.locator("button[data-verse-number]")).toBeFocused();
-  await expect(guide.getByText("Synthetic outline line for aliyah 2", { exact: true })).toBeHidden();
+  const overview = page.locator('[data-week-panel="overview"]');
+  await expect(overview.locator('[data-week-summary="approved"]')).toBeVisible();
+  await expect(overview.locator("[data-portion-summary-credit]")).toHaveText(CREDIT);
+  await expect(overview.locator("strong", { hasText: "A made-up emphasis." })).toBeVisible();
+  await expect(overview.locator("[data-guide-label]")).toHaveCount(0);
+  await expect(overview.locator('[data-testid="week-aliyah"][data-aliyah="2"]')).toContainText("Synthetic outline line for aliyah 2");
+  await expect(overview.getByTestId("week-aliyah")).toHaveCount(7);
 });
 
-test("the public guide shows opening verses in place of drafts and has no external weekly-source links", async ({ page }) => {
+test("with no approved summary the Overview shows the draft, labeled as Claude's; with neither, only the references", async ({ page }) => {
   await mock(page, { summary: "draft" });
+  await page.route("**/api/public/weekly-guide?*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(weeklyGuide) }));
   await page.goto(week);
-  await expect(firstVerse(page)).toBeVisible();
-  await expect(block(page)).toHaveCount(0);
-  await page.getByText("Weekly prep", { exact: true }).first().click();
-  const guide = page.locator("[data-weekly-guide]");
-  await expect(guide.getByRole("link")).toHaveCount(0);
-  await expect(guide.getByText("Synthetic translation Genesis 18:1", { exact: true })).toBeVisible();
-  await expect(guide.getByText("Synthetic outline line for aliyah 1", { exact: true })).toHaveCount(0);
+  const overview = page.locator('[data-week-panel="overview"]');
+  await expect(overview.locator('[data-week-summary="draft"]')).toBeVisible();
+  await expect(overview.locator('[data-guide-label="claude-draft"]')).toBeVisible();
+  await expect(overview.locator('[data-testid="week-aliyah"][data-aliyah="3"]')).toContainText("Draft line 3");
+  await expect(overview.getByRole("link", { name: "Manage summaries" })).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mock(page, { summary: "draft" });
+  await page.route("**/api/public/weekly-guide?*", route => route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "not-found" }) }));
+  await page.goto(week);
+  await expect(overview.getByTestId("week-aliyah")).toHaveCount(7);
+  await expect(overview.locator("[data-week-summary], [data-guide-label]")).toHaveCount(0);
 });
 
-test("an admin can review AI source highlights, open their source, and jump to another section", async ({ page }) => {
+test("an admin has one quiet way to manage summaries at the foot of the Overview", async ({ page }) => {
   await mock(page, { summary: "draft" });
   await page.addInitScript(() => { localStorage.setItem("crc-torah:signed-in/v1", "1"); localStorage.setItem("crc-torah:admin/v1", "1"); });
-  await page.route("**/api/admin/guides/weekly?reading=vayera", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, guide: {
-    overview: "A synthetic AI overview for staff review.", aliyot: [1, 2, 3, 4, 5, 6, 7].map(n => `AI guide line ${n}`), highlights: [
-      { verse: "Genesis 19:1", ref: "Berakhot 2a", kind: "Talmud", title: "A synthetic Talmud connection" },
-      { verse: "Genesis 21:5", ref: "Genesis Rabbah 1:1", kind: "Midrash", title: "A synthetic Midrash connection" }
-    ]
-  } }) }));
-  await page.route("**/api/public/source?*", route => route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "missing" }) }));
   await page.goto(week);
-  await expect(firstVerse(page)).toBeVisible();
-  const guide = page.locator("[data-weekly-guide]");
-  await expect(guide.getByText("AI draft · For review")).toBeVisible();
-  await expect(guide.getByRole("link", { name: "Manage summaries" })).toBeVisible();
-  const sourceTab = guide.getByRole("tab", { name: "Source highlights" });
-  if (await sourceTab.isVisible()) await sourceTab.click();
-  const highlights = guide.getByRole("complementary", { name: "Source highlights" });
-  await expect(highlights).toBeVisible();
-  await expect(highlights.getByText("AI selections · For review")).toBeVisible();
-  await highlights.getByRole("button", { name: "Read source" }).first().click();
-  await expect(highlights.getByRole("link", { name: "Open on Sefaria" })).toBeVisible();
-  await highlights.getByRole("button", { name: /Read Genesis 21:5/ }).click();
-  await expect(guide).toBeHidden();
-  const destination = page.locator('[data-study-rows] [data-verse-ref="Genesis 21:5"]');
-  await expect(destination).toBeVisible();
-  await expect(destination.locator("button[data-verse-number]")).toBeFocused();
-  await expect(page.getByText("Reading view", { exact: true })).toBeVisible();
-  await expect(page.locator("[data-study-sheet][data-reading-only]")).toBeVisible();
-  await expect(guide.getByRole("link", { name: "Manage summaries" })).toBeHidden();
-  await page.goto(`${week}&verse=2`);
-  await expect(firstVerse(page)).toBeVisible();
-  await expect(page.locator("[data-weekly-guide]")).toBeHidden();
-});
-
-test("Add adds an entire aliyah, closes and jumps to it, then Print preserves the week's date after a verse is trimmed", async ({ page }) => {
-  await mock(page);
-  await page.goto(week);
-  await expect(firstVerse(page)).toBeVisible();
-  await page.getByText("Weekly prep", { exact: true }).first().click();
-  const guide = page.locator("[data-weekly-guide]");
-  await guide.locator('[data-add-aliyah="2"]').click();
-  await expect(guide.locator('[data-add-aliyah="2"]')).toBeHidden();
-  const first = page.locator('[data-study-rows] [data-verse-ref="Genesis 18:15"]');
-  await expect(first).toBeVisible();
-  await expect(first.locator("button[data-verse-number]")).toBeFocused();
-  const chooser = page.locator("[data-choose-bar]");
-  await expect(chooser.locator("[data-choose-line]")).toHaveText("19 verses: Genesis 18:15–33");
-  await page.getByRole("button", { name: "Select Genesis 18:15", exact: true }).click();
-  const print = new URL((await chooser.getByRole("link", { name: "Print", exact: true }).getAttribute("href"))!, page.url());
-  expect(print.pathname).toBe("/print");
-  expect(print.searchParams.get("ref")).toBe("Genesis 18:16-33");
-  expect(print.searchParams.get("kind")).toBe("torah");
-  expect(print.searchParams.get("readingDate")).toBe(VAYERA_DATE);
-});
-
-test("the weekly guide belongs only to full-portion Study, never Lein or triennial", async ({ page }) => {
-  await mock(page);
-  await page.goto(`/read?date=${VAYERA_DATE}`);
-  await expect(page.locator(".study-verses [data-verse-ref]").first()).toBeVisible();
-  await expect(page.locator("[data-weekly-guide]")).toHaveCount(0);
-  await page.goto(`${week}&pick=triennial`);
-  await expect(firstVerse(page)).toBeVisible();
-  await expect(page.locator("[data-weekly-guide]")).toHaveCount(0);
-  await expect(page.getByText("Weekly prep", { exact: true })).toHaveCount(0);
+  const overview = page.locator('[data-week-panel="overview"]');
+  await expect(overview.getByTestId("week-aliyah")).toHaveCount(7);
+  const manage = overview.getByRole("link", { name: "Manage summaries" });
+  await expect(manage).toBeVisible();
+  expect(new URL((await manage.getAttribute("href"))!, page.url()).searchParams.get("reading")).toBe("vayera");
 });
 
 test("the sources close the page, at every width, and open at their verse; there is no Sources button in the tool row", async ({ page }) => {
   await mock(page);
-  await page.goto(week);
+  await page.goto(reader);
   await expect(firstVerse(page)).toBeVisible();
   await expect(page.locator("[data-sources-open], [data-sources-column]")).toHaveCount(0);
   await expect(page.getByTestId("study-toolbar").getByRole("button", { name: /Sources/ })).toHaveCount(0);
@@ -180,13 +131,13 @@ test("the sources close the page, at every width, and open at their verse; there
   const entry = list.getByRole("button", { name: "Synthetic Midrash 2:2" });
   expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await entry.click();
-  const panel = page.getByRole("dialog", { name: "Sources on this verse · Genesis 19:22" });
+  const panel = page.getByRole("dialog", { name: "Sources on this verse · Genesis 19:12" });
   await expect(panel).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(panel.getByText("Claude translation for Synthetic Portal")).toBeVisible();
   await panel.getByRole("button", { name: "Back to this verse" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator('[data-study-rows] [data-verse-ref="Genesis 19:22"]')).toBeFocused();
+  await expect(page.locator('[data-study-rows] [data-verse-ref="Genesis 19:12"]')).toBeFocused();
   // Esc from a source returns to the entry that opened it.
   const other = list.getByRole("button", { name: "Synthetic Midrash 1:1" });
   await other.click();
@@ -198,7 +149,7 @@ test("the sources close the page, at every width, and open at their verse; there
 test("on a laptop the notes column stands to the right of the verses and the Hebrew keeps its size", async ({ page }) => {
   test.skip(!wide(page), "a laptop-width project");
   await mock(page);
-  await page.goto(week);
+  await page.goto(reader);
   await expect(firstVerse(page)).toBeVisible();
   const size = () => page.locator("[data-study-rows] [data-word-index]").first().evaluate(node => parseFloat(getComputedStyle(node).fontSize));
   // The Hebrew is the size setting's own (Standard is 2rem).
@@ -216,7 +167,7 @@ test("on a laptop the notes column stands to the right of the verses and the Heb
   // The same without any discussions.
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mock(page, { discussions: false });
-  await page.goto(week);
+  await page.goto(reader);
   await expect(firstVerse(page)).toBeVisible();
   await expect(page.locator("[data-sources-rail]")).toHaveCount(0);
   expect(await size()).toBe(32);

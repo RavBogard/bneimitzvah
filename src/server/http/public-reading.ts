@@ -23,6 +23,8 @@ import { EVENING_TEXT_BUILD, EVENING_UNIT, SERVICE_TEXT_BUILD, type ServiceText 
 import { CourseTextUnavailable } from "../service-course/text";
 import { REFUSED_COURSE_UNIT } from "../service-course/pin";
 import type { ApprovedPortionSummary } from "../../lib/portion-summary/credit";
+import { weeklyReadingSlug } from "../../lib/readings/weekly-sources";
+import { weeklyGuideFor } from "../public-reading/weekly-guide";
 
 /**
  * Signed-out reading routes. A strict allowlist under /api/public/: GET only, a
@@ -64,6 +66,8 @@ export type PublicRuntime = Readonly<{
   eveningText(unit: string): Promise<ServiceText>;
   /** The parashah's approved portion summary (1.9 N6), read through portion_summary_public only; null when none is approved. */
   portionSummary(reading: string): Promise<ApprovedPortionSummary | null>;
+  /** The congregation's rabbi as its settings name them, for the weekly home's "not yet reviewed by" label. */
+  rabbiName(): Promise<string>;
 }>;
 export type PublicRuntimeScope = (action: (runtime: PublicRuntime) => Promise<Response>) => Promise<Response>;
 
@@ -72,7 +76,7 @@ export type PublicRuntimeScope = (action: (runtime: PublicRuntime) => Promise<Re
  * named by a Shabbat `date` (the weekly page) or, for "Any reading", by a canonical `ref` with its
  * `kind` (the 1.5 offline packer depends on these exact shapes).
  */
-type Route = Readonly<{ kind: "reading" | "aliyot" | "text" | "word-aids" | "word-details" | "short" | "commentary" | "translations" | "related" | "source" | "manifest" | "calendar" | "discussions" | "service-text" | "evening-text" | "portion-summary"; keysets: readonly (readonly string[])[] }>;
+type Route = Readonly<{ kind: "reading" | "aliyot" | "text" | "word-aids" | "word-details" | "short" | "commentary" | "translations" | "related" | "source" | "manifest" | "calendar" | "discussions" | "service-text" | "evening-text" | "portion-summary" | "weekly-guide"; keysets: readonly (readonly string[])[] }>;
 const exact: Readonly<Record<string, Route>> = Object.freeze({
   "/api/public/reading": { kind: "reading", keysets: [["date"], ["ref", "kind"]] },
   // The reader's print sheet (2026-10-23): a Shabbat's calendar aliyot, numbers and book names only.
@@ -97,6 +101,8 @@ const exact: Readonly<Record<string, Route>> = Object.freeze({
   "/api/public/evening-text": { kind: "evening-text", keysets: [["unit", "build"]] },
   // A parashah's approved portion summary (1.9 N6): a parashah slug from the list, nothing else.
   "/api/public/portion-summary": { kind: "portion-summary", keysets: [["reading"]] },
+  // The weekly home (Daniel, 2026-12-19): a regular weekly portion's overview, aliyah lines and source picks, written by Claude and labeled as not yet reviewed.
+  "/api/public/weekly-guide": { kind: "weekly-guide", keysets: [["reading"]] },
 });
 /** Longest decoded value per key; a `ref` is bounded by READING_REF_LIMITS.chars, everything else by 80. */
 const valueLimit = (key: string) => key === "ref" ? READING_REF_LIMITS.chars : 80; // a source ref is bounded tighter (256 bytes) by its own check
@@ -186,6 +192,8 @@ export async function handlePublicReadingRequest(request: Request, withPublic: P
     if (url.username || url.password || url.hash || request.headers.has("transfer-encoding") || request.headers.has("authorization")
       || request.headers.has("range") || request.headers.has("if-range") || request.headers.has("content-length") && request.headers.get("content-length") !== "0") return failure(400);
     const query = canonical(url, selected.keysets), signal = request.signal;
+    // Any slug that is not a regular weekly portion (a festival, Vezot Haberakhah, or no reading at all) has no guide, and never will under this deploy.
+    if (selected.kind === "weekly-guide" && !weeklyReadingSlug(query.reading)) return definiteNotFound();
     // Cheap checks first: a bad date, ref, kind, number, work or chapter never opens the database.
     // Every route but commentary and translations is keyed by a date or a ref, and those always check it.
     if (query.date !== undefined && publicShabbat(query.date) === null || selected.kind === "commentary" && parseCommentaryChapter(query.work, query.chapter) === null
@@ -269,6 +277,12 @@ export async function handlePublicReadingRequest(request: Request, withPublic: P
             const summary = await runtime.portionSummary(query.reading);
             return new Response(JSON.stringify({ reading: query.reading, summary }), { status: 200, headers: { ...common, "content-type": "application/json; charset=utf-8",
               "cache-control": "public, max-age=60", "vercel-cdn-cache-control": "public, s-maxage=300, stale-while-revalidate=60" } });
+          }
+          case "weekly-guide": {
+            // The same answer for every caller (no session is read). The drafts change only with a deploy and the name with the settings, so the CDN keeps an hour.
+            const guide = weeklyGuideFor(query.reading);
+            if (!guide) return definiteNotFound();
+            return json({ reading: query.reading, rabbiName: await runtime.rabbiName(), guide: guide as unknown as JsonValue }, 3600);
           }
           case "discussions": {
             // The same answer signed in or out (no session is ever read here). Published only, never a curator. A discussion

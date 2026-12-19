@@ -15,7 +15,8 @@ test("on a Pixel 7 the first Hebrew starts above y 400 on /read with the week's 
   await mockVayera(page, { mode: "ok" }, { haftarah: true });
   const measured: Record<string, number> = {};
   for (const lens of ["lein", "study"]) {
-    await page.goto(`${week}${lens === "study" ? "&lens=study" : ""}`);
+    // The full portion in Study is the weekly home (2026-12-19, measured in week-home.spec.ts); Study's reader is measured on the triennial reading.
+    await page.goto(`${week}${lens === "study" ? "&lens=study&pick=triennial" : ""}`);
     await expect(page.getByRole("tablist", { name: "Reading text selection" })).toBeVisible();
     await expect(page.getByRole("tablist", { name: "Reading sections" })).toBeVisible();
     await expect(page.getByTestId("verse-cue")).toBeVisible();
@@ -177,7 +178,7 @@ async function withRashi(page: Page) {
 }
 test("commentary Hebrew grows with each size step", async ({ page }) => {
   await withRashi(page);
-  await page.goto(`${week}&lens=study`);
+  await page.goto(`${week}&lens=study&pick=triennial`);
   // The comment is with the verse's notes: the rail beside the verses, or the verse's Notes sheet on a phone (Study as a study sheet, 2026-10-28).
   const comment = async () => (await verseNotes(page, "Genesis 18:1")).locator('[data-note-work="rashi"] p[lang="he"]').first();
   await expect(await comment()).toBeVisible();

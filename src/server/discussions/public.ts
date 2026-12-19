@@ -29,8 +29,12 @@ export type PublicDiscussionsRead = Readonly<{ rows: readonly PublicSourceRow[];
 export async function readPublicDiscussions<Q extends PgQueryResultHKT>(tx: AccessTransaction<Q>, tenantId: string, verses: readonly string[]): Promise<PublicDiscussionsRead> {
   const { rows, truncated } = await publicDiscussionRows(tx, tenantId, verses, PUBLIC_DISCUSSION_LIMITS.discussions);
   if (!rows.length) return Object.freeze({ rows, truncated, productName: "" });
+  return Object.freeze({ rows, truncated, productName: await readProductName(tx, tenantId), rabbiName: await readRabbiName(tx, tenantId) });
+}
+/** The rabbi's display name from the congregation's settings (then the legacy customs key, then "the rabbi"), for public labels. */
+export async function readRabbiName<Q extends PgQueryResultHKT>(tx: AccessTransaction<Q>, tenantId: string): Promise<string> {
   const [tenant] = await tx.select({ customs: s.tenant.customs }).from(s.tenant).where(eq(s.tenant.id, tenantId)).limit(1);
-  return Object.freeze({ rows, truncated, productName: await readProductName(tx, tenantId), rabbiName: effectiveRabbiName(await currentSettings(tx, tenantId), tenant?.customs) });
+  return effectiveRabbiName(await currentSettings(tx, tenantId), tenant?.customs);
 }
 
 type Fetch = Readonly<{ ref: string; edition: PinnedEdition }>;

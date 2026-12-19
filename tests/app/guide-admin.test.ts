@@ -10,7 +10,7 @@ import { guide } from "../helpers/study-guide-fixture";
 // The admin's Guides page (gap A6). Synthetic prose and invented sources only. Asserts statuses, codes, row state and stable keys, never wording.
 const fixtures: Awaited<ReturnType<typeof portalRoutesFixture>>[] = [];
 afterEach(async () => { for (const f of fixtures.splice(0)) await f.client.close(); });
-const OVERVIEW = "/api/admin/guides", TEXT = "/api/admin/guides/text", WEEKLY = "/api/admin/guides/weekly";
+const OVERVIEW = "/api/admin/guides", TEXT = "/api/admin/guides/text";
 const WITHDRAW_DISCUSSION = "/api/admin/guides/discussions/withdraw", APPROVE = "/api/admin/guides/summaries/approve", WITHDRAW_SUMMARY = "/api/admin/guides/summaries/withdraw";
 const REF = "Invented Commentary on Exodus 40:34:1";
 const OUTLINE = Array.from({ length: 7 }, (_, i) => `Synthetic aliyah ${i + 1}: a short line.`);
@@ -97,19 +97,6 @@ test("the full text of one guide version is read only, and another congregation'
   // The page cannot write a guide: there is no such route, and a GET route refuses a POST.
   expect((await f.post(TEXT, {})).status).toBe(405);
   expect((await f.post("/api/admin/guides/publish", { kind: "torah", readingKey: "pekudei", version: 2 })).status).toBe(404);
-});
-
-test("the static weekly preview is admin-only, validates its reading, and has no cacheable draft surface", async () => {
-  const f = await fixture();
-  const admin = await f.send(`${WEEKLY}?reading=vayera`, { who: "admin" });
-  expect(admin.status).toBe(200);
-  expect(admin.body).toMatchObject({ ok: true, guide: { overview: expect.any(String), aliyot: expect.any(Array), highlights: expect.any(Array) } });
-  expect(admin.body.guide.aliyot).toHaveLength(7);
-  expect((await f.send(`${WEEKLY}?reading=purim`, { who: "admin" })).status).toBe(404);
-  expect((await f.send(`${WEEKLY}?reading=vayera&reading=noach`, { who: "admin" })).status).toBe(400);
-  expect((await f.send(`${WEEKLY}?reading=vayera`, { who: "learner" })).status).toBe(403);
-  expect((await f.send(`${WEEKLY}?reading=vayera`, { who: "anonymous" })).status).toBe(401);
-  expect((await f.post(WEEKLY, {})).status).toBe(405);
 });
 
 test("a tutor or parent, a student and a signed-out caller are refused on every route, and nothing changes", async () => {

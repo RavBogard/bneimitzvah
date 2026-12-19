@@ -63,7 +63,7 @@ const owned: [string, string[]][] = [
   [`/api/students/${S}/study-guide`, ["GET"]], ["/api/admin/study-guides/torah/bereshit", ["GET"]], ["/api/admin/study-guides/haftarah/bereshit", ["GET"]], ["/api/admin/study-voice", ["GET"]],
   // guide share and guide admin
   ["/api/admin/guide-share/export", ["GET"]], ["/api/admin/guide-share/preview", ["POST"]], ["/api/admin/guide-share/import", ["POST"]],
-  ["/api/admin/guides", ["GET"]], ["/api/admin/guides/text", ["GET"]], ["/api/admin/guides/weekly", ["GET"]], ["/api/admin/guides/discussions/withdraw", ["POST"]],
+  ["/api/admin/guides", ["GET"]], ["/api/admin/guides/text", ["GET"]], ["/api/admin/guides/discussions/withdraw", ["POST"]],
   ["/api/admin/guides/summaries/approve", ["POST"]], ["/api/admin/guides/summaries/withdraw", ["POST"]],
   // congregation settings, Claude connections, notifications (with its internal cron path)
   ["/api/admin/congregation-settings", ["GET", "POST"]], ["/api/congregation/links", ["GET"]],

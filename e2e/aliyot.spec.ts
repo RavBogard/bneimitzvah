@@ -16,23 +16,25 @@ const refs = (page: Page, study: boolean) => page.locator(study ? "[data-study-r
 const reading = (page: Page, study: boolean) => expect(page.locator(study ? "[data-study-rows] [data-verse-ref]" : ".study-verses [data-verse-ref]").first()).toBeVisible();
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
+// The full portion in Study is the weekly home (2026-12-19, week-home.spec.ts), so Study's reader is walked on the triennial reading's sections.
 for (const study of [false, true]) {
   test(`Vayera shows Aliyah 1 to 7 and Maftir in ${study ? "Study" : "Lein"}, one aliyah to a page, and a page never ends inside one`, async ({ page }) => {
     await mockVayera(page);
-    await page.goto(`${week}${study ? "&lens=study" : ""}`);
+    await page.goto(`${week}${study ? "&lens=study&pick=triennial" : ""}`);
     await reading(page, study);
     await expect(tabs(page).getByRole("tab")).toHaveText(["Aliyah 1", "Aliyah 2", "Aliyah 3", "Aliyah 4", "Aliyah 5", "Aliyah 6", "Aliyah 7", "Maftir"]);
     await expect(tab(page, "Aliyah 1")).toHaveAttribute("aria-selected", "true");
     // The label above the first verse, in print's words, in this lens too.
     await expect(page.locator(".assigned-study .student-aliyah").first()).toHaveText("Aliyah 1");
     // Every page is one section, whole: first and last verse are the section's, and "Next section" leads to the next, until the Maftir.
-    for (const [at, [n, ref]] of FULL.entries()) {
+    const sections = study ? TRIENNIAL : FULL;
+    for (const [at, [n, ref]] of sections.entries()) {
       const label = n === "M" ? "Maftir" : `Aliyah ${n}`;
       await expect(tab(page, label)).toHaveAttribute("aria-selected", "true");
       const expected = sectionVerses(ref);
       await expect.poll(() => refs(page, study), { message: label }).toEqual(expected);
       if (n === "7") await expect(page.locator(".assigned-study .student-aliyah")).toHaveText(["Aliyah 7", "Maftir"]);
-      if (at < FULL.length - 1) {
+      if (at < sections.length - 1) {
         // The next section's first verse is previewed faintly, to the eye only.
         const preview = page.locator("[data-next-section] p");
         await expect(preview).toHaveAttribute("aria-hidden", "true");
@@ -40,7 +42,8 @@ for (const study of [false, true]) {
         await page.getByRole("button", { name: "Next section", exact: true }).click();
       } else await expect(page.getByRole("button", { name: "Next section", exact: true })).toHaveCount(0);
     }
-    // The address names the section the reader is on, and a reload opens it.
+    // The address names the section the reader is on, and a reload opens it (the triennial reading is one pick, opened at its start).
+    if (study) { expect(new URL(page.url()).searchParams.get("pick")).toBe("triennial"); expect(await noHorizontalScroll(page)).toBe(true); return; }
     expect(new URL(page.url()).searchParams.get("pick")).toBe("maftir");
     await page.reload();
     await reading(page, study);
@@ -59,12 +62,6 @@ test("&pick=aliyah-4 opens aliyah 4 and survives Print and Save", async ({ page 
   await openMore(page);
   await expect(page.getByLabel("Portion", { exact: true })).toHaveValue("aliyah-4");
   await closeMore(page);
-  // Study keeps the pick too.
-  await page.getByRole("button", { name: "Study", exact: true }).click();
-  await expect(page.locator("[data-study-rows] [data-verse-ref]").first()).toBeVisible();
-  await expect.poll(() => refs(page, true)).toEqual(sectionVerses("Genesis 19:21-21:4"));
-  expect(new URL(page.url()).searchParams.get("pick")).toBe("aliyah-4");
-  expect(new URL(page.url()).searchParams.get("lens")).toBe("study");
   // Save, signed out: the way back from sign-in is this reading, this aliyah.
   const save = page.getByRole("link", { name: "Sign in to save", exact: true });
   await save.hover();
@@ -75,6 +72,12 @@ test("&pick=aliyah-4 opens aliyah 4 and survives Print and Save", async ({ page 
   // Print (in the row after the reading): the same pick; the sheet holds aliyah 4 and nothing else (read from its DOM; nothing is printed).
   const print = await page.getByRole("link", { name: "Print", exact: true }).getAttribute("href");
   expect(print).toBe(`/print?date=${VAYERA_DATE}&pick=aliyah-4`);
+  // Study keeps the pick too: the weekly home opens its Reading step at aliyah 4.
+  await page.getByRole("button", { name: "Study", exact: true }).click();
+  await expect(page.getByTestId("week-step-reading")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tablist", { name: "Aliyot" }).getByRole("tab").nth(3)).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => page.locator("[data-week-choose] [data-verse-ref]").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.verseRef!))).toEqual(sectionVerses("Genesis 19:21-21:4"));
+  expect(new URL(page.url()).searchParams.get("lens")).toBe("study");
   await page.goto(print!);
   await expect(page.locator("[data-print-sheet-document] tr[data-verse-ref]").first()).toBeVisible();
   const printed = await page.locator("[data-print-sheet-document] tr[data-verse-ref]").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.verseRef!));
@@ -181,9 +184,10 @@ test("Study's DOM is a section, not a hundred verses, and the lens switches in u
   await mockVayera(page);
   // Before this change Study on Vayera drew its first 100 verses: 5,299 nodes in the document, 5,137 in the reading (the same synthetic verses, measured on main).
   const BEFORE = { document: 5299, reading: 5137 };
-  await page.goto(`${week}&lens=study`);
+  // The full portion in Study is the weekly home (2026-12-19), so Study's reader is measured on the triennial reading's sections.
+  await page.goto(`${week}&lens=study&pick=triennial`);
   const sizes: { section: string; verses: number; document: number; reading: number }[] = [];
-  for (const [n] of FULL) {
+  for (const [n] of TRIENNIAL) {
     const name = n === "M" ? "Maftir" : `Aliyah ${n}`;
     await tab(page, name).click();
     await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");

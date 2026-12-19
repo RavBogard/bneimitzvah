@@ -14,7 +14,7 @@ import { createSefariaStudyReader } from "../study/sefaria";
 import { createSefariaCommentaryReader } from "../study/commentary";
 import { createSefariaTranslationsReader } from "../study/translations";
 import { createSefariaPinnedSourceReader, createSefariaSourceReader } from "../study/source-text";
-import { memoPinnedSource, readPublicDiscussions } from "../discussions/public";
+import { memoPinnedSource, readPublicDiscussions, readRabbiName } from "../discussions/public";
 import { readCourseText, serviceTextOf } from "../service-course/text";
 import { eveningTextOf, readEveningText } from "../service-course/evening";
 import { readApprovedPortionSummary } from "../portion-summary/public";
@@ -83,6 +83,8 @@ export function composePublicRuntime<Q extends PgQueryResultHKT>(config: Runtime
     eveningText: async (unit: string) => { const { book, volume } = await withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readEveningText(tx, PUBLIC_TENANT)); return eveningTextOf(book, unit, volume); },
     // Portion summaries (1.9 N6): the public tenant's approved revision only, through portion_summary_public.
     portionSummary: (reading: string) => withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readApprovedPortionSummary(tx, PUBLIC_TENANT, reading)),
+    // The weekly home's "not yet reviewed by {rabbiName}" label: the settings' display name, read after resolveTenant. No people table is read.
+    rabbiName: () => withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readRabbiName(tx, PUBLIC_TENANT)),
   });
 }
 

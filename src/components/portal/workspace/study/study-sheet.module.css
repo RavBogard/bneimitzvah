@@ -125,10 +125,7 @@
 @media print { .rail { display: none; } }
 .sheet > :global([data-sources-rail]) { margin-block-start: 1.5rem; }
 
-/* Weekly prep's reading mode keeps one calm Hebrew-English line in view. */
+/* The weekly home's choosing: Hebrew and English only, the English at reading size. */
 .sheet[data-reading-only] .row[data-current] { background: var(--row-now); }
-.sheet[data-reading-only] .englishCell { grid-area: en; min-width: 0; }
 .sheet[data-reading-only] .english:global(.study-english) { max-inline-size: 65ch; font-size: 1.1875rem; line-height: 1.6; }
-.compare { min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--color-action); font: 700 0.8125rem/1.2 "Bricolage Grotesque", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
-.compare:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: 4px; }
 @media (min-width: 900px) { .sheet[data-reading-only] .english:global(.study-english) { font-size: 1.1875rem; } }

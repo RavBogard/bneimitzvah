@@ -41,17 +41,18 @@ export function MoreScope({ initiallyOpen = false, children }: { initiallyOpen?:
  * reading). The sheet holds Find a reading, then "In this reading": the passage's own Portion row, Choose verses and Go to verse, put in
  * its slot by the passage. With no scope above it (the page is still finding its address) Change is drawn inert.
  */
-export function ReadHeader({ name, line, pills = [], note, loading }: { name: string; line: ReactNode; pills?: readonly Pill[]; note?: ReactNode; loading?: boolean }) {
+export function ReadHeader({ name, line, pills = [], note, loading, quiet = false }: { name: string; line: ReactNode; pills?: readonly Pill[]; note?: ReactNode; loading?: boolean;
+  /** The weekly home (2026-12-19): Change is one quiet control beside the name, and the sheet holds only Find a reading. */ quiet?: boolean }) {
   const host = useMore(), lens = useStudyLens();
-  const change: Pill = { key: "change", label: "Change", icon: "chevron", haspopup: "dialog", disabled: !host, onClick: () => host?.show() };
-  return <header className={styles.readHeader}>
+  const change: Pill = { key: "change", label: "Change", accessibleName: quiet ? "Change reading" : undefined, icon: "chevron", haspopup: "dialog", disabled: !host, onClick: () => host?.show() };
+  return <header className={styles.readHeader} data-quiet={quiet || undefined}>
     <ReaderTitle name={name} line={line} pills={[change, ...pills]} loading={loading} note={note} />
     {host && <Sheet open={host.open} onClose={() => host.close()} title="Change reading" closeLabel="Close">
       <div className={styles.moreList} data-more-sheet="">
         {/* Mounted only while the sheet is open, so the calendar is asked for when someone wants it. The sheet closes first, then the reading opens. */}
         {host.open && <FindReading place="sheet" study={lens.lens === "study"} onOpen={address => host.close(() => goToReading(address))} />}
-        <h3 className={styles.changeGroup}>In this reading</h3>
-        <div ref={host.setSlot} className={styles.moreList} data-more-slot="" />
+        {!quiet && <><h3 className={styles.changeGroup}>In this reading</h3>
+        <div ref={host.setSlot} className={styles.moreList} data-more-slot="" /></>}
       </div>
     </Sheet>}
   </header>;

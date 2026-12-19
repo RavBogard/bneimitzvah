@@ -104,14 +104,12 @@ export function useVerseChoice(plan: ChoosePlan | undefined, order: readonly str
   const view: VerseChoiceView | undefined = plan ? { choosing, selected, marked, onToggle } : undefined;
   // In the More sheet the sheet closes first, so the bar that opens is the one that takes focus.
   const button = plan && !plan.hideButton && !choosing ? <button type="button" ref={opener} className="button-secondary" onClick={() => more ? more.close(() => begin()) : begin()}>{plan.label}</button> : null;
-  // Weekly Study exposes the same chooser without opening the More sheet; its selection, Save and Print state remain this hook's state.
-  const directButton = plan && !plan.hideButton && !choosing ? <button type="button" ref={opener} className="button-secondary" onClick={() => begin()}>{plan.label}</button> : null;
   const live = rangeMode && anchor !== null ? `${countLine(count, ranges)}. ${CHOOSE_STRINGS.rangeFrom}` : count < 1 ? CHOOSE_STRINGS.hint : countLine(count, ranges);
   const barView = plan && choosing ? <ChooseBar barRef={focusBar} label={plan.label} line={live} note={note} rangeMode={rangeMode} canRange={anchor !== null} empty={count < 1} count={count} saved={saved}
     onRange={() => setRangeMode(value => !value)} onClear={() => { change(new Set()); setAnchor(null); setRangeMode(false); setNote(""); }} onCancel={leave}
     save={count > 0 ? plan.save({ kind, ranges, count, line: selectionLine(ranges) }, () => setSaved(true)) : null}
     print={count > 0 ? printAddress({ mode: "ref", ref: ranges.join("; "), kind, readingDate: plan.readingDate }) : null} /> : null;
-  return { view, button, directButton, add: begin, extra: plan && !choosing ? plan.extra : null, bar: barView, choosing };
+  return { view, button, add: begin, extra: plan && !choosing ? plan.extra : null, bar: barView, choosing };
 }
 
 /** A link between a selection and its whole portion. It opens at the verse the reader is on: `href(place)` is the address with that verse, `base` the one without (new tab, copied link). */

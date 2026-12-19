@@ -5,7 +5,7 @@ import { Apparatus, firstWordKey, StudyHebrew } from "./annotations";
 import { WordGroup } from "./word-group";
 import { verseWords, type WorkState } from "./commentary-view";
 import type { StudyVerse } from "./api";
-import { RailSources, useVersePanelOpener, useWordCardOpener } from "./verse-panel";
+import { RailSources, useWordCardOpener } from "./verse-panel";
 import { useDiscussionsView } from "./discussions";
 import { tapWord } from "./word-nav";
 import { useOwnLayer } from "./own-layer";
@@ -35,7 +35,7 @@ type RowProps = {
 const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, entries, current, wide, toolsAvailable, showEnglish, readingOnly, yours, onSelect }: RowProps) {
   const state = verseState(choice, verse.ref), number = numberOf(verse.ref), has = entries.notes.length > 0;
   // A tap on a word opens its card beside the verse (Study's word card); while choosing verses a word does nothing at all.
-  const opener = useWordCardOpener(), compare = useVersePanelOpener(), card = toolsAvailable && !state.choosing ? opener : null;
+  const opener = useWordCardOpener(), card = toolsAvailable && !state.choosing ? opener : null;
   return <>
     {label && <p className="student-aliyah" data-testid="student-aliyah">{label}</p>}
     {heading && <div className={styles.part} data-testid="study-theme-heading" data-theme-heading={heading.id}>
@@ -56,7 +56,7 @@ const StudyRow = memo(function StudyRow({ verse, id, label, heading, choice, ent
         {/* Masoretic apparatus stays out of the Hebrew line, in small muted type under it. */}
         {!readingOnly && <div className={styles.apparatus}><Apparatus verse={verse} learner /></div>}
       </div>
-      {showEnglish && (readingOnly ? <div className={styles.englishCell}><p className={`study-english ${styles.english}`} lang="en" dir="ltr" data-english-ref={verse.ref} data-english-available={verse.english ? "true" : "false"}>{verse.english ?? "English reference unavailable for this verse."}</p>{compare && <button type="button" className={styles.compare} onClick={event => compare(verse.ref, "compare", event.currentTarget)}>Compare translations</button>}</div> : <p className={`study-english ${styles.english}`} lang="en" dir="ltr" data-english-ref={verse.ref} data-english-available={verse.english ? "true" : "false"}>{verse.english ?? "English reference unavailable for this verse."}</p>)}
+      {showEnglish && <p className={`study-english ${styles.english}`} lang="en" dir="ltr" data-english-ref={verse.ref} data-english-available={verse.english ? "true" : "false"}>{verse.english ?? "English reference unavailable for this verse."}</p>}
       {!readingOnly && !wide && has && !state.choosing && <div className={styles.inline} data-inline-notes={verse.ref}><VerseNotesBody verse={verse} entries={entries} phone yours={yours} /></div>}
     </article>
   </>;
@@ -67,7 +67,7 @@ export function StudyRows({ verses, group, sections = [], toolsAvailable = true,
   /** Kept for the callers' shape; Study draws no phrase colours, so the assignment's ending is not needed here. */
   assignment?: AssignmentEnding; group: string; sections?: readonly { index: number; label: string }[];
   /** False where words have no tools (the proposed portion), so their labels promise none. */
-  toolsAvailable?: boolean; showEnglish?: boolean; /** Guide reading: text-only Hebrew/English, no notes or source rail. */ readingOnly?: boolean;
+  toolsAvailable?: boolean; showEnglish?: boolean; /** The weekly home's choosing: Hebrew and English only, no notes, word tools or sources. */ readingOnly?: boolean;
   /** Each shown work's state for a verse, in Commentaries order. Keep it stable between renders: the notes are rebuilt when it changes. */
   works(ref: string): readonly WorkState[];
   /** "Choose verses": while choosing, verse numbers toggle the selection and words are not interactive. */
