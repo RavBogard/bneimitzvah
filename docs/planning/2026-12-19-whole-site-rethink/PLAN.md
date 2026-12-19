@@ -24,3 +24,11 @@ Each step ships on its own. Old addresses keep working.
 ## Later, each needing Daniel's decision
 
 Word and topic search; a calendar choice for other congregations; account deletion and data download; a web editor for per-student notes.
+
+## From the walk on a phone and an iPad (inputs to steps 2 and 3)
+
+Screenshots were taken at b6cfd3c with synthetic data. Findings not already covered by step 1:
+
+- **Step 2 (menu):** "Read" was marked current on the weekly home, hiding that it was the door to Lein; My Readings is a bare icon on a phone; the logo goes to the front door, not to the person's home; the header shrinks to a logo on print and the booklet, and the booklet has no way back; recordings are three levels down inside an expander; holidays sit under five book accordions on `/readings`; "Sign in" lands on wording meant only for invited students; on a Saturday the front door and the weekly home disagree on which week is "this week"; "Practice a reading" opens the reader, not practice; "Open My Students" lands on a page titled "My Readings".
+- **Step 3 (signed-in homes):** the student's reading is one page about 4,400px long with the view switch at the bottom and Service parts and Lessons as deep jumps; the tutor's student page is about 7,600px with the lesson note and practice record at the end; the child page puts the pronouns form second and has no way back; the practice overlay drops the header; People opens "Invitations" with a "People" sub-item; settings are split between More and Account, and Email settings from More says "Back to your account"; View as swaps in a look-alike header whose links stay inside the preview; on an iPad the reading tools bar floats over the admin tab bar.
+- **Could not be walked** with synthetic data: sign-in itself, Practice with a child, the honors form, Run-through, the recordings list. Check these by hand in steps 2 and 3.
