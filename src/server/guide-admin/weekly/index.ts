@@ -7,6 +7,7 @@ import behar from "./behar.json";
 import bereshit from "./bereshit.json";
 import beshalach from "./beshalach.json";
 import bo from "./bo.json";
+import chayeiSara from "./chayei-sara.json";
 import chukat from "./chukat.json";
 import devarim from "./devarim.json";
 import eikev from "./eikev.json";
@@ -35,12 +36,14 @@ import shoftim from "./shoftim.json";
 import tazria from "./tazria.json";
 import terumah from "./terumah.json";
 import tetzaveh from "./tetzaveh.json";
+import toldot from "./toldot.json";
 import tzav from "./tzav.json";
 import vaera from "./vaera.json";
 import vaetchanan from "./vaetchanan.json";
 import vayakhel from "./vayakhel.json";
 import vayechi from "./vayechi.json";
 import vayeilech from "./vayeilech.json";
+import vayera from "./vayera.json";
 import vayikra from "./vayikra.json";
 import yitro from "./yitro.json";
 
@@ -49,4 +52,4 @@ import yitro from "./yitro.json";
  * statically so they are bundled with the server like the drafts; a new file is listed here and its digest in scripts/repo-policy.mjs
  * (tests/app/weekly-sources.test.ts fails while a file in this directory is missing from either).
  */
-export const WEEKLY_GUIDE_FILES: Readonly<Record<string, unknown>> = Object.freeze({ "achrei-mot": achreiMot, balak, bamidbar, bechukotai, behaalotcha, behar, bereshit, beshalach, bo, chukat, devarim, eikev, emor, haazinu, kedoshim, "ki-tavo": kiTavo, "ki-teitzei": kiTeitzei, "ki-tisa": kiTisa, korach, "lech-lecha": lechLecha, masei, matot, metzora, mishpatim, nasso, nitzavim, noach, pekudei, pinchas, reeh, shemot, shlach, shmini, shoftim, tazria, terumah, tetzaveh, tzav, vaera, vaetchanan, vayakhel, vayechi, vayeilech, vayikra, yitro });
+export const WEEKLY_GUIDE_FILES: Readonly<Record<string, unknown>> = Object.freeze({ "achrei-mot": achreiMot, balak, bamidbar, bechukotai, behaalotcha, behar, bereshit, beshalach, bo, "chayei-sara": chayeiSara, chukat, devarim, eikev, emor, haazinu, kedoshim, "ki-tavo": kiTavo, "ki-teitzei": kiTeitzei, "ki-tisa": kiTisa, korach, "lech-lecha": lechLecha, masei, matot, metzora, mishpatim, nasso, nitzavim, noach, pekudei, pinchas, reeh, shemot, shlach, shmini, shoftim, tazria, terumah, tetzaveh, toldot, tzav, vaera, vaetchanan, vayakhel, vayechi, vayeilech, vayera, vayikra, yitro });
