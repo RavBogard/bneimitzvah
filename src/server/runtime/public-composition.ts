@@ -18,6 +18,7 @@ import { memoPinnedSource, readPublicDiscussions, readRabbiName } from "../discu
 import { readCourseText, serviceTextOf } from "../service-course/text";
 import { eveningTextOf, readEveningText } from "../service-course/evening";
 import { readApprovedPortionSummary } from "../portion-summary/public";
+import { readWeeklyGuideCorrection } from "../data/weekly-guide-correction";
 import { createSefariaMetadataReader } from "../study/sources/sefaria-metadata";
 import { createHebcalReader } from "../../lib/readings/proposals";
 import { TANAKH_VERSE_COUNTS } from "../../lib/readings/catalog";
@@ -85,6 +86,8 @@ export function composePublicRuntime<Q extends PgQueryResultHKT>(config: Runtime
     portionSummary: (reading: string) => withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readApprovedPortionSummary(tx, PUBLIC_TENANT, reading)),
     // The weekly home's "not yet reviewed by {rabbiName}" label: the settings' display name, read after resolveTenant. No people table is read.
     rabbiName: () => withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readRabbiName(tx, PUBLIC_TENANT)),
+    // A saved correction of a weekly guide (migration 0068): the public tenant's row for that portion, the guide alone; the route validates it.
+    weeklyGuideCorrection: async (reading: string) => (await withTenantTransaction(db, { tenantId: PUBLIC_TENANT }, tx => readWeeklyGuideCorrection(tx, PUBLIC_TENANT, reading)))?.guide ?? null,
   });
 }
 

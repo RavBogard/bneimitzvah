@@ -50,4 +50,4 @@ export const unavailablePinnedSource = async (): Promise<never> => { throw new S
 export const unavailableServiceText = async (): Promise<never> => { throw new CourseTextUnavailable("unavailable"); };
 export const unavailableExtras = Object.freeze({ translations: unavailableTranslations, shelf: unavailableShelf, source: unavailableSource, productName: syntheticProductName,
   discussions: noDiscussions, pinnedSource: unavailablePinnedSource, serviceText: unavailableServiceText, eveningText: unavailableServiceText, portionSummary: async () => null,
-  rabbiName: async () => "Rabbi Synthetic" });
+  rabbiName: async () => "Rabbi Synthetic", weeklyGuideCorrection: async () => null });
