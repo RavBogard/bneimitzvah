@@ -272,6 +272,18 @@ describe("student setup through the portal MCP", () => {
     for (const text of texts) { expect(text).not.toMatch(/@/); expect(text).not.toMatch(/token|invitations\/open/); }
   });
 
+  it("answers invite_family for a student disabled or ceremony-done since the invitation as not found, never already invited", async () => {
+    const { t, json, owner } = await setup();
+    const [first, second] = [t.f.students[0], t.f.students[1]];
+    for (const student of [first, second]) expect(await json("invite_family", { role: "parent", studentId: student.id, email: "late.parent@example.test" })).toMatchObject({ ok: true, invitationsSent: 1 });
+    await owner(async () => {
+      await t.f.db.update(s.student).set({ disabledAt: new Date() }).where(eq(s.student.id, first.id));
+      await t.f.db.insert(s.studentCeremonyDone).values({ tenantId: "crc", studentId: second.id, setByGrantId: t.f.adminGrant.id });
+    });
+    for (const student of [first, second]) expect(await json("invite_family", { role: "parent", studentId: student.id, email: "late.parent@example.test" })).toMatchObject({ ok: false, code: "student-not-found" });
+    expect(t.mail).toHaveLength(2);
+  });
+
   it("refuses invite_family to a tutor, a study-only or routine connection, and a caller with no bearer, sending nothing", async () => {
     const { t } = await setup();
     const args = { role: "parent", studentId: t.f.students[2].id, email: "refused.parent@example.test" };

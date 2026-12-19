@@ -17,6 +17,8 @@ import { writeNewStudent, writeStudentDisable, writeStudentEdit } from "../stude
 import { normalizedInvitationEmail } from "../invitations/tokens";
 import { writeTutorHolds } from "../invitations/service";
 import { MAX_HELD_STUDENTS } from "../data/tutor-invite-holds";
+import { lockInvitationStudent } from "../data/invitations";
+import { isCeremonyDone } from "../data/ceremony-done";
 import { rehearsalsFit, studentInput } from "../students/validation";
 import { lockRabbi } from "../study-guides/authority";
 import { currentVerseCapture } from "../study/current-verse-context";
@@ -546,7 +548,11 @@ async function inviteFamily<Q extends PgQueryResultHKT>(input: Record<string, un
     .where(and(eq(s.invite.tenantId, tenantId), eq(s.invite.email, email), eq(s.invite.role, role), eq(s.invite.studentId, studentId),
       isNull(s.invite.acceptedAt), isNull(s.invite.revokedAt), gt(s.invite.expiresAt, new Date()))).limit(1))[0];
   // A resent call (or a second ask) finds the live invitation and sends nothing more, as invite_tutor; "Send again" in the portal re-sends.
+  // The portal's own student checks come first (writeIssuedInvitation's): a student disabled or ceremony-done since an invitation was
+  // issued is not found, never "already invited".
   const existing = await asAdmin(ctx, "authority-write", async (tx, live) => {
+    const student = await lockInvitationStudent(tx, live.tenantId, studentId, "read");
+    if (!student || student.disabledAt || await isCeremonyDone(tx, live.tenantId, student.id)) return missing;
     const open = await openInvite(tx, live.tenantId);
     return open ? { ok: true, alreadyInvited: true, role, studentId, inviteId: open.id, expiresAt: open.expiresAt.toISOString(), invitationsSent: 0,
       next: "This address already has a live invitation of this role for this student, so nothing new was sent. The portal's Invitations page can send it again." } : null;
