@@ -20,12 +20,14 @@ const WEEKLY_DIGEST = "4e0fcd5207ae4aafabc46b3380a4a3fa7d018a9ab66a0cc34c1b45dd5
 const WEEKLY_GUIDE_DIR = "src/server/guide-admin/weekly/";
 const WEEKLY_GUIDE_DIGESTS = new Map([
   ["achrei-mot", "a53df02204d96942ddb4f2f717eb9b199cfbcc26f23e29852fe10fcd4efbb37e"],
+  ["balak", "0fc4c7fd9b7f9cb872fea12d1ff17e135d94748fcada867d734f37199575d435"],
   ["bamidbar", "3efe283b3f65a6111ebbf08886014ed526fd4a14fe2429909a9746ac6a4830f6"],
   ["bechukotai", "bf902e39b853bf7f49a0f75dc4fccee201d8c63f5234e87f4bded49f02eb4f4f"],
   ["behaalotcha", "4d71d5818ebaeda70c01769a75cf541715175d2b93f9f6de82de08c73ccf33d2"],
   ["behar", "6db0069784e687a0e6c1edfb060d070cc69852345a4ed7a055fe15ccd8457f6b"],
   ["beshalach", "3e19284ce3de1d4deca63f1ae3858a4a6fd127cc4f7e28741688392e14878161"],
   ["bo", "185d39b7a043b431c93f449bdd6004ad34ab03e2358802b5e4edd330a9c94f40"],
+  ["chukat", "1f87b14333967255ed9e70315d500d713de6d872e9c2b4e3fc952d3573f863fc"],
   ["emor", "4f5c0d5d084ea6ef764151bf26ac48df46c4c2657ba94652b1869dcb71849a9a"],
   ["kedoshim", "af94ca880dffdfd210d57661d3a64a487aa5219fd1debf49c63f5a8bcf7143b0"],
   ["ki-tisa", "e369ba562dabf156958e38d528de26ae8936005a8d3a38e7fa95f838f914ab87"],
@@ -34,6 +36,7 @@ const WEEKLY_GUIDE_DIGESTS = new Map([
   ["mishpatim", "aecf5c2e6797643d33de162d8d9e2eee11f902594c44daf3195eadc8010e0af2"],
   ["nasso", "fc88622cbc44441323f4419eaa4a77714390f2305da07a7f08ded65cd41b01e6"],
   ["pekudei", "ef5530d8ce05109f6095405b923b46f94ddc67371af889a1107ce0f4da18559b"],
+  ["pinchas", "074c726a2a35c17353963da1eeb7a55305f7fe3f8233a86006c400b7defdbe77"],
   ["shemot", "458e0dc46a083c0f802446540f1c472146d3bb3599110870fb1613dcf26453e7"],
   ["shlach", "3a2d91fb25c30798b5284871a3f1af0bc2448927f4b920b1e3765d7b728aef8e"],
   ["shmini", "5a6d32b11c4a8d86ab9a9894e68dcbec67580000564bfcf0530556704868483c"],
