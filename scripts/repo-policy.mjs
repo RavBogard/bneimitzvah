@@ -73,8 +73,11 @@ const WEEKLY_GUIDE_DIGESTS = new Map([
   ["vayechi", "4f676cd93c9a2b953f1b80dcd154efd2e1b03221d38e716e76ea1403962c841a"],
   ["vayeilech", "db179e514cd1d3c0f183106faea0fac9bf8bb5463d5ee1f8707ee4a82096c5f2"],
   ["vayera", "2c8f1ef009977bb3107dc92b86849f031896de658fe61f7b97574ff72f8e5d0f"],
+  ["vayeshev", "ffc6841695c8a7c372b19bbf35f13b33fa1d9c65a18cf10e57a3ec05c25bbfcb"],
+  ["vayetzei", "0115f1326c8ab640d85845106d80b01ce0799b4b4aa15c601114dc6af3d1ec4f"],
   ["vayigash", "191fdcf54f5474f827881664c5e9820823fd62440deea8c2b995ea3331e27c09"],
   ["vayikra", "50311636db65c380bda5083d4353688b3baf308187075a1ea7a1ed05e444653f"],
+  ["vayishlach", "38dde41dcb1a7b6e1e7d143cf2a030be28839f469e3412343d0ace460d4c63a3"],
   ["yitro", "13684ed2a1de9bcba6945194f12fb48ec55fac7899fc8c52450705ca889b0f6a"],
 ]);
 const WEEKLY_GUIDE_FILES = new Set([...WEEKLY_GUIDE_DIGESTS.keys()].map(slug => `${WEEKLY_GUIDE_DIR}${slug}.json`));
