@@ -35,3 +35,14 @@ The Haftarah Sheets project and the December 19 Vayigash sheet credit the same J
 ## A useful first check
 
 Try the Judah example above, then use the guide to find a different theme in the seventh aliyah. The deciding question is whether you can go from a teaching idea to the verses you would actually read without looking up chapter numbers or rebuilding a selection.
+
+## This week, in three steps (Daniel, December 19, afternoon)
+
+Daniel found the fold-out Weekly prep panel cluttered and not a place to begin the week. Asked in fifteen questions, he chose: phone and iPad; a one-page summary; sources read on the page from every school; a short picked passage; pointed text, big and clean, with English to glance at, and a print sheet; three steps along the top; the week remembers chosen verses and starred sources; everyone sees it, with Claude's text labeled; the current look, cleaned up; Claude translates sources that have no English, labeled; pick by tapping first and last verse or from a source or aliyah; the weekly Torah portion only. The rulings are in `RULINGS.md`, "Decided 2026-12-19".
+
+Build order:
+1. The three-step home and the Reading step, with the existing drafts served publicly and labeled. Chosen verses are kept on the device.
+2. Chosen verses and starred sources kept with the account (one migration).
+3. Fuller summaries, aliyah paragraphs, ten to fifteen sources per portion and Claude's translations, upcoming weeks first.
+
+The fold-out panel, its admin-only preview endpoint and the "Reading view" strip are replaced by step 1.

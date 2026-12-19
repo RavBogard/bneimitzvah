@@ -194,3 +194,14 @@ From RV section 5, verbatim in substance:
 - Relax the fresh sign-in rule for assigning a tutor and for invitations, on the web and through Claude (2026-11-16).
 - Later on 2026-11-17: release and hold of study guides on the web Guides page is wanted, with the production migration it needs (Daniel applies it). Parent invitations stay fully relaxed (Daniel: "whatever"; the lead's reasoning: the guarded case needs a stolen admin session, which already exposes every family's records). The read-only "Yours" translation row on saved readings is removed.
 - Models (2026-11-17): Fable for strategy and direction, Opus for most work, Sonnet only when the task is bulletproof. Replaces "Sonnet builds; Opus for reviews and auth, RLS or licensed text" (2026-10-25).
+
+## Decided 2026-12-19 (Daniel, in session; the weekly home)
+
+Plan: `docs/planning/2026-12-19-weekly-prep/PLAN.md`, "This week, in three steps".
+
+- The weekly Torah portion opens as "This week" with three steps along the top: Overview (a summary of about 350 words and a paragraph per aliyah), Sources (ten to fifteen texts readable on the page, Hebrew and English) and Reading (a short picked passage, pointed Hebrew with English to glance at, and a print sheet). It is for everyone, signed in or out, on phone and iPad first. Only the weekly Torah portion for now: no haftarah, festivals or stepping ahead.
+- Claude-written portion summaries, aliyah paragraphs and source picks show to everyone at once, labeled as written by Claude and not yet reviewed; review changes the label, not visibility. An approved summary still takes precedence. Replaces "nothing shows until Daniel approves" for portion summaries (2026-10-24, section 5).
+- Any signed-in person may star sources and keep the week's chosen verses, as private bookmarks. Narrows "members collect nothing" (2026-10-24, section 1): still no source sheets, no sharing, no writing in the app.
+- Where Sefaria has no English for a source, a translation written by Claude ahead of time may be shown, labeled as Claude's and not yet reviewed.
+- Sources draw on the classical core, Hasidic and mystical works, and modern and feminist voices, with no quota: the texts a well-read rabbi would expect for the portion.
+- The look stays "Song session", cleaned up: fewer controls, clearer hierarchy.
