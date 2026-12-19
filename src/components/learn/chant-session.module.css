@@ -1,20 +1,24 @@
-.session { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
-.header { display: grid; gap: .5rem; max-width: 56rem; }
+.session { display: grid; gap: 1rem; max-width: 68rem; margin: 1.25rem auto 0; }
+.header { display: grid; gap: .35rem; max-width: 56rem; }
 .header h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; scroll-margin-top: 5rem; }
-.header p { margin: 0; max-width: 58ch; line-height: 1.55; }
 .progress { color: var(--color-muted); font-size: var(--text-callout); font-weight: 700; font-variant-numeric: tabular-nums; }
-.score { display: grid; justify-items: center; gap: .25rem; padding: 1.5rem 1rem; border-block: 1px solid var(--color-rule); }
-.hebrew, .letters { margin: 0; max-width: 100%; text-align: center; font-size: clamp(2.5rem, 8vw, 4.5rem); line-height: 1.72; }
+.score { display: grid; justify-items: center; gap: .5rem; padding: 1.25rem clamp(.875rem, 4vw, 2rem); border: 1px solid var(--color-rule); border-radius: var(--radius-object); background: var(--color-surface); }
+.hebrew, .letters { margin: 0; max-width: 100%; text-align: center; font-size: clamp(2.35rem, 6vw, 4.25rem); line-height: 1.58; }
 .letters { font-family: "CRC Taamey Frank", "Taamey Frank CLM", "CRC Noto Hebrew Fallback", "Noto Serif Hebrew", "Times New Roman", serif; font-weight: 400; font-synthesis: none; font-feature-settings: "mark", "mkmk"; direction: rtl; unicode-bidi: isolate; overflow-wrap: anywhere; }
-.reference { margin: 0; color: var(--color-muted); font-size: var(--text-callout); font-weight: 650; }
-.controls, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.joinUnit { text-decoration: underline .075em var(--marigold); text-underline-offset: .26em; background: color-mix(in srgb, var(--marigold) 14%, transparent); }
+.reference { margin: .1rem 0 .35rem; color: var(--color-muted); font-size: var(--text-callout); font-weight: 650; }
+.controls, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.score .controls { justify-content: center; width: 100%; }
+.score .controls > button:first-child { background: var(--lake); color: #fff; }
+.score .controls > button:first-child:hover { background: var(--lake-deep); }
 .controls > button, .actions > button { min-height: 48px; }
-.cue { max-width: 56rem; border-inline-start: 3px solid var(--marigold); padding: .25rem 0 .25rem 1rem; }
+.cue { max-width: 56rem; border-inline-start: 3px solid var(--marigold); padding: .15rem 0 .15rem .875rem; }
 .cue p { margin: .25rem 0; line-height: 1.55; }
 .cue p + p { color: var(--color-muted); font-size: var(--text-callout); }
-.repair { max-width: 56rem; border-top: 1px solid var(--color-rule); padding-top: .75rem; }
+.repair { max-width: 56rem; border-top: 1px solid var(--color-rule); padding-top: .5rem; }
 .repair summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
 .repair > p { line-height: 1.55; }
 .wordTiles { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
-@media (max-width: 480px) { .score { padding-inline: .5rem; } .controls, .actions { align-items: stretch; } .controls > button, .actions > button { width: 100%; } }
+@media (min-width: 760px) { .session { grid-template-columns: minmax(0, 1.45fr) minmax(17rem, .7fr); column-gap: 2rem; align-items: start; } .header { grid-column: 1 / -1; } .score, .actions { grid-column: 1; } .cue, .repair { grid-column: 2; } .cue { margin-top: .5rem; } .repair { margin-top: 0; } }
+@media (max-width: 480px) { .session { gap: .75rem; margin-top: .75rem; } .score { padding-block: .875rem; } .hebrew, .letters { font-size: clamp(2rem, 10vw, 2.75rem); line-height: 1.5; } .controls, .actions { align-items: stretch; } .controls > button, .actions > button { width: 100%; } .cue { padding-inline-start: .75rem; } }
 @media (prefers-color-scheme: dark) { .cue { border-inline-color: var(--marigold); } }

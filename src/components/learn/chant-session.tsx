@@ -17,15 +17,6 @@ const prompt = (mode: ChantLesson["steps"][number]["mode"], state: PracticeState
   return "Hear this phrase";
 };
 
-const body = (mode: ChantLesson["steps"][number]["mode"], state: PracticeState, playing: boolean) => {
-  if (playing) return "Listen, then return to the text.";
-  if (state === "solo") return "The recording is off. Take your time.";
-  if (mode === "try") return "Try it before listening.";
-  if (mode === "join") return "Keep the phrases together.";
-  if (mode === "scroll") return "Restore the pointed Hebrew whenever it helps.";
-  return "Hear it, then try it.";
-};
-
 /**
  * A temporary session state for a prepared human-recording lesson. The component never asks for or
  * evaluates a learner's voice. The page that owns the lesson owns progress and completion.
@@ -40,6 +31,7 @@ export function ChantSession({ session, onFinish }: { session: ChantLesson; onFi
   const playbackId = `chant:${session.id}:${at}`;
   const repairIds = step.verse.units.slice(step.words[0], step.words[1] + 1).map(unit => `${playbackId}:repair:${unit.index}`);
   const playing = playerState.status === "playing" && [playbackId, `${playbackId}:compare`, ...repairIds].includes(playerState.id ?? "");
+  const hint = playing ? "Listen, then return to the text." : solo ? "The recording is off." : canShowFull ? "Tap a word for help with its Hebrew." : "Show pointed Hebrew whenever it helps.";
 
   useEffect(() => () => player.stop(), [player]);
   useEffect(() => {
@@ -65,25 +57,29 @@ export function ChantSession({ session, onFinish }: { session: ChantLesson; onFi
     <header className={styles.header}>
       <p className={styles.progress}>Step {at + 1} of {session.steps.length}</p>
       <h2 ref={heading} id={`${id}-heading`} tabIndex={-1}>{prompt(step.mode, state)}</h2>
-      <p>{body(step.mode, state, playing)}</p>
     </header>
 
     <div className={styles.score}>
       {canShowFull
-        ? <UnitsText verse={step.verse} units={displayWords} playback={[playbackId, `${playbackId}:compare`, ...repairIds]} className={styles.hebrew} look={unit => displayWords[0] <= unit && unit <= displayWords[1] ? "inked" : "plain"} />
+        ? <UnitsText verse={step.verse} units={displayWords} playback={[playbackId, `${playbackId}:compare`, ...repairIds]} className={styles.hebrew} look={() => "plain"} unitClass={step.mode === "join" ? () => styles.joinUnit : undefined} />
         : <p className={styles.letters} data-testid="chant-letters" lang="he" dir="rtl">{plain}</p>}
       <p className={styles.reference}><bdi dir="ltr">{step.verse.ref}</bdi></p>
-    </div>
-
-    <div className={styles.controls}>
-      {!solo && canShowFull && <PlayTile id={playbackId} requests={[request]} label={step.mode === "join" ? "Hear both phrases" : "Hear the reader"} onPlayed={() => setHeard(true)} />}
-      {solo && canShowFull && <PlayTile id={`${playbackId}:compare`} requests={[request]} label="Hear the reader" onPlayed={() => setHeard(true)} />}
-      {scroll && !showPointed && <button type="button" className="button-secondary" onClick={() => setShowPointed(true)}>Show pointed Hebrew</button>}
-      {scroll && showPointed && <button type="button" className="button-secondary" onClick={() => setShowPointed(false)}>Return to letters only</button>}
+      <div className={styles.controls}>
+        {!solo && canShowFull && <PlayTile id={playbackId} requests={[request]} label={step.mode === "join" ? "Hear both phrases" : "Hear the reader"} onPlayed={() => setHeard(true)} />}
+        {solo && canShowFull && <PlayTile id={`${playbackId}:compare`} requests={[request]} label="Hear the reader" onPlayed={() => setHeard(true)} />}
+        {scroll && !showPointed && <button type="button" className="button-secondary" onClick={() => { player.stop(); setShowPointed(true); }}>Show pointed Hebrew</button>}
+        {scroll && showPointed && <button type="button" className="button-secondary" onClick={() => { player.stop(); setShowPointed(false); }}>Return to letters only</button>}
+      </div>
       <AudioError id={[playbackId, `${playbackId}:compare`]} />
     </div>
 
-    {canShowFull && <aside className={styles.cue} data-testid="chant-cue" aria-label="Practice cue"><p>{step.cue}</p><p>Tap a word for help with its Hebrew.</p></aside>}
+    <nav className={styles.actions} aria-label="Lesson steps">
+      {at > 0 && <button type="button" className="button-secondary" onClick={() => move(at - 1)}>Back</button>}
+      {!solo && <button type="button" className={step.mode === "echo" || step.mode === "join" ? "button-secondary" : "button-start"} onClick={beginSolo}>Try from the text</button>}
+      {(solo || heard) && <button type="button" className="button-start" onClick={next}>{isLast ? "Finish this practice" : "Next phrase"}</button>}
+    </nav>
+
+    <aside className={styles.cue} data-testid="chant-cue" aria-label="Practice cue"><p>{step.cue}</p><p>{hint}</p></aside>
 
     {canShowFull && <details className={styles.repair} data-testid="chant-repair" open={repairOpen} onToggle={event => setRepairOpen((event.currentTarget as HTMLDetailsElement).open)}>
       <summary>Work on one word</summary>
@@ -92,10 +88,5 @@ export function ChantSession({ session, onFinish }: { session: ChantLesson; onFi
       <AudioError id={repairIds} />
     </details>}
 
-    <nav className={styles.actions} aria-label="Lesson steps">
-      {at > 0 && <button type="button" className="button-secondary" onClick={() => move(at - 1)}>Back</button>}
-      {!solo && <button type="button" className={step.mode === "echo" || step.mode === "join" ? "button-secondary" : "button-start"} onClick={beginSolo}>Try from the text</button>}
-      {(solo || heard) && <button type="button" className="button-start" onClick={next}>{isLast ? "Finish this practice" : "Next phrase"}</button>}
-    </nav>
   </section>;
 }
