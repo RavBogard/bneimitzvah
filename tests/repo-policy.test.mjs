@@ -23,7 +23,7 @@ test("each fuller weekly guide must match its reviewed digest at its exact path;
     const path = `src/server/guide-admin/weekly/${slug}.json`;
     const guide = await readFile(new URL("../" + path, import.meta.url), "utf8");
     assert.deepEqual(entryProblems(path, guide), [], slug);
-    assert.ok(entryProblems(path, guide.replace("Genesis", "Other").replace("Exodus", "Other")).includes("weekly guide differs from reviewed content"), slug);
+    assert.ok(entryProblems(path, guide.replace("overview", "Overview")).includes("weekly guide differs from reviewed content"), slug);
     assert.ok(entryProblems("nested/" + path, guide).includes("data file outside reviewed allow-list"), slug);
   }
   const vaera = await readFile(new URL("../src/server/guide-admin/weekly/vaera.json", import.meta.url), "utf8");

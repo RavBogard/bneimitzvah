@@ -19,8 +19,11 @@ const WEEKLY_DIGEST = "4e0fcd5207ae4aafabc46b3380a4a3fa7d018a9ab66a0cc34c1b45dd5
 // The fuller weekly guides, one reviewed file per portion, each pinned the same way; a file not listed here is outside the allow-list.
 const WEEKLY_GUIDE_DIR = "src/server/guide-admin/weekly/";
 const WEEKLY_GUIDE_DIGESTS = new Map([
+  ["behar", "6db0069784e687a0e6c1edfb060d070cc69852345a4ed7a055fe15ccd8457f6b"],
   ["beshalach", "3e19284ce3de1d4deca63f1ae3858a4a6fd127cc4f7e28741688392e14878161"],
   ["bo", "185d39b7a043b431c93f449bdd6004ad34ab03e2358802b5e4edd330a9c94f40"],
+  ["emor", "4f5c0d5d084ea6ef764151bf26ac48df46c4c2657ba94652b1869dcb71849a9a"],
+  ["kedoshim", "af94ca880dffdfd210d57661d3a64a487aa5219fd1debf49c63f5a8bcf7143b0"],
   ["ki-tisa", "e369ba562dabf156958e38d528de26ae8936005a8d3a38e7fa95f838f914ab87"],
   ["mishpatim", "aecf5c2e6797643d33de162d8d9e2eee11f902594c44daf3195eadc8010e0af2"],
   ["pekudei", "ef5530d8ce05109f6095405b923b46f94ddc67371af889a1107ce0f4da18559b"],
