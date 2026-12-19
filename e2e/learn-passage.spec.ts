@@ -13,20 +13,20 @@ const readableScore = async (page: Page) => {
 };
 test.beforeEach(async ({ page }) => { await syntheticCourseRoutes().install(page); });
 
-test("optional starting suggestions follow the main next action and support keyboard melody changes", async ({ page }, testInfo) => {
+test("the guided start comes before keyboard access to both melody paths and direct passage preparation", async ({ page }, testInfo) => {
   await page.goto("/learn");
-  const picker = page.getByText("Choose a starting point", { exact: true });
-  await expect(page.getByRole("link", { name: "New to chanting: hear the first phrase", exact: true })).not.toBeVisible();
-  const start = page.getByRole("link", { name: "Start", exact: true });
+  const picker = page.locator("details").filter({ has: page.locator("#path-haftarah") }).locator("summary").first();
+  const haftarah = page.locator('ol a[href="/learn/haftarah-sof-pasuk"]');
+  await expect(haftarah).not.toBeVisible();
+  const start = page.locator("[data-chant-next]").getByRole("link", { name: "Start", exact: true });
   await expect(start).toBeVisible();
-  expect((await start.boundingBox())!.y).toBeLessThan((await picker.boundingBox())!.y);
+  // The reference column sits beside the primary action on wide screens. Keyboard order stays the same.
+  expect(await start.evaluate((link, toggle) => !!(link.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING), await picker.elementHandle())).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("learning-start-closed.png"), fullPage: true });
   await picker.focus(); await page.keyboard.press("Enter");
-  const melody = page.getByRole("combobox", { name: "Choose a melody", exact: true });
-  await expect(melody).toBeVisible();
-  await melody.selectOption("haftarah");
-  await expect(page.getByRole("link", { name: "New to chanting: hear the first phrase", exact: true })).toHaveAttribute("href", "/learn/haftarah-sof-pasuk");
-  await expect(page.getByRole("link", { name: "Learned some by ear: prepare a short passage", exact: true })).toHaveAttribute("href", "/learn/prepare?kind=haftarah");
+  await expect(haftarah).toBeVisible();
+  await expect(page.locator('ol a[href="/learn/torah-sof-pasuk"]')).toBeVisible();
+  await expect(page.getByRole("link", { name: "Prepare a haftarah", exact: true })).toHaveAttribute("href", "/learn/prepare?kind=haftarah");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await page.screenshot({ path: testInfo.outputPath("learning-start-open.png"), fullPage: true });
 });

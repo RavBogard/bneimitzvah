@@ -56,7 +56,8 @@ test("a learner opens the course, hears a phrase, misses one item and gets it ba
   await expect(page.locator('section[aria-labelledby="path-torah"] ol a')).toHaveCount(12);
   await expect(page.locator('section[aria-labelledby="path-haftarah"] ol a')).toHaveCount(12);
   await expect(page.locator("[data-next]")).toHaveCount(1);
-  await next.getByRole("link", { name: "Start" }).click();
+  await page.locator("details").filter({ has: page.locator("#path-torah") }).locator("summary").first().click();
+  await page.locator('#learn-main ol a[href="/learn/torah-sof-pasuk"]').click();
   await expect(page).toHaveURL(/\/learn\/torah-sof-pasuk$/);
 
   // Hear it: the family chip, the Hebrew phrase over its colour, and a human-recording cut that plays.
@@ -128,6 +129,7 @@ test("a learner opens the course, hears a phrase, misses one item and gets it ba
   await expect(page.getByText(/Can hear:|lessons visited/)).toHaveCount(0); // Daniel 2026-10-24: the home shows no count
   await page.reload();
   await expect(page.getByText(/Can hear:|lessons visited/)).toHaveCount(0); // Daniel 2026-10-24: the home shows no count
+  await page.locator("details").filter({ has: page.locator("#path-torah") }).locator("summary").first().click();
   await expect(page.locator('a[href="/learn/torah-sof-pasuk"] [data-state=done]')).toBeVisible();
   // Nothing is due today; the review line appears only when a phrase is.
   await expect(page.getByRole("link", { name: /^Review:/ })).toHaveCount(0);
@@ -140,7 +142,8 @@ test("a new learner's first lesson is Hear it, a phrase to try, In verses, Done:
   const routes = syntheticCourseRoutes(); await routes.install(page);
   await page.goto("/learn");
   await expect(page.locator("[data-next]")).toHaveAttribute("data-next", "intro-phrases");
-  await page.locator("[data-next]").getByRole("link", { name: "Start" }).click();
+  await page.locator("details").filter({ has: page.locator("#path-torah") }).locator("summary").first().click();
+  await page.locator('#learn-main ol a[href="/learn/intro-phrases"]').click();
   await expect(page).toHaveURL(/\/learn\/intro-phrases$/);
   await expect(page.locator("main[data-step=hear]")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("lesson-rail")).toHaveAttribute("data-step-index", "1"); await expect(page.getByTestId("lesson-rail")).toHaveAttribute("data-step-count", "4");
@@ -231,6 +234,7 @@ test("a corrupt saved value means a fresh start, never an error", async ({ page 
   await page.goto("/learn");
   await expect(page.locator("[data-next]")).toHaveAttribute("data-next", "intro-phrases");
   await expect(page.getByText(/Can hear:|lessons visited/)).toHaveCount(0); // Daniel 2026-10-24: the home shows no count
+  await page.locator("details").filter({ has: page.locator("#path-torah") }).locator("summary").first().click();
   await expect(page.getByTestId("path-note")).toBeVisible();
   await page.goto("/learn/review");
   await expect(page.getByTestId("review-empty")).toHaveText("Nothing to review yet. Finish a lesson and its phrases come back here.");
@@ -244,7 +248,7 @@ test("at 360px the home, a lesson and a drill fit with no sideways scroll and 56
   await page.goto("/learn");
   await expect(page.locator("[data-next]")).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
-  const start = await page.locator("[data-next]").getByRole("link", { name: "Start" }).boundingBox();
+  const start = await page.locator("[data-chant-next]").getByRole("link", { name: "Start" }).boundingBox();
   expect(start!.height).toBeGreaterThanOrEqual(56);
   await page.goto("/learn/torah-etnachta");
   await expect(page.locator("main[data-step=hear]")).toBeVisible({ timeout: 20_000 });

@@ -82,11 +82,11 @@ describe("the Run-through", () => {
     expect(renderToStaticMarkup(createElement(CourseHome))).toContain('href="/learn/run-through" data-run-through="true"><span>Run-through</span>');
     for (const value of [{ status: "none" }, { status: "pending" }]) { own.value = value; expect(renderToStaticMarkup(createElement(CourseHome))).not.toContain("Run-through"); }
   });
-  // Student gaps A1 (Daniel, 2026-11-16): the service course has a way in from the course home, for the same students.
-  it("links the service course from the course home only for a student with their own reading", () => {
+  // The December Learn entry exposes the public service course independently of assigned readings.
+  it("links the public service course with or without an assigned reading", () => {
     own.value = { status: "ready", torah: reading("torah", ["Genesis 23:1"]), haftarah: null };
     expect(renderToStaticMarkup(createElement(CourseHome))).toMatch(/href="\/learn\/service" data-service-course="true">/);
-    for (const value of [{ status: "none" }, { status: "pending" }]) { own.value = value; expect(renderToStaticMarkup(createElement(CourseHome))).not.toContain("/learn/service"); }
+    for (const value of [{ status: "none" }, { status: "pending" }]) { own.value = value; expect(renderToStaticMarkup(createElement(CourseHome))).toContain('href="/learn/service" data-service-course="true"'); }
   });
   it("says why a Run-through has nothing to run, rather than show an empty page", () => {
     own.value = { status: "none" };
