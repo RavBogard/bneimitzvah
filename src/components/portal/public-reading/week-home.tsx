@@ -138,15 +138,16 @@ const isStarred = (stars: Stars, item: WeeklyStudyHighlight) => stars.starred.ha
 export function Sources({ guide, picks, stars, onVerse, part, allVerses = [] }: { guide: WeeklyGuideState; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void;
   part?: Readonly<{ name: string; href: string; verses: ReadonlySet<string> }>; allVerses?: readonly string[] }) {
   const identity = useIdentity(), answer = guide.answer, [kind, setKind] = useState<SourceFilter>(null), [view, setView] = useState<"hits" | "explore">("hits");
+  const explorerVerses = part ? [...part.verses] : allVerses;
   const kinds = useMemo(() => WEEKLY_SOURCE_KINDS.filter(value => picks.some(item => item.kind === value)), [picks]);
   const greatest = part && answer ? <PartSources answer={answer} picks={picks.filter(item => part.verses.has(item.verse))} stars={stars} onVerse={onVerse} part={part} /> : guide.failed ? <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesFailed} <button type="button" className={styles.inlineButton} onClick={guide.retry}>{HOME_STRINGS.tryAgain}</button></p>
     : guide.loading ? <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesLoading}</p>
       : !answer || picks.length === 0 ? <p className={styles.loading}>{HOME_STRINGS.sourcesNone}</p>
         : <GreatestHits identity={identity} answer={answer} picks={picks} stars={stars} onVerse={onVerse} kind={kind} onKind={setKind} kinds={kinds} />;
-  if (!allVerses.length) return greatest;
+  if (!explorerVerses.length) return greatest;
   return <div className={styles.sourcePaths}>
     <div className={styles.sourcePathTabs} role="tablist" aria-label="Sources"><button type="button" role="tab" aria-selected={view === "hits"} onClick={() => setView("hits")}>Greatest hits</button><button type="button" role="tab" aria-selected={view === "explore"} onClick={() => setView("explore")}>Explore all</button></div>
-    {view === "hits" ? greatest : <SourcesExplorer verses={allVerses} onReadAround={onVerse} />}
+    {view === "hits" ? greatest : <SourcesExplorer key={explorerVerses.join("\u0001")} verses={explorerVerses} onReadAround={onVerse} />}
   </div>;
 }
 
