@@ -446,3 +446,20 @@ test("week arrows step to the next and previous Shabbat in the same step, This w
   await page.locator('[data-testid="week-portion"][data-portion="vayera"]').click();
   await expect(page).toHaveURL(/\/read$/);
 });
+
+test("Explore all focuses a verse, finds a work across the reading, and opens its citation", async ({ page }) => {
+  await mock(page, fullerGuide);
+  await page.route("**/api/public/related?*", route => route.fulfill(reply(related(new URL(route.request().url()).searchParams.get("verse")!))));
+  await page.goto(`${week}&step=sources`);
+  await page.getByRole("tab", { name: "Explore all" }).click();
+  await page.getByRole("group", { name: "Most discussed verses" }).getByRole("button").first().click();
+  await expect(page.getByRole("heading", { name: /Genesis/ }).last()).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Find a source" });
+  await search.fill("Rashi");
+  await page.getByRole("button", { name: "Search this reading" }).click();
+  await expect(page.getByRole("group", { name: "Verses matching this source" }).getByRole("button").first()).toBeVisible();
+  await page.getByRole("group", { name: "Verses matching this source" }).getByRole("button").first().click();
+  await page.getByRole("button", { name: /Rashi.*1 citation/ }).click();
+  await expect(page.getByRole("button", { name: /Rashi on Genesis/ }).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

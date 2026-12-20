@@ -135,8 +135,8 @@ const isStarred = (stars: Stars, item: WeeklyStudyHighlight) => stars.starred.ha
 
 /** Sources: the guide's picks, each read on the page. `part`: the reading is part of the portion, so only the sources on its verses are shown, with
  * one link to all of them. */
-export function Sources({ guide, picks, stars, onVerse, part, allVerses = [] }: { guide: WeeklyGuideState; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void;
-  part?: Readonly<{ name: string; href: string; verses: ReadonlySet<string> }>; allVerses?: readonly string[] }) {
+export function Sources({ guide, picks, stars, onVerse, part, allVerses = [], scopes }: { guide: WeeklyGuideState; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void;
+  part?: Readonly<{ name: string; href: string; verses: ReadonlySet<string> }>; allVerses?: readonly string[]; scopes?: readonly { label: string; verses: readonly string[] }[] }) {
   const identity = useIdentity(), answer = guide.answer, [kind, setKind] = useState<SourceFilter>(null), [view, setView] = useState<"hits" | "explore">("hits");
   const explorerVerses = part ? [...part.verses] : allVerses;
   const kinds = useMemo(() => WEEKLY_SOURCE_KINDS.filter(value => picks.some(item => item.kind === value)), [picks]);
@@ -147,7 +147,7 @@ export function Sources({ guide, picks, stars, onVerse, part, allVerses = [] }: 
   if (!explorerVerses.length) return greatest;
   return <div className={styles.sourcePaths}>
     <div className={styles.sourcePathTabs} role="tablist" aria-label="Sources"><button type="button" role="tab" aria-selected={view === "hits"} onClick={() => setView("hits")}>Greatest hits</button><button type="button" role="tab" aria-selected={view === "explore"} onClick={() => setView("explore")}>Explore all</button></div>
-    {view === "hits" ? greatest : <SourcesExplorer key={explorerVerses.join("\u0001")} verses={explorerVerses} onReadAround={onVerse} />}
+    {view === "hits" ? greatest : <SourcesExplorer key={explorerVerses.join("\u0001")} verses={explorerVerses} scopes={scopes} onReadAround={onVerse} />}
   </div>;
 }
 
