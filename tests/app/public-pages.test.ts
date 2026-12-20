@@ -149,7 +149,7 @@ test("social previews use the selected origin and public site name on every shar
       await import("../../src/app/about/page"), await import("../../src/app/trope-chart/page")];
     for (const page of entries) {
       const meta = await page.generateMetadata();
-      expect(meta.metadataBase?.origin).toBe(ORIGIN);
+      expect(new URL(String(meta.metadataBase)).origin).toBe(ORIGIN);
       expect(meta.openGraph).toMatchObject({ siteName: "Example Torah", title: meta.title, description: meta.description });
       expect(meta.twitter).toMatchObject({ card: "summary_large_image", title: meta.title });
     }
