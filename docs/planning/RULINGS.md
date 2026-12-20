@@ -229,3 +229,13 @@ Plan: `docs/planning/2026-12-19-whole-site-rethink/PLAN.md`. Daniel: "the entire
 
 - [Approved design](../superpowers/specs/2026-12-19-verse-commentaries-design.md). The book beside every verse opens the reader’s choice of Sefaria commentaries, including while selecting a passage. Support Rashi alone, text only, and multiple works. Replaces the curated guide picks at that button.
 - Sources keeps the guide’s greatest hits and adds exploration of the linked works. Show which verses draw the most attention in the tradition using TorahHeatMap. Distinguish link counts from the number of works and retain attribution for each text.
+
+## Decided 2026-12-20 (Daniel, the full review)
+
+Findings: `2026-12-20-full-review/REVIEW.md`. Spec: `../superpowers/specs/2026-12-20-home-and-review-design.md`.
+
+- One home at `/` for everyone (section 1); a signed-in person's own card sits above the week.
+- Each portion's one-sentence hook is written by Claude and shown at once under the weekly guide's "not yet reviewed" label.
+- Review items 3 to 19 are approved to build without further check-ins, area by area, with a short list to Daniel after each.
+- A child with no email of their own gets a sign-in of their own ("Build a child sign-in"), with a design and an adversarial review before it ships. Resolves the item open since 2026-11-16.
+- Soon: Daniel starts introducing the site to tutors and students. Audiences, in his words: himself preparing each week, Beit Mitzvah students (adults and children), and other rabbis.

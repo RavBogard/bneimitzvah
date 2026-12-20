@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Bricolage";src:url(../../../public/fonts/bricolage-grotesque/BricolageGrotesque-latin.woff2);font-weight:400 800}
+@font-face{font-family:"Frank";src:url(../../../public/fonts/taamey-frank-clm/TaameyFrankCLM-hebrew.woff2)}
+:root{--lake:#1d5ba6;--deep:#154680;--tint:#dbe8f6;--marigold:#f7b500;--mtint:#fdf0c8;--ink:#13202f;--muted:#4b5a6b;--canvas:#ebf2fa;--rule:#d2dfee;--crule:#8da3bb}
+*{box-sizing:border-box}body{margin:0;font:400 17px/1.55 Bricolage,system-ui,sans-serif;color:var(--ink);background:var(--canvas);padding-bottom:72px}
+a{color:inherit;text-decoration:none}
+.bar{background:var(--lake);color:#fff;height:68px;display:flex;align-items:center;gap:10px;padding:0 16px}
+.bar img{width:28px;height:28px;border-radius:50%}.bar b{font-weight:750;font-size:18px}.beta{border:1px solid #fff9;border-radius:99px;font-size:12px;padding:0 8px;font-weight:600}
+.bar nav{margin-left:auto;display:none;gap:24px;font-weight:650;font-size:15px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.hero{background:var(--lake);color:#fff;padding:20px 0 84px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin:0}
+.name{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:6px 0 0}
+.name h1{font-size:52px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:0}
+.name .he{font-family:Frank,serif;font-size:56px;line-height:1;direction:rtl}
+.hook{font-size:19px;line-height:1.45;margin:14px 0 0;max-width:34em}
+.refs{font-size:14px;opacity:.85;margin:10px 0 0}
+.weeknav{display:flex;gap:16px;font-size:14px;font-weight:650;margin-top:12px}.weeknav a{text-decoration:underline;text-underline-offset:3px;opacity:.95}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:-64px}
+.doorc{background:#fff;border-radius:16px;padding:14px 14px 16px;border:1px solid var(--rule);box-shadow:0 6px 18px #15468022;min-height:112px;display:flex;flex-direction:column}
+.doorc b{font-size:19px;font-weight:750;letter-spacing:-.01em}.doorc span{font-size:14px;color:var(--muted);line-height:1.35;margin-top:2px}
+.doorc i{width:36px;height:36px;border-radius:10px;background:var(--tint);display:grid;place-items:center;margin-bottom:10px;font-style:normal}
+.doorc.chant{background:var(--ink);color:#fff;border-color:var(--ink)}.doorc.chant span{color:#c9d6e6}.doorc.chant i{background:#ffffff1f}
+.doorc .he{font-family:Frank,serif;direction:rtl;font-size:22px;line-height:1.5;margin-top:auto;padding-top:8px;display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden}
+.w{border-radius:5px;padding:0 4px;color:var(--ink)}
+section{margin-top:28px}h2{font-size:22px;font-weight:750;letter-spacing:-.015em;margin:0 0 10px}
+.card{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:18px}
+.yours{margin:0 0 24px;border:0;border-left:6px solid var(--marigold);color:var(--ink)}
+.yours .k{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+.yours h2{margin:2px 0 2px}.yours p{margin:0;color:var(--muted);font-size:15px}
+.pill{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:99px;background:var(--lake);color:#fff;font-weight:750;font-size:17px;margin-top:14px;padding:0 20px}
+.pill.ghost{background:#fff;color:var(--ink);border:1px solid var(--crule);min-height:48px;font-weight:650;font-size:16px}
+.prog{height:8px;border-radius:9px;background:var(--tint);margin-top:14px;overflow:hidden}.prog u{display:block;height:100%;width:22%;background:var(--marigold)}
+.small{font-size:14px;color:var(--muted);margin-top:6px;display:flex;justify-content:space-between}
+.learn{display:grid;gap:14px}.learn p{margin:0;color:var(--muted)}
+.verse{font-family:Frank,serif;direction:rtl;font-size:30px;line-height:1.7;display:flex;flex-wrap:wrap;gap:6px;background:var(--canvas);border-radius:12px;padding:10px 12px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.chip{border:1px solid var(--rule);background:#fff;border-radius:99px;padding:8px 14px;font-weight:650;font-size:15px;color:var(--lake)}
+.search{display:flex;gap:8px}.search div{flex:1;border:1px solid var(--crule);border-radius:12px;background:#fff;min-height:50px;display:flex;align-items:center;padding:0 14px;color:var(--muted)}
+.about{margin:32px 0 24px;font-size:15px;color:var(--muted);border-top:1px solid var(--rule);padding-top:18px}.about a{color:var(--lake);text-decoration:underline;text-underline-offset:3px}
+.tabbar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(4,1fr);height:60px;font-size:13px;font-weight:600;text-align:center;align-items:center;color:var(--muted)}
+.tabbar svg{display:block;margin:0 auto 2px}
+body:not(.student) .yours{display:none}
+@media(min-width:1000px){body{padding-bottom:0}.bar{padding:0 80px}.bar nav{display:flex}.tabbar{display:none}.wrap{padding:0 80px;max-width:1280px}
+ .hero{padding:36px 0 96px}.name h1{font-size:88px}.name .he{font-size:92px}.hook{font-size:22px}
+ .doors{grid-template-columns:repeat(4,1fr);gap:16px;margin-top:-72px}.doorc{padding:20px;min-height:150px}.doorc b{font-size:22px}.doorc span{font-size:15px}
+ .two{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}.learn{grid-template-columns:1fr}.yours{display:grid;grid-template-columns:1fr auto;gap:8px 32px;align-items:center}.yours .pill{margin:0;min-width:320px}.yours .prog,.yours .small{grid-column:1/-1}}
+</style></head><body>
+<header class="bar"><img src="../../../public/brand/mural-128.webp" alt=""><b>CRC Torah</b><span class="beta">Beta</span><nav><a>This week</a><a>Readings</a><a>Learn</a><a class="si">Sign in</a></nav></header>
+<div class="hero"><div class="wrap">
+ <p class="eyebrow">This Shabbat · December 26</p>
+ <div class="name"><h1>Vayechi</h1><span class="he">וַיְחִי</span></div>
+ <p class="hook">Jacob blesses his grandsons and his twelve sons, dies in Egypt and is carried home to Canaan. Genesis ends with Joseph’s coffin.</p>
+ <p class="refs">Torah Genesis 47:28–50:26 · Haftarah I Kings 2:1–12</p>
+ <div class="weeknav"><a>Next week: Shemot</a><a>All portions</a></div>
+</div></div>
+<main class="wrap">
+ <div class="doors">
+  <a class="doorc"><i>¶</i><b>What it’s about</b><span>The story, aliyah by aliyah</span></a>
+  <a class="doorc"><i>“</i><b>Sources</b><span>Rashi, midrash and modern voices</span></a>
+  <a class="doorc"><i>א</i><b>Read it</b><span>Hebrew and English, with commentary</span></a>
+  <a class="doorc chant"><i>♪</i><b>Chant it</b><span>Trope colors and Cantor Shermet’s recording</span></a>
+ </div>
+ <div class="card yours"><div><p class="k">Your reading</p><h2>Vayeshev · Genesis 37:1–40:23</h2><p>Noa’s Beit Mitzvah · Saturday, December 12 · 56 days to go</p></div>
+  <a class="pill">Practice Aliyah 1 · Genesis 37:5</a>
+  <div class="prog"><u></u></div><div class="small"><span>29 of 131 verses got</span><span>Before your next lesson: the first aliyah, twice</span></div></div>
+ <div class="two">
+ <section><h2>Learn to chant</h2><div class="card learn">
+   <div class="verse"><span class="w" style="background:#fff692">וְעָ֥שׂוּ</span><span class="w" style="background:#fff692">לִ֖י</span><span class="w" style="background:#9ac5ff">מִקְדָּ֑שׁ</span><span class="w" style="background:#ff89ac">וְשָׁכַנְתִּ֖י</span><span class="w" style="background:#ff89ac">בְּתוֹכָֽם׃</span></div>
+   <p>Start with one real verse. Hear each phrase, sing it back, put it together.</p>
+   <a class="pill">Chant your first verse</a>
+   <div class="links"><a class="chip">The course</a><a class="chip">Learn the service</a><a class="chip">Trope chart</a><a class="chip">Recordings</a></div>
+ </div></section>
+ <section><h2>Find any reading</h2><div class="search"><div>A parashah, a holiday, a date or verses</div></div>
+   <div class="links" style="margin-top:12px"><a class="chip">Shemot · Jan 2</a><a class="chip">Vaera · Jan 9</a><a class="chip">Bo · Jan 16</a><a class="chip">Holidays</a></div>
+   <div class="card" style="margin-top:20px" id="mine"><h2 style="font-size:19px">My Readings</h2><p style="margin:0;color:var(--muted);font-size:15px">Sign in to save readings and keep your marks. Beit Mitzvah students and families find their assigned reading here.</p><a class="pill ghost">Sign in</a></div>
+ </section></div>
+ <p class="about">CRC Torah is Central Reform Congregation’s place to study the weekly portion and learn to chant it. Everything here is open to anyone. <a>About</a> · <a>For other congregations</a> · A project of <a>Rabbi Daniel Bogard</a></p>
+</main>
+<nav class="tabbar"><span>This week</span><span>Readings</span><span>Learn</span><span class="si2">Sign in</span></nav>
+<script>if(location.hash==="#student"){document.body.classList.add("student");document.getElementById("mine").style.display="none";document.querySelector(".si").textContent="My Readings";document.querySelector(".si2").textContent="My Readings";const y=document.querySelector(".yours"),h=document.querySelector(".hero .wrap");h.insertBefore(y,h.firstChild)}</script>
+</body></html>
