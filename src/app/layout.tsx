@@ -9,13 +9,14 @@ import { IdentityProvider } from "../components/site/identity-context";
 import { PerRequest } from "../components/site/per-request";
 import { SiteFooter } from "../components/site/site-footer";
 import { resolveIdentity } from "../lib/site/identity";
+import { publicMetadataBase } from "../lib/site/origin";
 
 const identity = resolveIdentity();
 function identityMetadata(): Metadata {
   // Siona Benjamin's CRC floor, served from public/brand, only on CRC's origins; a fork has no icon unless it adds its own. The Apple touch icon is linked by the offline runtime, on the torah origin only.
   const icon = identity.logo.kind === "crc" ? [{ url: "/brand/favicon.ico", sizes: "any" }, { url: "/brand/favicon-48.png", sizes: "48x48", type: "image/png" }]
     : identity.logo.kind === "custom" ? [{ url: identity.logo.src }] : [];
-  return { title: identity.productName, referrer: "no-referrer", robots: { index: false, follow: false }, icons: { icon } };
+  return { title: identity.productName, metadataBase: publicMetadataBase(), referrer: "no-referrer", robots: { index: false, follow: false }, icons: { icon } };
 }
 
 export const metadata: Metadata = identityMetadata();
