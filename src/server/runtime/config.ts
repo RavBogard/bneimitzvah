@@ -19,6 +19,7 @@ export type RuntimeConfig = Readonly<{
   // Release 1.1 email notifications send only when this is exactly "true" AND the congregation's
   // switch for that kind is on. Unset, "false" or anything else is off, and never takes the portal down.
   notificationsEnabled: boolean;
+  translationEnabled: boolean;
 }>;
 const clean = (s: unknown): s is string => typeof s === "string" && s.length > 0 && s.trim() === s && !/[\x00-\x20\x7f]/.test(s);
 // Configuration selects exactly one; this is not a request-host alias list.
@@ -76,12 +77,14 @@ export function loadRuntimeConfig(env: Readonly<Record<string, string | undefine
       serviceMusic=Object.freeze({url:endpoint.href,token:env.BEIT_MITZVAH_SERVICE_TOKEN});
     }
     if (env.PORTAL_MCP_ENABLED !== undefined && env.PORTAL_MCP_ENABLED !== "true" && env.PORTAL_MCP_ENABLED !== "false") throw new Unavailable("config/mcp-flag");
+    if (env.PORTAL_AI_TRANSLATION_ENABLED !== undefined && env.PORTAL_AI_TRANSLATION_ENABLED !== "true" && env.PORTAL_AI_TRANSLATION_ENABLED !== "false") throw new Unavailable("config/translation-flag");
     if (env.PORTAL_MUSIC_DETAILS_ENABLED !== undefined && env.PORTAL_MUSIC_DETAILS_ENABLED !== "true" && env.PORTAL_MUSIC_DETAILS_ENABLED !== "false") throw new Unavailable("config/music-details-flag");
     if(env.CRON_SECRET!==undefined && (!clean(env.CRON_SECRET) || env.CRON_SECRET.length<32 || env.CRON_SECRET.length>512 || env.CRON_SECRET===serviceMusic?.token || env.CRON_SECRET===env.BETTER_AUTH_SECRET))throw new Unavailable("config/cron-secret");
     return Object.freeze({ deployment: Object.freeze({ environment, deployment: env.PORTAL_DEPLOYMENT }), origin: origin.origin,
       databaseUrl: env.DATABASE_URL, authSecret: env.BETTER_AUTH_SECRET, google, referenceAudio, tutorSpoken, serviceMusic, serviceCronSecret:env.CRON_SECRET, mcpEnabled: env.PORTAL_MCP_ENABLED === "true",
       musicDetailsEnabled: env.PORTAL_MUSIC_DETAILS_ENABLED === "true",
       notificationsEnabled: env.PORTAL_NOTIFICATIONS_ENABLED === "true",
+      translationEnabled: environment === "production" && env.PORTAL_AI_TRANSLATION_ENABLED === "true",
       mail: Object.freeze({ apiKey: env.RESEND_API_KEY, from: env.RESEND_FROM }) });
   } catch (error) {
     // The cause names which check failed by a static reason ("config/database-url-shape"), never a value; a

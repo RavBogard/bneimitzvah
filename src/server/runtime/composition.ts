@@ -55,6 +55,9 @@ import { createProgressService } from "../progress/service";
 import { createStudyGuideService, studyGuideWebSurface } from "../study-guides/service";
 import { createMcpEndpoint, type McpEndpoint } from "../mcp/endpoint";
 import { createSefariaPinnedSourceReader } from "../study/source-text";
+import { createSefariaSourceReader } from "../study/source-text";
+import { createTranslationService } from "../study/translation-service";
+import { createTranslationGateway } from "../study/translation-gateway";
 import { createGuideChecker } from "../study-guides/citations";
 import { createGuideShareService } from "../guide-share/service";
 import { createGuideAdminService } from "../guide-admin/service";
@@ -263,6 +266,7 @@ export function composeRuntime<Q extends PgQueryResultHKT>(config: RuntimeConfig
   const readingExploration = once("readingExploration", () => createReadingExplorationService({ access: access(), practice: practice(), loadReading: loadReading(), loadText: loadText(), signingSecret: purposeSecret(config, "reading-exploration") }));
   const studyWordAids = once("studyWordAids", () => createStudyWordAidsService({ access: access(), practice: practice(), loadText: loadText() }));
   const sourceContent = once("sourceContent", () => createSourceContentService({ access: access(), practice: practice(), related: sefaria.metadata.related, editions: sefaria.metadata.editions, content: sefaria.content.text }));
+  const translation = once("translation", () => createTranslationService({ access: access(), source: createSefariaSourceReader({ fetch }), pinned: createSefariaPinnedSourceReader({ fetch }), enabled: config.translationEnabled, subject: userId => createHmac("sha256", purposeSecret(config, "translation-subject")).update(userId).digest("hex"), gateway: createTranslationGateway(fetch) }));
   const sourceAssignments = once("sourceAssignments", () => createSourceAssignmentsService({ access: access(), practice: practice(), related: sefaria.metadata.related }));
   const honors = once("honors", () => createHonorsService({ access: access() }));
   // Portal MCP: the full study service (writes too) behind live, grant-bound connection authority.
@@ -324,6 +328,7 @@ export function composeRuntime<Q extends PgQueryResultHKT>(config: RuntimeConfig
     get practice() { return practice(); }, get study() { return study(); }, get readingExploration() { return readingExploration(); }, get studyWordAids() { return studyWordAids(); },
     get studyWordDetails() { return studyWordDetails(); }, get studySources() { return studySources(); }, get sourceAssignments() { return sourceAssignments(); },
     get sourceContent() { return sourceContent(); }, get referenceAudio() { return referenceAudio(); }, get shortReferenceAudio() { return shortReferenceAudio(); },
+    get translation() { return translation(); },
     get shortExplorationAudio() { return shortExplorationAudio(); }, get readingPreview() { return readingPreview(); }, get studentWork() { return studentWork(); },
     get progress() { return progress(); }, get studyGuides() { return studyGuides(); }, get guideShare() { return guideShare(); }, get guideAdmin() { return guideAdmin(); },
     get congregationSettings() { return congregationSettings(); }, get claudeConnections() { return claudeConnections(); }, get mavenLinks() { return mavenLinks(); },
@@ -339,7 +344,7 @@ export function composeRuntime<Q extends PgQueryResultHKT>(config: RuntimeConfig
   return runtime;
 }
 
-export type HttpRuntime = ReturnType<typeof composeRuntime>;
+export type HttpRuntime = Omit<ReturnType<typeof composeRuntime>, "translation"> & { translation?: ReturnType<typeof createTranslationService> };
 export function createRuntimeScope(env: () => Readonly<Record<string, string | undefined>> = () => process.env) {
   // No environment reads, pool construction or I/O until the scoped call.
   return async function withRuntime<T>(action: (runtime: HttpRuntime) => Promise<T>): Promise<T> {
