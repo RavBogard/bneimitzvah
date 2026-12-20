@@ -28,7 +28,7 @@ export function SourceText({ reference, language, bilingual = false, translation
   if (!current || !current.value && current.status === undefined) return <p className={styles.status} role="status">Loading…</p>;
   // A text this page cannot show (Sefaria has no such ref, or it is a whole chapter or more) opens on Sefaria.
   if (!current.value) return current.status === 404 ? <p className={styles.status}>{onSefaria}</p>
-    : <p className={styles.status} role="status">This text isn’t available right now. <button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>;
+    : <p className={styles.status} role="status">This text isn’t available right now. <button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button> {onSefaria}</p>;
   const { segments, editions, sefariaUrl } = current.value;
   if (bilingual) {
     // Claude's translation is of the whole citation: all of Sefaria's Hebrew, then the translation, under one More.
