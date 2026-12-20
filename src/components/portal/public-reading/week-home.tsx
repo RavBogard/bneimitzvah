@@ -55,7 +55,25 @@ export const HOME_STRINGS = Object.freeze({
   /** The second way into an aliyah from the Overview: its Chant tab. */
   chant: "Chant",
   chantAliyah: (n: string) => n === "M" ? "Chant the maftir" : `Chant aliyah ${n}`,
+  /** The summary's closing paragraph, the threads a teacher might take up, in its own block (2026-12-20 B). */
+  threads: "Threads to take up",
+  /** Sources' two ways in (2026-12-20 B, review item 15). */
+  picked: "Picked for this portion",
+  everything: "Everything linked",
 });
+
+/** The guide's one-sentence hook, when the answer carries one (read as optional: a guide without it shows no lede). */
+export function guideHook(answer: { guide: unknown } | null | undefined): string | null {
+  const guide = answer?.guide, value = guide && typeof guide === "object" ? (guide as Record<string, unknown>).hook : undefined;
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+/** The summary split at its closing paragraph when that paragraph is about what teachers take up ("A teacher might take up several threads…"). */
+export function splitThreads(text: string): { body: string; threads: string | null } {
+  const blocks = text.replace(/\r\n?/g, "\n").split(/\n{2,}/).map(block => block.trim()).filter(Boolean);
+  const last = blocks.at(-1);
+  if (blocks.length < 2 || !last || !/\bteachers?\b/i.test(last)) return { body: text, threads: null };
+  return { body: blocks.slice(0, -1).join("\n\n"), threads: last };
+}
 /** The filter chips appear only from this many sources. */
 export const SOURCE_FILTER_FROM = 6;
 export { sourcesLabelText, translationLabelText };
@@ -94,14 +112,25 @@ export function Overview({ summary, guide, rows, sections, slug, picks, allVerse
     line: summary ? summary.outline.find(item => String(item.aliyah) === row.n)?.line ?? null : draft?.guide.aliyot[Number(row.n) - 1] ?? null,
     sources: picks.filter(item => { const at = allVerses.indexOf(item.verse); return at >= row.start && at < row.end; }).length,
   }));
-  return <div className={styles.overview}>
-    {prose && <div className={styles.summary} data-week-summary={summary ? "approved" : "draft"}>
-      <MarkdownLite text={prose} className={styles.prose} />
+  const hook = guideHook(guide.answer), split = prose ? splitThreads(prose) : null, id = useId();
+  const draftLabel = guide.answer ? <p className={styles.label} data-guide-label="claude-draft">{guideLabelText({ origin: "claude", reviewed: false, rabbiName: guide.answer.rabbiName }, shortName)}</p> : null;
+  // From 1000px the aliyot are a column at the right that stays in view while the summary scrolls; below it they follow the summary, as before.
+  return <div className={styles.overview} data-has-aliyot={(prose || hook) && (aliyot.length > 0 || lines.length > 0) ? "" : undefined}>
+    <div className={styles.overviewMain}>
+    {/* The hook: one sentence in larger type, under the guide's label (Claude wrote it, and it is not yet reviewed). */}
+    {hook && <div className={styles.ledeBlock}>{draftLabel}<p className={styles.lede} data-testid="week-hook">{hook}</p></div>}
+    {prose && split && <div className={styles.summary} data-week-summary={summary ? "approved" : "draft"}>
+      <MarkdownLite text={split.body} className={styles.prose} />
+      {split.threads && <section className={styles.threads} aria-labelledby={`${id}-threads`} data-testid="week-threads">
+        <h2 id={`${id}-threads`} className={styles.threadsHeading}>{HOME_STRINGS.threads}</h2>
+        <MarkdownLite text={split.threads} className={styles.prose} />
+      </section>}
       {summary ? <p className={styles.label} data-portion-summary-credit="">{summary.credit}</p>
-        : label && <p className={styles.label} data-guide-label={guideLabelState(label)}>{guideLabelText(label, shortName)}</p>}
+        : label && !hook && <p className={styles.label} data-guide-label={guideLabelState(label)}>{guideLabelText(label, shortName)}</p>}
     </div>}
     {guide.loading && !prose && <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesLoading}</p>}
-    {aliyot.length > 0 ? <>
+    </div>
+    {aliyot.length > 0 ? <div className={styles.overviewAliyot}>
     <h2 className={styles.sectionHeading}>{HOME_STRINGS.aliyot}</h2>
     <ol className={styles.aliyot}>
       {aliyot.map(row => <li key={row.n} className={styles.aliyahRow}>
@@ -117,14 +146,14 @@ export function Overview({ summary, guide, rows, sections, slug, picks, allVerse
         <button type="button" className={styles.aliyahChant} data-testid="week-aliyah-chant" data-aliyah={row.n} aria-label={HOME_STRINGS.chantAliyah(row.n)} onClick={() => onAliyah(row.n, "chant")}>
           {noteIcon}<span>{HOME_STRINGS.chant}</span></button>
       </li>)}
-    </ol></> : lines.length > 0 && <>
+    </ol></div> : lines.length > 0 && <div className={styles.overviewAliyot}>
     {/* The calendar gave no aliyot for this portion (it does not reach it, or reads it as half of a double): the guide's lines alone. */}
     <h2 className={styles.sectionHeading}>{HOME_STRINGS.aliyot}</h2>
     <ol className={styles.aliyot} data-testid="week-aliyah-lines">
       {lines.map((line, at) => <li key={at} className={styles.aliyahPlain}><span className={styles.aliyahNumber} aria-hidden="true">{at + 1}</span>
         <span className={styles.aliyahBody}><span className="sr-only">Aliyah {at + 1}, </span><span className={styles.aliyahLine}>{line}</span></span></li>)}
-    </ol></>}
-    <WeeklySources slug={slug} />
+    </ol></div>}
+    <div className={styles.overviewMore}><WeeklySources slug={slug} /></div>
   </div>;
 }
 
@@ -146,7 +175,7 @@ export function Sources({ guide, picks, stars, onVerse, part, allVerses = [], sc
         : <GreatestHits identity={identity} answer={answer} picks={picks} stars={stars} onVerse={onVerse} kind={kind} onKind={setKind} kinds={kinds} />;
   if (!explorerVerses.length) return greatest;
   return <div className={styles.sourcePaths}>
-    <div className={styles.sourcePathTabs} role="group" aria-label="Sources"><button type="button" aria-pressed={view === "hits"} onClick={() => setView("hits")}>Greatest hits</button><button type="button" aria-pressed={view === "explore"} onClick={() => setView("explore")}>Explore all</button></div>
+    <div className={styles.sourcePathTabs} role="group" aria-label="Sources"><button type="button" aria-pressed={view === "hits"} onClick={() => setView("hits")}>{HOME_STRINGS.picked}</button><button type="button" aria-pressed={view === "explore"} onClick={() => setView("explore")}>{HOME_STRINGS.everything}</button></div>
     {view === "hits" ? greatest : <SourcesExplorer key={explorerVerses.join("\u0001")} verses={explorerVerses} scopes={scopes} onReadAround={onVerse} />}
   </div>;
 }

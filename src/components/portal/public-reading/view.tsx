@@ -54,6 +54,7 @@ import { DRILL_STRINGS, drillNext, TranslateDrillPanel } from "./translate-drill
 import { SiddurBlessings } from "./siddur-blessings";
 import { ReadingFoot } from "./reading-foot";
 import { MoreScope, PassageSwitch, ReadHeader } from "./read-header";
+import { PillControl, type Pill } from "./reader-title";
 import { rareTropeNote, rareTropesIn } from "../../../lib/readings/rare-tropes";
 import styles from "./public-reading.module.css";
 import drillStyles from "./translate-drill.module.css";
@@ -357,13 +358,13 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
   }} /> : undefined;
 
   return <MoreScope><Shell title={WEEK_TITLE} back={back.here} settled={weekShown}>
-    <ReadHeader name={current ? title : week?.error ? "Reading unavailable" : "Loading the reading"} loading={!current && !week?.error} pills={choosing || !save.pill ? [] : [save.pill]} note={save.note}
+    <ReadHeader name={current ? title : week?.error ? "Reading unavailable" : "Loading the reading"} loading={!current && !week?.error} note={save.note}
       // With the Torah | Haftarah switch the line is the date alone: the switch says which passage is showing and carries its verses.
       line={date ? <><time dateTime={date}>{longDate(date)}</time>{sources.length < 2 && <>{current?.torah && <> · Torah <bdi dir="ltr">{displayRange(current.torah.ranges)}</bdi></>}{current?.haftarah && <> · Haftarah <bdi dir="ltr">{displayRange(current.haftarah.ranges)}</bdi></>}</>}<OfflinePill /></> : ""}
       after={date ? <WeekArrows date={date} today={today} onWeek={toWeek} /> : undefined} sheetExtra={close => <AllPortions today={today} close={close} />}
       switcher={<PassageSwitch labels={sources.map(row => ({ label: row.label, kind: row.source.passage.kind }))} index={index} onIndex={toPassage} shown={shown ? displayRange(shown.ranges) : undefined} />} />
     {save.sheet}
-    {current && sources.length > 0 && <><ReadingTabs tabs={tabs} tab={tab} onTab={toTab} /><ReadingTabHelp tab={tab} /></>}
+    {current && sources.length > 0 && <><ReadingTabs tabs={tabs} tab={tab} onTab={toTab} name={title} /><ReadingTabHelp tab={tab} /></>}
     <ReadingBlock reserve={!week?.error && !(current && !sources.length)}>
     {week?.error && <div className="workspace-state" role="status"><h2>{week.error === 400 ? "That date isn’t available" : "The reading didn’t load"}</h2>
       <p>{week.error === 400 ? "Choose a Shabbat within the next few years, or go back to this week." : week.error === 429 ? RATE_LIMITED_MESSAGE : "Check your connection and try again."}</p>
@@ -402,7 +403,15 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
       </TabPanel></TabLens>}
     </>}
     </ReadingBlock>
+    {/* After the room the reading keeps, so it never moves while the text arrives. */}
+    {current && sources.length > 0 && !choosing && save.pill && <ReadingSave pill={save.pill} />}
   </Shell></MoreScope>;
+}
+
+/** Save, or Sign in to save, at the foot of the reading's tabs (2026-12-20 B): out of the title block, after whatever the tab shows. Read's Options
+ * sheet has it too, for the verses chosen there. */
+function ReadingSave({ pill }: { pill: Pill }) {
+  return <div className={styles.saveFoot} data-testid="reading-save"><PillControl pill={pill} /></div>;
 }
 
 const noStart = () => {};
@@ -505,12 +514,12 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
   const toPassage = (next: number) => { if (next === index || !passages[next]) return; pushNext.current = true; setIndex(next); setLinked(null); setReadAsk(null); };
 
   return <MoreScope><Shell title={title} back={back.here} settled={loaded !== null}>
-    <ReadHeader name={loaded?.error ? "Reading unavailable" : title} loading={loaded === null} pills={choosing || !save.pill ? [] : [save.pill]} note={save.note}
+    <ReadHeader name={loaded?.error ? "Reading unavailable" : title} loading={loaded === null} note={save.note}
       line={named ? <>{GROUP_EYEBROW[named.group]}{passages.length < 2 && passages.map((row, at) => <span key={at}> · {row.label} <bdi dir="ltr">{displayRange([row.ref])}</bdi></span>)}</>
         : <>{readingDate ? <time dateTime={readingDate}>{longDate(readingDate)}</time> : "Any reading"} · {passages.map((row, at) => <span key={at}>{at > 0 && " · "}<bdi dir="ltr">{displayRange([row.ref])}</bdi></span>)}</>}
       switcher={<PassageSwitch labels={passages.map(row => ({ label: row.label, kind: row.kind }))} index={index} onIndex={toPassage} shown={passages[index] ? displayRange([passages[index].ref]) : undefined} />} />
     {save.sheet}
-    {sources.length > 0 && <><ReadingTabs tabs={tabs} tab={tab} onTab={toTab} /><ReadingTabHelp tab={tab} /></>}
+    {sources.length > 0 && <><ReadingTabs tabs={tabs} tab={tab} onTab={toTab} name={title} /><ReadingTabHelp tab={tab} /></>}
     <ReadingBlock reserve={!loaded?.error}>
     {loaded?.error && <div className="workspace-state" role="status"><h2>{loaded.error === 400 ? "That reading isn’t available" : "The reading didn’t load"}</h2>
       <p>{loaded.error === 400 ? "Choose another reading, or go back to this week." : loaded.error === 429 ? RATE_LIMITED_MESSAGE : "Check your connection and try again."}</p>
@@ -540,6 +549,8 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
       </TabPanel></TabLens>}
     </>}
     </ReadingBlock>
+    {/* After the room the reading keeps, so it never moves while the text arrives. */}
+    {sources.length > 0 && !choosing && save.pill && <ReadingSave pill={save.pill} />}
   </Shell></MoreScope>;
 }
 
@@ -823,6 +834,10 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
     if (versesOpen) closeVerses(() => { jumpTo(next.first); focusVerse(next.first); return document.activeElement instanceof HTMLElement ? document.activeElement : null; });
     else { jumpTo(next.first); focusVerse(next.first); }
   };
+  // On a phone Chant has one row (2026-12-20 B): Start reading, the aliyah chips scrolling in one line, and Verses; the row stays in view as the chips did.
+  const merged = narrow && !bare && sections.length > 0;
+  const sectionTabs = (sticky: boolean) => <SectionTabs sticky={sticky} className={sticky ? undefined : styles.chantChips} label="Reading sections" panelId={`${group}-section`} current={pendingTab ?? sections[range.section]?.n ?? null}
+    tabs={sections.map(row => ({ id: row.n, label: row.label }))} onSelect={n => changeWin(sections.findIndex(row => row.n === n))} />;
   const verseTools = <div className={styles.chooseRow} onChangeCapture={event => { if (versesOpen && (event.target as Element).closest(`.${styles.portion}`)) closeVerses(); }}>
     {portion}{choice.button}{choice.extra}
     {chapters.length > 1 && <label className={styles.goTo}><span className="sr-only">Go to verse</span>
@@ -835,8 +850,9 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
     <WordPanelSource host={wordHost} />
     {/* Chant's one row (2026-12-19): Start reading where the reading begins (spec 6), then what is in this reading: the Portion control, Choose
         verses and the way to its whole portion, and Go to verse. The passage switch and Change are in the page's header. */}
-    {!bare && <div className={`reading-lens-row ${styles.lensRow}`} data-chant-tools="">
+    {!bare && <div className={`reading-lens-row${merged ? ` ${styles.chantBar}` : ""}`} data-chant-tools="">
       <button type="button" className={`button-start ${styles.start}`} disabled={!page} onClick={() => start.current()}>Start reading</button>
+      {merged && sectionTabs(false)}
       {hasVerseTools && (narrow
         ? <button type="button" ref={versesButton} className={`button-secondary ${styles.versesButton}`} data-verses-button="" aria-haspopup="dialog" onClick={() => setVersesOpen(true)}>{VERSES_LABEL}</button>
         : verseTools)}
@@ -852,8 +868,7 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
     {/* 1.9 N16 re-measure (axe heading-order): the outline above the verses' own level-4 headings, said only to assistive technology. */}
     <h2 className="sr-only">{kind === "torah" ? "Torah" : "Haftarah"}</h2>
     <h3 className="sr-only">{sections[range.section]?.label ?? displayRange(passage.ranges)}</h3>
-    {sections.length > 0 && <SectionTabs sticky label="Reading sections" panelId={`${group}-section`} current={pendingTab ?? sections[range.section]?.n ?? null}
-      tabs={sections.map(row => ({ id: row.n, label: row.label }))} onSelect={n => changeWin(sections.findIndex(row => row.n === n))} />}
+    {sections.length > 0 && !merged && sectionTabs(true)}
     <div className="reading-passage-layout" data-reading-text="" id={sections.length > 0 ? `${group}-section` : undefined} role={sections.length > 0 ? "tabpanel" : undefined} aria-label={sections.length > 0 ? sections[range.section]?.label : undefined} ref={textAnchor} tabIndex={-1}>
       {<ReadingToolbar englishHidden={Boolean(drillVerse)} listeningEnabled={listening} tikkunAvailable={kind === "torah"} worksCorpus={corpus} onHear={listening && page ? () => hear(focus ?? 0) : undefined} />}
       <section className="assigned-study" aria-label={kind === "torah" ? "Torah text" : "Haftarah text"} data-size={prefs.size}>

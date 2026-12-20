@@ -10,22 +10,46 @@ test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("20
 const week = `/read?date=${VAYERA_DATE}&step=chant`;
 const firstWord = (page: Page) => page.locator(".study-verses [data-verse-ref] [data-word-index], [data-study-rows] [data-verse-ref] [data-word-index]").first();
 
-test("on a Pixel 7 the first Hebrew starts above y 470 in Chant with the week's aliyot and haftarah", async ({ page }, info) => {
+// Spec 2026-12-20 B: on a 390 by 844 phone the first Hebrew line starts above y 420 on Chant and on Read, with the week's aliyot and haftarah.
+for (const [tab, first] of [["chant", firstWord], ["read", (page: Page) => page.locator("[data-week-verses] [data-verse-ref] [data-word-index]").first()]] as const) {
+  test(`at 390 by 844 the first Hebrew starts above y 420 on ${tab === "chant" ? "Chant" : "Read"} with the week's aliyot and haftarah`, async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "A phone-width check");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockVayera(page, { mode: "ok" }, { haftarah: true });
+    await page.goto(`/read?date=${VAYERA_DATE}&step=${tab}`);
+    await expect(page.getByTestId("passage-switch")).toBeVisible();
+    await expect(page.getByTestId("reading-tabs")).toBeVisible();
+    if (tab === "chant") await expect(page.getByRole("tablist", { name: "Reading sections" })).toBeVisible();
+    else await expect(page.getByTestId("week-section-navigation")).toBeVisible();
+    await expect(first(page)).toBeVisible();
+    const y = Math.round((await first(page).boundingBox())!.y);
+    console.log(`FIRST HEBREW y at 390x844 on ${tab}`, y);
+    // The name with the week arrows and Change, the date, the Torah | Haftarah switch, the four tabs, then one row of controls stand above the text.
+    expect(y).toBeLessThan(420);
+  });
+}
+
+test("on a phone, past the tabs, the title block is one sticky line of portion, tab and aliyah that goes back to the top; the bottom bar steps away on a scroll down", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "A phone-width check");
   await mockVayera(page, { mode: "ok" }, { haftarah: true });
-  await page.goto(week);
-  await expect(page.getByTestId("passage-switch")).toBeVisible();
-  await expect(page.getByTestId("reading-tabs")).toBeVisible();
-  await expect(page.getByRole("tablist", { name: "Reading sections" })).toBeVisible();
-  await expect(firstWord(page)).toBeVisible();
-  const y = Math.round((await firstWord(page).boundingBox())!.y);
-  console.log("FIRST HEBREW y on a Pixel 7 in Chant", y);
-  // The one reading page (2026-12-19 fix round): the name with the week arrows, the date, Change and Save in one quiet row, the Torah | Haftarah
-  // switch with the verses, the four tabs, Start reading with Verses, and the aliyah tabs stand above the text. About 450 measured.
-  expect(y).toBeLessThan(470);
+  await page.goto(`/read?date=${VAYERA_DATE}&step=read`);
+  await expect(page.getByTestId("week-section-navigation")).toBeVisible();
+  const line = page.getByTestId("reading-line");
+  await expect(line).toHaveCount(0);
+  await page.mouse.wheel(0, 900);
+  await expect(line).toBeVisible();
+  await expect(line).toHaveAccessibleName(/Vayera · Read · Aliyah 1/);
+  expect((await line.boundingBox())!.y).toBeLessThanOrEqual(1);
+  await expect(page.getByTestId("bottom-bar")).toHaveAttribute("data-away", "");
+  await page.mouse.wheel(0, -200);
+  await expect(page.getByTestId("bottom-bar")).not.toHaveAttribute("data-away", "");
+  await line.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByTestId("reading-tab-read")).toBeFocused();
+  await expect(line).toHaveCount(0);
 });
 
-test("the title block is the name, one muted line of date and ranges, Change, Save and the week arrows; the Change sheet holds Find a reading and All portions; Print and the blessings are at the foot", async ({ page }) => {
+test("the title block is the name, one muted line of date and ranges, the week arrows and Change; Save is at the foot; the Change sheet holds Find a reading and All portions; Print and the blessings are at the foot", async ({ page }) => {
   await mockVayera(page, { mode: "ok" }, { haftarah: true });
   await page.goto(week);
   const header = page.locator("header", { has: page.locator("#public-reading-title") }).first();
@@ -35,8 +59,9 @@ test("the title block is the name, one muted line of date and ranges, Change, Sa
   await expect(page.getByTestId("passage-switch").locator("[data-passage-range]")).toHaveText("Genesis 18:1–22:24");
   await expect(page.getByTestId("week-previous")).toBeVisible();
   await expect(header.getByRole("button", { name: "Change reading", exact: true })).toBeVisible();
-  // Signed out (never signed in here), the Save pill is the way to sign in and come back.
-  await expect(header.getByRole("link", { name: "Sign in to save", exact: true })).toBeVisible();
+  // Signed out (never signed in here), Save is the way to sign in and come back, at the foot of the tab rather than in the title block (2026-12-20 B).
+  await expect(header.getByRole("link", { name: "Sign in to save", exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("reading-save").getByRole("link", { name: "Sign in to save", exact: true })).toBeVisible();
   // What is in this reading sits with Chant: the Portion control, Choose verses and Go to verse (on a phone, in the Verses sheet).
   const tools = await chantTools(page);
   await expect(tools.getByLabel("Portion", { exact: true })).toBeVisible();
@@ -84,7 +109,7 @@ test("every action in Change is reachable by keyboard: Enter opens it, Tab walks
   await expect(moreButton(page)).toHaveAttribute("aria-haspopup", "dialog");
 });
 
-test("from the top of the page the dock is reached in a pinned number of Tab presses, with Change, Save and the tabs among them", async ({ page }, info) => {
+test("from the top of the page the dock is reached in a pinned number of Tab presses, with Change and the tabs among them", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "One device is enough.");
   await mockVayera(page, { mode: "ok" }, { haftarah: true });
   await page.goto(week);
@@ -100,8 +125,8 @@ test("from the top of the page the dock is reached in a pinned number of Tab pre
   }
   console.log("TAB PRESSES FROM THE TOP TO THE DOCK", dock, JSON.stringify(stops));
   expect(dock).toBeGreaterThan(0);
-  // Measured on the one reading page: skip link, the site bar, Change, Save, the week arrows, the Torah and Haftarah buttons, the selected tab,
-  // Start reading, Verses (on a phone) and the first aliyah tab. Pinned so a new stop fails here.
+  // Measured on the one reading page: skip link, the site bar, the week arrows, Change, the Torah and Haftarah buttons, the selected tab,
+  // Start reading, the first aliyah tab and Verses (on a phone). Save is at the foot now. Pinned so a new stop fails here.
   expect(stops).toContain("Change reading");
   expect(dock).toBeLessThanOrEqual(20);
 });

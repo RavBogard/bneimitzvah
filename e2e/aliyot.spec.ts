@@ -75,6 +75,7 @@ test("&pick=aliyah-4 opens aliyah 4 and survives Print and Save", async ({ page 
   await page.getByTestId("reading-tab-read").click();
   await expect(page.getByTestId("reading-tab-read")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("week-section-navigation")).toContainText("Aliyah 4");
+  await page.getByTestId("week-options").click();
   await page.getByTestId("week-change-verses").click();
   await expect(page.getByRole("tablist", { name: "Aliyot" }).getByRole("tab").nth(3)).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => page.locator("[data-week-choose] [data-verse-ref]").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.verseRef!))).toEqual(sectionVerses("Genesis 19:21-21:4"));

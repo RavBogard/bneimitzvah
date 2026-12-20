@@ -69,7 +69,8 @@ export function AssignedReadingTabs({ passage, chantOnly, leave, children }: { p
   };
   const showTabs = Boolean(passage) && !chantOnly;
   return <>
-    {showTabs && <ReadingTabs tabs={tabs} tab={tab} onTab={setAsked} />}
+    {/* On a phone, past the tabs, one sticky line names the portion (or the verses), the tab and the aliyah: public words only. */}
+    {showTabs && <ReadingTabs tabs={tabs} tab={tab} onTab={setAsked} name={place?.name ?? (ref ? displayRange(ref) : null)} />}
     {showTabs && place && <TabLens chant={false}><TabPanel which="overview" tab={tab} opened={opened}>
       <Overview summary={summary} guide={guide.guide} rows={place.rows} sections={guide.sections} slug={place.slug} picks={guide.picks} allVerses={place.verses} onAliyah={toAliyah} />
     </TabPanel></TabLens>}

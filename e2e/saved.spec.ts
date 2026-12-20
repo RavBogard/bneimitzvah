@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { studyRangePlan } from "../src/components/portal/workspace/study/api";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
+import { readOptions } from "./more-sheet";
 
 // Release 1.4 saved readings in the built, unconfigured production server. The session, reading and
 // saved-readings answers are synthetic route fulfilments, so the page's own client code is under test.
@@ -291,7 +292,8 @@ test("an owner copies public passage snapshots and the included weekday survives
     await publicPage.getByTestId("reading-tab-read").click();
     await expect(publicPage).toHaveURL(/readingDate=2026-11-20&step=read$/);
     await expect(expectedDate.first()).toBeVisible();
-    await publicPage.getByRole("link", { name: "Print", exact: true }).last().click();
+    // Read's Print is in its Options sheet (2026-12-20 B).
+    await (await readOptions(publicPage)).getByRole("link", { name: "Print", exact: true }).click();
     await expect(publicPage).toHaveURL(/readingDate=2026-11-20$/);
     await expect(expectedDate.first()).toBeVisible();
     await publicPage.getByRole("link", { name: "Back to the reading", exact: true }).click();

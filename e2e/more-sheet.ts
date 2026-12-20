@@ -37,3 +37,22 @@ export async function closeChantTools(page: Page) {
 }
 /** Where focus goes back after choosing: Choose verses, or on a phone the Verses button. */
 export const chooseOpener = (page: Page) => page.locator("[data-chant-tools] [data-verses-button]").or(page.getByTestId("choose-verses"));
+
+/** Read's Options sheet (2026-12-20 B): beside the aliyah stepper, holding Commentaries, Print, Choose verses, Text size, Study notes, Save and Copy link. Opens it and returns it. */
+export async function readOptions(page: Page): Promise<Locator> {
+  await page.getByTestId("week-options").click();
+  const sheet = page.getByTestId("week-options-sheet");
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+/** Closes Read's Options sheet with its Close button. */
+export async function closeReadOptions(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Options", exact: true });
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+/** Read's Choose verses, from the Options sheet (the sheet closes, then choosing starts). */
+export async function chooseVersesInRead(page: Page) {
+  await (await readOptions(page)).getByTestId("week-change-verses").click();
+  await expect(page.locator("[data-week-choose]")).toBeVisible();
+}

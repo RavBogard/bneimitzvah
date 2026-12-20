@@ -55,7 +55,7 @@ async function signIn(tab: Page, email: string) {
 }
 const noHorizontalScroll = (tab: Page) => tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-/** What was the Study lens is Read's Commentaries (one reading page, 2026-12-19): the Read tab, its section, More, Commentaries. */
+/** What was the Study lens is Read's Commentaries (one reading page, 2026-12-19): the Read tab, its section, Options, Commentaries. */
 async function openCommentaries(tab: Page) {
   await tab.getByTestId("reading-tab-read").click();
   const notes = tab.locator("[data-week-commentaries] [data-verse-ref]");
@@ -64,7 +64,7 @@ async function openCommentaries(tab: Page) {
   await ui(use.or(title).first()).toBeVisible();
   if (await use.isVisible()) await use.click();
   await ui(title).toBeVisible();
-  await tab.getByTestId("week-more").click();
+  await tab.getByTestId("week-options").click();
   await tab.getByTestId("week-commentaries").click();
   await ui(notes.first()).toBeVisible();
 }

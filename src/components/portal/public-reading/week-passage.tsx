@@ -11,7 +11,7 @@ import type { VerseChoiceView } from "../workspace/study/verse-choice";
 import { useVersePanelOpener, useWordCardOpener, VersePanelScope, WordPanelSource } from "../workspace/study/verse-panel";
 import { NextSection } from "../workspace/study/next-section";
 import { textSizes, useReadingPrefs, useSetReadingPrefs } from "../workspace/reading-prefs";
-import { SectionTabs } from "../../ui";
+import { SectionTabs, Sheet } from "../../ui";
 import { canonicalReadingRef } from "../../../lib/readings/reading-ref";
 import { labelsIn, sectionIndexAt, type Section } from "../../../lib/readings/sections";
 import { extendSelection, selectionLine, selectionRanges, selectionRef } from "../../../lib/readings/verse-selection";
@@ -36,7 +36,8 @@ export const READING_STRINGS = Object.freeze({
   keep: (line: string) => `Keep ${line}`,
   change: "Choose verses",
   print: "Print",
-  more: "More",
+  /** The one button beside the aliyah stepper (2026-12-20 B): its sheet holds Commentaries, Print, Choose verses, Text size and the rest. */
+  options: "Options",
   size: "Text size",
   compare: "Compare translations",
   commentaries: "Commentaries",
@@ -56,7 +57,7 @@ export type VerseSources = Readonly<{ count(verse: string): number; render(verse
 
 /**
  * Read, on the one reading page (2026-12-19): the first natural section opens first; choosing a short focus (tap a first verse, then a last; the first tap holds across sections) is optional.
- * The chosen verses stay big and clean, with Print, Choose verses and one quiet More. A Shabbat's portion keeps the passage on this device for
+ * The chosen verses stay big and clean, with the aliyah stepper and one Options button (Commentaries, Print, Choose verses, Text size and the rest). A Shabbat's portion keeps the passage on this device for
  * the week (`storeDate`); a reading that is a fixed range (`whole`: a haftarah, a holiday's passage, chosen verses, a saved reading) opens with
  * its own verses already chosen. The selection is the reader's own model (verse-selection.ts, drawn through Study's VerseChoiceView), with a fixed
  * first-then-last rule.
@@ -81,7 +82,7 @@ export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, who
   /** The guide's sources at their verses, in both states; null while the guide has none (or has not answered). */
   /** The starred sources' citations, in portion order: with any, Print offers the passage with them. */
   starredRefs?: readonly string[];
-  /** The existing Save for these verses (the Choose verses bar's), drawn in More. */
+  /** The existing Save for these verses (the Choose verses bar's), drawn in Options. */
   saveButton(ranges: readonly string[], line: string): ReactNode;
   /** The ordinary Study reader for these verses, with its notes and word tools. */
   commentaries(ref: string): ReactNode;
@@ -259,8 +260,11 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
   const start = allVerses.indexOf(verses[0] ?? ""), end = start + verses.length;
   const { run, error, retry } = useRun(source, fetchPage, start, end);
   const prefs = useReadingPrefs(), setPrefs = useSetReadingPrefs(), compare = useVersePanelOpener();
-  const [notes, setNotes] = useState(false), menu = `${id}-more`, line = selectionLine([passage]), ranges = canonical?.segments ?? [passage];
-  const hide = (element: HTMLElement) => (element.closest("[popover]") as (HTMLElement & { hidePopover?(): void }) | null)?.hidePopover?.();
+  const [notes, setNotes] = useState(false), menu = `${id}-options`, line = selectionLine([passage]), ranges = canonical?.segments ?? [passage];
+  // Options closes first, then runs what was asked (focus is back on Options by then, so an action that moves focus keeps it).
+  const [options, setOptions] = useState(false), afterOptions = useRef<(() => void) | null>(null), optionsButton = useRef<HTMLButtonElement | null>(null);
+  const closeOptions = (then?: () => void) => { afterOptions.current = then ?? null; setOptions(false); };
+  useEffect(() => { if (options) return; const run = afterOptions.current; afterOptions.current = null; run?.(); }, [options]);
   // A tap on a word opens its card (Daniel, 2026-12-19), the Study reader's own, in the sheet; nothing plays. A selection being made for copying opens nothing (StudyHebrew).
   const card = useWordCardOpener();
   const host = useMemo<WordPanelHost | null>(() => run ? { scopeKey: `${scope}:${passage}`, verses: run.verses,
@@ -279,7 +283,7 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
   useEffect(() => { if (copy.state === "manual") { field.current?.focus(); field.current?.select(); } }, [copy]);
   useEffect(() => { setCopy({ state: "idle" }); }, [passage]);
   // Print: the passage, or (with stars) a choice of the passage alone or with the starred sources after it.
-  const printTarget = { mode: "ref" as const, ref: passage, kind, readingDate }, printMenu = `${id}-print`;
+  const printTarget = { mode: "ref" as const, ref: passage, kind, readingDate };
   // Compare opens for the verse at the top of the screen, the one being read.
   const verseInView = () => {
     const rows = [...document.querySelectorAll<HTMLElement>(`[data-week-verses] [data-verse-ref]`)];
@@ -290,40 +294,41 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
     <div className={styles.chosenHead}>
       <h2 id={`${id}-passage`} className={styles.passageTitle} tabIndex={-1} data-testid="week-passage-title"><bdi dir="ltr">{line}</bdi></h2>
       <p className={`${styles.passageCount}${sectionLabel ? ` ${styles.compactCount}` : ""}`}>{verses.length === 1 ? "1 verse" : `${verses.length} verses`}</p>
-      {sectionLabel && sections.length > 1 && <div className={styles.sectionNav} role="group" aria-label="Reading sections" data-testid="week-section-navigation">
-        <button type="button" aria-label={section > 0 ? `Previous ${sections[section - 1].label}` : "Previous section"} disabled={section === 0} onClick={() => onSectionMove(section - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7" /></svg></button>
-        <span>{sectionLabel}</span>
-        <button type="button" aria-label={section + 1 < sections.length ? `Next ${sections[section + 1].label}` : "Next section"} disabled={section + 1 >= sections.length} onClick={() => onSectionMove(section + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7" /></svg></button>
-      </div>}
-      <div className={styles.actions}>
-        {!notes && read.toolbar}
-        {starredRefs.length ? <button type="button" className="button-secondary" popoverTarget={printMenu} data-testid="week-print" aria-haspopup="true">{READING_STRINGS.print}</button>
-          : <a className="button-secondary" href={printAddress(printTarget)} data-testid="week-print">{READING_STRINGS.print}</a>}
-        <button type="button" className="button-secondary" data-testid="week-change-verses" onClick={onChange}>{READING_STRINGS.change}</button>
-        <button type="button" className={styles.moreButton} popoverTarget={menu} data-testid="week-more" aria-haspopup="true">{READING_STRINGS.more}<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.75" fill="currentColor" /><circle cx="12" cy="12" r="1.75" fill="currentColor" /><circle cx="19" cy="12" r="1.75" fill="currentColor" /></svg></button>
+      {/* One row of controls (2026-12-20 B): the aliyah stepper and Options. */}
+      <div className={styles.controlRow}>
+        {sectionLabel && sections.length > 1 && <div className={styles.sectionNav} role="group" aria-label="Reading sections" data-testid="week-section-navigation">
+          <button type="button" aria-label={section > 0 ? `Previous ${sections[section - 1].label}` : "Previous section"} disabled={section === 0} onClick={() => onSectionMove(section - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7" /></svg></button>
+          <span data-current-section={sectionLabel}>{sectionLabel}</span>
+          <button type="button" aria-label={section + 1 < sections.length ? `Next ${sections[section + 1].label}` : "Next section"} disabled={section + 1 >= sections.length} onClick={() => onSectionMove(section + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7" /></svg></button>
+        </div>}
+        <button ref={optionsButton} type="button" className={styles.moreButton} data-testid="week-options" aria-haspopup="dialog" aria-expanded={options} onClick={() => setOptions(true)}>{READING_STRINGS.options}<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 8h14M5 16h14M9 6v4M15 14v4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
       </div>
       <p className={styles.copyStatus} role="status" data-testid="week-copy-status">{copy.state === "copied" ? READING_STRINGS.copied : ""}</p>
       {copy.state === "manual" && <label className={styles.copyField}><span>{READING_STRINGS.linkField}</span>
         <input ref={field} type="url" readOnly value={copy.link} data-testid="week-copy-field" onFocus={event => event.currentTarget.select()} /></label>}
-      {starredRefs.length > 0 && <div id={printMenu} popover="auto" className={`toolbar-menu ${styles.moreMenu}`} data-testid="week-print-menu">
-        <div className={styles.menuActions} data-first="">
-          <a className={styles.menuLink} href={printAddress(printTarget)} data-testid="week-print-passage">{READING_STRINGS.printPassage}</a>
-          <a className={styles.menuLink} href={printAddress(printTarget, undefined, { stars: starredRefs })} data-testid="week-print-starred">{READING_STRINGS.printStarred}</a>
-        </div>
-      </div>}
-      <div id={menu} popover="auto" className={`toolbar-menu ${styles.moreMenu}`} data-testid="week-more-menu">
-        <p className={styles.menuLabel} id={`${menu}-size`}>{READING_STRINGS.size}</p>
-        <div role="group" aria-labelledby={`${menu}-size`} className={styles.sizes}>
-          {textSizes.map(row => <button type="button" key={row.id} aria-pressed={prefs.size === row.id} data-size={row.id} onClick={() => setPrefs({ size: row.id })}>
-            <span className="toolbar-menu-sample" lang="he" aria-hidden="true">א</span><span>{row.label}</span></button>)}
-        </div>
-        <div role="group" aria-label={READING_STRINGS.more} className={styles.menuActions}>
-          {compare && <button type="button" data-testid="week-compare" onClick={event => { const button = document.querySelector<HTMLElement>(`[popovertarget="${menu}"]`) ?? event.currentTarget; hide(event.currentTarget); compare(verseInView(), "compare", button); }}>{READING_STRINGS.compare}</button>}
-          <button type="button" aria-pressed={notes} data-testid="week-commentaries" onClick={event => { hide(event.currentTarget); setNotes(value => !value); }}>Study notes</button>
-          <div className={styles.menuSave} onClickCapture={event => { if ((event.target as Element).closest("button")) hide(event.currentTarget); }}>{saveButton(ranges, line)}</div>
-          <button type="button" data-testid="week-copy-link" onClick={event => { hide(event.currentTarget); void copyLink(); }}>{READING_STRINGS.copyLink}</button>
-        </div>
-      </div>
+      <Sheet open={options} onClose={() => closeOptions()} title={READING_STRINGS.options} closeLabel={READING_STRINGS.close} returnFocusTo={() => optionsButton.current}>
+        {options && <div id={menu} className={styles.options} data-testid="week-options-sheet">
+          {!notes && <div className={styles.optionsCommentaries}>{read.toolbar}</div>}
+          <div className={styles.optionsRow}>
+            {starredRefs.length ? <div className={styles.optionsPrint} role="group" aria-label={READING_STRINGS.print} data-testid="week-print-menu">
+              <a className="button-secondary" href={printAddress(printTarget)} data-testid="week-print-passage">{READING_STRINGS.printPassage}</a>
+              <a className="button-secondary" href={printAddress(printTarget, undefined, { stars: starredRefs })} data-testid="week-print-starred">{READING_STRINGS.printStarred}</a>
+            </div> : <a className="button-secondary" href={printAddress(printTarget)} data-testid="week-print">{READING_STRINGS.print}</a>}
+            <button type="button" className="button-secondary" data-testid="week-change-verses" onClick={() => closeOptions(onChange)}>{READING_STRINGS.change}</button>
+          </div>
+          <p className={styles.menuLabel} id={`${menu}-size`}>{READING_STRINGS.size}</p>
+          <div role="group" aria-labelledby={`${menu}-size`} className={styles.sizes}>
+            {textSizes.map(row => <button type="button" key={row.id} aria-pressed={prefs.size === row.id} data-size={row.id} onClick={() => setPrefs({ size: row.id })}>
+              <span className="toolbar-menu-sample" lang="he" aria-hidden="true">א</span><span>{row.label}</span></button>)}
+          </div>
+          <div role="group" aria-label={READING_STRINGS.options} className={styles.menuActions}>
+            {compare && <button type="button" data-testid="week-compare" onClick={() => closeOptions(() => { const button = optionsButton.current; if (button) compare(verseInView(), "compare", button); })}>{READING_STRINGS.compare}</button>}
+            <button type="button" aria-pressed={notes} data-testid="week-commentaries" onClick={() => closeOptions(() => setNotes(value => !value))}>Study notes</button>
+            <div className={styles.menuSave} onClickCapture={event => { if ((event.target as Element).closest("button")) closeOptions(); }}>{saveButton(ranges, line)}</div>
+            <button type="button" data-testid="week-copy-link" onClick={() => closeOptions(() => void copyLink())}>{READING_STRINGS.copyLink}</button>
+          </div>
+        </div>}
+      </Sheet>
     </div>
     {notes ? <div className={styles.notes} data-week-commentaries="">{commentaries(passage)}</div>
       : error !== null ? <LoadFailed status={error} onRetry={retry} />

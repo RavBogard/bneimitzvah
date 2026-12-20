@@ -137,6 +137,7 @@ test("at a 200% root font on a Pixel 7 the reading, its Find a reading field and
     expect(control && control.x >= 0 && control.x + control.width <= size.view, `${name} is inside the screen`).toBe(true);
   }
   await page.getByTestId("reading-tab-read").click();
+  await page.getByTestId("week-options").click();
   await page.getByTestId("week-change-verses").click();
   await expect(page.locator("[data-week-choose] [data-verse-ref]").first()).toBeVisible();
   size = await fits(); expect(size.scroll, "Read").toBeLessThanOrEqual(size.view);

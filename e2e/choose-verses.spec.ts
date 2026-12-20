@@ -60,7 +60,7 @@ test("choose verses from the text, separated groups with the live count, then sa
   // Not choosing: a word still plays in Lein, and nothing offers a selection.
   await expect(bar(page)).toHaveCount(0);
   await expect(page.locator(".study-verses [data-word-index][role=\"button\"]").first()).toBeVisible();
-  // The passage's own Save pill (what is on screen, or the whole portion) is in the title block until choosing starts.
+  // The passage's own Save pill (what is on screen, or the whole portion) is at the foot of the tabs until choosing starts.
   const anySave = page.locator('[data-pill="save"]');
   await expect(anySave).toHaveCount(1);
   await expect(bar(page)).toHaveCount(0);

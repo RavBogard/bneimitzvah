@@ -80,8 +80,8 @@ export function SourcesExplorer({ verses, scopes = [], onReadAround }: { verses:
     const at = scopedMatches.indexOf(focus ?? ""), next = scopedMatches[(at + direction + scopedMatches.length) % scopedMatches.length]!;
     focusVerse(next);
   };
-  return <section className={styles.explorer} aria-label="Explore all sources">
-    <header className={styles.head}><h2>Explore all</h2><p>Linked sources from Sefaria. Link counts help you choose where to begin. They do not measure importance.</p></header>
+  return <section className={styles.explorer} aria-label="Everything linked">
+    <header className={styles.head}><h2>Everything linked</h2><p>Linked sources from Sefaria. Link counts help you choose where to begin. They do not measure importance.</p></header>
     {options.length > 1 && <label className={styles.scope}>Show <select value={chosenScope.value} onChange={event => { setScope(event.target.value); setSearchRun(0); setAllMatches(false); }}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}
     {leaders.length > 0 && <section className={styles.leaders} aria-labelledby="most-discussed"><h3 id="most-discussed">Most discussed in {chosenScope.label.toLocaleLowerCase()}</h3><div className={styles.leaderList} role="group" aria-label="Most discussed verses">
       {leaders.map(row => <button type="button" key={row.verse} onClick={() => focusVerse(row.verse)} aria-pressed={focus === row.verse}><bdi dir="ltr">{row.verse}</bdi><span>{SUBJECTS[row.verse] ?? "Linked sources"} · {row.links} links</span></button>)}
@@ -106,6 +106,6 @@ export function SourcesExplorer({ verses, scopes = [], onReadAround }: { verses:
       </article>)}
       {answer && !shown.length && <p className={styles.status}>No source matches this filter here.</p>}
     </section>
-    {answer && <><p className={styles.status}><a href={answer.sefariaUrl} target="_blank" rel="noopener noreferrer">All linked sources on Sefaria</a></p><ShelfLinksCredit productName={answer.productName} label="Explore all" /></>}
+    {answer && <><p className={styles.status}><a href={answer.sefariaUrl} target="_blank" rel="noopener noreferrer">All linked sources on Sefaria</a></p><ShelfLinksCredit productName={answer.productName} label="Everything linked" /></>}
   </section>;
 }
