@@ -14,10 +14,14 @@ export function AiTranslation({ request, eligible }: { request: AiTranslationReq
   const [text, setText] = useState<string | null>(null);
   const [status, setStatus] = useState<number | null>(null);
   const turn = useRef(0);
+  const inFlight = useRef(false);
   const key = JSON.stringify(request);
+  const currentKey = useRef(key);
+  currentKey.current = key;
 
   useEffect(() => {
     turn.current++;
+    inFlight.current = false;
     setBusy(false);
     setText(null);
     setStatus(null);
@@ -26,8 +30,10 @@ export function AiTranslation({ request, eligible }: { request: AiTranslationReq
   if (!enabled || !identity.crc || !eligible) return null;
 
   const send = async () => {
-    if (busy || text) return;
+    if (busy || text || inFlight.current) return;
     const mine = ++turn.current;
+    const requestKey = key;
+    inFlight.current = true;
     setBusy(true);
     setStatus(null);
     try {
@@ -36,13 +42,16 @@ export function AiTranslation({ request, eligible }: { request: AiTranslationReq
         headers: { "content-type": "application/json" }, body: JSON.stringify(request),
       });
       const value = response.ok ? await response.json() as { text?: unknown } : null;
-      if (mine !== turn.current) return;
+      if (mine !== turn.current || requestKey !== currentKey.current) return;
       if (typeof value?.text === "string") setText(value.text);
       else setStatus(response.status);
     } catch {
-      if (mine === turn.current) setStatus(503);
+      if (mine === turn.current && requestKey === currentKey.current) setStatus(503);
     } finally {
-      if (mine === turn.current) setBusy(false);
+      if (mine === turn.current && requestKey === currentKey.current) {
+        inFlight.current = false;
+        setBusy(false);
+      }
     }
   };
 
