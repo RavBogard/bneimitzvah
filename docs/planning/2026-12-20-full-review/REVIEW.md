@@ -10,7 +10,7 @@ Mark each numbered item **yes**, **no** or **change**. Nothing here is built.
 
 What a person sees on arriving at torah.centralreform.org is the Overview tab of this week's portion: a small "Vayechi", a date, six controls, then five paragraphs of prose before anything else. Nothing says what the site is, who it is for, or that it teaches chanting. Chant, the thing most students come for, is the fourth of four equal tabs. A front door with doors does exist (`/home`), but on the main address nothing links to it: `/` and the logo both go to this page.
 
-1. **Give `/` a real home, for everyone, on every address.** In order:
+1. **Approved by Daniel, December 20.** **Give `/` a real home, for everyone, on every address.** In order:
    - *Yours* (signed in only): the student's reading with its next step; a parent's child; a tutor's students; the admin's Needs you. One card.
    - *This week*: the portion's name large, in Hebrew and English, the date and references, a one-sentence statement of what happens in it, and four doors named for what a person does: **What it's about · Sources · Read it · Chant it**.
    - *Learn to chant*: one card that starts the first verse.
