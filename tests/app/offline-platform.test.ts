@@ -65,7 +65,7 @@ test("/offline is never empty (D20): its heading always, and the approved empty 
   // A host that keeps nothing (a preview or an alias), and an offline origin with nothing saved: the heading and the line.
   for (const markup of [view(false, null), view(true, [])]) { expect(markup).toMatch(heading); expect(markup).toMatch(empty); }
   expect(view(true, [], true)).toContain(APPROVED.removed);
-  expect(view(true, [])).toContain('href="/read"');
+  expect(view(true, [])).toContain('<a class="button-primary" href="/">');
   expect(view(true, [])).toContain('href="/about#about-install"');
   expect(view(false, null)).not.toContain('data-testid="offline-recovery"');
   expect(view(true, [], false, false)).toContain(NEW.reconnectToSave);

@@ -4,8 +4,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SiteBar } from "../../site/site-bar";
 import { HUB_STRINGS, HubCard, HubCards, HubHeader, PartBar, type HubPart } from "../workspace/student-hub";
 import { Button, Chip, List, ListRow, PageHeader } from "../../ui";
-import { HomeDoors, LEARN_LINE, ThisWeekView, SIGNED_OUT_LINE } from "../front-door/front-door";
+import { HOME_FOOT } from "../front-door/front-door";
 import doorStyles from "../front-door/front-door.module.css";
+import { WeekBand } from "../public-reading/week-band";
+import { TAB_LABELS } from "../public-reading/reading-page";
+import { READ_TABS } from "../public-reading/urls";
+import { parashahHebrew } from "../../../lib/readings/parashah-hebrew";
+import { parashahSlug } from "../../../lib/portion-summary/reading";
 import shelfStyles from "../mine/shelf.module.css";
 import { rolePaths } from "../shell/role-home";
 import { StudyHebrew, TikkunVerse } from "../workspace/study/annotations";
@@ -151,27 +156,16 @@ function SampleWorkspace({ role, setRole }: { role: Role; setRole(role: Role): v
         <List label={name}><ListRow title={screen === "learn" ? "Try the first verse" : SAMPLE_PORTION} meta={SAMPLE_RANGE} onClick={() => go("practice")} /></List>}
     </>;
   } else if (role === "public") {
+    // `/` is this week's reading page (2026-12-20): the band, the four tabs (Chant opens the sample's practice, the others its study page), and the foot row.
     content = <div className={styles.publicHome}>
-      <ThisWeekView state={{ status: "ready", date: SAMPLE_DATE, week: SAMPLE_WEEK }} titleRef={title} label="Sample Shabbat" actions={<></>} />
-      {/* The home's four doors: Chant it opens the sample's practice, the others its study page. */}
-      <HomeDoors onOpen={tab => go(tab === "chant" ? "practice" : "study")} />
-      <div className={doorStyles.columns}>
-        <section className={doorStyles.card} aria-labelledby="sample-learn">
-          <h2 id="sample-learn" className={doorStyles.cardTitle}>Learn to chant</h2>
-          <p className={doorStyles.cardLine}>{LEARN_LINE}</p>
-          <button type="button" className={`button-start ${doorStyles.cardAction}`} onClick={() => go("learn")}>Chant your first verse</button>
-        </section>
-        <div className={doorStyles.side}>
-          <section className={doorStyles.find} aria-label="Find any reading">
-            <List><ListRow title="Find any reading" onClick={() => go("find")} /></List>
-          </section>
-          <section className={doorStyles.card} aria-labelledby="sample-sign-in">
-            <h2 id="sample-sign-in" className={doorStyles.cardTitle}>My Readings</h2>
-            <p className={doorStyles.cardLine}>{SIGNED_OUT_LINE}</p>
-            <button type="button" className={`button-hero-secondary ${doorStyles.cardAction}`} onClick={() => go("sign-in")}>Sign in</button>
-          </section>
-        </div>
-      </div>
+      <WeekBand eyebrow="Sample Shabbat" name={SAMPLE_PORTION} hebrew={parashahHebrew(parashahSlug(SAMPLE_PORTION))} hook={null} hookState="none" compact={false} state="ready"
+        headingId="sample-week-title" titleRef={title} />
+      <div className={styles.toolbar} role="group" aria-label="Sample tabs">{READ_TABS.map(tab => <Button key={tab} onClick={() => go(tab === "chant" ? "practice" : "study")}>{TAB_LABELS[tab]}</Button>)}</div>
+      <nav className={doorStyles.footRow} aria-label={HOME_FOOT.label}>
+        <Button variant="quiet" onClick={() => go("find")}>{HOME_FOOT.find}</Button>
+        <Button variant="quiet" onClick={() => go("learn")}>{HOME_FOOT.learn}</Button>
+        <Button variant="quiet" onClick={() => go("sign-in")}>{HOME_FOOT.signIn}</Button>
+      </nav>
     </div>;
   } else if (staff) {
     content = <>

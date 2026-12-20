@@ -49,13 +49,15 @@ test("on a phone, past the tabs, the title block is one sticky line of portion, 
   await expect(line).toHaveCount(0);
 });
 
-test("the title block is the name, one muted line of date and ranges, the week arrows and Change; Save is at the foot; the Change sheet holds Find a reading and All portions; Print and the blessings are at the foot", async ({ page }) => {
+test("the title block is the band with the date, the name, the week arrows and Change; Save is at the foot; the Change sheet holds Find a reading and All portions; Print and the blessings are at the foot", async ({ page }) => {
   await mockVayera(page, { mode: "ok" }, { haftarah: true });
   await page.goto(week);
   const header = page.locator("header", { has: page.locator("#public-reading-title") }).first();
   await expect(page.getByRole("heading", { level: 1, name: "Vayera", exact: true })).toBeVisible();
-  // With the Torah | Haftarah switch the line is the date alone; the switch carries the verses of the passage showing.
-  await expect(header.locator("[data-reading-ranges]")).toHaveText("Saturday, October 31, 2026");
+  // The band's eyebrow carries the date (another week's in full, 2026-12-20); with the Torah | Haftarah switch the line under the band is empty,
+  // and the switch carries the verses of the passage showing.
+  await expect(header.locator("[data-testid=this-week] time")).toHaveText("Saturday, October 31, 2026");
+  await expect(header.locator("[data-reading-ranges]")).toHaveText("");
   await expect(page.getByTestId("passage-switch").locator("[data-passage-range]")).toHaveText("Genesis 18:1–22:24");
   await expect(page.getByTestId("week-previous")).toBeVisible();
   await expect(header.getByRole("button", { name: "Change reading", exact: true })).toBeVisible();
@@ -157,7 +159,7 @@ test("choosing a portion in Chant's row opens that aliyah; a Coming up chip in C
   await sheet.locator('[data-chip-date="2026-11-07"]').click();
   await expect(moreSheet(page)).toBeHidden();
   await expect(page).toHaveURL(/date=2026-11-07/);
-  await expect(page.locator("[data-reading-ranges]")).toContainText("November 7");
+  await expect(page.locator("[data-testid=this-week] time")).toContainText("November 7");
 });
 
 test("Go to verse in Chant's row takes the reader to the first verse of that chapter", async ({ page }) => {

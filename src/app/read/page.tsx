@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PublicReading } from "../../components/portal/public-reading/view";
 import { ProductNameScope } from "../../components/portal/public-reading/product-name";
 import { pageTitle } from "../../lib/site/product-name";
-import { publicRobots } from "../../lib/site/indexing";
+import { canonicalTorahIndexing, publicRobots } from "../../lib/site/indexing";
 import { readPublicProductName } from "../../server/public-site/names";
 import { shareMetadata } from "../../lib/site/origin";
 
@@ -20,5 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ReadPage() {
-  return <ProductNameScope name={await readPublicProductName()}><PublicReading /></ProductNameScope>;
+  // This week is `/` itself (2026-12-20): plain /read names it as the canonical address where `/` is indexed.
+  return <ProductNameScope name={await readPublicProductName()}><PublicReading homeCanonical={canonicalTorahIndexing()} /></ProductNameScope>;
 }

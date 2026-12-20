@@ -29,7 +29,7 @@ export function canonicalTorahIndexing(env: Readonly<Record<string, string | und
  * the configured public routes (a trailing slash allowed; /learn/about, /learn/review and lessons keep the header).
  */
 export function noindexHeaderRule(indexing: boolean = PUBLIC_INDEXING, canonicalTorah: boolean = canonicalTorahIndexing()) {
-  // The home is indexed at / alone (2026-12-20); /home still answers but carries noindex.
+  // The home is indexed at / alone (2026-12-20); /home is now a redirect to it (next.config.ts).
   const indexable = [...INDEXABLE_PATHS, ...(canonicalTorah ? ["/recordings"] : [])];
   const routes = `(?:${indexable.map(path => path.slice(1)).join("|")})/?$`;
   const source = indexing ? `/((?!${canonicalTorah ? `${routes}|$` : routes}).*)` : "/:path*";

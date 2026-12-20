@@ -19,7 +19,7 @@ test("signed out: the brand, Beta, then This week, Readings, Learn and Sign in, 
   expect(markup.match(/data-beta-mark/g)).toHaveLength(1);
   expect(markup).toContain('data-site-bar="site"');
   for (const where of ["top", "bottom"] as const) expect(places(markup, where), where).toEqual(["week", "readings", "learn", "sign-in"]);
-  expect(links(nav(markup, "top"))).toEqual([["/read", "This week"], ["/readings", "Readings"], ["/learn", "Learn"], ["/sign-in", "Sign in"]]);
+  expect(links(nav(markup, "top"))).toEqual([["/", "This week"], ["/readings", "Readings"], ["/learn", "Learn"], ["/sign-in", "Sign in"]]);
   expect(markup).not.toContain("account-button");
 });
 
@@ -92,7 +92,7 @@ test("which place is current", () => {
     ["/read", "reading=rosh-hashanah-1", "readings"], ["/read", "ref=Genesis+1%3A1-5&kind=torah", "readings"], ["/read", "saved=00000000-0000-4000-8000-000000000000", "mine"],
     ["/readings", null, "readings"], ["/recordings", null, "readings"], ["/learn", null, "learn"], ["/learn/review", null, "learn"], ["/trope-chart", null, "learn"],
     ["/mine", null, "mine"], ["/mine/reading", null, "mine"], ["/mine/child/x", null, "mine"], ["/workspace/practice/x", null, "mine"],
-    ["/account", null, null], ["/", null, null], ["/minefield", null, null], ["/reading-list", null, null], ["/learned", null, null], ["/sign-in", null, "sign-in"],
+    ["/account", null, null], ["/", null, "week"], ["/minefield", null, null], ["/reading-list", null, null], ["/learned", null, null], ["/sign-in", null, "sign-in"],
   ];
   for (const [path, search, expected] of cases) expect(currentPlace(path, search, null, TODAY), `${path}?${search ?? ""}`).toBe(expected);
   for (const path of ["/workspace/admin", "/workspace/admin/students", "/workspace/admin/students/x/reading", "/workspace/admin/invitations", "/workspace/accounts", "/workspace/admin/settings", "/workspace/claude", "/workspace/email", "/workspace/admin/guides"]) {
@@ -112,7 +112,8 @@ test("which place is current", () => {
   const markup = bar({ signedIn: true, pathname: "/learn/review" });
   expect(nav(markup, "top").match(/aria-current="page"/g)).toHaveLength(1);
   expect(nav(markup, "bottom").match(/aria-current="page"/g)).toHaveLength(1);
-  expect(nav(bar({ pathname: "/" }), "top")).not.toContain("aria-current");
+  // `/` is this week's reading page (Daniel 2026-12-20), so This week is current there.
+  expect(nav(bar({ pathname: "/" }), "top").match(/aria-current="page"[^>]*href="\/"/g)).toHaveLength(1);
 });
 
 test("the menu's words are the approved words and nothing else", () => {

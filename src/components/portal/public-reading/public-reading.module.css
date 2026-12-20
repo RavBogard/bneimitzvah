@@ -19,6 +19,7 @@
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; min-width: 0; margin-inline-start: auto; }
 /* A Shabbat's week arrows: after the pills on a wide screen; on a phone beside the name, with the pills on the row below. */
 .after { display: flex; align-items: center; order: 2; }
+.titleLine[data-band-line]:empty { display: none; }
 .titleLine { min-height: 1.4em; margin: 0.25rem 0 0; color: var(--color-muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .readHeader .pill { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 44px; padding-inline: 0.625rem; font-size: 0.9375rem; text-decoration: none; }
 .readHeader .tools { max-width: 100%; }
@@ -130,6 +131,8 @@ main:global(.public-reading-main) > :global(.reading-workspace) { margin-top: 0;
 .chantBar > .start, .chantBar > .versesButton { flex: none; }
 .chantBar .versesButton { padding-inline: 0.75rem; }
 .chantChips { flex: 1 1 auto; min-width: 0; margin-block: 0; }
+/* Raised over the shared tabs bar's own margin, whichever stylesheet the bundle loads first. */
+.chantBar .chantChips { margin-block: 0; }
 /* Sticky rows sit under the one-line header, and a verse scrolled to stops below it. */
 :global(html[data-reading-line]) { scroll-padding-top: calc(var(--reading-line-h, 0px) + 4rem); }
 :global(html[data-reading-line] [data-section-tabs]) { top: var(--reading-line-h, 0px); }

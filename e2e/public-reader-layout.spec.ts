@@ -23,6 +23,7 @@ const LATENCY = 120;
 const ALIYOT = [["1", "Genesis 1:1-2:3"], ["2", "Genesis 2:4-19"], ["3", "Genesis 2:20-3:21"], ["4", "Genesis 3:22-4:18"], ["5", "Genesis 4:19-5:24"], ["6", "Genesis 5:25-6:4"], ["7", "Genesis 6:5-8"], ["M", "Genesis 6:5-8"]];
 // The home's normal week: a portion with a guide and so a hook (the portion's own guide file from the repository).
 const NOACH_GUIDE = JSON.parse(readFileSync("src/server/guide-admin/weekly/noach.json", "utf8"));
+const NOACH_TORAH = ["Genesis 6:9-11:32"];
 async function mock(page: Page, latency = LATENCY, aliyot = false, parashah = "Synthetic") {
   // Layout and keyboard tests use synthetic text without source audio. Keep
   // live Shermet metadata out; first-tap voice discovery is tested separately.
@@ -32,9 +33,11 @@ async function mock(page: Page, latency = LATENCY, aliyot = false, parashah = "S
     await new Promise(resolve => setTimeout(resolve, latency));
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }).catch(() => {});
     if (url.pathname === "/api/public/aliyot") return aliyot ? json({ date: q.get("date"), parashah: "Synthetic", full: ALIYOT.map(([n, ref]) => ({ n, ref })), triennial: null }) : json({ error: "unavailable" }, 503);
-    const kind = q.get("kind") as "torah" | "haftarah", ranges = q.has("ref") ? q.get("ref")!.split("; ") : week[kind];
+    // The home's week reads Noach's own verses, so its guide's sources fall inside the reading as they do in production.
+    const torah = parashah === "Noach" ? NOACH_TORAH : week.torah;
+    const kind = q.get("kind") as "torah" | "haftarah", ranges = q.has("ref") ? q.get("ref")!.split("; ") : kind === "torah" ? torah : week[kind];
     if (url.pathname === "/api/public/reading") {
-      if (q.has("date")) return json({ date: q.get("date"), parashah, fetchedAt: 0, listening: { pocketTorah: false }, torah: passageOf(week.torah, "torah"), haftarah: passageOf(week.haftarah, "haftarah") });
+      if (q.has("date")) return json({ date: q.get("date"), parashah, fetchedAt: 0, listening: { pocketTorah: false }, torah: passageOf(torah, "torah"), haftarah: passageOf(week.haftarah, "haftarah") });
       return json({ ref: q.get("ref"), kind, passage: passageOf(ranges, kind), listening: { pocketTorah: false } });
     }
     if (url.pathname === "/api/public/text") {
@@ -86,22 +89,20 @@ async function measure(page: Page, address: string, aliyot = false) {
   return { shifts, value: cls(shifts) };
 }
 
-test("/ (the home) does not jump while the week and the calendar arrive (CLS at most 0.07 at 4x CPU)", async ({ page }) => {
+test("/ (the week itself) does not jump while the week, its guide and the account arrive (CLS at most 0.07 at 4x CPU)", async ({ page }) => {
   test.setTimeout(90_000);
   const client = await page.context().newCDPSession(page);
   await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await watchShifts(page);
   // The normal week, with a hook: a week with no hook lets the band shrink once it has answered (2026-12-20 spec, front-door.spec), on purpose.
   await mock(page, LATENCY, false, "Noach");
-  await page.route("**/api/session", route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "unauthenticated" }) }));
-  await page.route("**/api/public/calendar", async route => {
+  await page.route("**/api/session", async route => {
     await new Promise(resolve => setTimeout(resolve, LATENCY));
-    const rows = Array.from({ length: 66 }, (_, i) => ({ date: new Date(Date.UTC(2026, 9, 24 + 7 * i)).toISOString().slice(0, 10), name: "Synthetic", kind: "regular" }));
-    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ today: rows[0].date, rows }) }).catch(() => {});
+    await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "unauthenticated" }) }).catch(() => {});
   });
   await page.goto("/");
-  await expect(page.locator("[data-chip-date]").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("week-hook")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('[data-testid="home-foot"][data-foot-state="ready"]')).toBeAttached({ timeout: 30_000 });
   await page.waitForTimeout(2000);
   const shifts = await page.evaluate(() => (window as unknown as { __shifts: Shift[] }).__shifts);
   await client.send("Emulation.setCPUThrottlingRate", { rate: 1 });

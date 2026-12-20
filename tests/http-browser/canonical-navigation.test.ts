@@ -175,7 +175,7 @@ for (const canonical of [BEIT, TORAH]) {
       } finally { closed = true; await context.close(); }
     });
 
-    test("each host's root is the home on the canonical origin, and /home keeps answering there (2026-12-20)", async () => {
+    test("each host's root is the home on the canonical origin, and /home redirects to it there (2026-12-20)", async () => {
       for (const method of ["GET", "HEAD"]) for (const path of ["/", "/?state=synthetic-private"]) for (const origin of [TORAH, BEIT]) {
         const root = await exchange(path, new URL(origin).host, method);
         if (origin === canonical) { expect(root.status).toBe(200); expect(root.headers.has("location")).toBe(false); }
@@ -183,7 +183,8 @@ for (const canonical of [BEIT, TORAH]) {
         expect(root.headers.has("set-cookie")).toBe(false); await root.body?.cancel();
       }
       const home = await exchange("/home", new URL(canonical).host);
-      expect(home.status).toBe(200); expect(home.headers.has("location")).toBe(false); await home.body?.cancel();
+      // `/` is the week itself (Daniel 2026-12-20), so the old /home address is a temporary redirect to it, with no fragment of its own.
+      expect(home.status).toBe(307); expect(new URL(home.headers.get("location")!, canonical).pathname).toBe("/"); expect(home.headers.get("location")).not.toContain("#"); await home.body?.cancel();
       const read = await exchange("/account", new URL(TORAH).host);
       if (canonical === TORAH) { expect(read.status).toBe(200); expect(read.headers.has("location")).toBe(false); }
       else expect(read.headers.get("location")).toBe(canonical + "/#home");

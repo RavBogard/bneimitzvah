@@ -36,5 +36,7 @@ test("the public reading is open to signed-out visitors, never asks for a sessio
   expect(robotsText).toMatch(/^Disallow: \/$/im);
   const home = await page.goto("/");
   expect(home?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
-  await expect(page.getByTestId("door-chant")).toHaveAttribute("href", "/read?step=chant");
+  // `/` is the week itself (2026-12-20); unconfigured, the reading fails and the foot still offers Learn to chant.
+  await expect(page.getByTestId("this-week")).toBeVisible();
+  await expect(page.getByTestId("home-foot").locator('[data-foot="learn"]')).toHaveAttribute("href", "/learn");
 });

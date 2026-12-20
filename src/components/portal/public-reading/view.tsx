@@ -59,7 +59,9 @@ import { rareTropeNote, rareTropesIn } from "../../../lib/readings/rare-tropes";
 import styles from "./public-reading.module.css";
 import drillStyles from "./translate-drill.module.css";
 import { SiteBar } from "../../site/site-bar";
-import { Overview, Sources, useAddressBack, usePortionGuide } from "./week-home";
+import { guideHook, Overview, Sources, useAddressBack, usePortionGuide } from "./week-home";
+import { weekEyebrow, type WeekHook } from "./week-band";
+import { parashahHebrew } from "../../../lib/readings/parashah-hebrew";
 import { LoadFailed, type ReadingRequest } from "./week-passage";
 import { useRefSource } from "./week-text";
 import { AllPortions, WeekArrows } from "./week-nav";
@@ -84,14 +86,17 @@ export type LabelledSource = Readonly<{ label: string; source: PublicSource }>;
  * the Torah or the Prophets, with the same text, translation, recordings and study tools students use, and
  * nothing about anyone. Every reading is one page with the tabs Overview, Sources, Read and Chant (2026-12-19); a tab with nothing to
  * show does not appear. The address forms are in urls.ts (`readAddress`). */
-export function PublicReading() {
-  const [address, setAddress] = useState<ReadAddress | null>(null), [back, setBack] = useState<SaveReturn>(NO_SAVE_RETURN);
-  useEffect(() => { setAddress(parseReadAddress(window.location.search)); setBack(parseSaveReturn(window.location.search)); }, []);
-  return !address ? <Shell title={WEEK_TITLE} settled={false}><ReadHeader name="Loading the reading" line="" loading /><ReadingBlock /></Shell>
+export function PublicReading({ homeCanonical = false }: {
+  /** Where `/` is indexed (CRC Torah's canonical origin), plain /read (this week) names `/` as its canonical address (2026-12-20). */ homeCanonical?: boolean } = {}) {
+  const [address, setAddress] = useState<ReadAddress | null>(null), [back, setBack] = useState<SaveReturn>(NO_SAVE_RETURN), [plain, setPlain] = useState(false);
+  useEffect(() => { setAddress(parseReadAddress(window.location.search)); setBack(parseSaveReturn(window.location.search)); setPlain(window.location.search === ""); }, []);
+  return <>{homeCanonical && plain && <link rel="canonical" href={`${window.location.origin}/`} />}{!address ? <Shell title={WEEK_TITLE} settled={false}>
+    {/* Most addresses are a Shabbat's: until the address is read, the compact band holds the header's place. */}
+    <ReadHeader name="Loading the reading" line="" loading band={LOADING_BAND} /><ReadingBlock /></Shell>
     : address.target?.mode === "week" ? <WeekReading initial={address.target} verse={address.verse} saveReturn={back} pick={address.pick} step={address.step} passage={address.passage ?? null} />
       : address.target?.mode === "saved" ? <SavedReadingPage id={address.target.id} verse={address.verse} learner={address.target.learner ?? null} step={address.step} />
         : address.target ? <ChosenReading target={address.target} verse={address.verse} saveReturn={back} step={address.step} />
-          : <Unavailable />;
+          : <Unavailable />}</>;
 }
 
 /** The lens a tab reads in (2026-12-19): Chant is Lein; Overview, Sources and Read are Study (their word cards and Read's Commentaries). No lens is
@@ -101,6 +106,7 @@ export function TabLens({ chant, children }: { chant: boolean; children: ReactNo
 }
 
 const NO_SAVE_RETURN: SaveReturn = Object.freeze({ choose: null, offer: false });
+const LOADING_BAND = Object.freeze({ eyebrow: null, hebrew: null, hook: null, hookState: "none" as const, compact: true });
 /**
  * The way back from sign-in for one reading (N20): the reading's address with the verse the reader is on, and for Save the
  * offer (with a selection's verses). `offer` is spent by the first Save that asks: the passage's own Save when nothing was
@@ -148,18 +154,22 @@ export function useDocumentTitle(text: string) {
 /** `signedIn`: the page already verified the session (a member's own saved reading); public modes never ask, and offer Sign in.
  * `settled`: the reading above has stopped growing. The Save card is added only then, below the reading, so it never sits where the
  * reading is about to arrive and moves under a reader's eyes (D3). */
-export function Shell({ title, children, signedIn: verified = false, back, settled = true }: { title: string; children: ReactNode; signedIn?: boolean; back?: () => string | null; settled?: boolean }) {
-  useDocumentTitle(readTitle(title, useProductName()));
+export function Shell({ title, children, signedIn: verified = false, back, settled = true, home }: { title: string; children: ReactNode; signedIn?: boolean; back?: () => string | null; settled?: boolean;
+  /** At `/` (2026-12-20): the tab says the product name alone, the site bar shows what the page found out about the visitor, and the foot's own
+   * Sign in stands for the Save card. */
+  home?: Pick<WeekHome, "signedIn"> }) {
+  const productName = useProductName();
+  useDocumentTitle(home ? productName : readTitle(title, productName));
   // A person this browser last saw signed in is never asked to sign in: the hint decides the card as it decides the site bar.
   const signedIn = useSyncExternalStore(subscribeToIdentityHint, signedInHint, () => false) || verified;
   return <div className="portal-shell">
     {/* Where there is a reading on the page, "Skip to the reading" lands on it (the dock and the words are then its first stops), not at the top of the page it already is at; without one, on the page's main. */}
     <a className="skip-link" href="#public-reading-main" onClick={event => { const text = document.querySelector<HTMLElement>("[data-reading-text]"); if (!text) return; event.preventDefault(); text.focus({ preventScroll: true }); text.scrollIntoView({ block: "start" }); }}>Skip to the reading</a>
-    <SiteBar signedIn={verified || undefined} back={back} />
+    <SiteBar signedIn={home ? home.signedIn : verified || undefined} back={back} />
     <main id="public-reading-main" className="workspace-main public-reading-main">
       <div className="reading-workspace reading-with-work"><section aria-labelledby="public-reading-title">
         {children}
-        {!signedIn && settled && <section className={styles.signIn} aria-labelledby="public-sign-in-heading" data-testid="public-sign-in">
+        {!signedIn && settled && !home && <section className={styles.signIn} aria-labelledby="public-sign-in-heading" data-testid="public-sign-in">
           <h2 id="public-sign-in-heading">Save this reading</h2>
           <p>Sign in to keep this reading, your place and your preferred commentaries. Everything on this page is open to anyone.</p>
           <ReturnSignInLink className="button-start" back={back}>Sign in</ReturnSignInLink>
@@ -214,9 +224,22 @@ export const tabInAddress = (tab: ReadTab, fallback: ReadTab, placed: boolean): 
 const NO_VERSES: readonly string[] = Object.freeze([]);
 const expandOr = (ranges: readonly string[] | undefined, kind: StudyKind) => { try { return ranges ? expandReadingRanges(ranges, kind, TANAKH_VERSE_COUNTS) : NO_VERSES; } catch { return NO_VERSES; } };
 
+/**
+ * What `/` adds around this week's reading page (Daniel, 2026-12-20: every address opens the week itself, with no separate home): what the page found
+ * out about the visitor for the site bar, the signed-in person's own card on the band above the week, and the foot row after the Overview.
+ */
+export type WeekHome = Readonly<{ signedIn: boolean | undefined; before?: ReactNode; foot?: ReactNode }>;
+/** This Shabbat's reading page at `/`: Overview first. A tab or a week chosen here moves the address to /read as the page does; Back returns to `/`. */
+export function HomeWeek({ home }: { home: WeekHome }) {
+  return <WeekReading initial={HOME_TARGET} verse={null} saveReturn={NO_SAVE_RETURN} passage={null} home={home} />;
+}
+const HOME_TARGET: Extract<ReadTarget, { mode: "week" }> = Object.freeze({ mode: "week", date: null, kind: null });
+/** This week's plain reading address is `/` on the home: the page's own address for it (`/read`) would leave the home on a reload. */
+const homeAddress = (address: string, home: boolean) => home && address === "/read" ? "/" : address;
+
 /** A Shabbat's parashah and haftarah, by date, with week-by-week browsing. */
-function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: initialStep, passage: initialPassage }: { initial: Extract<ReadTarget, { mode: "week" }>; verse: number | null; saveReturn: SaveReturn; pick?: PortionPick; step?: ReadTab;
-  /** The passage link (`passage=`): opens Read with those verses chosen, for the Shabbat the address names. */ passage: string | null }) {
+function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: initialStep, passage: initialPassage, home }: { initial: Extract<ReadTarget, { mode: "week" }>; verse: number | null; saveReturn: SaveReturn; pick?: PortionPick; step?: ReadTab;
+  /** The passage link (`passage=`): opens Read with those verses chosen, for the Shabbat the address names. */ passage: string | null; home?: WeekHome }) {
   const today = useToday(), [date, setDate] = useState<string | null>(null), starter = useStarter();
   const [week, setWeek] = useState<{ date: string; value?: PublicWeek; error?: number } | null>(null), [retry, setRetry] = useState(0);
   const [kind, setKind] = useState<StudyKind | null>(initial.kind), [linked, setLinked] = useState(verse), [choosing, setChoosing] = useState(false);
@@ -292,9 +315,9 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
   // One Shabbat at a time; its address is shareable (and this week on its first tab is plain /read). A tab or a week the reader chose is a new history entry, so Back returns to the last one.
   useEffect(() => {
     if (!date || !today) return;
-    const address = readAddress({ mode: "week", date, kind: kind === "haftarah" ? "haftarah" : null }, { today, verse: linked, pick: addressPick, step: stepNow, passage: readPassage });
+    const address = homeAddress(readAddress({ mode: "week", date, kind: kind === "haftarah" ? "haftarah" : null }, { today, verse: linked, pick: addressPick, step: stepNow, passage: readPassage }), Boolean(home));
     if (pushNext.current) { pushNext.current = false; pushAddress(address); } else replaceAddress(address);
-  }, [date, today, kind, linked, addressPick, stepNow, readPassage]);
+  }, [date, today, kind, linked, addressPick, stepNow, readPassage]); // eslint-disable-line react-hooks/exhaustive-deps
   // The sections the Torah is read in: the full portion's aliyot, or the triennial reading's own.
   const sectionRows = useMemo(() => portions ? division === "triennial" ? portions.triennial?.aliyot : portions.full : undefined, [portions, division]);
   // The reader is ready to be shown once the aliyot have answered (so the first page is a section, never one that is then replaced) and the triennial text, if asked for, is here.
@@ -357,10 +380,20 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
     if (sectionOfPick(next)) setSeq(value => value + 1);
   }} /> : undefined;
 
-  return <MoreScope><Shell title={WEEK_TITLE} back={back.here} settled={weekShown}>
+  // The band (2026-12-20): the Overview carries the hook under the name, holding its room until the guide has answered; the other tabs are compact.
+  // Before the week has answered the tab asked for decides, so the band does not change size when the tabs arrive.
+  const overviewShown = current ? tab === "overview" : asked === undefined || asked === "overview";
+  // At `/` the person's own card and the foot row go with this Shabbat's first tab (the Overview, or Read for a week with no guide): another week
+  // or another tab has moved the address to /read.
+  const homeTab = Boolean(home) && (!date || date === today) && (current ? tab === fallback : asked === undefined || asked === "overview");
+  const hookText = guideHook(guide.guide.answer), hook: WeekHook | null = hookText && guide.guide.answer ? { text: hookText, rabbiName: guide.guide.answer.rabbiName } : null;
+  const hookState = hook ? "shown" as const : week?.error || (current && (!place || guide.guide.answer || (!guide.guide.loading && !guide.guide.failed))) ? "none" as const : "pending" as const;
+  return <MoreScope><Shell title={WEEK_TITLE} back={back.here} settled={weekShown} home={home}>
     <ReadHeader name={current ? title : week?.error ? "Reading unavailable" : "Loading the reading"} loading={!current && !week?.error} note={save.note}
-      // With the Torah | Haftarah switch the line is the date alone: the switch says which passage is showing and carries its verses.
-      line={date ? <><time dateTime={date}>{longDate(date)}</time>{sources.length < 2 && <>{current?.torah && <> · Torah <bdi dir="ltr">{displayRange(current.torah.ranges)}</bdi></>}{current?.haftarah && <> · Haftarah <bdi dir="ltr">{displayRange(current.haftarah.ranges)}</bdi></>}</>}<OfflinePill /></> : ""}
+      band={{ eyebrow: weekEyebrow(date, today), hebrew: current?.parashah ? parashahHebrew(parashahSlug(current.parashah)) : null, hook, hookState, compact: !overviewShown,
+        failed: Boolean(week?.error), loadingName: "Loading the reading", before: homeTab ? home?.before : undefined }}
+      // The band's eyebrow carries the date; under it the line says the verses only where there is no Torah | Haftarah switch to say them.
+      line={sources.length < 2 && (current?.torah || current?.haftarah) ? <>{current?.torah && <>Torah <bdi dir="ltr">{displayRange(current.torah.ranges)}</bdi></>}{current?.torah && current?.haftarah && " · "}{current?.haftarah && <>Haftarah <bdi dir="ltr">{displayRange(current.haftarah.ranges)}</bdi></>}<OfflinePill /></> : <OfflinePill />}
       after={date ? <WeekArrows date={date} today={today} onWeek={toWeek} /> : undefined} sheetExtra={close => <AllPortions today={today} close={close} />}
       switcher={<PassageSwitch labels={sources.map(row => ({ label: row.label, kind: row.source.passage.kind }))} index={index} onIndex={toPassage} shown={shown ? displayRange(shown.ranges) : undefined} />} />
     {save.sheet}
@@ -375,7 +408,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
       {!current.torah && current.parashah && <p className="field-help">This Shabbat’s Torah reading isn’t shown here. The haftarah is below.</p>}
       <TabLens chant={false}>
         {place && <TabPanel which="overview" tab={tab} opened={opened}>
-          <Overview summary={summary} guide={guide.guide} rows={place.rows} sections={guide.sections} slug={place.slug} picks={guide.picks} allVerses={place.verses} onAliyah={toAliyah} />
+          <Overview summary={summary} guide={guide.guide} rows={place.rows} sections={guide.sections} slug={place.slug} picks={guide.picks} allVerses={place.verses} onAliyah={toAliyah} hookInBand />
         </TabPanel>}
         {place && <TabPanel which="sources" tab={tab} opened={opened}><Sources allVerses={place.verses} scopes={studyScopes} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse} /></TabPanel>}
         <TabPanel which="read" tab={tab} opened={opened}>
@@ -405,6 +438,8 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
     </ReadingBlock>
     {/* After the room the reading keeps, so it never moves while the text arrives. */}
     {current && sources.length > 0 && !choosing && save.pill && <ReadingSave pill={save.pill} />}
+    {/* The home's foot (2026-12-20): Find a reading, Learn to chant and Sign in or My Readings, after the Overview (or the week's first tab). */}
+    {homeTab && home?.foot}
   </Shell></MoreScope>;
 }
 

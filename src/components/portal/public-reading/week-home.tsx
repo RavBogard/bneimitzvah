@@ -98,10 +98,14 @@ export function usePortionGuide(slug: string | null, date: string | null, allVer
 }
 export type PortionGuide = ReturnType<typeof usePortionGuide>;
 
-/** Overview: the summary (an approved one, else the guide's labeled draft), then the aliyot, each opening Read there and offering Chant there. */
-export function Overview({ summary, guide, rows, sections, slug, picks, allVerses, onAliyah }: {
+/**
+ * Overview: the summary (an approved one, else the guide's labeled draft), "Threads to take up", then the seven aliyot at full width under them (Daniel,
+ * 2026-12-20: never a side column), each opening Read there and offering Chant there. `hookInBand`: a Shabbat's page carries the hook on its band,
+ * so the body does not say it again.
+ */
+export function Overview({ summary, guide, rows, sections, slug, picks, allVerses, onAliyah, hookInBand = false }: {
   summary: ApprovedPortionSummary | null; guide: WeeklyGuideState; rows: readonly SectionRow[] | null; sections: readonly Section[]; slug: string;
-  picks: readonly WeeklyStudyHighlight[]; allVerses: readonly string[]; onAliyah(n: string, tab: "read" | "chant"): void;
+  picks: readonly WeeklyStudyHighlight[]; allVerses: readonly string[]; onAliyah(n: string, tab: "read" | "chant"): void; hookInBand?: boolean;
 }) {
   const shortName = useIdentity().shortName, draft = summary ? null : guide.answer;
   const label = draft ? { origin: "claude" as const, reviewed: false, rabbiName: draft.rabbiName } : null;
@@ -112,10 +116,9 @@ export function Overview({ summary, guide, rows, sections, slug, picks, allVerse
     line: summary ? summary.outline.find(item => String(item.aliyah) === row.n)?.line ?? null : draft?.guide.aliyot[Number(row.n) - 1] ?? null,
     sources: picks.filter(item => { const at = allVerses.indexOf(item.verse); return at >= row.start && at < row.end; }).length,
   }));
-  const hook = guideHook(guide.answer), split = prose ? splitThreads(prose) : null, id = useId();
+  const hook = hookInBand ? null : guideHook(guide.answer), split = prose ? splitThreads(prose) : null, id = useId();
   const draftLabel = guide.answer ? <p className={styles.label} data-guide-label="claude-draft">{guideLabelText({ origin: "claude", reviewed: false, rabbiName: guide.answer.rabbiName }, shortName)}</p> : null;
-  // From 1000px the aliyot are a column at the right that stays in view while the summary scrolls; below it they follow the summary, as before.
-  return <div className={styles.overview} data-has-aliyot={(prose || hook) && (aliyot.length > 0 || lines.length > 0) ? "" : undefined}>
+  return <div className={styles.overview}>
     <div className={styles.overviewMain}>
     {/* The hook: one sentence in larger type, with the guide's label beneath it (Claude wrote it, and it is not yet reviewed). */}
     {hook && <div className={styles.ledeBlock}><p className={styles.lede} data-testid="week-hook">{hook}</p>{draftLabel}</div>}
@@ -130,7 +133,8 @@ export function Overview({ summary, guide, rows, sections, slug, picks, allVerse
     </div>}
     {guide.loading && !prose && <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesLoading}</p>}
     </div>
-    {aliyot.length > 0 ? <div className={styles.overviewAliyot}>
+    {/* The aliyot wait for the guide (or its failure), so the story arriving above them never pushes them down the page. */}
+    {guide.loading && !prose ? null : aliyot.length > 0 ? <div className={styles.overviewAliyot}>
     <h2 className={styles.sectionHeading}>{HOME_STRINGS.aliyot}</h2>
     <ol className={styles.aliyot}>
       {aliyot.map(row => <li key={row.n} className={styles.aliyahRow}>

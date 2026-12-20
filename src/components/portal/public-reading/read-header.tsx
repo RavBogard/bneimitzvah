@@ -4,6 +4,7 @@ import { Sheet } from "../../ui";
 import { FindReading } from "../find-reading/find-reading";
 import { goToReading } from "./heading-focus";
 import { ReaderTitle, type Pill } from "./reader-title";
+import { WeekBand } from "./week-band";
 import styles from "./public-reading.module.css";
 
 /**
@@ -40,15 +41,24 @@ export function MoreScope({ initiallyOpen = false, children }: { initiallyOpen?:
 export const CHANGE_LABEL = "Change reading";
 /** A magnifier: find another reading. */
 const CHANGE_ICON = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.2 15.2 20 20";
-export function ReadHeader({ name, line, pills = [], note, loading, after, sheetExtra, switcher }: { name: string; line: ReactNode; pills?: readonly Pill[]; note?: ReactNode; loading?: boolean;
+export function ReadHeader({ name, line, pills = [], note, loading, after, sheetExtra, switcher, band }: { name: string; line: ReactNode; pills?: readonly Pill[]; note?: ReactNode; loading?: boolean;
   /** Beside Change (a Shabbat's week arrows), and in the sheet after Find a reading (its All portions); `close` closes the sheet, then runs what follows. */
-  after?: ReactNode; sheetExtra?(close: (then?: () => void) => void): ReactNode; switcher?: ReactNode }) {
+  after?: ReactNode; sheetExtra?(close: (then?: () => void) => void): ReactNode; switcher?: ReactNode;
+  /** A Shabbat's page (2026-12-20): the title block is the lake band, with the week controls and Change on it; `line` and the switch sit under it. */
+  band?: Omit<Parameters<typeof WeekBand>[0], "name" | "controls" | "state"> & { failed?: boolean } }) {
   const host = useMore();
   // Change is an icon beside the week arrows (spec 2026-12-20 B): the title block keeps the name, its line and what acts on a saved reading.
   const change = <button type="button" className={styles.changeIcon} data-pill="change" data-more-button="" aria-label={CHANGE_LABEL} aria-haspopup="dialog" disabled={!host} onClick={() => host?.show()}>
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d={CHANGE_ICON} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button>;
-  return <header className={styles.readHeader} data-quiet="">
-    <ReaderTitle name={name} line={line} pills={pills} loading={loading} note={note} after={<span className={styles.afterGroup}>{after}{change}</span>} />
+  const controls = <span className={styles.afterGroup}>{after}{change}</span>;
+  return <header className={styles.readHeader} data-quiet="" data-band={band ? "" : undefined}>
+    {band ? <>
+      <WeekBand eyebrow={band.eyebrow} hebrew={band.hebrew} hook={band.hook} hookState={band.hookState} compact={band.compact} loadingName={band.loadingName} before={band.before}
+        name={name} state={loading ? "pending" : band.failed ? "failed" : "ready"} controls={controls} />
+      {/* Empty (no verses to say and not offline) it takes no room: see .titleLine[data-band-line]:empty. */}
+      <p className={styles.titleLine} data-reading-ranges="" data-band-line="">{line}</p>
+      {note}
+    </> : <ReaderTitle name={name} line={line} pills={pills} loading={loading} note={note} after={controls} />}
     {switcher}
     {host && <Sheet open={host.open} onClose={() => host.close()} title={CHANGE_LABEL} closeLabel="Close">
       <div className={styles.moreList} data-more-sheet="">

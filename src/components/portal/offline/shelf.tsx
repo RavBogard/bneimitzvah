@@ -27,7 +27,7 @@ const displayRange = (ranges: string) => ranges.replace(/(\d)-(\d)/g, "$1–$2")
 // The service-course pack (2.0 SC6, W14) and the evening lessons' text (2.0 SC7, signed-in CRC people only) open the service course and
 // are named by A7 off.packLabel.
 const service = (pack: Pack) => pack.descriptor.type === "service" || pack.descriptor.type === "evening";
-const target = (pack: Pack) => pack.descriptor.type === "week" ? "/read" : pack.descriptor.type === "ref" ? readAddress({ mode: "ref", ref: pack.descriptor.ref, kind: pack.descriptor.kind })
+const target = (pack: Pack) => pack.descriptor.type === "week" ? "/" : pack.descriptor.type === "ref" ? readAddress({ mode: "ref", ref: pack.descriptor.ref, kind: pack.descriptor.kind })
   : service(pack) ? "/learn/service" : "/learn";
 const label = (pack: Pack) => pack.descriptor.type === "course" ? APPROVED.courseLabel : service(pack) ? APPROVED.servicePackLabel
   : pack.descriptor.type === "ref" ? pack.label || `${pack.descriptor.kind === "torah" ? "Torah" : "Haftarah"} ${displayRange(pack.descriptor.ref)}`
@@ -78,7 +78,7 @@ export function OfflineShelfView(props: Readonly<{ live: boolean | null; packs: 
       </li>)}</ul> : <>{empty}
         <p className="field-help" role="status" data-testid="offline-recovery">{online ? installed ? NEW.saveThisWeek : NEW.installToSave : NEW.reconnectToSave}</p>
         {online && <div className={styles.shelfActions}>
-          <a className="button-primary" href="/read">{NEW.openThisWeek}</a>
+          <a className="button-primary" href="/">{NEW.openThisWeek}</a>
           <a className="button-secondary" href="/about#about-install">{NEW.installHelp}</a>
         </div>}
       </>)}

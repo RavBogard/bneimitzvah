@@ -36,6 +36,8 @@ test("CRC Torah alone adds its public home at / and recordings library without c
   expect(noindexHeaderRule(true, false).source).not.toContain("recordings");
   expect(sitemapPaths(ORIGIN)).toEqual(expect.arrayContaining(["/", "/recordings"]));
   expect(sitemapPaths(ORIGIN)).not.toContain("/home");
+  expect(sitemapPaths(ORIGIN)[0]).toBe("/");
+  expect(sitemapPaths(ORIGIN)).not.toContain("/read");
   expect(sitemapPaths("https://torah.example.test")).not.toEqual(expect.arrayContaining(["/recordings"]));
 });
 
@@ -79,13 +81,12 @@ test("with the switch on, only /read, /learn and /trope-chart are indexable; lea
   expect((await import("../../src/app/connect/page")).metadata.robots).toEqual({ index: false, follow: false });
 });
 
-test("canonical Torah indexes only the queryless public home at /, and /home answers with noindex", async () => {
+test("canonical Torah indexes only the queryless public home at /, and /home is a redirect to it", async () => {
   vi.stubEnv("PORTAL_ENVIRONMENT", "production"); vi.stubEnv("PORTAL_DEPLOYMENT", "production"); vi.stubEnv("BETTER_AUTH_URL", ORIGIN);
-  const root = await import("../../src/app/page"), home = await import("../../src/app/home/page");
+  const root = await import("../../src/app/page");
   expect((await root.generateMetadata({ searchParams: Promise.resolve({}) })).robots).toEqual({ index: true, follow: true });
   expect((await root.generateMetadata({ searchParams: Promise.resolve({ return: "private" }) })).robots).toBeUndefined();
-  expect((await home.generateMetadata({ searchParams: Promise.resolve({}) })).robots).toEqual(NOINDEX_META);
-  expect((await home.generateMetadata({ searchParams: Promise.resolve({ return: "private" }) })).robots).toEqual(NOINDEX_META);
+  expect(await nextConfig.redirects!()).toContainEqual(expect.objectContaining({ source: "/home", destination: "/" }));
 });
 
 test("every public page title ends with the product name read through the reader, not a literal", async () => {
@@ -132,7 +133,8 @@ test("the sitemap lists the three routes and the weekly parashot on the canonica
   for (const path of paths) expect(path).not.toMatch(/saved=|workspace|account|sign-in|api\/|connect|honoree|invitations/);
   const entries = sitemapEntries(ORIGIN);
   expect(entries.every(entry => entry.url.startsWith(`${ORIGIN}/`))).toBe(true);
-  expect(entries).toHaveLength(paths.length + 2);
+  // CRC Torah adds / and /recordings and leaves out plain /read, which names / as its canonical.
+  expect(entries).toHaveLength(paths.length + 1);
   expect(sitemapEntries(null)).toEqual([]);
 });
 
@@ -176,7 +178,7 @@ test("social previews use the selected origin and public site name on every shar
       expect(meta.openGraph).toMatchObject({ siteName: "Example Torah", title: meta.title, description: meta.description });
       expect(meta.twitter).toMatchObject({ card: "summary_large_image", title: meta.title });
     }
-    const home = await import("../../src/app/home/page");
+    const home = await import("../../src/app/page");
     const meta = await home.generateMetadata({ searchParams: Promise.resolve({}) });
     expect(meta.openGraph).toMatchObject({ images: [{ url: "/home/opengraph-image" }] });
   expect((await (await import("../../src/app/recordings/page")).generateMetadata()).robots).toEqual({ index: true, follow: true });

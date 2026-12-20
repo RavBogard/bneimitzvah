@@ -65,7 +65,7 @@ async function signIn(tab: Page, email: string, invitation = false) {
   await openAuthMail(tab, link);
   // An invitation link lands on its review page; a plain sign-in link lands on the front door, now signed in (its header offers Account).
   if (invitation) await ui(entryTask(tab, "invitation")).toBeVisible();
-  else { await navigate(tab, "/"); await ui(tab.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible(); await ui(tab.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "My Readings", exact: true })).toBeVisible(); }
+  else { await navigate(tab, "/"); await ui(tab.locator('[data-testid="home-foot"]:not([data-foot-state="loading"])')).toBeVisible(); await ui(tab.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "My Readings", exact: true })).toBeVisible(); }
   await clean(tab, [email, token]);
 }
 async function api(tab: Page, path: string, body?: unknown) {
@@ -165,7 +165,7 @@ it("single-submits a real magic link, shows separate genuine roles without fake 
   } finally { release(); }
   await ui(entryTask(tab, "sign-in", "code")).toBeVisible();
   const link = fixture.takeMail("pg-tutor@example.test"), token = new URLSearchParams(new URL(link).hash.slice(1)).get("token")!;
-  await openAuthMail(tab, link); await navigate(tab, "/"); await ui(tab.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible();
+  await openAuthMail(tab, link); await navigate(tab, "/"); await ui(tab.locator('[data-testid="home-foot"]:not([data-foot-state="loading"])')).toBeVisible();
   // The front door is the highest role's door (a tutor who is also a parent); the roles themselves are on Account.
   // One menu (2026-12-19): a tutor's door opens Program's Students.
   await ui(tab.locator('[data-door="beit-mitzvah"]').getByTestId("door-action")).toHaveAttribute("href", "/workspace/tutor");
@@ -231,7 +231,7 @@ it("signs in with the typed code from the sign-in email, survives a relaunch, an
   const second = await ask();
   await type(second);
   await ui.poll(() => new URL(tab.url()).pathname).toBe("/mine"); await navigate(tab, "/");
-  await ui(tab.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible();
+  await ui(tab.locator('[data-testid="home-foot"]:not([data-foot-state="loading"])')).toBeVisible();
   await clean(tab, [second, email]);
   expect(await tab.evaluate(() => localStorage.getItem("crc.signin.code-requested-at"))).toBeNull();
   await navigate(tab, "/account");
@@ -255,7 +255,7 @@ it("clears fragment history at both widths and waits for keyboard confirmation b
     await safe(() => tab.getByTestId("auth-landing-continue").focus());
     await safe(() => tab.keyboard.press("Enter"));
     await ui.poll(() => new URL(tab.url()).pathname).toBe("/mine"); await navigate(tab, "/");
-    await ui(tab.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible();
+    await ui(tab.locator('[data-testid="home-foot"]:not([data-foot-state="loading"])')).toBeVisible();
     expect(posts === 1 && cleanRequests).toBe(true);
     await navigate(tab, link); await safe(() => tab.reload({ waitUntil: "domcontentloaded" }));
     await ui(tab.getByTestId("auth-landing-continue")).toBeDisabled();
@@ -298,7 +298,7 @@ it("keeps invitation landing nonaccepting and accepts one reviewed binding only,
   // Leave an unaccepted review in browser history, log out in another tab,
   // then restore it. A stale private review must not remain visible on return.
   await navigate(recipient, "/");
-  await ui(recipient.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible();
+  await ui(recipient.locator('[data-testid="home-foot"]:not([data-foot-state="loading"])')).toBeVisible();
   const logoutTab = await recipient.context().newPage();
   try {
     await navigate(logoutTab, "/");
