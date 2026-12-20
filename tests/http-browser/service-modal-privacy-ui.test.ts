@@ -10,7 +10,7 @@ import { browserFixture } from "./fixture";
 import { BROWSER_ORIGIN, assertBrowserStartupAllowed, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
 import { closeVerseTools, openVerseTools, workPanel } from "./verse-tools";
-import { openAuthMail } from "./auth-navigation";
+import { openAuthMail, clickSitePlace } from "./auth-navigation";
 import * as s from "../../src/server/db/index";
 import { manage, toSection, openPart } from "./reading-nav";
 import { comeBack } from "./come-back";
@@ -144,7 +144,7 @@ it("serializes service and unknown-note guards, and canceling the later decision
   // modal owners; this must not resurrect the suspended reading sheet.
   await closeVerseTools(tab); // the role links are behind the sheet
   // Leaving for My Readings (where the role pages are reached) is the departure the guard stops.
-  await safe(() => tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click());
+  await safe(() => clickSitePlace(tab, "My Readings"));
   await ui(workGuard(tab)).toBeVisible(); expect(await modalCount(tab)).toBe(1); await click(tab, "Leave without confirming");
   await ui(tab.getByTestId("mine-children")).toBeVisible(); expect(await modalCount(tab)).toBe(0);
   expect(await tab.locator("dialog.editor-sheet, .service-plan-editor").count()).toBe(0);
@@ -177,7 +177,7 @@ it("clears pending service and reading modals after real session expiry or relat
     // The relationship case's one confirm is the tutor's own Save assignment, sent after the revocation and refused.
     expect(writes).toEqual({ confirm: failure === "session" ? 0 : 1, note: 0 });
     if (failure === "session") { await safe(() => tab.getByRole("link", { name: "Sign in", exact: true }).click()); await ui(tab).toHaveURL(`${BROWSER_ORIGIN}/sign-in`); }
-    else { await safe(() => (async () => { await tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click(); })()); await ui(tab.getByTestId("mine-children")).toBeVisible(); expect(await modalCount(tab)).toBe(0); }
+    else { await safe(() => (async () => { await clickSitePlace(tab, "My Readings"); })()); await ui(tab.getByTestId("mine-children")).toBeVisible(); expect(await modalCount(tab)).toBe(0); }
     await safe(() => tab.context().close());
   }
 });

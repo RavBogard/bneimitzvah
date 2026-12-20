@@ -11,7 +11,7 @@ import { isolatedEnv } from "../helpers/isolatedEnv.mjs";
 import { browserFixture } from "./fixture";
 import { BROWSER_ORIGIN, assertBrowserStartupAllowed, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
-import { openAuthMail } from "./auth-navigation";
+import { openAuthMail, clickSitePlace } from "./auth-navigation";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
 import * as s from "../../src/server/db/index";
 import { refreshReading, goChild, toHub, toSection, showReading } from "./reading-nav";
@@ -279,7 +279,7 @@ it("retains the rightful lesson prompt during quiet checks and clears it on real
   await click(tab, "Keep writing"); await click(tab, "Save lesson"); await refused;
   await ui(tab.getByLabel("Student", { exact: true })).toBeHidden(); expect(await modals(tab)).toBe(0); expect(await tab.locator(".lesson-sheet textarea, .lesson-entry").count()).toBe(0);
   expect(await tab.evaluate(value => !document.body.textContent?.includes(value), text)).toBe(true); expect((await api(tab, `/api/students/${fixture.student.id}/lesson-log?mode=tutor`)).status).toBe(404); expect(writes).toBe(2);
-  await safe(() => (async () => { await tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click(); })()); await ui(tab.getByTestId("mine-children")).toBeVisible(); expect(await modals(tab)).toBe(0); expect(writes).toBe(2);
+  await safe(() => (async () => { await clickSitePlace(tab, "My Readings"); })()); await ui(tab.getByTestId("mine-children")).toBeVisible(); expect(await modals(tab)).toBe(0); expect(writes).toBe(2);
 });
 
 it("gives admin full lesson authority and child read-only paging while rejecting wrong-student private answers", async () => {

@@ -53,7 +53,7 @@ afterAll(async () => { await Promise.all(contexts.map(context => context.close()
 
 it("searches first, never lists a colleague, offers Add for a learner with another tutor, and refreshes Your students after a claim and its removal", async () => {
   const tab = await tutorPage();
-  await safe(() => tab.goto("/mine", { waitUntil: "domcontentloaded" }));
+  await safe(() => tab.goto("/workspace/tutor", { waitUntil: "domcontentloaded" }));
   const find = tab.getByTestId("mine-find"), students = tab.getByTestId("mine-students"), rows = find.getByTestId("learner-row");
   const row = (id: string) => find.locator(`[data-learner="${id}"]`), studentLink = (id: string) => students.locator(`a[href="/mine/learner/${id}"]`);
   await ui(find.getByRole("searchbox", { name: "Find a learner", exact: true })).toBeVisible();

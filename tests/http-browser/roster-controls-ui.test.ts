@@ -207,13 +207,13 @@ it("rejects changed reviewed identities before POST, isolates uncertain access o
   await tab.unroute(`**/api/admin/tutors/${fixture.tutorGrant.id}/cantor`); await fixture.ownerDb.update(s.user).set({ name: "Synthetic Tutor" }).where(eq(s.user.id, fixture.tutor.id));
 });
 
-it("starts a hand-over from the tutor row, sends the admin from My Readings' reading to This week, and shows the roster facts", async () => {
+it("starts a hand-over from the tutor row, sends the admin from My Readings' reading to Needs you, and shows the roster facts", async () => {
   const admin = await page(); await navigate(admin, "/workspace/admin/tutors"); await accessLoaded(admin);
   await safe(() => action(admin, "Tutors", "Hand over students").click());
   await ui(admin.getByTestId("access-review")).toBeVisible(); await ui(admin.getByTestId("hand-over")).toBeVisible();
   await ui(admin.getByRole("button", { name: "Confirm access change", exact: true })).toBeDisabled();
   await safe(() => admin.getByRole("button", { name: "Cancel", exact: true }).click());
-  await navigate(admin, "/mine/reading"); await admin.waitForURL(/\/workspace\/admin\/students$/);
+  await navigate(admin, "/mine/reading"); await admin.waitForURL(/\/workspace\/admin$/);
   await ui(admin.getByTestId("role-unavailable")).toHaveCount(0);
   await navigate(admin, "/workspace/admin/students?tab=students"); await ui(admin.getByTestId("student-facts").first()).toBeVisible();
 });
