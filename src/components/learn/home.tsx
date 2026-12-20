@@ -19,6 +19,7 @@ import styles from "./learn.module.css";
 import { signInAddress } from "../../lib/site/return-address";
 import { SiteBar } from "../site/site-bar";
 import { COPY as SERVICE_COPY } from "../../lib/service-course/copy";
+import { useIdentity } from "../site/identity-context";
 
 export function LearnAppBar() {
   return <SiteBar />;
@@ -72,6 +73,7 @@ export function QuickTenLinks({ progress }: { progress: Progress }) {
 /** The course home: one next step, the review line when anything is due, the two paths, and what you can hear. */
 export function CourseHome() {
   const child = useChildLearning(), { progress: loaded, account, until } = useProgress();
+  const identity = useIdentity();
   const progress = loaded ?? emptyProgress(), ready = loaded !== null;
   const next = recommendedLesson(progress), review = ready ? reviewSummary(progress, localDay(Date.now()), until) : null;
   const chantNext = nextChantLesson(progress);
@@ -110,7 +112,7 @@ export function CourseHome() {
           <a className={styles.review} href="/learn/service" data-service-course><span>{SERVICE_COPY.home.title}</span>{icons.arrow}</a>
           {ready && <QuickTenLinks progress={progress} />}
           <details><summary>Choose a Torah chanting lesson</summary><ul>{CHANT_ORDER.map(id => { const lesson = lessonById(id)!; return <li key={id}><a href={chantHref(lesson)}>{lesson.title}</a></li>; })}</ul></details>
-          <nav className={styles.links} aria-label="Course"><a href="/learn/prepare">Prepare a passage</a><a href="/learn/prepare?kind=haftarah">Prepare a haftarah</a><a href="/trope-chart">Trope chart</a><a href="/learn/about">About</a>{mine && <a href="/mine">My Readings</a>}</nav>
+          <nav className={styles.links} aria-label="Course"><a href="/learn/prepare">Prepare a passage</a><a href="/learn/prepare?kind=haftarah">Prepare a haftarah</a>{identity.cantorRecordings && <a href="/recordings">Recordings</a>}<a href="/trope-chart">Trope chart</a><a href="/learn/about">About</a>{mine && <a href="/mine">My Readings</a>}</nav>
           {/* 1.9 N23: what the tutor sees of Learn, told to the student; behind the same release gate as the tutor's lines. */}
           <LearnPracticeDisclosure signedIn={account.state === "synced"} isStudent={child ? selectedStudent : isStudent} />
           {!child && account.state !== "synced" && <p className={styles.saved} data-testid="learn-saved-note">Progress is saved on this device. <a href={signInAddress("/learn")}>Sign in</a> with Google or an email code to return to Learn to lein.</p>}

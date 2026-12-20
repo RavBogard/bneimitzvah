@@ -296,6 +296,9 @@ test("Read commentary choices are independent of the guide and follow the select
   await expect(page.getByTestId("week-verse-sources")).toHaveCount(0);
   await page.getByTestId("read-commentaries").click();
   for (const name of ["Rashi", "Ramban", "Ibn Ezra", "Sforno"]) await expect(page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Preview", exact: true }).first().click();
+  await expect(page.getByRole("region", { name: "Preview Rashi" })).toBeVisible();
+  await page.getByRole("button", { name: "Close preview", exact: true }).click();
   for (const name of ["Ramban", "Ibn Ezra", "Sforno"]) await page.getByRole("button", { name: new RegExp(name) }).first().click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   const book = page.getByRole("button", { name: "Open commentaries on Genesis 18:1", exact: true });
