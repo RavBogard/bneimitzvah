@@ -32,8 +32,10 @@ test("the public reading shell keeps Sign in prominent, names no person and carr
   expect(markup.match(/data-beta-mark/g)).toHaveLength(1);
   expect(markup).not.toMatch(/\balpha\b/i);
   const entry = renderToStaticMarkup(createElement(PortalEntry, {}));
-  // /sign-in is the only form, and it no longer carries a button to the reader (the site bar has Read).
-  expect(entry).toContain('href="/read"');
+  // /sign-in is the only form, and it no longer carries a button to the reader (the site bar's This week goes to /, this week's reading).
+  expect(entry).toContain('data-place="week"><a class="site-place" href="/"');
   expect(entry).not.toContain("Read this week’s Torah and haftarah");
-  expect(renderToStaticMarkup(createElement(PortalEntry, { invitation: true }))).not.toContain('href="/read"');
+  const invited = renderToStaticMarkup(createElement(PortalEntry, { invitation: true }));
+  expect(invited).not.toContain('href="/read"');
+  expect(invited).not.toContain('data-place="week"');
 });

@@ -16,8 +16,9 @@ const nextConfig: NextConfig = {
   // Fetch URL logging remains disabled (no fetches logging configuration).
   logging: { incomingRequests: false },
   // The old generated icon URLs keep working for anything that cached them; the files are now Siona Benjamin's CRC floor under /brand.
+  // /home, the home's second address, lands on / (2026-12-20: / is this week's reading page; its share images stay under /home).
   async redirects() {
-    return [["/apple-touch-icon.png", "/brand/apple-180.png"], ["/favicon.ico", "/brand/favicon.ico"], ["/icons/icon-192.png", "/brand/icon-192.png"], ["/icons/icon-512.png", "/brand/icon-512.png"],
+    return [["/home", "/"], ["/apple-touch-icon.png", "/brand/apple-180.png"], ["/favicon.ico", "/brand/favicon.ico"], ["/icons/icon-192.png", "/brand/icon-192.png"], ["/icons/icon-512.png", "/brand/icon-512.png"],
       ["/icons/maskable-512.png", "/brand/maskable-512.png"], ["/icons/apple-180.png", "/brand/apple-180.png"], ["/icons/favicon-48.png", "/brand/favicon-48.png"]]
       .map(([source, destination]) => ({ source, destination, permanent: false }));
   },

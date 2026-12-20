@@ -40,7 +40,7 @@ async function signIn(page: Page, email: string) {
   await openAuthMail(page, fixture.takeMail(email));
   // A plain sign-in now lands on My Readings (Area A); these flows start from the front door.
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await ui(page.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible();
+  await ui(page.locator('[data-testid="home-foot"]:not([data-foot-state="loading"])')).toBeVisible();
 }
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 async function controlsAtLeast44(page: Page, scope: string) {
@@ -90,7 +90,7 @@ it("a person asks, an admin sees the count and approves, and the new member save
   }
   // The new member: nothing left to ask for, and saving a reading works (it did before the approval too: the shelf is everyone's).
   await asker.goto("/", { waitUntil: "domcontentloaded" });
-  await ui(asker.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible();
+  await ui(asker.locator('[data-testid="home-foot"]:not([data-foot-state="loading"])')).toBeVisible();
   await ui(asker.getByRole("heading", { name: "Ask to be linked", exact: true })).toHaveCount(0);
   await ui(asker.getByRole("heading", { name: "Your account can save readings", exact: true })).toHaveCount(0);
   await asker.goto("/read", { waitUntil: "domcontentloaded" });

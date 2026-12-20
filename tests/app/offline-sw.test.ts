@@ -277,6 +277,10 @@ describe("install, activate and the tombstone", () => {
     const w = await load({ fetch: async request => new URL(request.url).pathname === "/read" ? basic(new Response("", { status: 503 })) : basic(new Response("<p></p>")) });
     await expect(w.lifecycle("install")).rejects.toThrow();
   });
+  test("install fails when `/`, this week's reading page and the installed app's start (2026-12-20), cannot be fetched", async () => {
+    const w = await load({ fetch: async request => new URL(request.url).pathname === "/" ? basic(new Response("", { status: 503 })) : basic(new Response("<p></p>")) });
+    await expect(w.lifecycle("install")).rejects.toThrow();
+  });
   test("activate drops old shells and expired packs, keeps live ones and other caches, and claims", async () => {
     const caches = new FakeCaches(ORIGIN), now = Date.now();
     await caches.open("crc-shell-old"); await caches.open("someone-elses-cache");

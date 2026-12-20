@@ -26,7 +26,7 @@ export function canonicalNavigationEnabled(env: Environment) {
   return selectedCanonicalOrigin(env) !== null;
 }
 /**
- * One home at / for everyone on every address (Daniel 2026-12-20; this replaces 2026-11-25's "the Torah address opens the weekly portion").
+ * One home at / for everyone on every address, and it is this week's reading page itself (Daniel 2026-12-20; the old /home redirects to it).
  * The torah origin is still the one the CRC share cards are repaired to while it is canonical, and an alias arrival lands on the selected
  * canonical origin's root: a fixed string, never anything from the request.
  */

@@ -81,7 +81,9 @@ test("an overlapping admin walks through all five sample views on the existing s
   await expect(preview.getByTestId("hub-card-honors")).toBeVisible();
 
   await group.getByRole("button", { name: "Signed out", exact: true }).click();
-  await expect(preview.getByRole("button", { name: "Chant your first verse" })).toBeVisible();
+  // Signed out, the sample home is the week itself (2026-12-20): the band, the four tabs and the foot row.
+  await expect(preview.getByTestId("this-week")).toBeVisible();
+  await expect(preview.getByRole("group", { name: "Sample tabs" }).getByRole("button")).toHaveCount(4);
   await preview.getByRole("button", { name: "Sign in" }).click();
   await expect(preview.getByRole("heading", { name: "Sign in" })).toBeFocused();
   await expect(page).toHaveURL(/\/preview\?mode=constructor$/);

@@ -23,5 +23,3 @@
 .retry { min-height: 44px; padding: 0 0.5rem; border: 0; background: none; color: var(--color-action); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .all { margin: 0.5rem 0 0; }
 .all a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
-/* On the home the section's own heading ("Find any reading") names the field, so the label stays for assistive technology only. */
-.find[data-place="home"] .label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

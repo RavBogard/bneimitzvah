@@ -106,7 +106,8 @@ async function installShell() {
   }
   const found = [];
   for (const page of POLICY.shellPages) {
-    const text = await take(page, page === "/read" || page === "/offline");
+    // `/` is this week's reading page (2026-12-20), so the installed app's start page is required as /read and /offline are.
+    const text = await take(page, page === "/" || page === "/read" || page === "/offline");
     if (text) found.push(...staticPaths(text, self.location.href));
   }
   for (const asset of POLICY.shellAssets) await take(asset, false);

@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The built, unconfigured production server. Session and reading answers are synthetic route
 // fulfilments, so the home's own client code is what is under test; no person or text is involved.
+// 2026-12-20 (Daniel: the separate home was "confusing and unsuccessful"): `/` is this Shabbat's reading page itself, under the lake band,
+// with the person's own card above the week and one quiet foot row (Find a reading, Learn to chant, Sign in or the person's own place).
 const binding = "A".repeat(43);
 async function session(page: Page, answer: { status: number; body: unknown }) {
   await page.route("**/api/session", route => route.fulfill({ status: answer.status, contentType: "application/json", body: JSON.stringify(answer.body) }));
@@ -11,8 +13,14 @@ const signedOut = { status: 401, body: { error: "unauthenticated" } };
 const roles = (list: string[]) => ({ status: 200, body: { membershipAvailable: list.length > 0, roles: list, saved: list.some(role => role !== "student"), approver: false, sessionBinding: binding } });
 // The portion's own guide file from the repository, so the band shows its hook as it will in production.
 const NOACH_GUIDE = JSON.parse(readFileSync("src/server/guide-admin/weekly/noach.json", "utf8"));
+// Noach's calendar divisions (numbers only, which are calendar data).
+const NOACH_ALIYOT = [["1", "Genesis 6:9-22"], ["2", "Genesis 7:1-16"], ["3", "Genesis 7:17-8:14"], ["4", "Genesis 8:15-9:7"], ["5", "Genesis 9:8-17"],
+  ["6", "Genesis 9:18-10:32"], ["7", "Genesis 11:1-32"], ["M", "Genesis 11:29-32"]];
 async function week(page: Page) {
   await page.route("**/api/public/weekly-guide?*", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ reading: "noach", rabbiName: "Rabbi Synthetic", guide: NOACH_GUIDE }) }));
+  await page.route("**/api/public/portion-summary?*", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ reading: "noach", summary: null }) }));
+  await page.route("**/api/public/aliyot?*", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ date: new URL(route.request().url()).searchParams.get("date"),
+    parashah: "Noach", full: NOACH_ALIYOT.map(([n, ref]) => ({ n, ref })), triennial: null }) }));
   // Find a reading's calendar (B1): 66 Saturdays from 2026-10-24, the Saturday after the pinned Wednesday and the one the Saturday test leads with.
   await page.route("**/api/public/calendar", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ today: "2026-10-24", rows:
     Array.from({ length: 66 }, (_, i) => ({ date: new Date(Date.UTC(2026, 9, 24 + 7 * i)).toISOString().slice(0, 10), name: "Noach", kind: "regular" })) }) }));
@@ -24,82 +32,121 @@ async function week(page: Page) {
   });
 }
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+const foot = (page: Page) => page.getByTestId("home-foot");
+const footLink = (page: Page, which: "find" | "learn" | "mine") => foot(page).locator(`[data-foot="${which}"]`);
+const tab = (page: Page, id: string) => page.getByTestId(`reading-tab-${id}`);
 // Every test but the Saturday one runs on a Wednesday, so the home's links do not depend on the day the suite runs.
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-10-21T15:00:00Z")); });
 
-const DOORS = [["door-overview", "overview"], ["door-sources", "sources"], ["door-read", "read"], ["door-chant", "chant"]] as const;
-
 // One menu (2026-12-19): on Shabbat itself This week is that day's portion, the same rule the reading page and the menu's This week follow.
-test("on a Saturday the home shows that day's portion, and its four doors open the plain this-week addresses", async ({ page }) => {
+test("on a Saturday `/` is that day's portion, and the next week moves the address to /read with Back coming home", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-24T15:00:00Z"));
   await session(page, signedOut); await week(page);
   await page.goto("/");
-  await expect(page.getByTestId("this-week")).toHaveAttribute("data-week-which", "this");
   await expect(page.locator("[data-testid=this-week] time")).toHaveAttribute("datetime", "2026-10-24");
-  for (const [id, tab] of DOORS) await expect(page.getByTestId(id)).toHaveAttribute("href", `/read?step=${tab}`);
-  // Next week is the calendar's next row; the home's chips start after this Shabbat too.
-  await expect(page.getByTestId("week-next")).toHaveAttribute("href", "/read?date=2026-10-31");
-  await expect(page.locator("[data-chip-date]").first()).toHaveAttribute("data-chip-date", "2026-10-31");
+  await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
+  await page.getByTestId("week-next").click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("date")).toBe("2026-10-31");
+  expect(new URL(page.url()).pathname).toBe("/read");
+  await expect(page.locator("[data-testid=this-week] time")).toHaveAttribute("datetime", "2026-10-31");
+  await expect(foot(page)).toHaveCount(0);
+  await page.goBack();
+  await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search).toBe("/");
+  await expect(page.locator("[data-testid=this-week] time")).toHaveAttribute("datetime", "2026-10-24");
+  await expect(foot(page)).toBeVisible();
 });
 
-// Deliberate wording test for the home: approved copy, change only with the copy.
-test("the home leads with This Shabbat on the band, the four doors, Learn to chant, Find any reading and My Readings", async ({ page }, testInfo) => {
+test("`/` is the week itself: the band with the name, the Hebrew and the hook, the four tabs on Overview, the aliyot, then the foot row", async ({ page }, testInfo) => {
   await session(page, signedOut); await week(page);
-  expect((await page.goto("/"))?.status()).toBe(200);
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle("CRC Torah");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Study the weekly Torah portion, explore commentary, and learn to chant with Central Reform Congregation.");
   await expect(page.getByTestId("site-brand")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
+  await expect(page.locator("[data-testid=this-week] time")).toHaveAttribute("datetime", "2026-10-24");
   await expect(page.getByTestId("week-hebrew")).toBeVisible();
   await expect(page.getByTestId("week-hook")).toHaveText(NOACH_GUIDE.hook);
   await expect(page.locator('[data-testid="this-week"] [data-guide-label="claude-draft"]')).toBeVisible();
-  await expect(page.getByTestId("week-ranges")).toHaveText(/Torah Genesis 6:9–11:32 · Haftarah Isaiah 54:1–55:5$/);
-  await expect(page.getByTestId("week-all")).toHaveAttribute("href", "/readings#readings-torah");
-  const doors = page.getByRole("navigation", { name: "This week's portion", exact: true });
-  await expect(doors.getByRole("link")).toHaveCount(4);
-  for (const [id, tab] of DOORS) await expect(page.getByTestId(id)).toHaveAttribute("href", `/read?step=${tab}`);
-  await expect(page.getByTestId("door-overview")).toContainText("What it's about");
-  // Find any reading: the field, the date button, three chips after this Shabbat and Holidays.
-  await expect(page.getByRole("heading", { level: 2, name: "Find any reading", exact: true })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Find a reading" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Pick a date", exact: true })).toBeVisible();
-  await expect(page.locator("[data-chip-date]")).toHaveCount(3);
-  await expect(page.getByTestId("find-holidays")).toHaveAttribute("href", "/readings#readings-holidays");
-  // Signed out, My Readings offers Sign in; the form itself lives on /sign-in alone.
-  const mine = page.locator('[data-door="beit-mitzvah"]');
-  await expect(mine).toHaveAttribute("data-door-place", "mine");
-  await expect(mine.getByRole("heading", { level: 2, name: "My Readings", exact: true })).toBeVisible();
-  await expect(mine.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
+  // The hook is the band's alone: Overview's body does not repeat it.
+  await expect(page.locator('[data-reading-panel="overview"] [data-testid="week-hook"]')).toHaveCount(0);
+  await expect(page.getByTestId("reading-tabs").getByRole("tab")).toHaveCount(4);
+  await expect(tab(page, "overview")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("week-aliyah")).toHaveCount(7);
+  await expect(page.getByTestId("week-aliyah-chant")).toHaveCount(7);
+  // This week is current in the menu at `/`.
+  await expect(page.getByRole("navigation", { name: "Site", exact: true }).locator('[data-place="week"] a')).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Site", exact: true }).locator('[data-place="week"] a')).toHaveAttribute("href", "/");
+  // The foot: three quiet links, Learn to chant one of them; no Learn card, no verse, no doors, no Find any reading block.
+  await expect(foot(page).getByRole("link")).toHaveCount(3);
+  await expect(footLink(page, "find")).toHaveAttribute("href", "/readings");
+  await expect(footLink(page, "learn")).toHaveAttribute("href", "/learn");
+  await expect(footLink(page, "mine")).toHaveAttribute("href", "/sign-in");
+  for (const id of ["home-doors", "learn-first-verse", "door-overview", "home-find", "week-ranges"]) await expect(page.getByTestId(id), id).toHaveCount(0);
+  await expect(page.locator('[data-door="learn"]')).toHaveCount(0);
   await expect(page.getByLabel("Email address")).toHaveCount(0);
   await expect(page.getByTestId("home-yours")).toHaveCount(0);
-  const learn = page.locator('[data-door="learn"]');
-  await expect(learn.getByRole("heading", { level: 2, name: "Learn to chant", exact: true })).toBeVisible();
-  await expect(page.getByTestId("learn-door-line")).toHaveText("Start with one real verse. Hear each phrase, sing it back, put it together.");
-  await expect(page.getByTestId("learn-first-verse")).toHaveAttribute("href", "/learn/chant?lesson=torah-sof-pasuk");
-  await expect(learn.getByRole("link", { name: "Trope chart", exact: true })).toHaveAttribute("href", "/trope-chart");
-  await expect(page.getByTestId("home-closing")).toContainText("Everything here is open to anyone.");
-  for (const target of [...DOORS.map(([id]) => page.getByTestId(id)), page.getByTestId("learn-first-verse"), mine.getByRole("link", { name: "Sign in", exact: true })]) {
-    const box = await target.boundingBox();
-    expect(box && box.height >= 44 && box.width >= 44).toBe(true);
-  }
+  await expect(page.getByTestId("home-closing")).toBeVisible();
+  // The aliyot come after the story, and the foot after the aliyot.
+  const y = async (locator: ReturnType<Page["locator"]>) => (await locator.boundingBox())!.y;
+  expect(await y(page.getByTestId("week-aliyah").first())).toBeGreaterThan(await y(page.locator("[data-week-summary]")));
+  expect(await y(foot(page))).toBeGreaterThan(await y(page.getByTestId("week-aliyah").last()));
+  const boxes = await foot(page).getByRole("link").evaluateAll(links => links.map(link => link.getBoundingClientRect()).map(box => ({ width: box.width, height: box.height })));
+  for (const box of boxes) expect(box.height >= 44 && box.width >= 44).toBe(true);
   expect(await noHorizontalScroll(page)).toBe(true);
   await page.evaluate(async () => { await document.fonts.ready; scrollTo(0, 0); });
   if (testInfo.project.name !== "tablet") await page.screenshot({ path: testInfo.outputPath(`front-door-${testInfo.project.name}.png`), fullPage: true });
 });
 
-test("the four doors sit two by two below 1000px and four across from 1000px, and nothing scrolls sideways at 360px", async ({ page }, testInfo) => {
+test("the aliyot run full width under the story at every size, each row one button with a small Chant beside it", async ({ page }) => {
   await session(page, signedOut); await week(page);
-  for (const [width, rows] of [[360, 2], [390, 2], [1280, 1]] as const) {
-    await page.setViewportSize({ width, height: 844 });
+  for (const width of [360, 390, 1000, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    await expect(page.getByTestId("door-chant")).toBeVisible();
-    const tops = await Promise.all(DOORS.map(async ([id]) => Math.round((await page.getByTestId(id).boundingBox())!.y)));
-    expect(new Set(tops).size, `door rows at ${width}px`).toBe(rows);
+    const rows = page.getByTestId("week-aliyah");
+    await expect(rows).toHaveCount(7);
+    const summary = (await page.locator("[data-week-summary]").boundingBox())!, first = (await rows.first().boundingBox())!, chant = (await page.getByTestId("week-aliyah-chant").first().boundingBox())!;
+    // Under the story, not beside it.
+    expect(first.y, `aliyot under the story at ${width}px`).toBeGreaterThan(summary.y + summary.height - 1);
+    expect(first.x + first.width + chant.width, `aliyot full width at ${width}px`).toBeGreaterThan(summary.width * 0.8);
+    expect(chant.height, `Chant is a small control at ${width}px`).toBeLessThanOrEqual(first.height + 1);
+    expect(chant.height).toBeGreaterThanOrEqual(44);
     expect(await noHorizontalScroll(page)).toBe(true);
-    const signIn = page.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "Sign in", exact: true });
-    await expect(signIn).toHaveAttribute("href", "/sign-in");
-    if (width === 390 && testInfo.project.name === "phone") { await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: testInfo.outputPath("front-door-390.png"), fullPage: true }); }
   }
+});
+
+test("a tab from `/` moves the address to /read with a compact band and no foot, and Back brings the home back without a loop", async ({ page }) => {
+  await session(page, signedOut); await week(page);
+  await page.goto("/");
+  await expect(page.getByTestId("week-hook")).toBeVisible();
+  const start = await page.evaluate(() => history.length);
+  await tab(page, "sources").click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("step")).toBe("sources");
+  expect(new URL(page.url()).pathname).toBe("/read");
+  await expect(page.getByTestId("this-week")).toHaveAttribute("data-compact", "");
+  await expect(page.getByTestId("week-hook")).toHaveCount(0);
+  await expect(foot(page)).toHaveCount(0);
+  await page.goBack();
+  await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search).toBe("/");
+  await expect(tab(page, "overview")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("week-hook")).toBeVisible();
+  await expect(foot(page)).toBeVisible();
+  // Coming back did not add history of its own.
+  expect(await page.evaluate(() => history.length)).toBe(start + 1);
+  // An aliyah's Chant opens Chant on that aliyah.
+  await page.getByTestId("week-aliyah-chant").nth(2).click();
+  await expect(tab(page, "chant")).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => new URL(page.url()).searchParams.get("pick")).toBe("aliyah-3");
+});
+
+test("the foot's Find a reading opens the Change sheet with the field", async ({ page }) => {
+  await session(page, signedOut); await week(page);
+  await page.goto("/");
+  await footLink(page, "find").click();
+  const sheet = page.getByRole("dialog", { name: "Change reading", exact: true });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("combobox", { name: "Find a reading", exact: true })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
 });
 
 test("a week with no hook lets the band go of the room it held for one, once the guide has answered", async ({ page }) => {
@@ -119,21 +166,18 @@ test("a week with no hook lets the band go of the room it held for one, once the
   expect((await band.boundingBox())!.height).toBeLessThan(holding);
 });
 
-test("a failed reading call still shows This week's reading, and the doors still open the reading page", async ({ page }) => {
+test("a failed reading call still names the page and keeps the foot, with Sign in", async ({ page }) => {
   await session(page, signedOut);
   await page.route("**/api/public/reading?*", route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"unavailable"}' }));
   await page.goto("/");
   await expect(page.getByTestId("this-week")).toHaveAttribute("data-week-state", "failed");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
-  await expect(page.locator('[data-door="beit-mitzvah"]').getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
-  // /read later tidies its own address, so check the navigation the link made rather than the final URL.
-  const opened = page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname === "/read" && new URL(request.url()).searchParams.get("step") === "overview");
-  await page.getByTestId("door-overview").click();
-  await opened;
+  await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
+  await expect(footLink(page, "mine")).toHaveAttribute("href", "/sign-in");
 });
 
-test("a single-role student at the root sees the home, not the workspace, with their own card first and My Readings one tap away", async ({ page }) => {
+test("a single-role student at the root sees the week, not the workspace, with their own card first and My Readings one tap away", async ({ page }) => {
   await session(page, roles(["student"])); await week(page);
   await page.goto("/");
   const door = page.locator('[data-door="beit-mitzvah"]');
@@ -141,12 +185,12 @@ test("a single-role student at the root sees the home, not the workspace, with t
   await expect(door).toHaveAttribute("data-door-place", "first");
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/mine");
-  await expect(page.getByTestId("door-chant")).toHaveAttribute("href", "/read?step=chant");
+  await expect(footLink(page, "mine")).toHaveAttribute("href", "/mine");
   await door.getByTestId("door-action").click();
   await expect(page).toHaveURL(/\/mine$/);
 });
 
-test("signed in, each role's own card comes first, above this Shabbat; My Readings below and the form are gone", async ({ page }) => {
+test("signed in, each role's own card comes first, above the week; the foot names the person's place and there is no Sign in", async ({ page }) => {
   await session(page, roles(["tutor"])); await week(page);
   await page.goto("/");
   const door = page.locator('[data-door="beit-mitzvah"]');
@@ -159,11 +203,18 @@ test("signed in, each role's own card comes first, above this Shabbat; My Readin
   await expect(site.locator('[data-place="program"] a')).toHaveAttribute("href", "/workspace/tutor");
   await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
   await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/workspace/tutor");
+  await expect(footLink(page, "mine")).toHaveAttribute("href", "/workspace/tutor");
   await expect(page.getByTestId("account-roles")).toHaveCount(0);
+  // The own card goes with the week's first tab only.
+  await tab(page, "sources").click();
+  await expect(page.getByTestId("home-yours")).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByTestId("home-yours")).toBeVisible();
   await page.unroute("**/api/session"); await session(page, roles(["student", "parent", "tutor", "admin"]));
   await page.reload();
   await expect(door).toHaveAttribute("data-door-role", "admin");
   await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/workspace/admin");
+  await expect(footLink(page, "mine")).toHaveAttribute("href", "/workspace/admin");
   await page.unroute("**/api/session"); await session(page, roles(["parent"]));
   await page.reload();
   await expect(door).toHaveAttribute("data-door-role", "parent");
@@ -183,7 +234,7 @@ test("a parent's card names the first child with a link to that child's page", a
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-test("signed out, My Readings holds its height while access is checked, so the closing line below does not move", async ({ page }) => {
+test("signed out, the foot holds its height while access is checked, so the closing line below does not move", async ({ page }) => {
   await week(page);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -191,46 +242,48 @@ test("signed out, My Readings holds its height while access is checked, so the c
     await page.unroute("**/api/session");
     await page.route("**/api/session", async route => { await held; await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify(signedOut.body) }); });
     await page.goto("/");
-    const mine = page.locator('[data-door="beit-mitzvah"]');
-    await expect(mine).toHaveAttribute("data-door-state", "loading");
-    await expect(page.locator("[data-chip-date]").first()).toBeVisible();
-    // Measured from My Readings' own top, so anything above it settling does not count.
-    const gap = () => page.evaluate(() => document.querySelector('[data-testid="home-closing"]')!.getBoundingClientRect().top - document.querySelector('[data-door="beit-mitzvah"]')!.getBoundingClientRect().top);
+    await expect(foot(page)).toHaveAttribute("data-foot-state", "loading");
+    await expect(page.getByTestId("week-aliyah").first()).toBeVisible();
+    // Measured from the foot's own top, so anything above it settling does not count.
+    const gap = () => page.evaluate(() => document.querySelector('[data-testid="home-closing"]')!.getBoundingClientRect().top - document.querySelector('[data-testid="home-foot"]')!.getBoundingClientRect().top);
     const before = await gap();
     answer();
-    await expect(mine).toHaveAttribute("data-door-state", "sign-in");
+    await expect(foot(page)).toHaveAttribute("data-foot-state", "ready");
+    await expect(footLink(page, "mine")).toHaveAttribute("href", "/sign-in");
     expect(Math.abs(await gap() - before), `the closing line moved at ${width}px`).toBeLessThanOrEqual(8);
   }
 });
 
-test("a signed-in account that is refused gets Sign out in the My Readings place, under the same site bar as every page", async ({ page }) => {
+test("a signed-in account that is refused gets Sign out in a plain card in the foot, under the same site bar as every page", async ({ page }) => {
   await session(page, { status: 403, body: { error: "forbidden" } }); await week(page);
   await page.goto("/");
-  await expect(page.locator('[data-testid="entry-task"][data-entry-state="forbidden"]')).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  await expect(foot(page)).toHaveAttribute("data-foot-state", "task");
+  const task = page.locator('[data-door="beit-mitzvah"][data-door-state="task"]');
+  await expect(task.locator('[data-testid="entry-task"][data-entry-state="forbidden"]')).toBeVisible();
+  await expect(task.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  expect((await task.boundingBox())!.y).toBeGreaterThan((await foot(page).boundingBox())!.y);
   const site = page.getByRole("navigation", { name: "Site", exact: true });
-  await expect(site.locator('[data-place="week"] a')).toHaveAttribute("href", "/read");
+  await expect(site.locator('[data-place="week"] a')).toHaveAttribute("href", "/");
   await expect(site.locator('[data-place="learn"] a')).toHaveAttribute("href", "/learn");
 });
 
-test("the invitation page stays a plain invitation page with no doors", async ({ page }) => {
+test("the invitation page stays a plain invitation page with no week and no foot", async ({ page }) => {
   await page.route("**/api/invitations/pending", route => route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not_found"}' }));
   await page.goto("/invitations/accept");
   await expect(page.getByTestId("entry-introduction")).toHaveAttribute("data-entry-mode", "invitation");
   await expect(page.locator('[data-testid="entry-task"][data-entry-state="invalid-invitation"]')).toBeVisible();
   await expect(page.locator("[data-door]")).toHaveCount(0);
-  await expect(page.getByTestId("door-chant")).toHaveCount(0);
+  await expect(page.getByTestId("this-week")).toHaveCount(0);
+  await expect(foot(page)).toHaveCount(0);
 });
 
-// 2026-12-20: the home is at / on every host (src/lib/navigation/canonical.ts, unit and built-server tests). /home keeps working for old links, kept out of search.
-test("the home is also at /home, the same page and not for search engines", async ({ page }) => {
+// 2026-12-20: `/` is the week on every host; the old /home address lands on it, with no fragment of its own.
+test("/home lands on `/`", async ({ page }) => {
   await session(page, signedOut); await week(page);
-  const response = await page.goto("/home");
-  expect(response?.status()).toBe(200);
-  expect(response?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  await page.goto("/home");
   await expect(page.getByTestId("this-week")).toBeVisible();
-  await expect(page.getByTestId("home-doors")).toBeVisible();
-  await expect(page.locator('[data-door="beit-mitzvah"]')).toBeVisible();
-  await expect(page.locator('[data-door="learn"]')).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe("/home");
+  const url = new URL(page.url());
+  expect(url.pathname).toBe("/");
+  expect(url.hash).toBe("");
+  await expect(foot(page)).toBeVisible();
 });

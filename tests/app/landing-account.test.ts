@@ -3,7 +3,7 @@ vi.mock("server-only", () => ({}));
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { signedInDestination } from "../../src/components/portal/entry";
-import { FrontDoor, signedInDoor } from "../../src/components/portal/front-door/front-door";
+import { FrontDoor, footPlace, signedInDoor } from "../../src/components/portal/front-door/front-door";
 import { AccountView } from "../../src/components/portal/account-page";
 import { homeRole, workspaceDestination } from "../../src/components/portal/shell/role-home";
 import { rememberedRole, rememberRole } from "../../src/components/portal/shell/role-memory";
@@ -11,12 +11,17 @@ import type { Role, SessionSummary } from "../../src/components/portal/api";
 
 const summary = (roles: Role[], extra: Partial<SessionSummary> = {}): SessionSummary => ({ membershipAvailable: roles.length > 0, roles, saved: roles.length > 0, approver: false, sessionBinding: "A".repeat(43), ...extra });
 type Pinned = NonNullable<NonNullable<Parameters<typeof signedInDoor>[1]>["pinned"]>;
+const account = (roles: Role[] | "signed-out" | "loading", count: number | null = null, pinned: Pinned | null = null) =>
+  roles === "loading" ? null : roles === "signed-out" ? { kind: "sign-in" } as const : { kind: "account", saved: roles.length > 0, roles, count, pinned } as const;
+const home = (roles: Role[] | "signed-out" | "loading", count: number | null = null, pinned: Pinned | null = null) =>
+  renderToStaticMarkup(createElement(FrontDoor, { account: account(roles, count, pinned), children: createElement("p", null, "Synthetic task") }));
 const door = (roles: Role[] | "signed-out" | "loading", count: number | null = null, pinned: Pinned | null = null) => {
-  const account = roles === "loading" ? null : roles === "signed-out" ? { kind: "sign-in" } as const : { kind: "account", saved: roles.length > 0, roles, count, pinned } as const;
-  const markup = renderToStaticMarkup(createElement(FrontDoor, { account, children: createElement("p", null, "Synthetic task") }));
+  const markup = home(roles, count, pinned);
   const start = markup.lastIndexOf("<section", markup.indexOf('data-door="beit-mitzvah"'));
   return markup.slice(start, markup.indexOf("</section>", start));
 };
+/** The foot row after the Overview (2026-12-20): Find a reading, Learn to chant, and Sign in or the person's own place. */
+const foot = (markup: string) => { const start = markup.lastIndexOf("<nav", markup.indexOf('data-testid="home-foot"')); return markup.slice(start, markup.indexOf("</nav>", start)); };
 afterAll(() => { rememberRole("student"); });
 
 describe("the landing role rule: the remembered role, else the highest of admin, tutor, parent, student", () => {
@@ -73,12 +78,13 @@ describe("the signed-in door", () => {
     expect(signedInDoor("tutor", { count: 0 }).line).toBeNull();
     expect(signedInDoor("parent", { count: null }).line).toBeNull();
   });
-  test("a role's own card leads the home inside the band, above this Shabbat; a member with kept readings gets My Readings there and keeps the task below", () => {
+  test("a role's own card leads the home on the band, above this Shabbat; a member with kept readings gets My Readings there and keeps the task in the foot", () => {
     const markup = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: ["tutor"], count: 3, pinned: null }, children: null }));
     expect(/data-door-place="(\w+)"/.exec(markup)![1]).toBe("first");
-    expect(markup.indexOf('data-testid="home-yours"')).toBeLessThan(markup.indexOf('id="this-week-title"'));
+    expect(markup.indexOf('data-testid="home-yours"')).toBeLessThan(markup.indexOf('id="public-reading-title"'));
     expect(markup.match(/data-door="beit-mitzvah"/g)).toHaveLength(1);
-    expect(/data-door-place="(\w+)"/.exec(renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "sign-in" }, children: null })))![1]).toBe("mine");
+    // Signed out there is no card at all: the foot's Sign in is the way in.
+    expect(renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "sign-in" }, children: null }))).not.toContain("data-door=");
     const member = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: [], count: 2, pinned: null }, children: createElement("p", null, "Synthetic task") }));
     expect(member).toContain('data-yours-role="member"');
     expect(member).toContain("2 readings kept");
@@ -93,7 +99,7 @@ describe("the signed-in door", () => {
     const pinned = { name: "Noa", ceremony: "2027-05-01", done: 0, total: 4 };
     const markup = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: ["student"], count: 0, pinned }, children: null }));
     expect(/data-door-place="(\w+)"/.exec(markup)![1]).toBe("first");
-    expect(markup.indexOf('data-door="beit-mitzvah"')).toBeLessThan(markup.indexOf('id="this-week-title"'));
+    expect(markup.indexOf('data-door="beit-mitzvah"')).toBeLessThan(markup.indexOf('id="public-reading-title"'));
     expect(markup.match(/data-door="beit-mitzvah"/g)).toHaveLength(1);
     expect(markup).toMatch(/class="button-start[^"]*"[^>]*data-testid="door-next"[^>]*href="\/mine\/reading#up-close"/);
     expect(markup).toContain('data-testid="yours-progress"');
@@ -102,7 +108,7 @@ describe("the signed-in door", () => {
     for (const account of [{ kind: "account", saved: true, roles: ["student"], count: 0, pinned: null }, { kind: "account", saved: true, roles: ["tutor"], count: 3, pinned: null }] as const) {
       const other = renderToStaticMarkup(createElement(FrontDoor, { account, children: null }));
       expect(other).not.toContain("door-next");
-      expect(other.indexOf('data-door="beit-mitzvah"')).toBeLessThan(other.indexOf('id="this-week-title"'));
+      expect(other.indexOf('data-door="beit-mitzvah"')).toBeLessThan(other.indexOf('id="public-reading-title"'));
     }
     rememberRole("tutor");
     const tutorStudent = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: ["tutor", "student"], count: 0, pinned }, children: null }));
@@ -120,6 +126,7 @@ describe("the signed-in door", () => {
     expect(both).toContain(">Needs you</h2>");
     expect(both).toMatch(/data-testid="door-action" href="\/workspace\/admin"/);
     expect(both).not.toContain("Sign in");
+    expect(foot(home(["parent", "admin"]))).not.toContain(">Sign in<");
     // The role last in leads: a parent who is also an admin, last in as a parent, gets the readings door.
     rememberRole("parent");
     expect(door(["parent", "admin"])).toContain(">My Readings</h2>");
@@ -133,26 +140,29 @@ describe("the signed-in door", () => {
   });
 });
 
-describe("the signed-out door and the page's one lake pill", () => {
-  test("Sign in goes to /sign-in, Ask for an account is gone, and the form is not here", () => {
-    const out = door("signed-out");
-    expect(out).toContain(">My Readings</h2>");
-    expect(out).toMatch(/href="\/sign-in"[^>]*>Sign in<\/a>/);
-    expect(out).not.toContain("Ask for an account");
-    for (const form of ["<form", "Continue with Google", "name=\"email\"", "Synthetic task"]) expect(out).not.toContain(form);
+describe("the foot row and the page's one lake pill (2026-12-20: Learn to chant is one quiet link)", () => {
+  test("three links: Find a reading, Learn to chant, then Sign in signed out or the person's own place; no form and no task signed out", () => {
+    const out = home("signed-out");
+    expect(foot(out).match(/<a /g)).toHaveLength(3);
+    expect(foot(out)).toMatch(/href="\/readings"[^>]*data-foot="find"/);
+    expect(foot(out)).toMatch(/href="\/learn" data-foot="learn"/);
+    expect(foot(out)).toMatch(/href="\/sign-in" data-foot="mine"/);
+    for (const form of ["<form", "Continue with Google", "name=\"email\"", "Synthetic task", "Ask for an account"]) expect(out).not.toContain(form);
+    expect(footPlace({ kind: "sign-in" }, null, true)).toEqual({ label: "Sign in", href: "/sign-in" });
+    expect(footPlace(null, null, false).href).toBe("/sign-in");
+    expect(footPlace(null, null, true).href).toBe("/mine");
+    expect(footPlace({ kind: "account", saved: true, roles: ["tutor"], count: 0, pinned: null }, "tutor", false)).toEqual({ label: "Students", href: "/workspace/tutor" });
+    expect(footPlace({ kind: "account", saved: true, roles: ["admin"], count: 0, pinned: null }, "admin", false)).toEqual({ label: "Needs you", href: "/workspace/admin" });
+    expect(footPlace({ kind: "account", saved: true, roles: ["parent"], count: 0, pinned: null }, "parent", false)).toEqual({ label: "My Readings", href: "/mine" });
+    expect(footPlace({ kind: "task", signedIn: false }, null, true).href).toBe("/sign-in");
   });
-  test("while access is checked the door says so and keeps its height", () => {
-    const wait = door("loading");
-    expect(wait).toContain('data-door-state="loading"');
-    expect(wait).toContain('aria-busy="true"');
-  });
-  test("signed out, Chant your first verse is the page's one lake pill; Sign in is the white secondary pill", () => {
-    for (const account of [null, { kind: "sign-in" } as const]) {
-      const markup = renderToStaticMarkup(createElement(FrontDoor, { account, children: null }));
-      expect(markup.match(/button-start/g)).toHaveLength(1);
-      expect(markup).toMatch(/<a class="button-start[^"]*" href="\/learn\/chant\?lesson=torah-sof-pasuk" data-testid="learn-first-verse">/);
+  test("signed out nothing on the home is a lake pill: no Chant your first verse, no colored verse", () => {
+    for (const roles of ["loading", "signed-out"] as const) {
+      const markup = home(roles);
+      expect(markup).not.toMatch(/class="button-start/);
+      expect(markup).not.toContain("learn-first-verse");
+      expect(markup).not.toContain("home-verse");
     }
-    expect(door("signed-out")).toMatch(/class="button-hero-secondary[^"]*" href="\/sign-in"/);
   });
 });
 
@@ -191,9 +201,7 @@ describe("Account is a list: who is signed in, Roles with the current one marked
 const words = (markup: string) => markup.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "|").split("|").map(part => part.replace(/&#x27;/g, "'").trim()).filter(Boolean);
 describe("wording", () => {
   test("the landing doors", () => {
-    const out = "Sign in to save readings and keep your marks. Beit Mitzvah students and families find their assigned reading here.";
-    expect(words(door("signed-out"))).toEqual(["My Readings", out, "Sign in"]);
-    expect(words(door("loading"))).toEqual(["My Readings", out, "One moment while we check your access."]);
+    expect(words(foot(home("signed-out")))).toEqual(["Find a reading", "Learn to chant", "Sign in"]);
     rememberRole("tutor");
     expect(words(door(["tutor", "student"]))).toEqual(["Students", "Open Students"]);
     expect(words(door(["tutor"], 3))).toEqual(["Students", "Open Students"]);
@@ -203,9 +211,6 @@ describe("wording", () => {
     rememberRole("admin");
     expect(words(door(["admin"]))).toEqual(["Needs you", "Ceremonies, rehearsals and what is left to set up.", "Open Needs you"]);
     rememberRole("student");
-    const learn = renderToStaticMarkup(createElement(FrontDoor, { account: null, children: null }));
-    const learnCard = learn.slice(learn.indexOf('<h2 id="learn-title"'), learn.indexOf("</section>", learn.indexOf('<h2 id="learn-title"')));
-    expect(words(learnCard.replace(/<p[^>]*data-testid="home-verse"[\s\S]*?<\/p>/, ""))).toEqual(["Learn to chant", "Start with one real verse. Hear each phrase, sing it back, put it together.", "Chant your first verse", "The course", "Learn the service", "Trope chart", "Recordings"]);
   });
   test("Account", () => {
     const markup = renderToStaticMarkup(createElement(AccountView, { summary: summary(["tutor"], { approver: true }), current: "tutor", signingOut: false, problem: "", onRole: () => undefined, onSignOut: () => undefined }));

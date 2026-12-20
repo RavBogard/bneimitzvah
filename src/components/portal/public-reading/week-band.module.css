@@ -1,0 +1,61 @@
+/* A Shabbat's reading page header (2026-12-20): the lake band continues the app bar from edge to edge (the bar's own bleed), this Shabbat at
+   display scale on the Overview and at title scale on the other tabs. Flat print: no drop shadows, blur or gradients. Existing tokens only. */
+.band { position: relative; min-width: 0; padding-block: 0.5rem 1.25rem; background: var(--lake); color: #fff; box-shadow: 0 0 0 100vmax var(--lake); clip-path: inset(0 -100vmax); }
+.week { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "eyebrow controls" "name name" "hook hook"; align-items: center; align-content: start; column-gap: 0.5rem; min-width: 0; }
+.band :focus-visible { outline-color: var(--marigold); }
+/* The band sits flush under the app bar: the reading page's own top space goes to the band. */
+:global(.workspace-main.public-reading-main):has(.band) { padding-top: 0; }
+:global(.reading-workspace.reading-with-work):has(.band) { margin-top: 0; }
+
+.eyebrow { grid-area: eyebrow; margin: 0; min-block-size: 1lh; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(255 255 255 / 0.88); font-variant-numeric: tabular-nums; }
+.name { grid-area: name; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; min-width: 0; margin-top: 0.25rem; }
+.week h1.parashah { display: flow-root; min-width: 0; margin: 0; color: #fff; font-size: clamp(2.75rem, 13vw, 3.25rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.week h1.parashah:focus { outline: none; }
+.hebrew { font-family: "CRC Taamey Frank", "Taamey Frank CLM", "CRC Noto Hebrew Fallback", "Noto Serif Hebrew", serif; font-size: clamp(2.5rem, 12vw, 3.25rem); font-feature-settings: "mark", "mkmk"; line-height: 1.1; }
+/* A quiet, static placeholder the height of one display line; no shimmer. */
+.skeleton { display: block; width: min(100%, 5em); height: 0.7em; margin-block: 0.15em; border-radius: var(--radius-control); background: rgb(255 255 255 / 0.22); }
+/* The hook's room, held while the guide is out and kept once it is shown: the longest guide hook (about 170 characters) at each width, and its
+   label (two lines on a phone). A shorter hook leaves a little of the lake below it rather than moving the page. */
+.hookBlock { --hook-size: 1.1875rem; --hook-lines: 5; --label-lines: 2; grid-area: hook; margin-top: 0.875rem; max-width: 36em;
+  min-block-size: calc(var(--hook-lines) * 1.45 * var(--hook-size) + 0.25rem + var(--label-lines) * 1.26rem); }
+.hook { margin: 0; font-size: var(--hook-size); line-height: 1.45; text-wrap: pretty; }
+.hookLabel { margin: 0.25rem 0 0; font-size: var(--text-caption); color: rgb(255 255 255 / 0.8); }
+@media (max-width: 374px) { .hookBlock { --hook-lines: 6; } }
+@media (min-width: 600px) { .hookBlock { --hook-lines: 3; --label-lines: 1; } }
+
+/* The week controls (previous, next, This week and Change reading) drawn for the lake: white on the band. */
+.controls { grid-area: controls; display: flex; align-items: center; justify-content: flex-end; min-width: 0; color: #fff; }
+.controls button, .controls a { color: #fff; }
+.controls button { background: transparent; box-shadow: none; }
+.controls button:hover:not(:disabled), .controls a:hover { background: rgb(255 255 255 / 0.14); color: #fff; }
+.controls button:disabled { color: rgb(255 255 255 / 0.6); }
+.controls a { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* Overview: the room for the name on two lines is held with the hook's until the guide has answered, so nothing below moves as they arrive;
+   a week that answers with no hook lets it go at once, and a failure keeps it. */
+.week[data-hook="pending"], .week[data-hook="shown"] { min-block-size: 17rem; }
+
+/* Sources, Read and Chant: the name and its Hebrew at title size on one row beside the controls, the eyebrow above, no hook. */
+.band:has(> .week[data-compact]) { padding-block: 0.125rem 0.375rem; }
+.week[data-compact] { grid-template-areas: "eyebrow eyebrow" "name controls"; }
+/* The name wraps within its own space beside the controls; the Hebrew shows beside it where there is room for both (not on a phone with
+   "This week" showing), so the band stays one row and the text starts as high as it did. */
+.week[data-compact] .name { margin-top: 0; gap: 0 0.625rem; container-type: inline-size; }
+@container (max-width: 10.5rem) { .week[data-compact] .hebrew { display: none; } }
+.week[data-compact] h1.parashah { font-size: var(--text-title); font-weight: var(--weight-strong); line-height: 1.2; letter-spacing: -0.02em; }
+.week[data-compact] .hebrew { font-size: calc(var(--text-title) * 1.1); line-height: 1.2; }
+.week[data-compact] .skeleton { height: 0.8em; }
+
+@media (min-width: 1000px) {
+  .band { padding-block: 1.5rem 2rem; }
+  .week h1.parashah { font-size: 5.5rem; }
+  .hebrew { font-size: 5.25rem; }
+  .hookBlock { --hook-size: 1.375rem; --hook-lines: 4; }
+  .week[data-hook="pending"], .week[data-hook="shown"] { min-block-size: 14.5rem; }
+  .band:has(> .week[data-compact]) { padding-block: 0.75rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .controls button { transition: none; } }
+/* The arrows' pill and Change reading as quiet outlines on the lake. */
+.controls span:has(> button + button) { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45); }
+.controls span:has(> button + button) > button + button { box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.45); }
+.controls button[data-pill="change"] { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45); }

@@ -1,39 +1,29 @@
 "use client";
 
-import { useEffect, useState, type ReactNode, type Ref } from "react";
-import { thisShabbat } from "../../../lib/readings/public-shabbat";
-import { parashahSlug } from "../../../lib/portion-summary/reading";
-import { parashahHebrew } from "../../../lib/readings/parashah-hebrew";
-import type { CalendarRow } from "../../../lib/readings/calendar";
-import { fetchPublicWeek, type PublicWeek } from "../public-reading/api";
-import { fetchCalendar } from "../public-reading/calendar-api";
-import { fetchWeeklyGuide } from "../public-reading/week-api";
-import { readAddress, type ReadTab } from "../public-reading/urls";
+import { useEffect, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { InstallHint } from "../offline/install-hint";
-import { FindReading } from "../find-reading/find-reading";
 import { SavedLine } from "../offline/status";
 import { startAccountPreferences } from "../workspace/account-preferences";
-import { guideLabelText } from "../workspace/study/guide-card";
 import { BeforeNext } from "../workspace/lessons/panel";
 import { fetchLessons } from "../workspace/lessons/api";
 import styles from "./front-door.module.css";
-import { SiteBar } from "../../site/site-bar";
 import { useIdentity } from "../../site/identity-context";
 import type { Role } from "../api";
 import { homeRole, rolePaths } from "../shell/role-home";
 import { TUTOR_STUDENTS_HREF } from "../../site/places";
 import { rememberedRole } from "../shell/role-memory";
+import { signedInHint, subscribeToIdentityHint } from "../signed-in-hint";
 import { ownAssigned } from "../../learn/own-reading";
 import { fetchProgress, type ProgressRows } from "../workspace/progress/api";
 import type { Reading } from "../workspace/api";
 import type { ProgressVerse } from "../../../lib/progress/types";
 import { NEXT_STEP, nextStep, runThroughHref, UP_CLOSE_HREF, type NextStep } from "../workspace/today/model";
-import { HomeVerse } from "./home-verse";
-import { DOOR_ICONS } from "./home-icons";
+import { HomeWeek } from "../public-reading/view";
+import { useMore } from "../public-reading/read-header";
 
 /**
- * What the home knows of the visitor: nothing while access is being checked (the My Readings card holds its height), signed out,
- * a signed-in account with its roles, or `task`: the card shows the entry task itself (a refused account, which is signed in and so has
+ * What the home knows of the visitor: nothing while access is being checked, signed out,
+ * a signed-in account with its roles, or `task`: the foot shows the entry task itself (a refused account, which is signed in and so has
  * no Sign in; or sign-in that is unavailable, which keeps its Try again). `signedIn` is what the site bar shows for it, left undefined
  * when this browser's hint decides. `saved`: the account keeps saved readings, so My Readings has a shelf.
  */
@@ -67,148 +57,6 @@ export const doorHref = (role: Role) => role === "tutor" ? TUTOR_STUDENTS_HREF :
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 const displayRange = (ranges: readonly string[]) => ranges.join("; ").replace(/(\d)-(\d)/g, "$1–$2");
-/** "December 26". */
-const monthDay = (date: string) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-const FALLBACK_TITLE = "This week’s reading";
-
-/**
- * What the band shows: nothing known yet (loading), the week, or a failure. On Shabbat itself it is that day's portion, the same rule the reading
- * page and the menu's This week use. `next` is kept for the role preview's sample, which names its own label.
- */
-export type ThisWeekState = Readonly<{ date: string | null; status: "loading" } | { date: string; status: "ready"; week: PublicWeek } | { date: string | null; status: "failed" }> & Readonly<{ next?: boolean }>;
-/** The portion's one-sentence hook (2026-12-20) and the rabbi its label names: Claude's, not yet reviewed, shown at once. */
-export type WeekHook = Readonly<{ text: string; rabbiName: string }>;
-/** The week after: its name (or null) and date. */
-export type NextWeek = Readonly<{ name: string | null; date: string }>;
-
-/**
- * This Shabbat on a full-width lake band: the eyebrow with its date, the portion's name at display size with its Hebrew name beside it, the hook,
- * the Torah and haftarah references, and the way to next week and every portion. The section keeps one minimum height with the references and links
- * at its foot, so the name, the Hebrew and the hook arriving (or a week with no hook) do not move them or the doors below.
- */
-export function ThisWeekView({ state, label, titleRef, actions, hook = null, hookSettled = false, next = null, before }: { state: ThisWeekState;
-  /** The role preview supplies its own label and navigation within the sample. */
-  label?: string; titleRef?: Ref<HTMLHeadingElement>; actions?: ReactNode;
-  hook?: WeekHook | null; next?: NextWeek | null;
-  /** True once the week has answered and its guide has said whether there is a hook: with none, the band lets go of the room it held for one. */
-  hookSettled?: boolean;
-  /** The signed-in person's own card, above the week inside the band. */
-  before?: ReactNode }) {
-  const identity = useIdentity();
-  const week = state.status === "ready" ? state.week : null, loading = state.status === "loading";
-  const hebrew = parashahHebrew(parashahSlug(week?.parashah ?? null));
-  return <div className={styles.band} data-testid="home-band">
-    {before}
-    <section className={styles.week} data-testid="this-week" data-week-state={loading ? "pending" : state.status} data-week-which={state.next ? "next" : "this"} aria-labelledby="this-week-title" aria-busy={loading} data-hook={hook ? "shown" : hookSettled && !loading ? "none" : "pending"}>
-      <p className={styles.eyebrow}>{label ?? <>{state.next ? "Next Shabbat" : "This Shabbat"}{state.date && <> · <time dateTime={state.date}>{monthDay(state.date)}</time></>}</>}</p>
-      <div className={styles.name}>
-        <h1 id="this-week-title" ref={titleRef} tabIndex={titleRef ? -1 : undefined} className={styles.parashah}>
-          {loading ? <><span className="sr-only">{FALLBACK_TITLE}</span><span className={styles.skeleton} aria-hidden="true" data-skeleton /></> : week?.parashah ?? FALLBACK_TITLE}
-        </h1>
-        {hebrew && <span className={styles.hebrew} lang="he" dir="rtl" data-testid="week-hebrew">{hebrew}</span>}
-      </div>
-      {hook && <div className={styles.hookBlock}>
-        <p className={styles.hook} data-testid="week-hook">{hook.text}</p>
-        <p className={styles.hookLabel} data-guide-label="claude-draft">{guideLabelText({ origin: "claude", reviewed: false, rabbiName: hook.rabbiName }, identity.shortName)}</p>
-      </div>}
-      <p className={styles.meta} data-testid="week-ranges" aria-hidden={!week || undefined}>
-        {week?.torah && <>Torah <bdi dir="ltr">{displayRange(week.torah.ranges)}</bdi></>}
-        {week?.torah && week.haftarah && " · "}
-        {week?.haftarah && <>Haftarah <bdi dir="ltr">{displayRange(week.haftarah.ranges)}</bdi></>}</p>
-      <p className={styles.weekNav}>{actions ?? <>
-        {next && <a href={readAddress({ mode: "week", date: next.date, kind: null })} data-testid="week-next">{`Next week: ${next.name ?? monthDay(next.date)}`}</a>}
-        <a href="/readings#readings-torah" data-testid="week-all">All portions</a>
-      </>}</p>
-    </section>
-  </div>;
-}
-
-/** This Shabbat from the same signed-out endpoint as /read, its hook from the weekly guide and next week from the calendar, all fetched in the browser. Nothing blocks the page. */
-function useThisWeek() {
-  const [state, setState] = useState<ThisWeekState>({ date: null, status: "loading" });
-  const [hook, setHook] = useState<WeekHook | null>(null);
-  const [next, setNext] = useState<NextWeek | null>(null);
-  const [hookSettled, setHookSettled] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController(), signal = controller.signal;
-    let date: string;
-    try { date = thisShabbat(); } catch { setState({ date: null, status: "failed" }); setHook(null); return; }
-    setState({ date, status: "loading" });
-    fetchPublicWeek(date, signal).then(week => {
-      if (signal.aborted) return;
-      setState({ date, status: "ready", week });
-      const slug = parashahSlug(week.parashah);
-      // No hook, no line: a festival week, a portion with no guide or a failed guide leaves the band without one. Only a week that has answered
-      // with no hook (no portion, or a guide with none) lets go of the room; a failure keeps it, as before.
-      if (!slug) { setHook(null); setHookSettled(true); return; }
-      fetchWeeklyGuide(slug, signal).then(answer => { if (!signal.aborted) { setHook(answer?.guide.hook ? { text: answer.guide.hook, rabbiName: answer.rabbiName } : null); setHookSettled(true); } },
-        () => { if (!signal.aborted) setHook(null); });
-    }, () => { if (!signal.aborted) { setState({ date, status: "failed" }); setHook(null); } });
-    fetchCalendar(signal).then((rows: CalendarRow[]) => { if (signal.aborted) return; const row = rows.find(item => item.date > date); setNext(row ? { name: row.name, date: row.date } : null); }, () => undefined);
-    return () => controller.abort();
-  }, []);
-  return { state, hook, hookSettled, next };
-}
-
-/** The four tabs of the reading page as doors (2026-12-20): each opens /read on that tab for this Shabbat. */
-type Door = Readonly<{ tab: ReadTab; title: string; line: string; testId: string }>;
-export const homeDoors = (cantorRecordings: boolean): readonly Door[] => [
-  { tab: "overview", title: "What it's about", line: "The story, aliyah by aliyah", testId: "door-overview" },
-  { tab: "sources", title: "Sources", line: "Rashi, midrash and modern voices", testId: "door-sources" },
-  { tab: "read", title: "Read it", line: "Hebrew and English, with commentary", testId: "door-read" },
-  // Cantor Shermet is named only where this congregation's copy plays her recordings.
-  { tab: "chant", title: "Chant it", line: cantorRecordings ? "Trope colors and Cantor Shermet's recording" : "Trope colors and a cantor's recording", testId: "door-chant" },
-];
-export function HomeDoors({ onOpen }: { onOpen?(tab: ReadTab): void }) {
-  const identity = useIdentity();
-  return <nav className={styles.doors} aria-label="This week's portion" data-testid="home-doors">
-    {homeDoors(identity.cantorRecordings).map(door => <a key={door.tab} className={styles.door} data-door-tab={door.tab} data-testid={door.testId} href={`/read?step=${door.tab}`}
-      onClick={onOpen ? event => { event.preventDefault(); onOpen(door.tab); } : undefined}>
-      <span className={styles.doorIcon} aria-hidden="true">{DOOR_ICONS[door.tab]}</span>
-      <span className={styles.doorTitle}>{door.title}</span>
-      <span className={styles.doorLine}>{door.line}</span>
-    </a>)}
-  </nav>;
-}
-
-/** Learn to chant: the course's first verse in the engine's phrase colors, the one line, the way in, and the other ways to learn. */
-export const LEARN_LINE = "Start with one real verse. Hear each phrase, sing it back, put it together.";
-export const FIRST_VERSE_HREF = "/learn/chant?lesson=torah-sof-pasuk";
-function LearnToChant() {
-  const identity = useIdentity();
-  return <section className={styles.card} aria-labelledby="learn-title" data-door="learn">
-    <h2 id="learn-title" className={styles.cardTitle}>Learn to chant</h2>
-    <HomeVerse />
-    <p className={styles.cardLine} data-testid="learn-door-line">{LEARN_LINE}</p>
-    <a className={`button-start ${styles.cardAction}`} href={FIRST_VERSE_HREF} data-testid="learn-first-verse">Chant your first verse</a>
-    <ul className={styles.chips} aria-label="More ways to learn">
-      <li><a className={styles.chip} href="/learn">The course</a></li>
-      <li><a className={styles.chip} href="/learn/service">Learn the service</a></li>
-      <li><a className={styles.chip} href="/trope-chart">Trope chart</a></li>
-      {identity.cantorRecordings && <li><a className={styles.chip} href="/recordings">Recordings</a></li>}
-    </ul>
-  </section>;
-}
-
-const DOOR_LINE = "For students, families and tutors preparing a Beit Mitzvah.";
-export const SIGNED_OUT_LINE = "Sign in to save readings and keep your marks. Beit Mitzvah students and families find their assigned reading here.";
-
-/**
- * The My Readings card where the person is not known as one of the roles: signed out, Sign in (the form lives on /sign-in alone); while access is
- * checked it holds the height it takes afterwards. An account with no role, a refused account or an unavailable sign-in keeps the entry task,
- * passed in whole (request a role, Sign out, Try again).
- */
-function MyReadingsCard({ account, children }: { account: FrontDoorAccount; children: ReactNode }) {
-  const task = account?.kind === "task" || account?.kind === "account";
-  const state = account === null ? "loading" : task ? "task" : "sign-in";
-  return <section id="beit-mitzvah" className={`${styles.card} ${styles.mine}`} aria-labelledby="beit-mitzvah-title" data-door="beit-mitzvah" data-door-place="mine" data-door-state={state} aria-busy={account === null}>
-    <h2 id="beit-mitzvah-title" className={styles.cardTitle}>{task ? "Beit Mitzvah" : "My Readings"}</h2>
-    <p className={styles.cardLine}>{task ? DOOR_LINE : SIGNED_OUT_LINE}</p>
-    {account === null && <p className={styles.wait} role="status">One moment while we check your access.</p>}
-    {account?.kind === "sign-in" && <a className={`button-hero-secondary ${styles.cardAction}`} href="/sign-in" aria-describedby="beit-mitzvah-title">Sign in</a>}
-    {task && <div className={styles.task}>{children}</div>}
-  </section>;
-}
 
 type StudentFacts = Readonly<{ step: NextStep | null; ranges: string | null; ask: string | null }>;
 /**
@@ -292,37 +140,60 @@ function YoursCard({ account }: { account: Extract<FrontDoorAccount, { kind: "ac
   </section>;
 }
 
+/** The foot row's words (Daniel, 2026-12-20: Learn to chant is one quiet link on the opening page, not a feature). */
+export const HOME_FOOT = Object.freeze({ find: "Find a reading", learn: "Learn to chant", signIn: "Sign in", label: "More" });
+const DOOR_LINE = "For students, families and tutors preparing a Beit Mitzvah.";
+
+/** The foot's third link: Sign in signed out, else the person's own place (My Readings; a tutor's Students; the admin's Needs you). */
+export function footPlace(account: FrontDoorAccount, role: Role | null, hinted: boolean): Readonly<{ label: string; href: string }> {
+  const signedIn = account === null ? hinted : account.kind === "task" ? account.signedIn ?? true : account.kind === "account";
+  if (!signedIn) return { label: HOME_FOOT.signIn, href: "/sign-in" };
+  if (!role) return { label: "My Readings", href: rolePaths.student };
+  return { label: signedInDoor(role).title, href: doorHref(role) };
+}
+
 /**
- * The CRC Torah home (2026-12-20), top to bottom: the person's own card and This Shabbat on the lake band, the four doors into the week's reading,
- * Learn to chant, Find any reading, My Readings while signed out, the install hint and what the site is. `children` is the entry task (PortalEntry keeps
- * every entry state and behaviour), shown in the My Readings card only when the account has no role or the page cannot say who is there.
+ * The home's foot, after the Overview: one quiet row of three links (Find a reading opens the page's own Change reading sheet, or /readings without
+ * it), then the entry task where the page cannot say who is there or the account has no role (a refused account's Sign out, a role request, Try
+ * again), the installed app's saved line and hint, and what the site is.
+ */
+function HomeFoot({ account, role, children }: { account: FrontDoorAccount; role: Role | null; children: ReactNode }) {
+  const identity = useIdentity(), more = useMore();
+  const hinted = useSyncExternalStore(subscribeToIdentityHint, signedInHint, () => false);
+  const place = footPlace(account, role, hinted);
+  const find = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!more || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault(); more.show();
+  };
+  return <div className={styles.foot}>
+    <nav className={styles.footRow} aria-label={HOME_FOOT.label} data-testid="home-foot" data-foot-state={account === null ? "loading" : children ? "task" : "ready"}>
+      <a href="/readings" onClick={find} aria-haspopup={more ? "dialog" : undefined} data-foot="find">{HOME_FOOT.find}</a>
+      <a href="/learn" data-foot="learn">{HOME_FOOT.learn}</a>
+      <a href={place.href} data-foot="mine">{place.label}</a>
+    </nav>
+    {children && <section id="beit-mitzvah" className={`${styles.card} ${styles.taskCard}`} aria-labelledby="beit-mitzvah-title" data-door="beit-mitzvah" data-door-place="mine" data-door-state="task">
+      <h2 id="beit-mitzvah-title" className={styles.cardTitle}>Beit Mitzvah</h2>
+      <p className={styles.cardLine}>{DOOR_LINE}</p>
+      <div className={styles.task}>{children}</div>
+    </section>}
+    <SavedLine />
+    <InstallHint place="front-door" />
+    <p className={styles.closing} data-testid="home-closing">{`${identity.productName} is ${identity.name}'s place to study the weekly portion and learn to chant it. Everything here is open to anyone.`} <a href="/about">About</a></p>
+  </div>;
+}
+
+/**
+ * `/` is this week's reading page itself (Daniel, 2026-12-20: "confusing and unsuccessful" of the separate home, so no separate home): the person's own
+ * card first on the band, then the week under its band with the four tabs, Overview first, and the foot row after it. `children` is the entry task
+ * (PortalEntry keeps every entry state and behaviour), shown in the foot only when the account has no role or the page cannot say who is there.
  */
 export function FrontDoor({ account, children }: { account: FrontDoorAccount; children: ReactNode }) {
-  const identity = useIdentity();
-  const { state, hook, hookSettled, next } = useThisWeek();
   const keeps = account?.kind === "account" && account.saved;
   const role = account?.kind === "account" ? homeRole(account.roles, rememberedRole()) : null;
   // An account that keeps saved readings keeps this browser's preferred commentaries and reading settings too (release 1.7 M3b).
   useEffect(() => { if (keeps) startAccountPreferences(true); }, [keeps]);
-  return <div className="portal-shell">
-    <a className="skip-link" href="#front-door-main">Skip to main content</a>
-    <SiteBar signedIn={account === null ? undefined : account.kind === "task" ? account.signedIn : account.kind === "account"} />
-    <main id="front-door-main" className={styles.main}>
-      <ThisWeekView state={state} hook={hook} hookSettled={hookSettled} next={next} before={account?.kind === "account" ? <YoursCard account={account} /> : null} />
-      <HomeDoors />
-      <SavedLine />
-      <div className={styles.columns}>
-        <LearnToChant />
-        <div className={styles.side}>
-          <section className={styles.find} aria-labelledby="find-title" data-testid="home-find">
-            <h2 id="find-title" className={styles.sectionTitle}>Find any reading</h2>
-            <FindReading place="home" />
-          </section>
-          {!role && <MyReadingsCard account={account}>{children}</MyReadingsCard>}
-        </div>
-      </div>
-      <InstallHint place="front-door" />
-      <p className={styles.closing} data-testid="home-closing">{`${identity.productName} is ${identity.name}'s place to study the weekly portion and learn to chant it. Everything here is open to anyone.`} <a href="/about">About</a></p>
-    </main>
-  </div>;
+  const task = account?.kind === "task" || account?.kind === "account" && !role;
+  return <HomeWeek home={{ signedIn: account === null ? undefined : account.kind === "task" ? account.signedIn : account.kind === "account",
+    before: account?.kind === "account" ? <YoursCard account={account} /> : null,
+    foot: <HomeFoot account={account} role={role}>{task ? children : null}</HomeFoot> }} />;
 }

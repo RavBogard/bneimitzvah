@@ -28,12 +28,13 @@ export function programPath(pathname: string): boolean {
 }
 
 /**
- * Which place a page belongs to. `/read` is This week only while it shows the current week's portion; another week, a holiday or chosen verses is
+ * Which place a page belongs to. `/` is This week (2026-12-20: it is this week's reading page). `/read` is This week only while it shows the current week's portion; another week, a holiday or chosen verses is
  * Readings, and a saved reading is My Readings. `search` is the address's query when it is known (null before the browser has it: plain This week).
  * Email settings is personal for everyone but the admin, for whom it is one of Program's settings. Account has no place: its icon marks it.
  */
 export function currentPlace(pathname: string | null | undefined, search: string | null, program: ProgramRole | null = null, today: string | null = null): Place | null {
   const path = pathname ?? "";
+  if (path === "/") return "week";
   if (path === "/read") {
     if (!search) return "week";
     let params: URLSearchParams;
@@ -64,7 +65,7 @@ export function placesFor({ signedIn, program, pathname, search, today = null }:
   const staff = signedIn ? program : null, current = currentPlace(pathname, search, staff, today);
   const item = (key: Place, href: string): PlaceItem => ({ key, label: PLACE_LABELS[key], href, current: current === key, ...key === "mine" && staff ? { short: MINE_SHORT } : {} });
   return [
-    item("week", "/read"), item("readings", "/readings"), item("learn", "/learn"),
+    item("week", "/"), item("readings", "/readings"), item("learn", "/learn"),
     signedIn ? item("mine", "/mine") : item("sign-in", "/sign-in"),
     ...staff ? [item("program", PROGRAM_HREF[staff])] : [],
   ];

@@ -48,8 +48,8 @@ test("signed out, / and /read ask nothing of accounts.google.com or any other si
   await signedOut(page); await openRoutes(page);
   const seen = watch(page);
   await page.goto("/");
-  // The home's Beit Mitzvah door is a link to the sign-in page; the form, and Google, are on /sign-in alone.
-  await expect(page.locator('[data-door="beit-mitzvah"]').getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
+  // The home's foot has a link to the sign-in page; the form, and Google, are on /sign-in alone.
+  await expect(page.getByTestId("home-foot").getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
   await expect(page.getByRole("button", { name: "Continue with Google", exact: true })).toHaveCount(0);
   await expect(page.locator('script[src*="accounts.google.com"], iframe[src*="accounts.google.com"]')).toHaveCount(0);
   // Decision 13: "Ask for an account" is retired.
@@ -72,7 +72,7 @@ test("signed out, / and /read ask nothing of accounts.google.com or any other si
   expect(asked).toEqual([{}]);
 });
 
-test("the home holds My Readings' height while access is checked, so the page below it does not jump (D3)", async ({ page }) => {
+test("the home's foot holds its height while access is checked, so the page below it does not jump (D3)", async ({ page }) => {
   await openRoutes(page);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -80,16 +80,15 @@ test("the home holds My Readings' height while access is checked, so the page be
     await page.unroute("**/api/session");
     await page.route("**/api/session", async route => { await held; await json(route, 401, { error: "authentication-required" }); });
     await page.goto("/");
-    const door = page.locator('[data-door="beit-mitzvah"]');
-    await expect(door).toHaveAttribute("data-door-state", "loading");
-    await expect(door.getByText("One moment while we check your access.", { exact: true })).toBeVisible();
+    const foot = page.getByTestId("home-foot");
+    await expect(foot).toHaveAttribute("data-foot-state", "loading");
     const below = page.getByTestId("home-closing");
-    const before = await below.evaluate(node => node.getBoundingClientRect().top + scrollY);
+    const gap = async () => await below.evaluate(node => node.getBoundingClientRect().top) - await foot.evaluate(node => node.getBoundingClientRect().top);
+    const before = await gap();
     answer();
-    await expect(door).toHaveAttribute("data-door-state", "sign-in");
-    await expect(door.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
-    const after = await below.evaluate(node => node.getBoundingClientRect().top + scrollY);
-    expect(Math.abs(after - before), `the page below the door moved at ${width}px`).toBeLessThanOrEqual(8);
+    await expect(foot).toHaveAttribute("data-foot-state", "ready");
+    await expect(foot.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+    expect(Math.abs(await gap() - before), `the page below the foot moved at ${width}px`).toBeLessThanOrEqual(8);
   }
 });
 
