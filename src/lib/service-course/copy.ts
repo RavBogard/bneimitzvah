@@ -21,7 +21,7 @@ export const COPY = Object.freeze({
     done: "Done. Review when you like.", // home.done
     saved: "Progress is saved on this device.", // home.saved
     about: "About", // home.about
-    lein: "Learn to lein", // home.lein
+    lein: "Learn to chant", // home.lein
     dotDone: ", done", // home.state.dot.done
     dotNext: ", next", // home.state.dot.next
     eveningLater: "Saturday evening and Havdalah come next.", // home.evening.later

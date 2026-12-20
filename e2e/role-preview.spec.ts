@@ -81,7 +81,7 @@ test("an overlapping admin walks through all five sample views on the existing s
   await expect(preview.getByTestId("hub-card-honors")).toBeVisible();
 
   await group.getByRole("button", { name: "Signed out", exact: true }).click();
-  await expect(preview.getByRole("button", { name: "Learn to lein" })).toBeVisible();
+  await expect(preview.getByRole("button", { name: "Chant your first verse" })).toBeVisible();
   await preview.getByRole("button", { name: "Sign in" }).click();
   await expect(preview.getByRole("heading", { name: "Sign in" })).toBeFocused();
   await expect(page).toHaveURL(/\/preview\?mode=constructor$/);

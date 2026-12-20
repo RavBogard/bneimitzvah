@@ -12,9 +12,9 @@ test("built portal presents an honest unavailable state with accessible retry at
   await expect(page.getByRole("heading", { level: 1, name: "This week’s reading", exact: true })).toBeVisible();
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
   await expect(page.getByTestId("door-chant")).toHaveAttribute("href", "/read?step=chant");
-  await expect(page.getByTestId("door-portion")).toHaveAttribute("href", "/read");
+  await expect(page.getByTestId("door-overview")).toHaveAttribute("href", "/read?step=overview");
   await expect(page.getByRole("heading", { level: 2, name: "Beit Mitzvah", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Learn to lein", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Learn to chant", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sign-in is unavailable", exact: true })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByLabel("Email address")).toHaveCount(0);

@@ -37,15 +37,14 @@ test("a date finds the Shabbat on or after it, with that week's name", async ({ 
   await expect(page).toHaveURL(/\/read\?date=2026-11-14$/);
 });
 
-test("an unknown text says so, and the Coming up chips are links to the next four Shabbatot", async ({ page }) => {
+test("an unknown text says so, and the home's chips are links to the three Shabbatot after this one, then Holidays", async ({ page }) => {
   await mock(page);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "This Shabbat", exact: true }).first()).toBeVisible();
   const chips = page.locator("[data-chip-date]");
-  await expect(chips).toHaveCount(4);
+  await expect(chips).toHaveCount(3);
+  await expect(page.getByTestId("find-holidays")).toHaveAttribute("href", "/readings#readings-holidays");
   await page.getByRole("combobox", { name: "Find a reading" }).fill("zzz");
   await expect(page.getByRole("status").filter({ hasText: "No reading called zzz." })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Every parashah, holiday and passage" })).toHaveAttribute("href", "/readings");
 });
 
 test("a calendar that fails says so with Try again, and the field still answers a name", async ({ page }) => {

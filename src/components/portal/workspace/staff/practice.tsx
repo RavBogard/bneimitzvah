@@ -50,7 +50,7 @@ export function useStudentMarkLine(kind: PracticeKind, verseRef: string, state: 
   return markLine(state, practice?.sources.get(sourceKey(kind, verseRef, state)) ?? null);
 }
 
-/** The tutor's Lessons: one line per day practiced (newest first) and Learn to lein's lines. */
+/** The tutor's Lessons: one line per day practiced (newest first) and Learn to chant's lines. */
 export function TutorPracticeDays() {
   const practice = useContext(TutorPracticeContext), days = useId(), learn = useId();
   if (!practice) return null;
@@ -61,7 +61,7 @@ export function TutorPracticeDays() {
     {view.days.length ? <ul className="tutor-practice-days">{[...view.days].sort((a, b) => b.day.localeCompare(a.day)).map(entry => <li key={entry.day} data-testid="practice-day-line">{dayLine(entry)}</li>)}</ul>
       : <p className="field-help">No verses opened since {dayLabel(since)}.</p>}
     {view.learn && <div className="tutor-practice-learn" role="group" aria-labelledby={learn}>
-      <h3 id={learn}>Learn to lein</h3>
+      <h3 id={learn}>Learn to chant</h3>
       {canHearLines(view.learn).map(line => <p key={line}>{line}</p>)}
       {mixedUp && <p data-testid="mixed-up-line">{mixedUp}</p>}
     </div>}

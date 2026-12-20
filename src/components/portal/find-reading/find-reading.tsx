@@ -24,16 +24,23 @@ export const CHIP_COUNT = 4;
 const shortDate = (date: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const longDate = (date: string) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
+/** The home's chips (2026-12-20): the three weeks after this Shabbat, which the home's band already shows, then Holidays. */
+export const HOME_CHIP_COUNT = 3;
+export const HOLIDAYS_CHIP = "Holidays";
+export const HOLIDAYS_HREF = "/readings#readings-holidays";
+
 /**
- * The next four Shabbatot from `today`. On the home on a Saturday the hero already leads with next Shabbat and offers This Shabbat,
- * so the chips begin after today.
+ * The next four Shabbatot from `today`. On the home, the three after this Shabbat: the band above already leads with this Shabbat (on a Saturday,
+ * that day's).
  */
 export function comingUp(rows: readonly CalendarRow[], today: string, place: FindPlace): CalendarRow[] {
-  const saturday = shabbatOnOrAfter(today) === today;
-  return rows.filter(row => row.date >= today && !(place === "home" && saturday && row.date === today)).slice(0, CHIP_COUNT);
+  if (place === "home") { const shown = shabbatOnOrAfter(today); return rows.filter(row => row.date > shown).slice(0, HOME_CHIP_COUNT); }
+  return rows.filter(row => row.date >= today).slice(0, CHIP_COUNT);
 }
 /** "This Shabbat" for the Shabbat of this week; otherwise the week's name, or its date when it has none. */
 export const chipLabel = (row: CalendarRow, today: string) => row.date === shabbatOnOrAfter(today) ? "This Shabbat" : row.name ?? shortDate(row.date);
+/** A home chip names the week and its date, "Shemot · Jan 2", or the date alone when the week has no name. */
+export const homeChipLabel = (row: CalendarRow) => row.name ? `${row.name} · ${shortDate(row.date)}` : shortDate(row.date);
 /** What one result says in the list: its name and when it is next read, the Shabbat a date lands on, or the verses. */
 export function resultLabel(result: FindResult): string {
   if (result.kind === "named") return result.next ? `${result.name} · next ${shortDate(result.next)}` : result.name;
@@ -63,7 +70,7 @@ export function FindReadingView({ place, add, prepare, calendar, text, active, o
   const open = (address: string) => (event?: { preventDefault(): void }) => { if (onOpen) { event?.preventDefault(); onOpen(address); } };
   const chips = place !== "index" ? today ? comingUp(rows, today, place) : [] : [];
   const noMatch = text.trim() !== "" && results.length === 0;
-  const all = add ? "/readings?add=1" : "/readings";
+  const all = add ? "/readings?add=1" : "/readings", home = place === "home";
   return <div className={styles.find} data-place={place} data-testid="find-reading">
     <label className={styles.label} htmlFor={`${id}-field`}>{FIND_LABEL}</label>
     <div className={styles.row}>
@@ -86,15 +93,17 @@ export function FindReadingView({ place, add, prepare, calendar, text, active, o
       {calendar.status === "failed"
         ? <p className={styles.failed} role="status">Couldn’t load the calendar. <button type="button" className={styles.retry} aria-label="Try again to load the calendar" onClick={onRetry}>Try again</button></p>
         : <ul className={styles.chips} aria-labelledby={`${id}-coming`} aria-busy={calendar.status === "loading"}>
-          {calendar.status === "loading" ? Array.from({ length: CHIP_COUNT }, (_, i) => <li key={i} className={styles.chipSkeleton} aria-hidden="true" />)
+          {calendar.status === "loading" ? Array.from({ length: home ? HOME_CHIP_COUNT : CHIP_COUNT }, (_, i) => <li key={i} className={styles.chipSkeleton} aria-hidden="true" />)
             : chips.map(row => {
               const address = row.date === shabbatOnOrAfter(calendar.today) ? readAddress({ mode: "week", date: row.date, kind: null }, { today: row.date }) : readAddress({ mode: "week", date: row.date, kind: null });
               const href = add ? saveReturnAddress(address) : address;
-              return <li key={row.date}><a className={styles.chip} href={href} data-chip-date={row.date} onClick={open(href)}>{chipLabel(row, calendar.today)}</a></li>;
+              return <li key={row.date}><a className={styles.chip} href={href} data-chip-date={row.date} onClick={open(href)}>{home ? homeChipLabel(row) : chipLabel(row, calendar.today)}</a></li>;
             })}
+          {home && <li><a className={styles.chip} href={HOLIDAYS_HREF} data-testid="find-holidays">{HOLIDAYS_CHIP}</a></li>}
         </ul>}
     </div>}
-    {place !== "index" && <p className={styles.all}><a href={all}>{FIND_ALL_LINK}</a></p>}
+    {/* The home's band links to every portion, and its Holidays chip to the rest, so the home leaves this link out. */}
+    {place === "sheet" && <p className={styles.all}><a href={all}>{FIND_ALL_LINK}</a></p>}
   </div>;
 }
 

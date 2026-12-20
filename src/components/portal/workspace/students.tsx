@@ -142,7 +142,7 @@ export function PracticeWorkspace({ studentId }: { studentId: string }) {
   return <RequireRole role="parent"><section className="role-workspace">
     <StudentSelection mode="parent" switching />
     <nav className="reading-foot" aria-label="Practice activities">
-      <WorkspaceLink href={childLearnHref("/learn")}>Learn to lein</WorkspaceLink>
+      <WorkspaceLink href={childLearnHref("/learn")}>Learn to chant</WorkspaceLink>
       <WorkspaceLink href={childLearnHref("/learn/run-through")}>Run-through</WorkspaceLink>
       <WorkspaceLink href={childLearnHref("/learn/review")}>Review</WorkspaceLink>
       <WorkspaceLink href={childLearnHref("/learn/service")}>Learn the service</WorkspaceLink>

@@ -98,6 +98,9 @@ describe("weekly guide corrections through Claude", () => {
       variant(g => { g.highlights[0].reviewer = "Someone"; }),
       variant(g => { g.overview = ""; }),
       variant(g => { g.extra = true; }),
+      variant(g => { g.hook = ""; }),
+      variant(g => { g.hook = "x".repeat(301); }),
+      variant(g => { g.hook = 7; }),
     ];
     for (const [index, guide] of cases.entries()) {
       const answer = await json("save_weekly_guide", { reading: "vayera", guide });
@@ -111,6 +114,19 @@ describe("weekly guide corrections through Claude", () => {
     }
     expect(await rows()).toHaveLength(0);
     expect(await audits()).toHaveLength(0);
+  });
+
+  it("a correction sent without a hook keeps the file's hook, and one with a hook serves that hook", async () => {
+    const { json, served } = await setup();
+    expect(typeof FILE.hook).toBe("string");
+    const { hook: _hook, ...withoutHook } = corrected();
+    expect((await json("save_weekly_guide", { reading: "vayera", guide: withoutHook })).ok).toBe(true);
+    expect((await served()).body.guide).toEqual(corrected());
+    const changed = { ...corrected(), hook: "A synthetic corrected hook." };
+    expect((await json("save_weekly_guide", { reading: "vayera", guide: changed })).ok).toBe(true);
+    expect((await served()).body.guide.hook).toBe("A synthetic corrected hook.");
+    // A stored correction from before hooks still serves the file's hook.
+    expect(weeklyGuideServed("vayera", withoutHook)?.guide.hook).toBe(FILE.hook);
   });
 
   it("refuses a valid guide too large to store or load, before the database", async () => {

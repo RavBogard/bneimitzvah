@@ -52,7 +52,7 @@ test("signed out, / and /read ask nothing of accounts.google.com or any other si
   await expect(page.locator('[data-door="beit-mitzvah"]').getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
   await expect(page.getByRole("button", { name: "Continue with Google", exact: true })).toHaveCount(0);
   await expect(page.locator('script[src*="accounts.google.com"], iframe[src*="accounts.google.com"]')).toHaveCount(0);
-  // Decision 13: "Ask for an account" is retired; the door says how accounts work instead.
+  // Decision 13: "Ask for an account" is retired.
   await expect(page.getByRole("link", { name: "Ask for an account", exact: true })).toHaveCount(0);
   await page.goto(`/read?date=2026-10-24&step=chant`);
   await expect(page.getByRole("heading", { level: 1, name: "Vayeilech", exact: true })).toBeVisible();
@@ -72,7 +72,7 @@ test("signed out, / and /read ask nothing of accounts.google.com or any other si
   expect(asked).toEqual([{}]);
 });
 
-test("the front door holds the Beit Mitzvah door's height while access is checked, so the Learn door and the page below it do not jump (D3)", async ({ page }) => {
+test("the home holds My Readings' height while access is checked, so the page below it does not jump (D3)", async ({ page }) => {
   await openRoutes(page);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -83,12 +83,12 @@ test("the front door holds the Beit Mitzvah door's height while access is checke
     const door = page.locator('[data-door="beit-mitzvah"]');
     await expect(door).toHaveAttribute("data-door-state", "loading");
     await expect(door.getByText("One moment while we check your access.", { exact: true })).toBeVisible();
-    const learn = page.locator('[data-door="learn"]');
-    const before = await learn.evaluate(node => node.getBoundingClientRect().top + scrollY);
+    const below = page.getByTestId("home-closing");
+    const before = await below.evaluate(node => node.getBoundingClientRect().top + scrollY);
     answer();
     await expect(door).toHaveAttribute("data-door-state", "sign-in");
     await expect(door.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
-    const after = await learn.evaluate(node => node.getBoundingClientRect().top + scrollY);
+    const after = await below.evaluate(node => node.getBoundingClientRect().top + scrollY);
     expect(Math.abs(after - before), `the page below the door moved at ${width}px`).toBeLessThanOrEqual(8);
   }
 });
@@ -186,7 +186,7 @@ test("a return address that names another site, or anything but one of our pages
   }
 });
 
-for (const [course, title, heading] of [["/learn", "Learn to lein", "Learn to chant Torah"], ["/learn/service", "Learn the service", "Learn the service"]] as const) {
+for (const [course, title, heading] of [["/learn", "Learn to chant", "Learn to chant Torah"], ["/learn/service", "Learn the service", "Learn the service"]] as const) {
   test(`email and Google from ${title} return to that course home`, async ({ page, baseURL }) => {
     let signedIn = false;
     const posted: unknown[] = [];

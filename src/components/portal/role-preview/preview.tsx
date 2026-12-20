@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SiteBar } from "../../site/site-bar";
 import { HUB_STRINGS, HubCard, HubCards, HubHeader, PartBar, type HubPart } from "../workspace/student-hub";
 import { Button, Chip, List, ListRow, PageHeader } from "../../ui";
-import { ThisWeekView, SIGNED_OUT_LINE } from "../front-door/front-door";
+import { HomeDoors, LEARN_LINE, ThisWeekView, SIGNED_OUT_LINE } from "../front-door/front-door";
 import doorStyles from "../front-door/front-door.module.css";
 import shelfStyles from "../mine/shelf.module.css";
 import { rolePaths } from "../shell/role-home";
@@ -143,7 +143,7 @@ function SampleWorkspace({ role, setRole }: { role: Role; setRole(role: Role): v
       <p className={styles.meta}>Sample data. Saving is available on the live page.</p>
     </div>;
   } else if (screen === "sign-in" || screen === "learn" || screen === "find") {
-    const name = screen === "sign-in" ? "Sign in" : screen === "learn" ? "Learn to lein" : "Find a reading";
+    const name = screen === "sign-in" ? "Sign in" : screen === "learn" ? "Learn to chant" : "Find a reading";
     content = <>
       {back("home", "Back to home")}
       {heading(name)}
@@ -152,24 +152,25 @@ function SampleWorkspace({ role, setRole }: { role: Role; setRole(role: Role): v
     </>;
   } else if (role === "public") {
     content = <div className={styles.publicHome}>
-      <ThisWeekView state={{ status: "ready", date: SAMPLE_DATE, week: SAMPLE_WEEK }} titleRef={title} label="Sample Shabbat" actions={<>
-        <button type="button" className="button-start" onClick={() => go("study")}>This week’s portion</button>
-        <button type="button" className="button-hero-secondary" onClick={() => go("practice")}>Chant this week’s reading</button>
-      </>} />
-      <section className={doorStyles.find} aria-label="Find a reading">
-        <List><ListRow title="Find a reading" onClick={() => go("find")} /></List>
-      </section>
-      <div className={doorStyles.doors}>
-        <section className={doorStyles.door} aria-labelledby="sample-sign-in">
-          <h2 id="sample-sign-in" className={doorStyles.doorTitle}>My Readings</h2>
-          <p className={doorStyles.doorLine}>{SIGNED_OUT_LINE}</p>
-          <button type="button" className={`button-hero-secondary ${doorStyles.doorAction}`} onClick={() => go("sign-in")}>Sign in</button>
+      <ThisWeekView state={{ status: "ready", date: SAMPLE_DATE, week: SAMPLE_WEEK }} titleRef={title} label="Sample Shabbat" actions={<></>} />
+      {/* The home's four doors: Chant it opens the sample's practice, the others its study page. */}
+      <HomeDoors onOpen={tab => go(tab === "chant" ? "practice" : "study")} />
+      <div className={doorStyles.columns}>
+        <section className={doorStyles.card} aria-labelledby="sample-learn">
+          <h2 id="sample-learn" className={doorStyles.cardTitle}>Learn to chant</h2>
+          <p className={doorStyles.cardLine}>{LEARN_LINE}</p>
+          <button type="button" className={`button-start ${doorStyles.cardAction}`} onClick={() => go("learn")}>Chant your first verse</button>
         </section>
-        <section className={doorStyles.door} aria-labelledby="sample-learn">
-          <h2 id="sample-learn" className={doorStyles.doorTitle}>Learn to lein</h2>
-          <p className={doorStyles.doorLine}>Hear the phrases, then lein a verse of this week's reading.</p>
-          <button type="button" className={`button-hero-secondary ${doorStyles.doorAction}`} onClick={() => go("learn")}>Learn to lein</button>
-        </section>
+        <div className={doorStyles.side}>
+          <section className={doorStyles.find} aria-label="Find any reading">
+            <List><ListRow title="Find any reading" onClick={() => go("find")} /></List>
+          </section>
+          <section className={doorStyles.card} aria-labelledby="sample-sign-in">
+            <h2 id="sample-sign-in" className={doorStyles.cardTitle}>My Readings</h2>
+            <p className={doorStyles.cardLine}>{SIGNED_OUT_LINE}</p>
+            <button type="button" className={`button-hero-secondary ${doorStyles.cardAction}`} onClick={() => go("sign-in")}>Sign in</button>
+          </section>
+        </div>
       </div>
     </div>;
   } else if (staff) {

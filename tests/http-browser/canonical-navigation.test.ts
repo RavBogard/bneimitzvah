@@ -66,8 +66,8 @@ afterAll(async () => {
 for (const canonical of [BEIT, TORAH]) {
   const other = canonical === BEIT ? TORAH : BEIT;
   const aliases = [...fixedAliases, new URL(other).host];
-  // Daniel 2026-11-25: torah's root means Study, so once torah is canonical an alias lands on the front door at /home instead of /.
-  const door = canonical === TORAH ? "/home" : "/";
+  // 2026-12-20: the home is at / on every host, so an alias always lands there.
+  const door = "/";
   describe(`BETTER_AUTH_URL = ${canonical}`, () => {
     beforeAll(async () => { await stop(); await start(canonical); });
 
@@ -175,19 +175,15 @@ for (const canonical of [BEIT, TORAH]) {
       } finally { closed = true; await context.close(); }
     });
 
-    test("arriving at the torah host's root opens Study on the canonical origin; every other host's root keeps the front door (Daniel 2026-11-25)", async () => {
-      for (const method of ["GET", "HEAD"]) for (const path of ["/", "/?state=synthetic-private"]) {
-        const torah = await exchange(path, new URL(TORAH).host, method);
-        expect(torah.status).toBe(canonical === TORAH ? 307 : 303); expect(torah.headers.get("location")).toBe(canonical + "/read?lens=study#home");
-        expect(torah.headers.get("cache-control")).toBe("private, no-store"); expect(torah.headers.has("set-cookie")).toBe(false); await torah.body?.cancel();
-        const beit = await exchange(path, new URL(BEIT).host, method);
-        if (canonical === BEIT) { expect(beit.status).toBe(200); expect(beit.headers.has("location")).toBe(false); }
-        else { expect(beit.status).toBe(303); expect(beit.headers.get("location")).toBe(canonical + "/home#home"); }
-        expect(beit.headers.has("set-cookie")).toBe(false); await beit.body?.cancel();
+    test("each host's root is the home on the canonical origin, and /home keeps answering there (2026-12-20)", async () => {
+      for (const method of ["GET", "HEAD"]) for (const path of ["/", "/?state=synthetic-private"]) for (const origin of [TORAH, BEIT]) {
+        const root = await exchange(path, new URL(origin).host, method);
+        if (origin === canonical) { expect(root.status).toBe(200); expect(root.headers.has("location")).toBe(false); }
+        else { expect(root.status).toBe(303); expect(root.headers.get("location")).toBe(canonical + "/#home"); expect(root.headers.get("cache-control")).toBe("private, no-store"); }
+        expect(root.headers.has("set-cookie")).toBe(false); await root.body?.cancel();
       }
       const home = await exchange("/home", new URL(canonical).host);
       expect(home.status).toBe(200); expect(home.headers.has("location")).toBe(false); await home.body?.cancel();
-      // Off the root, the torah host is served (or canonicalised) as before.
       const read = await exchange("/account", new URL(TORAH).host);
       if (canonical === TORAH) { expect(read.status).toBe(200); expect(read.headers.has("location")).toBe(false); }
       else expect(read.headers.get("location")).toBe(canonical + "/#home");
