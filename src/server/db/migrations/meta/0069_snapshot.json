@@ -13259,6 +13259,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "lease_until": {
           "name": "lease_until",
           "type": "timestamp with time zone",
@@ -13311,6 +13317,10 @@
         "ai_translation_digest": {
           "name": "ai_translation_digest",
           "value": "\"ai_translation\".\"digest\" ~ '^[a-f0-9]{64}$'"
+        },
+        "ai_translation_lease": {
+          "name": "ai_translation_lease",
+          "value": "(\"ai_translation\".\"lease_token\" is null) = (\"ai_translation\".\"lease_until\" is null) and (\"ai_translation\".\"lease_token\" is null or \"ai_translation\".\"lease_token\" ~ '^[a-f0-9]{64}$')"
         }
       },
       "isRLSEnabled": false
