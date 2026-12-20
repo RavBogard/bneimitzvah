@@ -221,3 +221,8 @@ Plan: `docs/planning/2026-12-19-whole-site-rethink/PLAN.md`. Daniel: "the entire
 - Approved small gaps: honorees get a link to the blessings lesson with audio; Email settings stops being a dead end while notifications are parked; the Claude consent line is corrected; Claude can invite families; the weekly guide goes in the offline pack; a short first-visit hint per role; a Claude tool to correct a weekly guide's notes and sources (not a Guides-page review, which stays declined).
 - Left for later, each needing its own decision: word and topic search, a calendar choice for other congregations, account deletion and data download, a web editor for per-student notes.
 - Another coder is redoing the Learn to chant lessons (Daniel, same day): this work does not touch the `/learn` pages or their components.
+
+## Decided 2026-12-20 (Daniel, Read and Sources)
+
+- [Approved design](../superpowers/specs/2026-12-19-verse-commentaries-design.md). The book beside every verse opens the reader’s choice of Sefaria commentaries, including while selecting a passage. Support Rashi alone, text only, and multiple works. Replaces the curated guide picks at that button.
+- Sources keeps the guide’s greatest hits and adds exploration of the linked works. Show which verses draw the most attention in the tradition using TorahHeatMap. Distinguish link counts from the number of works and retain attribution for each text.
