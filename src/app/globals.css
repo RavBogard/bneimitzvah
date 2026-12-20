@@ -439,6 +439,8 @@ summary { cursor: pointer; min-height: 44px; padding-block: 0.5rem; text-decorat
 .site-places-bottom .site-place { flex-direction: column; gap: 0.125rem; width: 100%; min-height: 3.5rem; padding: 0.375rem 0.125rem; border-radius: 0; color: var(--color-muted); font-size: var(--text-caption); line-height: 1.2; text-align: center; white-space: normal; }
 .site-places-bottom .site-place:hover { color: var(--color-ink); background: var(--color-hover); }
 .site-places-bottom .site-place-label { display: block; max-width: 100%; overflow-wrap: anywhere; }
+.site-place-short { display: none; }
+@media (max-width: 420px) { .site-places-bottom [data-place="mine"] .site-place-full { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .site-places-bottom [data-place="mine"] .site-place-short { display: block; } }
 .site-places-bottom .site-place-icon { padding: 2px 14px; box-sizing: content-box; border-radius: var(--radius-pill); }
 .site-places-bottom .site-place[aria-current="page"] { color: var(--color-action); font-weight: var(--weight-strong); }
 .site-places-bottom .site-place[aria-current="page"] .site-place-icon { background: var(--lake-tint); }

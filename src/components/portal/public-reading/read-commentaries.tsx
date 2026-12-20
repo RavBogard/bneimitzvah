@@ -29,9 +29,11 @@ function AdditionalSources({ work }: { work: ShelfWork }) {
   </details>;
 }
 
-function PreviewSource({ work, onClose }: { work: ShelfWork; onClose(): void }) {
+function PreviewSource({ work, ref, onClose }: { work: ShelfWork; ref: string; onClose(): void }) {
+  const key = registryKeyForTitle(work.title), registered = useWorkCommentary(key ?? "rashi", [ref], Boolean(key)), verse = registered.lookup.forVerse(ref);
   return <section className={styles.preview} aria-label={`Preview ${work.title}`}><header><b>Preview: {work.title}</b><button type="button" onClick={onClose}>Close preview</button></header>
-    {work.items[0] ? <><p className={styles.previewRef}><bdi dir="ltr">{work.items[0].ref}</bdi></p><SourceText reference={work.items[0].ref} language="he" /></> : <p>This commentary has no citation here.</p>}
+    {verse.status === "ready" && verse.comments.length ? <><p className={styles.previewRef}><bdi dir="ltr">{ref}</bdi></p>{verse.comments.slice(0, 1).map((comment, index) => <CommentaryEntry key={index} comment={comment} words={[]} verseRef={ref} />)}<CommentaryCredits works={[registered]} refs={[ref]} /></>
+      : work.items[0] ? <><p className={styles.previewRef}><bdi dir="ltr">{work.items[0].ref}</bdi></p><SourceText reference={work.items[0].ref} language="he" /></> : <p>This commentary has no citation here.</p>}
   </section>;
 }
 
@@ -105,13 +107,14 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
   };
   const filteredWorks = works.filter(row => matchesWork(row.work.title, row.work.heTitle, query));
   const previewWork = preview ? workAt(state.shelves.get(preview.ref), preview.title) : undefined;
+  useEffect(() => { if (previewWork) requestAnimationFrame(() => document.querySelector<HTMLElement>(`.${styles.preview}`)?.scrollIntoView({ block: "nearest" })); }, [previewWork]);
   const chooser = <section ref={chooserRef} className={styles.chooser} aria-label="Choose commentaries" tabIndex={-1}>
     <div className={styles.choiceActions}><button type="button" onClick={() => { choicesTouched.current = true; setState(value => ({ ...value, selected: ["Rashi"] })); }}>Just Rashi</button><button type="button" onClick={() => { choicesTouched.current = true; setState(value => ({ ...value, selected: [] })); }}>Text only</button><button type="button" onClick={finishChooser}>Done</button></div>
     <label className="sr-only" htmlFor="read-commentary-search">Search commentaries</label><input id="read-commentary-search" className={styles.search} placeholder="Search English or Hebrew" value={query} onChange={event => setQuery(event.currentTarget.value)} />
     <p className={styles.progress}>{refs.some(ref => state.shelves.has(ref)) ? `${refs.filter(ref => state.shelves.has(ref)).length} of ${refs.length} verses checked` : "Finding commentaries…"}{refs.filter(ref => failed.has(ref)).length ? <> · {refs.filter(ref => failed.has(ref)).length} unavailable <button type="button" onClick={() => refs.filter(ref => failed.has(ref)).forEach(retry)}>Try again</button></> : ""}</p>
     <ul className={styles.workList}>{filteredWorks.map(({ work, count }) => <li key={work.title}><div><button type="button" aria-pressed={state.selected.includes(work.title)} onClick={() => toggle(work.title)}><span aria-hidden="true">{state.selected.includes(work.title) ? "✓" : ""}</span><b>{work.title}</b>{work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}<small>{count} of {refs.length} verses</small></button><button type="button" className={styles.previewButton} data-preview-title={work.title} onClick={() => { const ref = state.open && workAt(state.shelves.get(state.open), work.title) ? state.open : refs.find(candidate => workAt(state.shelves.get(candidate), work.title)); if (ref) setPreview({ title: work.title, ref }); }}>Preview</button></div></li>)}</ul>
     {!filteredWorks.length && !state.loading.size && <p>{query ? "No commentaries match this search." : "No matching commentaries in this passage."}</p>}
-    {previewWork && preview && <PreviewSource work={previewWork} onClose={() => { const title = preview.title; setPreview(null); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-preview-title="${CSS.escape(title)}"]`)?.focus()); }} />}
+    {previewWork && preview && <PreviewSource work={previewWork} ref={preview.ref} onClose={() => { const title = preview.title; setPreview(null); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-preview-title="${CSS.escape(title)}"]`)?.focus()); }} />}
     {works.length > 0 && <ShelfLinksCredit productName={state.shelves.values().next().value!.productName} label="Commentaries" />}
   </section>;
   const api: ReadCommentaries = {

@@ -37,10 +37,20 @@ test("the bottom bar shows an icon and a label for every place, never an icon al
   const bottom = nav(bar({ signedIn: true, program: "admin" }), "bottom");
   const items = [...bottom.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(match => match[1]);
   expect(items).toHaveLength(5);
-  for (const item of items) { expect(item).toMatch(/<svg[^>]*aria-hidden="true"/); expect(item).toMatch(/class="site-place-label">[^<]+</); }
+  for (const item of items) { expect(item).toMatch(/<svg[^>]*aria-hidden="true"/); expect(item).toMatch(/class="site-place-label">/); }
   expect(nav(bar({ signedIn: true }), "top")).not.toContain("<svg");
   const css = readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8");
   expect(css).toMatch(/@media \(min-width: 1000px\) \{[^}]*\.site-places-top \{ display: block; \}[^}]*\.site-places-bottom \{ display: none; \}/);
+});
+
+test("narrow phones abbreviate only My Readings while retaining its accessible full label", () => {
+  const markup = nav(bar({ signedIn: true, program: "admin" }), "bottom");
+  expect(markup).toContain('data-place="mine"');
+  expect(markup).toContain('site-place-full">My Readings');
+  expect(markup).toContain('site-place-short" aria-hidden="true">Saved');
+  const css = readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8");
+  expect(css).toContain('[data-place="mine"] .site-place-full');
+  expect(css).not.toContain('[data-place="sign-in"] .site-place-full');
 });
 
 test("the brand link carries Siona Benjamin's disc at 28px with an empty alt, before the name, in both modes, and is still named CRC Torah", () => {

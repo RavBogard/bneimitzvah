@@ -99,7 +99,7 @@ export function SiteBarView({ mode = "site", signedIn = false, program = null, b
   });
   const places = mode === "site" ? placesFor({ signedIn, program, pathname, search }) : [];
   const place = (item: PlaceItem, where: "top" | "bottom") => {
-    const inner = <>{where === "bottom" && PLACE_ICONS[item.key]}<span className="site-place-label">{item.label}</span></>;
+    const inner = <>{where === "bottom" && PLACE_ICONS[item.key]}<span className="site-place-label"><span className="site-place-full">{item.label}</span>{item.key === "mine" && <span className="site-place-short" aria-hidden="true">Saved</span>}</span></>;
     const common = { className: "site-place", "aria-current": item.current ? "page" as const : undefined };
     return <li key={item.key} className="site-place-item" data-place={item.key}>
       {item.key === "sign-in" && !previewLinks ? <ReturnSignInLink {...common} back={back}>{inner}</ReturnSignInLink> : <a {...common} {...destination(item.href)}>{inner}</a>}
