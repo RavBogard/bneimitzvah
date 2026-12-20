@@ -9,9 +9,9 @@ import { MarkdownLite } from "../workspace/study/markdown-lite";
 import { ShelfLinksCredit, SourceText } from "../workspace/study/shelf-view";
 import { parseReadAddress, type ReadAddress } from "./urls";
 import { starKey, useWeeklyGuide, useWeekStars, type WeeklyGuideState, type WeekStar } from "./week-api";
-import type { VerseSources } from "./week-passage";
 import { sourcesLabelText, translationLabelText } from "./week-labels";
 import { WeeklySources } from "./weekly-sources";
+import { SourcesExplorer } from "./sources-explorer";
 import styles from "./week-home.module.css";
 
 /**
@@ -71,20 +71,12 @@ export function usePortionGuide(slug: string | null, date: string | null, allVer
   // In portion order: by the verse each source is read with.
   const picks = useMemo(() => (guide.answer?.guide.highlights ?? []).filter(item => allVerses.includes(item.verse))
     .map((item, at) => ({ item, at })).sort((a, b) => allVerses.indexOf(a.item.verse) - allVerses.indexOf(b.item.verse) || a.at - b.at).map(row => row.item), [guide.answer, allVerses]);
-  // The guide's sources at their verses (Read, 2026-12-19): the same compact cards as Starred sources, under the verse that opens them.
-  const verseSources = useMemo<VerseSources | null>(() => {
-    const answer = guide.answer; if (!answer || !picks.length) return null;
-    const at = new Map<string, WeeklyStudyHighlight[]>();
-    for (const item of picks) at.set(item.verse, [...at.get(item.verse) ?? [], item]);
-    return { count: verse => at.get(verse)?.length ?? 0,
-      render: verse => <VerseSourceCards items={at.get(verse) ?? []} stars={stars} rabbiName={answer.rabbiName} /> };
-  }, [guide.answer, picks, stars]);
   // The starred sources' refs in portion order, for Print with starred sources.
   const starredRefs = useMemo(() => [...new Set(picks.filter(item => isStarred(stars, item)).map(item => item.ref))], [picks, stars]);
   const starred = guide.answer ? <StarredSources picks={picks} stars={stars} rabbiName={guide.answer.rabbiName} /> : null;
   /** Whether the Sources tab has anything to show: while the guide is still loading it is assumed to. */
   const hasSources = guide.loading || guide.failed || picks.length > 0;
-  return { guide, stars, sections, picks, verseSources, starredRefs, starred, hasSources };
+  return { guide, stars, sections, picks, starredRefs, starred, hasSources };
 }
 export type PortionGuide = ReturnType<typeof usePortionGuide>;
 
@@ -143,14 +135,22 @@ const isStarred = (stars: Stars, item: WeeklyStudyHighlight) => stars.starred.ha
 
 /** Sources: the guide's picks, each read on the page. `part`: the reading is part of the portion, so only the sources on its verses are shown, with
  * one link to all of them. */
-export function Sources({ guide, picks, stars, onVerse, part }: { guide: WeeklyGuideState; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void;
-  part?: Readonly<{ name: string; href: string; verses: ReadonlySet<string> }> }) {
-  const identity = useIdentity(), answer = guide.answer, [kind, setKind] = useState<SourceFilter>(null);
+export function Sources({ guide, picks, stars, onVerse, part, allVerses = [] }: { guide: WeeklyGuideState; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void;
+  part?: Readonly<{ name: string; href: string; verses: ReadonlySet<string> }>; allVerses?: readonly string[] }) {
+  const identity = useIdentity(), answer = guide.answer, [kind, setKind] = useState<SourceFilter>(null), [view, setView] = useState<"hits" | "explore">("hits");
   const kinds = useMemo(() => WEEKLY_SOURCE_KINDS.filter(value => picks.some(item => item.kind === value)), [picks]);
-  if (guide.failed) return <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesFailed} <button type="button" className={styles.inlineButton} onClick={guide.retry}>{HOME_STRINGS.tryAgain}</button></p>;
-  if (guide.loading) return <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesLoading}</p>;
-  if (!answer || picks.length === 0) return <p className={styles.loading}>{HOME_STRINGS.sourcesNone}</p>;
-  if (part) return <PartSources answer={answer} picks={picks.filter(item => part.verses.has(item.verse))} stars={stars} onVerse={onVerse} part={part} />;
+  const greatest = part && answer ? <PartSources answer={answer} picks={picks.filter(item => part.verses.has(item.verse))} stars={stars} onVerse={onVerse} part={part} /> : guide.failed ? <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesFailed} <button type="button" className={styles.inlineButton} onClick={guide.retry}>{HOME_STRINGS.tryAgain}</button></p>
+    : guide.loading ? <p role="status" className={styles.loading}>{HOME_STRINGS.sourcesLoading}</p>
+      : !answer || picks.length === 0 ? <p className={styles.loading}>{HOME_STRINGS.sourcesNone}</p>
+        : <GreatestHits identity={identity} answer={answer} picks={picks} stars={stars} onVerse={onVerse} kind={kind} onKind={setKind} kinds={kinds} />;
+  if (!allVerses.length) return greatest;
+  return <div className={styles.sourcePaths}>
+    <div className={styles.sourcePathTabs} role="tablist" aria-label="Sources"><button type="button" role="tab" aria-selected={view === "hits"} onClick={() => setView("hits")}>Greatest hits</button><button type="button" role="tab" aria-selected={view === "explore"} onClick={() => setView("explore")}>Explore all</button></div>
+    {view === "hits" ? greatest : <SourcesExplorer verses={allVerses} onReadAround={onVerse} />}
+  </div>;
+}
+
+function GreatestHits({ identity, answer, picks, stars, onVerse, kind, onKind, kinds }: { identity: ReturnType<typeof useIdentity>; answer: NonNullable<WeeklyGuideState["answer"]>; picks: readonly WeeklyStudyHighlight[]; stars: Stars; onVerse(verse: string): void; kind: SourceFilter; onKind(value: SourceFilter): void; kinds: readonly WeeklySourceKind[] }) {
   // Starred is a chip whenever something is starred, however few the sources; the kinds only from six sources of two or more kinds.
   const anyStarred = picks.some(item => isStarred(stars, item)), filtering = picks.length >= SOURCE_FILTER_FROM && kinds.length > 1;
   const shown: SourceFilter = kind === "starred" ? (anyStarred ? kind : null) : filtering && kind && kinds.includes(kind) ? kind : null;
@@ -159,7 +159,7 @@ export function Sources({ guide, picks, stars, onVerse, part }: { guide: WeeklyG
     <p className={styles.label} data-guide-label="claude-draft">{sourcesLabelText(identity.shortName, answer.rabbiName)}</p>
     {chips.length > 1 && <div className={styles.kindChips} role="group" aria-label={HOME_STRINGS.sourceKinds} data-testid="week-source-kinds">
       {chips.map(value => <button key={value ?? "all"} type="button" className={styles.kindChip} aria-pressed={value === shown} data-kind={value ?? "all"}
-        onClick={() => setKind(value)}>{value === null ? HOME_STRINGS.allKinds : value === "starred" ? HOME_STRINGS.starredKind : value}</button>)}
+        onClick={() => onKind(value)}>{value === null ? HOME_STRINGS.allKinds : value === "starred" ? HOME_STRINGS.starredKind : value}</button>)}
     </div>}
     {/* A card filtered out is hidden rather than dropped, so a text already loaded stays loaded. */}
     {picks.map(item => <SourceCard key={starKey(item)} item={item} hidden={shown === "starred" ? !isStarred(stars, item) : shown !== null && item.kind !== shown} rabbiName={answer.rabbiName}
@@ -190,16 +190,6 @@ function StarredSources({ picks, stars, rabbiName }: { picks: readonly WeeklyStu
     {starred.map(item => <SourceCard key={starKey(item)} item={item} hidden={false} rabbiName={rabbiName} starred onStar={stars.toggle} compact />)}
     <ShelfLinksCredit productName={productName} label={HOME_STRINGS.sourceTexts} />
   </section>;
-}
-
-/** One verse's sources, opened under it in Reading: the guide's label once, then the compact cards with their stars. */
-function VerseSourceCards({ items, stars, rabbiName }: { items: readonly WeeklyStudyHighlight[]; stars: Stars; rabbiName: string }) {
-  const identity = useIdentity();
-  return <>
-    <p className={styles.label} data-guide-label="claude-draft">{sourcesLabelText(identity.shortName, rabbiName)}</p>
-    {items.map(item => <SourceCard key={starKey(item)} item={item} hidden={false} rabbiName={rabbiName} starred={isStarred(stars, item)} onStar={stars.toggle} compact />)}
-    <ShelfLinksCredit productName={identity.productName} label={HOME_STRINGS.sourceTexts} />
-  </>;
 }
 
 /** The star on a source: a private bookmark on this device, filled when on. */
