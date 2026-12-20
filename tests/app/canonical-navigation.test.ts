@@ -141,6 +141,25 @@ test("BETTER_AUTH_URL = torah: torah's root opens Study, the rest of torah is se
   }
 });
 
+test("legacy Beit Mitzvah social cards and robots use fixed Torah destinations only", () => {
+  const enabled = { ...production, BETTER_AUTH_URL: TORAH };
+  const paths = ["/read/opengraph-image", "/home/twitter-image", "/readings/opengraph-image", "/recordings/twitter-image", "/learn/opengraph-image", "/trope-chart/twitter-image", "/robots.txt"];
+  for (const path of paths) for (const method of ["GET", "HEAD"]) {
+    const response = canonicalNavigation(request("beitmitzvah.centralreform.org", `${path}?private=value#fragment`, method), enabled);
+    privateResponse(response, 302);
+    expect(response?.headers.get("location")).toBe(`${TORAH}${path}#card`);
+  }
+  for (const path of ["/read", "/", "/read/opengraph-image/", "/Read/opengraph-image", "/robots.txt/", "/recordings/opengraph-image/extra?x=1"]) {
+    const response = canonicalNavigation(request("beitmitzvah.centralreform.org", path, "GET"), enabled);
+    privateResponse(response, 303);
+    expect(response?.headers.get("location")).toBe(`${TORAH}/home#home`);
+  }
+  privateResponse(canonicalNavigation(request("beitmitzvah.centralreform.org", "/read/opengraph-image", "POST"), enabled), 404);
+  privateResponse(canonicalNavigation(request("beitmitzvah.centralreform.org", "/read/opengraph-image", "GET", { origin: "https://foreign.example.test" }), enabled), 404);
+  expect(canonicalNavigation(request("bneimitzvah.centralreform.org", "/read/opengraph-image"), enabled)?.headers.get("location")).toBe(`${TORAH}/home#home`);
+  expect(canonicalNavigation(request("beitmitzvah.centralreform.org", "/read/opengraph-image"), { ...production, BETTER_AUTH_URL: BEIT })).toBeNull();
+});
+
 test("a fork's canonical origin never takes the Study landing, and the redirect strings agree with the offline policy and the manifest", () => {
   const fork = "https://torah.fork-congregation.example", enabled = { ...production, BETTER_AUTH_URL: fork, CANONICAL_ORIGIN: fork, ORIGIN_ALIASES: "alias.fork-congregation.example" };
   expect(selectedCanonicalOrigin(enabled)).toBe(fork);

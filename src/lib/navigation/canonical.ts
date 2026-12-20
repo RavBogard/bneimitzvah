@@ -37,6 +37,13 @@ export const STUDY_REDIRECT = "/read?lens=study#home";
 export const FRONT_DOOR_REDIRECT = "/home#home";
 const privateHeaders = { "cache-control": "private, no-store", "referrer-policy": "no-referrer" };
 const denied = () => new Response(null, { status: 404, headers: privateHeaders });
+// Legacy social crawlers hold these old Beit Mitzvah URLs. This accepts exact pathnames only:
+// a crawler's query, fragment, and any near miss never become redirect input.
+const LEGACY_CARD_DESTINATIONS = new Map([
+  "/read/opengraph-image", "/read/twitter-image", "/home/opengraph-image", "/home/twitter-image",
+  "/readings/opengraph-image", "/readings/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image",
+  "/learn/opengraph-image", "/learn/twitter-image", "/trope-chart/opengraph-image", "/trope-chart/twitter-image", "/robots.txt",
+].map(path => [path, `${STUDY_ORIGIN}${path}#card`]));
 
 export function canonicalNavigation(request: Pick<Request, "url" | "headers" | "method">, env: Environment): Response | null {
   const origin = selectedCanonicalOrigin(env);
@@ -69,6 +76,11 @@ export function canonicalNavigation(request: Pick<Request, "url" | "headers" | "
   // caches and unregisters. A redirected /sw.js would fail the browser's update check and leave the old worker serving its packs.
   if (url.pathname === "/sw.js" && ["GET", "HEAD"].includes(request.method)) return null;
   if (!["GET", "HEAD"].includes(request.method) || /^\/api(?:\/|$)/i.test(url.pathname)) return denied();
+  // After all alias trust checks: repair only the former Beit Mitzvah host's fixed public cards while Torah is canonical.
+  const legacyCardDestination = LEGACY_CARD_DESTINATIONS.get(url.pathname);
+  if (crc && origin === STUDY_ORIGIN && host === new URL(CANONICAL_ORIGINS[0]).host && legacyCardDestination) {
+    return new Response(null, { status: 302, headers: { ...privateHeaders, location: legacyCardDestination } });
+  }
   // A fixed nonempty harmless fragment replaces any incoming browser fragment.
   // Next's redirect parse/format pipeline strips a literal empty '#'.
   // Never reuse incoming path/query/fragment or query-preserving redirects.

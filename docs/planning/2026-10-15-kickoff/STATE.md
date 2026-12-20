@@ -56,6 +56,8 @@ GATE December 20. [All 15 checks](https://github.com/RavBogard/bneimitzvah/actio
 
 The Vercel AI Gateway project budget is $1 a month. Signed-in readers can request short untranslated public-domain or CC0 source segments. New attempts have limits of 4 per minute and 15 per day per reader, 60 per day and 500 per month for CRC. Gateway failures count. A cached translation costs no new generation. The first production test missed a warning in Haamek Davar on Exodus 10:1. GPT-4.1 with commentary-specific instructions handled the phrase and a separate synthetic legal distinction correctly. Keying the cache on the model and instructions prevents stale answers after changes.
 
+Social preview repair, December 20. A Facebook card still referenced the old host. Reproduced the legacy image returning HTML. Only the former Beit Mitzvah host redirects the listed public card images and robots.txt to fixed Torah destinations without request parameters. The Torah crawl rules also allow the exact root redirect and public cards. Verify the two hosts deliver identical PNGs, then refresh the public Torah URL in Meta's Sharing Debugger if available. The original post may retain cached data.
+
 Follow-up outside this release. All three scheduled tasks already returned 404 on deployment-specific hosts before the switch (December 20 at 10:17, 11:43 and 14:05 UTC). Review intended effects and cron authorization separately before enabling any mail or destructive processing. Mobile Google, email sign-in and external Claude reconnection were not exercised during the switch.
 
 ### Entry behavior, November 25

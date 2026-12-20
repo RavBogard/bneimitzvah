@@ -28,9 +28,10 @@ export function noindexHeaderRule(indexing: boolean = PUBLIC_INDEXING) {
 }
 
 type RobotsTxt = { rules: { userAgent: string; allow?: string[]; disallow: string }; sitemap?: string };
-/** /robots.txt. Off: Disallow: / alone. On: the three routes allowed, the rest disallowed, and the sitemap named when the canonical origin is known. */
+/** /robots.txt. Off: Disallow: / alone. On: public routes and canonical-Torah share entry points are allowed; the rest stay disallowed. */
 export function robotsTxt(origin: string | null, indexing: boolean = PUBLIC_INDEXING): RobotsTxt {
   if (!indexing) return { rules: { userAgent: "*", disallow: "/" } };
-  const rules = { userAgent: "*", allow: [...INDEXABLE_PATHS], disallow: "/" };
+  const canonicalTorah = origin === "https://torah.centralreform.org";
+  const rules = { userAgent: "*", allow: [...INDEXABLE_PATHS, ...(canonicalTorah ? ["/$", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"] : [])], disallow: "/" };
   return origin ? { rules, sitemap: `${origin}/sitemap.xml` } : { rules };
 }

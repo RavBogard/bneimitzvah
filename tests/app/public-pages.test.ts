@@ -19,6 +19,7 @@ afterEach(() => { forgetPublicProductName(); vi.doUnmock("../../src/server/publi
 const ORIGIN = CANONICAL_ORIGINS[1];
 // The four public routes of 2026-10-26, and /readings (Readings for everyone, Area B), the index of every reading.
 const THE_THREE = ["/read", "/learn", "/trope-chart", "/about", "/readings"];
+const TORAH_ROBOTS = [...THE_THREE, "/$", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"];
 
 test("the indexing switch ships on (Daniel, 2026-10-26) and names exactly the public routes", () => {
   expect(PUBLIC_INDEXING).toBe(true);
@@ -29,7 +30,7 @@ test("the shipped state is on: the header rule skips the three routes, the publi
   expect(noindexHeaderRule()).toEqual(noindexHeaderRule(true));
   expect(await nextConfig.headers!()).toContainEqual(noindexHeaderRule(true));
   expect(publicRobots()).toEqual({ index: true, follow: true });
-  expect(robotsTxt(ORIGIN)).toEqual({ rules: { userAgent: "*", allow: THE_THREE, disallow: "/" }, sitemap: `${ORIGIN}/sitemap.xml` });
+  expect(robotsTxt(ORIGIN)).toEqual({ rules: { userAgent: "*", allow: TORAH_ROBOTS, disallow: "/" }, sitemap: `${ORIGIN}/sitemap.xml` });
 });
 
 test("off stays available as the rollback: header on every path, noindex meta, robots.txt without a sitemap", () => {
@@ -44,7 +45,7 @@ test("on indexes only the three routes: the header skips exactly them, robots.tx
   for (const path of [...THE_THREE, "/read/", "/learn/", "/trope-chart/", "/about/"]) expect(match.test(path), path).toBe(false);
   for (const path of ["/", "/sign-in", "/account", "/workspace", "/workspace/students", "/connect", "/learn/about", "/learn/review", "/learn/noach", "/read/x", "/api/public/reading", "/api/auth/session", "/honoree/x", "/invitations/open", "/sitemap.xml", "/reading"]) expect(match.test(path), path).toBe(true);
   expect(publicRobots(true)).toEqual({ index: true, follow: true });
-  expect(robotsTxt(ORIGIN, true)).toEqual({ rules: { userAgent: "*", allow: THE_THREE, disallow: "/" }, sitemap: `${ORIGIN}/sitemap.xml` });
+  expect(robotsTxt(ORIGIN, true)).toEqual({ rules: { userAgent: "*", allow: TORAH_ROBOTS, disallow: "/" }, sitemap: `${ORIGIN}/sitemap.xml` });
   expect(robotsTxt(null, true).sitemap).toBeUndefined();
 });
 
