@@ -202,11 +202,11 @@ function Choosing({ id, kind, source, allVerses, sections, fetchPage, section, o
     <div id={`${id}-section`} role={sections.length > 1 ? "tabpanel" : "region"} aria-label={shown.label} className={styles.chooseText}
       // A tap anywhere on a verse is the same as its number (the number stays the keyboard's way in).
       // A verse's open sources are not part of the verse: a tap in them chooses nothing.
-      onClick={event => { const target = event.target as Element; if (target.closest("button, a, [data-week-verse-sources]")) return; const row = target.closest<HTMLElement>("[data-verse-ref]"); if (row?.dataset.verseRef) tap(row.dataset.verseRef); }}>
+      onClick={event => { const target = event.target as Element; if (target.closest("button, a, [data-week-verse-sources], [data-read-commentary-panel]")) return; const row = target.closest<HTMLElement>("[data-verse-ref]"); if (row?.dataset.verseRef) tap(row.dataset.verseRef); }}>
       {error !== null ? <LoadFailed status={error} onRetry={retry} />
         : !run ? <p role="status">Loading the text…</p>
           : <>
-            <StudyRows verses={run.verses} group={`${id}-rows`} sections={labels} readingOnly showEnglish choice={view} works={noWorks} aside={ref => { const guide = sourcesAt(ref); return { marker: <>{guide?.marker}{read.book(ref)}</>, after: <>{guide?.after}{read.panel(ref)}</> }; }} />
+            <StudyRows verses={run.verses} group={`${id}-rows`} sections={labels} readingOnly showEnglish choice={view} works={noWorks} aside={ref => { const guide = sourcesAt(ref); return { marker: <>{guide?.marker}{read.book(ref)}</>, after: read.panel(ref) ?? guide?.after }; }} />
             {next !== null && <NextSection onNext={() => go(next)} preview={null} />}
             <div className="study-more"><StudyCredits chapters={run.chapters} summary="About this text" /></div>
           </>}
