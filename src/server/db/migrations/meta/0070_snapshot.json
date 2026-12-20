@@ -1275,6 +1275,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "previous_token_hash": {
+          "name": "previous_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "previous_session_id": {
+          "name": "previous_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "previous_valid_until": {
+          "name": "previous_valid_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "label": {
           "name": "label",
           "type": "text",
@@ -1320,6 +1338,28 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "child_device_previous_token_key": {
+          "name": "child_device_previous_token_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "previous_token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"child_device\".\"previous_token_hash\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1432,6 +1472,10 @@
         "child_device_session_shape": {
           "name": "child_device_session_shape",
           "value": "\"child_device\".\"session_id\" is null or \"child_device\".\"session_id\" ~ '^[A-Za-z0-9]{32}$'"
+        },
+        "child_device_previous_shape": {
+          "name": "child_device_previous_shape",
+          "value": "(\"child_device\".\"previous_token_hash\" is null and \"child_device\".\"previous_session_id\" is null and \"child_device\".\"previous_valid_until\" is null)\n    or (\"child_device\".\"previous_token_hash\" ~ '^[a-f0-9]{64}$' and \"child_device\".\"previous_valid_until\" is not null and (\"child_device\".\"previous_session_id\" is null or \"child_device\".\"previous_session_id\" ~ '^[A-Za-z0-9]{32}$'))"
         }
       },
       "isRLSEnabled": false

@@ -126,24 +126,30 @@ export function parseAcceptance(value: unknown) {
 // A closed endpoint set prevents callers from turning this helper into an
 // arbitrary fetch/redirect surface. No response diagnostics cross the boundary.
 type Endpoint = "/api/profile/name" | `/api/profile/name?${string}` | "/api/profile/pronouns" | `/api/profile/pronouns?${string}` | "/api/session" | "/api/session/begin" | "/api/session/door" | "/api/auth/sign-in/social" | "/api/auth/google/challenge" | "/api/auth/google/redirect" | "/api/auth/sign-in/magic-link" | "/api/auth/sign-in/code" | "/api/auth/sign-out" | "/api/invitations/pending" | "/api/invitations/accept"
-  | "/api/device/redeem" | "/api/device/resume" | "/api/device/forget" | "/api/child-devices/self";
+  | "/api/device/check" | "/api/device/redeem" | "/api/device/resume" | "/api/device/forget" | "/api/child-devices/self";
 const endpoints = new Set<string>(["/api/profile/name", "/api/session", "/api/session/begin", "/api/session/door", "/api/auth/sign-in/social", "/api/auth/google/challenge", "/api/auth/google/redirect", "/api/auth/sign-in/magic-link", "/api/auth/sign-in/code", "/api/auth/sign-out", "/api/invitations/pending", "/api/invitations/accept",
-  "/api/device/redeem", "/api/device/resume", "/api/device/forget", "/api/child-devices/self"]);
+  "/api/device/check", "/api/device/redeem", "/api/device/resume", "/api/device/forget", "/api/child-devices/self"]);
 
 /**
  * A child's device (2026-12-20): the device token cookie is HttpOnly and reaches only /api/device; a plain `portal_device_hint=1`
  * cookie says one is there. When the session check answers 401 on such a device, one POST /api/device/resume (shared by every caller
- * at that moment) asks for a new session, and the check is read once more. A refused resume clears both cookies on the server and
- * is remembered here, so the signed-out page can say to ask for a new code.
+ * at that moment, and taken in turn across this browser's tabs with a Web Lock where there is one) asks for a new session, and the check
+ * is read once more. A tab that waited for the lock reads the session first, since another tab may have resumed already. A refused
+ * resume is remembered here, so the signed-out page can say to ask for a new code.
  */
 let deviceEnded = false, resuming: Promise<boolean> | null = null;
 export const deviceSignInEnded = () => deviceEnded;
 export const deviceHint = () => typeof document !== "undefined" && document.cookie.split(";").some(part => part.trim() === "portal_device_hint=1");
 function resumeDevice(signal?: AbortSignal): Promise<boolean> {
-  resuming ??= send("/api/device/resume", {}, signal).then(() => true, (error: unknown) => {
-    if (error instanceof PortalRequestError && error.status === 401) deviceEnded = true;
-    return false;
-  }).finally(() => { resuming = null; });
+  const run = async () => {
+    try { await send("/api/session", undefined, signal); return true; } catch { /* Still signed out: resume below. */ }
+    return send("/api/device/resume", {}, signal).then(() => true, (error: unknown) => {
+      if (error instanceof PortalRequestError && error.status === 401) deviceEnded = true;
+      return false;
+    });
+  };
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  resuming ??= (locks ? locks.request("portal-device-resume", run) : run()).finally(() => { resuming = null; });
   return resuming;
 }
 export async function requestPortal(endpoint: Endpoint, body?: Record<string, unknown>, signal?: AbortSignal, sessionBinding?: string): Promise<unknown> {

@@ -6,37 +6,72 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 const binding = "A".repeat(43);
 const ID_A = "11111111-1111-4111-8111-111111111111";
 const CODE = "ABCDE FGHJK";
+const CONFIRMATION = `${Date.now() + 300_000}.${"A".repeat(43)}`;
 const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
-test("a scanned code is taken out of the address, sent once in the body, and opens My Readings; a refused code asks for a new one", async ({ page }) => {
-  const bodies: unknown[] = [];
-  let answer = 400;
+test("a scanned code only fills the field; the check names the child, and only Sign in as the child redeems it", async ({ page }) => {
+  const calls: { path: string; body: unknown }[] = [];
+  let checkAnswer = 400, redeemed = false;
   // Signed out until the code works; then the session My Readings asks for is the child's.
-  await page.route("**/api/session", route => answer === 200 ? json(route, 200, { membershipAvailable: true, roles: ["student"], saved: true, approver: false, sessionBinding: binding })
+  await page.route("**/api/session", route => redeemed ? json(route, 200, { membershipAvailable: true, roles: ["student"], saved: true, approver: false, sessionBinding: binding })
     : json(route, 401, { error: "authentication-required" }));
-  await page.route("**/api/device/redeem", async route => {
-    expect(route.request().method()).toBe("POST");
-    expect(new URL(route.request().url()).search).toBe("");
-    bodies.push(route.request().postDataJSON());
-    return answer === 200 ? json(route, 200, { ok: true, next: "/mine" }) : json(route, answer, { error: "code" });
+  await page.route("**/api/device/*", async route => {
+    const url = new URL(route.request().url());
+    expect(route.request().method()).toBe("POST"); expect(url.search).toBe("");
+    calls.push({ path: url.pathname, body: route.request().postDataJSON() });
+    if (url.pathname === "/api/device/check") return checkAnswer === 200 ? json(route, 200, { ok: true, name: "Noa", confirmation: CONFIRMATION }) : json(route, checkAnswer, { error: "code" });
+    if (url.pathname === "/api/device/redeem") { redeemed = true; return json(route, 200, { ok: true, next: "/mine" }); }
+    return json(route, 404, {});
   });
 
   await page.goto("/device#abcde-fghjk");
-  await expect(page.getByTestId("device-problem")).toBeVisible();
-  // The fragment left the address before anything else happened, and the code went only in the body.
-  expect(new URL(page.url()).hash).toBe("");
-  expect(bodies).toEqual([{ code: CODE }]);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   const field = page.getByRole("textbox");
+  // The fragment left the address and filled the field; nothing was sent.
+  await expect(field).toHaveValue(CODE);
+  expect(new URL(page.url()).hash).toBe("");
+  expect(calls).toEqual([]);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+
+  // A refused code empties the field and asks for a new one.
+  await page.getByTestId("device-submit").click();
+  await expect(page.getByTestId("device-problem")).toBeVisible();
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("");
+  expect(calls).toEqual([{ path: "/api/device/check", body: { code: CODE } }]);
 
-  answer = 200;
+  // A good code: the check names the child; Cancel goes back without redeeming.
+  checkAnswer = 200;
   await field.fill("abcdefghjk");
   await expect(field).toHaveValue(CODE);
   await page.getByTestId("device-submit").click();
+  const confirm = page.getByTestId("device-confirm");
+  await expect(confirm).toContainText("Noa");
+  await expect(page.getByTestId("device-signed-in")).toHaveCount(0);
+  await expect(page.getByTestId("device-confirm-sign-in")).toBeFocused();
+  await page.getByTestId("device-cancel").click();
+  await expect(confirm).toHaveCount(0);
+  expect(calls.filter(call => call.path === "/api/device/redeem")).toEqual([]);
+
+  await page.getByRole("textbox").fill(CODE);
+  await page.getByTestId("device-submit").click();
+  await page.getByTestId("device-confirm-sign-in").click();
   await expect(page).toHaveURL(/\/mine$/);
-  expect(bodies).toEqual([{ code: CODE }, { code: CODE }]);
+  expect(calls.at(-1)).toEqual({ path: "/api/device/redeem", body: { code: CODE, confirmation: CONFIRMATION } });
+  expect(calls.filter(call => call.path === "/api/device/redeem")).toHaveLength(1);
+});
+
+test("a browser that is signed in already is told it will be signed out of that account first", async ({ page }) => {
+  await page.route("**/api/session", route => json(route, 200, { membershipAvailable: true, roles: ["parent"], saved: true, approver: false, sessionBinding: binding }));
+  await page.route("**/api/students?*", route => json(route, 200, { students: [] }));
+  await page.route("**/api/device/check", route => json(route, 200, { ok: true, name: "Noa", confirmation: CONFIRMATION }));
+  let redeems = 0;
+  await page.route("**/api/device/redeem", route => { redeems++; return json(route, 500, {}); });
+  await page.goto("/device");
+  await page.getByRole("textbox").fill(CODE);
+  await page.getByTestId("device-submit").click();
+  await expect(page.getByTestId("device-signed-in")).toBeVisible();
+  await page.getByTestId("device-cancel").click();
+  expect(redeems).toBe(0);
 });
 
 test("the sign-in page links to /device", async ({ page }) => {

@@ -7,6 +7,9 @@ CREATE TABLE "child_device" (
 	"issuer_membership_id" uuid NOT NULL,
 	"token_hash" text NOT NULL,
 	"session_id" text,
+	"previous_token_hash" text,
+	"previous_session_id" text,
+	"previous_valid_until" timestamp with time zone,
 	"label" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_used_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -15,7 +18,9 @@ CREATE TABLE "child_device" (
 	CONSTRAINT "child_device_token_key" UNIQUE("tenant_id","token_hash"),
 	CONSTRAINT "child_device_token_shape" CHECK ("child_device"."token_hash" ~ '^[a-f0-9]{64}$'),
 	CONSTRAINT "child_device_label_known" CHECK ("child_device"."label" in ('iPhone', 'iPad', 'Android phone', 'Android tablet', 'Mac', 'Windows computer', 'Chromebook', 'Linux computer', 'Device')),
-	CONSTRAINT "child_device_session_shape" CHECK ("child_device"."session_id" is null or "child_device"."session_id" ~ '^[A-Za-z0-9]{32}$')
+	CONSTRAINT "child_device_session_shape" CHECK ("child_device"."session_id" is null or "child_device"."session_id" ~ '^[A-Za-z0-9]{32}$'),
+	CONSTRAINT "child_device_previous_shape" CHECK (("child_device"."previous_token_hash" is null and "child_device"."previous_session_id" is null and "child_device"."previous_valid_until" is null)
+    or ("child_device"."previous_token_hash" ~ '^[a-f0-9]{64}$' and "child_device"."previous_valid_until" is not null and ("child_device"."previous_session_id" is null or "child_device"."previous_session_id" ~ '^[A-Za-z0-9]{32}$')))
 );
 --> statement-breakpoint
 CREATE TABLE "child_device_code" (
@@ -47,10 +52,12 @@ ALTER TABLE "child_device_code" ADD CONSTRAINT "child_device_code_tenant_id_tena
 ALTER TABLE "child_device_code" ADD CONSTRAINT "child_device_code_student_fk" FOREIGN KEY ("tenant_id","student_id") REFERENCES "public"."student"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "child_device_code" ADD CONSTRAINT "child_device_code_issuer_fk" FOREIGN KEY ("tenant_id","issuer_membership_id") REFERENCES "public"."membership"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "child_device_code_once_key" ON "child_device" USING btree ("tenant_id","code_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "child_device_previous_token_key" ON "child_device" USING btree ("tenant_id","previous_token_hash") WHERE "child_device"."previous_token_hash" is not null;--> statement-breakpoint
 ALTER TABLE "audit_event" ADD CONSTRAINT "audit_action_known" CHECK ("audit_event"."action" in ('student.create','student.update','student.import','grant.issue','grant.revoke','guardian.link','guardian.revoke','guardian.practice-set','tutor.cantor-set','tutor.assign','tutor.revoke','invite.issue','invite.accept','invite.revoke','invite.delivery-sent','invite.delivery-failed','context.enter','context.exit','reading.set','identity.link','identity.revoke','draft.append','note.append','service-plan.set','progress.self-check.set','progress.assessment.set','lesson-log.create','lesson-log.edit','lesson-log.delete','recording.create','recording.submit','recording.delete-request','source-assignment.set','honors.set','honoree.issue','honoree.revoke','honoree.reissue','study-voice.set','study-guide.set','study-guide.publish','study-guide.import','study-guide-student.set','study-theme.read','tenant-settings.set','notification-preference.set','notification.unsubscribe','mcp-connection.revoke','source-identity.revoke','account-request.approve','account-request.decline','member.revoke','approver.designate','approver.revoke','service-part.finish','ceremony-done.set','ceremony-done.reverse','invite.copy','learner.claim','learner.unclaim','weekly-guide.correct','weekly-guide.clear','device.issue','device.redeem','device.resume-refused','device.remove'));--> statement-breakpoint
 -- A child's device sign-in (Daniel 2026-12-20; docs/superpowers/specs/2026-12-20-child-device-sign-in-design.md). Two tenant tables, forced
 -- under the tenant_isolation policy, nothing to PUBLIC, column grants to the runtime only; no existing row changes. Reversible by dropping the
--- two tables, the four cascade triggers on student, student_identity, membership and role_grant, and the functions below.
+-- two tables, the four cascade triggers on student, student_identity, membership and role_grant, and the functions below: see
+-- scripts/sql/0070_child_device_down.sql (dropping the two tables alone would break disabling a student or revoking an identity).
 ALTER TABLE child_device_code ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE child_device_code FORCE ROW LEVEL SECURITY;
@@ -77,7 +84,8 @@ GRANT INSERT (tenant_id, student_id, code_hash, issuer_membership_id, issuer_rol
 GRANT UPDATE (redeemed_at, revoked_at) ON child_device_code TO portal_runtime;
 --> statement-breakpoint
 -- A device is inserted by a redemption; a resume rotates its token and session and marks it used; removing it sets revoked_at. Never deleted.
-GRANT SELECT (id, tenant_id, student_id, membership_id, code_id, issuer_membership_id, token_hash, session_id, label, created_at, last_used_at, revoked_at) ON child_device TO portal_runtime;
+-- The previous token, session and grace end are written only by the guard below when the token rotates, so the runtime reads them but never sets them.
+GRANT SELECT (id, tenant_id, student_id, membership_id, code_id, issuer_membership_id, token_hash, session_id, previous_token_hash, previous_session_id, previous_valid_until, label, created_at, last_used_at, revoked_at) ON child_device TO portal_runtime;
 --> statement-breakpoint
 GRANT INSERT (tenant_id, student_id, membership_id, code_id, issuer_membership_id, token_hash, session_id, label) ON child_device TO portal_runtime;
 --> statement-breakpoint
@@ -126,6 +134,8 @@ REVOKE ALL ON FUNCTION portal_child_device_code_guard() FROM PUBLIC;
 --> statement-breakpoint
 -- A device row is made only from a code redeemed for the same student and issuer, for a membership that holds that student's live identity
 -- under a live student grant. Its student, membership, code, issuer, label and creation never change, and a removed device never changes again.
+-- When a resume rotates the token, the token and session it replaced are kept as the previous ones for 60 seconds (a second tab whose resume
+-- raced the first is answered with the current session); at no other time do the previous columns change.
 CREATE FUNCTION portal_child_device_guard() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
 BEGIN
   IF TG_OP = 'UPDATE' THEN
@@ -136,11 +146,23 @@ BEGIN
       IS DISTINCT FROM (OLD.id, OLD.tenant_id, OLD.student_id, OLD.membership_id, OLD.code_id, OLD.issuer_membership_id, OLD.label, OLD.created_at) THEN
       RAISE EXCEPTION 'A device''s identity never changes' USING ERRCODE = '23514';
     END IF;
+    IF NEW.token_hash IS DISTINCT FROM OLD.token_hash THEN
+      NEW.previous_token_hash := OLD.token_hash;
+      NEW.previous_session_id := OLD.session_id;
+      NEW.previous_valid_until := now() + interval '60 seconds';
+    ELSE
+      NEW.previous_token_hash := OLD.previous_token_hash;
+      NEW.previous_session_id := OLD.previous_session_id;
+      NEW.previous_valid_until := OLD.previous_valid_until;
+    END IF;
     RETURN NEW;
   END IF;
   NEW.created_at := now();
   NEW.last_used_at := now();
   NEW.revoked_at := NULL;
+  NEW.previous_token_hash := NULL;
+  NEW.previous_session_id := NULL;
+  NEW.previous_valid_until := NULL;
   PERFORM 1 FROM child_device_code c WHERE c.tenant_id = NEW.tenant_id AND c.id = NEW.code_id AND c.student_id = NEW.student_id
     AND c.issuer_membership_id = NEW.issuer_membership_id AND c.redeemed_at IS NOT NULL AND c.revoked_at IS NULL;
   IF NOT FOUND THEN
@@ -161,13 +183,22 @@ CREATE TRIGGER child_device_guard BEFORE INSERT OR UPDATE ON child_device FOR EA
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION portal_child_device_guard() FROM PUBLIC;
 --> statement-breakpoint
--- A device's session ends with it: removing the device, or a resume that replaces its session, deletes the session it held, in the same
--- transaction. Only that session of the child's own account is deleted.
+-- A device's sessions end with it: removing the device deletes the session it holds and the one it held before, in the same transaction.
+-- A resume that replaces the session leaves the replaced one only until the 60-second grace ends (so requests that raced the resume are not
+-- refused) and deletes the one replaced before that. Only sessions of the child's own account are touched.
 CREATE FUNCTION portal_child_device_session_end() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
 BEGIN
-  IF OLD.session_id IS NOT NULL AND (NEW.revoked_at IS NOT NULL OR NEW.session_id IS DISTINCT FROM OLD.session_id) THEN
+  IF NEW.revoked_at IS NOT NULL THEN
     DELETE FROM "session" s USING membership m
-      WHERE s.id = OLD.session_id AND m.tenant_id = OLD.tenant_id AND m.id = OLD.membership_id AND s.user_id = m.user_id;
+      WHERE s.id IN (OLD.session_id, OLD.previous_session_id, NEW.session_id, NEW.previous_session_id)
+        AND m.tenant_id = OLD.tenant_id AND m.id = OLD.membership_id AND s.user_id = m.user_id;
+  ELSIF NEW.session_id IS DISTINCT FROM OLD.session_id THEN
+    DELETE FROM "session" s USING membership m
+      WHERE s.id = OLD.previous_session_id AND s.id IS DISTINCT FROM NEW.session_id AND s.id IS DISTINCT FROM NEW.previous_session_id
+        AND m.tenant_id = OLD.tenant_id AND m.id = OLD.membership_id AND s.user_id = m.user_id;
+    UPDATE "session" s SET expires_at = least(s.expires_at, NEW.previous_valid_until) FROM membership m
+      WHERE s.id = NEW.previous_session_id AND NEW.previous_valid_until IS NOT NULL
+        AND m.tenant_id = OLD.tenant_id AND m.id = OLD.membership_id AND s.user_id = m.user_id;
   END IF;
   RETURN NULL;
 END $$;

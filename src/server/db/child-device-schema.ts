@@ -48,6 +48,13 @@ export const childDevice = pgTable("child_device", {
   issuerMembershipId: uuid("issuer_membership_id").notNull(),
   tokenHash: text("token_hash").notNull(),
   sessionId: text("session_id"),
+  /**
+   * The token and session a resume just replaced, kept for 60 seconds (set by migration 0070's trigger, never by the runtime) so a second tab
+   * whose resume raced the first is answered with the current session instead of signing the device out.
+   */
+  previousTokenHash: text("previous_token_hash"),
+  previousSessionId: text("previous_session_id"),
+  previousValidUntil: timestamp("previous_valid_until", { withTimezone: true }),
   label: text("label").$type<ChildDeviceLabel>().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }).defaultNow().notNull(),
@@ -56,6 +63,7 @@ export const childDevice = pgTable("child_device", {
   unique("child_device_tenant_id_key").on(t.tenantId, t.id),
   unique("child_device_token_key").on(t.tenantId, t.tokenHash),
   uniqueIndex("child_device_code_once_key").on(t.tenantId, t.codeId),
+  uniqueIndex("child_device_previous_token_key").on(t.tenantId, t.previousTokenHash).where(sql`${t.previousTokenHash} is not null`),
   foreignKey({ name: "child_device_student_fk", columns: [t.tenantId, t.studentId], foreignColumns: [student.tenantId, student.id] }),
   foreignKey({ name: "child_device_membership_fk", columns: [t.tenantId, t.membershipId], foreignColumns: [membership.tenantId, membership.id] }),
   foreignKey({ name: "child_device_issuer_fk", columns: [t.tenantId, t.issuerMembershipId], foreignColumns: [membership.tenantId, membership.id] }),
@@ -63,4 +71,6 @@ export const childDevice = pgTable("child_device", {
   check("child_device_token_shape", sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`),
   check("child_device_label_known", sql`${t.label} in ('iPhone', 'iPad', 'Android phone', 'Android tablet', 'Mac', 'Windows computer', 'Chromebook', 'Linux computer', 'Device')`),
   check("child_device_session_shape", sql`${t.sessionId} is null or ${t.sessionId} ~ '^[A-Za-z0-9]{32}$'`),
+  check("child_device_previous_shape", sql`(${t.previousTokenHash} is null and ${t.previousSessionId} is null and ${t.previousValidUntil} is null)
+    or (${t.previousTokenHash} ~ '^[a-f0-9]{64}$' and ${t.previousValidUntil} is not null and (${t.previousSessionId} is null or ${t.previousSessionId} ~ '^[A-Za-z0-9]{32}$'))`),
 ]);

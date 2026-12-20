@@ -8,14 +8,14 @@ import { errorResponse, HttpBoundaryError, privateJson } from "./responses";
 
 /**
  * A child's device sign-in (Daniel 2026-12-20). Two groups of routes:
- * - /api/device/redeem, /api/device/resume and /api/device/forget are the child's device's own. They are the only routes the device cookie
+ * - /api/device/check, /api/device/redeem, /api/device/resume and /api/device/forget are the child's device's own. They are the only routes the device cookie
  *   (Path=/api/device) ever reaches; each is a same-origin POST on the canonical origin, and none needs a session.
  * - /api/child-devices (list), /api/child-devices/issue and /api/child-devices/remove are for an admin, the child's parent and the child's
  *   tutor, under the student capability; /api/child-devices/self tells the Account page whether this session is a child's device.
  * Codes and tokens travel only in request bodies and cookies, never in a path, query, log line or error.
  */
 const methods: Record<string, readonly string[]> = {
-  "/api/device/redeem": ["POST"], "/api/device/resume": ["POST"], "/api/device/forget": ["POST"],
+  "/api/device/check": ["POST"], "/api/device/redeem": ["POST"], "/api/device/resume": ["POST"], "/api/device/forget": ["POST"],
   "/api/child-devices": ["GET"], "/api/child-devices/issue": ["POST"], "/api/child-devices/remove": ["POST"], "/api/child-devices/self": ["GET"],
 };
 export function deviceRouteMethods(pathname: string): readonly string[] | null {
@@ -56,9 +56,16 @@ export async function handleDeviceRequest(request: Request, runtime: HttpRuntime
       if (typeof body.studentId !== "string" || typeof body.deviceId !== "string") throw new HttpBoundaryError();
       return privateJson(await runtime.devices.remove(request, { mode: staffMode(body.mode), studentId: body.studentId, deviceId: body.deviceId }));
     }
-    if (path === "/api/device/redeem") {
+    if (path === "/api/device/check") {
       const body = closedObject(raw, ["code"]);
-      const result = await runtime.devices.redeem(request, body.code, request.headers.get("user-agent"));
+      const result = await runtime.devices.check(request, body.code);
+      // One answer for every failed code, whatever the reason; it names nobody.
+      if (!result.ok) return result.reason === "rate-limited" ? privateJson({ error: "rate-limited" }, 429) : privateJson({ error: "code" }, 400);
+      return privateJson({ ok: true, name: result.name, confirmation: result.confirmation });
+    }
+    if (path === "/api/device/redeem") {
+      const body = closedObject(raw, ["code"], ["confirmation"]);
+      const result = await runtime.devices.redeem(request, body.code, body.confirmation, request.headers.get("user-agent"));
       // One answer for every failed code, whatever the reason.
       if (!result.ok) return result.reason === "rate-limited" ? privateJson({ error: "rate-limited" }, 429) : privateJson({ error: "code" }, 400);
       return withCookies(privateJson({ ok: true, next: "/mine" }), result.cookies);
@@ -66,6 +73,7 @@ export async function handleDeviceRequest(request: Request, runtime: HttpRuntime
     closedObject(raw, []);
     if (path === "/api/device/resume") {
       const result = await runtime.devices.resume(request);
+      if (!result.ok && result.limited) return privateJson({ error: "rate-limited" }, 429);
       return withCookies(result.ok ? privateJson({ ok: true }) : errorResponse(new AccessDenied(401)), result.cookies);
     }
     return withCookies(privateJson({ ok: true }), await runtime.devices.forget(request));

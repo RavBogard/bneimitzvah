@@ -77,6 +77,14 @@ SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class
  WHERE relname IN ('student','membership','role_grant','audit_event');  -- all true, true
 ```
 
+**Undoing a migration by hand.** Most migrations only add, and are left in place. Where one needs its own down step, the step is a script in `scripts/sql/`, run as the owner in one transaction. Migration 0070 (a child's device sign-in) adds triggers to existing tables, so dropping its two tables alone is not enough:
+
+```
+psql "$OWNER_URL" --single-transaction -v ON_ERROR_STOP=1 -f scripts/sql/0070_child_device_down.sql
+```
+
+It drops the four triggers and their function, ends every device session, drops the two tables and their functions, restores the earlier audit-action check only if no `device.*` audit row exists, and removes 0070's row from `drizzle.__drizzle_migrations` so a later deploy applies it again. Roll the code back first, so nothing calls the device routes.
+
 ### 3.3 Create the runtime login
 
 Generate a long random password using only letters and digits (so it needs no URL escaping), store it in a password manager, and run this in the Neon SQL editor as the owner. Replace the placeholder, and make sure the database name matches yours:

@@ -51,7 +51,14 @@ it("a parent's code signs a device in once, the device resumes with a rotated to
   const crossSite = await call("/api/device/redeem", "", { code }, { origin: "https://elsewhere.example.test", "sec-fetch-site": "cross-site" });
   expect(crossSite.status).toBe(403); expect(crossSite.headers.getSetCookie()).toEqual([]); await crossSite.body?.cancel();
 
-  const redeemed = await call("/api/device/redeem", "", { code: code.toLowerCase().replace(" ", "-") }, { "user-agent": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)" });
+  // A redeem without the check's confirmation is refused and uses nothing; the check names the child.
+  const unconfirmed = await call("/api/device/redeem", "", { code });
+  expect(unconfirmed.status).toBe(400); expect(await unconfirmed.json()).toEqual({ error: "code" });
+  const checked = await call("/api/device/check", "", { code: code.toLowerCase().replace(" ", "-") });
+  expect(checked.status).toBe(200); expect(checked.headers.getSetCookie()).toEqual([]);
+  const { name, confirmation } = await checked.json() as { name: string; confirmation: string };
+  expect(name).toBe("Synthetic");
+  const redeemed = await call("/api/device/redeem", "", { code: code.toLowerCase().replace(" ", "-"), confirmation }, { "user-agent": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)" });
   expect(redeemed.status).toBe(200);
   const body = await redeemed.text();
   const cookies = setCookies(redeemed);
@@ -65,16 +72,17 @@ it("a parent's code signs a device in once, the device resumes with a rotated to
   expect(await self.json()).toEqual({ device: true, name: "Synthetic" });
 
   // The same code never works twice, and every failed code has one answer.
-  const again = await call("/api/device/redeem", "", { code }); expect(again.status).toBe(400); expect(await again.json()).toEqual({ error: "code" });
-  const malformed = await call("/api/device/redeem", "", { code: "nope" }); expect(malformed.status).toBe(400); expect(await malformed.json()).toEqual({ error: "code" });
+  const again = await call("/api/device/redeem", "", { code, confirmation }); expect(again.status).toBe(400); expect(await again.json()).toEqual({ error: "code" });
+  const used = await call("/api/device/check", "", { code }); expect(used.status).toBe(400); expect(await used.json()).toEqual({ error: "code" });
+  const malformed = await call("/api/device/check", "", { code: "nope" }); expect(malformed.status).toBe(400); expect(await malformed.json()).toEqual({ error: "code" });
 
-  // Resume: the device cookie alone brings a new session and a new token; the old token no longer resumes.
+  // Resume: the device cookie alone brings a new session and a new token; for 60 seconds the replaced token gets the current session again.
   const resumed = await call("/api/device/resume", jar(["portal_device", device!.value]), {}); expect(resumed.status).toBe(200); await resumed.body?.cancel();
   const rotated = setCookies(resumed), nextDevice = rotated.get("portal_device"), nextSession = rotated.get("better-auth.session_token");
   expect(nextDevice?.value).toMatch(/^[A-Za-z0-9_-]{43}$/); expect(nextDevice?.value).not.toBe(device!.value); expect(nextSession?.value).toBeTruthy();
-  expect((await call("/api/session", childSession)).status).toBe(401);
   expect((await call("/api/session", jar(["better-auth.session_token", nextSession!.value]))).status).toBe(200);
-  const stale = await call("/api/device/resume", jar(["portal_device", device!.value]), {}); expect(stale.status).toBe(401); await stale.body?.cancel();
+  const raced = await call("/api/device/resume", jar(["portal_device", device!.value]), {}); expect(raced.status).toBe(200); await raced.body?.cancel();
+  expect(setCookies(raced).get("better-auth.session_token")?.value).toBe(nextSession!.value); expect(setCookies(raced).has("portal_device")).toBe(false);
 
   // The parent sees the device and removes it; its session and token end at once.
   const listed = await call(`/api/child-devices?mode=parent&studentId=${fixture.student.id}`, parentCookie); expect(listed.status).toBe(200);

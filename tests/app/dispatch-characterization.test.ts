@@ -81,7 +81,7 @@ const owned: [string, string[]][] = [
   ...["/api/accounts/requests/approve", "/api/accounts/requests/decline", "/api/accounts/members/end", "/api/accounts/people/make-tutor", "/api/accounts/people/remove-tutor",
     "/api/accounts/approvers/add", "/api/accounts/approvers/remove"].map((path): [string, string[]] => [path, ["POST"]]),
   // a child's device sign-in (2026-12-20)
-  ["/api/device/redeem", ["POST"]], ["/api/device/resume", ["POST"]], ["/api/device/forget", ["POST"]],
+  ["/api/device/check", ["POST"]], ["/api/device/redeem", ["POST"]], ["/api/device/resume", ["POST"]], ["/api/device/forget", ["POST"]],
   [`/api/child-devices?mode=admin&studentId=${S}`, ["GET"]], ["/api/child-devices/issue", ["POST"]], ["/api/child-devices/remove", ["POST"]], ["/api/child-devices/self", ["GET"]],
   // course progress, service course, finished parts, practice visibility
   ["/api/learn/progress", ["GET"]], ["/api/learn/progress/put", ["POST"]], ["/api/learn/progress/merge", ["POST"]],

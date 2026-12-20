@@ -34,7 +34,7 @@ Better Auth's `user` needs a unique, non-null email, and every request requires 
 
 **Where it lives in the pages.** A "Devices" block in the student's Setup part (admin, tutor) and on the parent's child page: "Set up a device for {name}" opens a sheet with the code, the QR, "Works once, for 15 minutes" and the device list. The sign-in page gains one link, "Have a device code?", to `/device`.
 
-**Storage.** Migration 0070: `child_device_code` and `child_device`, tenant tables with forced row-level security, composite keys on (tenant_id, id), column grants to the runtime role, nothing to PUBLIC, the new audit actions (issue, redeem, resume-refused, remove), and a pinned `search_path` on any trigger function. No existing row changes; the migration is reversible by dropping the two tables.
+**Storage.** Migration 0070: `child_device_code` and `child_device`, tenant tables with forced row-level security, composite keys on (tenant_id, id), column grants to the runtime role, nothing to PUBLIC, the new audit actions (issue, redeem, resume-refused, remove), and a pinned `search_path` on any trigger function. No existing row changes. It also adds four cascade triggers on `student`, `student_identity`, `membership` and `role_grant`, so dropping the two tables alone would break disabling a student or revoking an identity: undo it with `scripts/sql/0070_child_device_down.sql` (DEPLOYING.md section 3.2).
 
 ## Attacks the review must try
 
