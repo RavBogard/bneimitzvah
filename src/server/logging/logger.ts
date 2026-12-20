@@ -61,6 +61,10 @@ export function createLogger(sink: (line: string) => void = (line) => console.in
       if (cap !== "code" && cap !== "guess") return;
       try { sink(JSON.stringify({ event: "sign-in.code-capped", cap })); } catch { /* Logging cannot change the operation outcome. */ }
     },
+    /** One line each time a congregation's device-code redemptions are paused for the hour (200 wrong codes). Never a code, address or request. */
+    deviceRedeemPaused() {
+      try { sink(JSON.stringify({ event: "device.redeem-paused", level: "warning" })); } catch { /* Logging cannot change the operation outcome. */ }
+    },
     request() {
       // The dispatcher's request id when there is one, so these lines and a failure line can be joined.
       const requestId = currentRequestId() ?? randomUUID();

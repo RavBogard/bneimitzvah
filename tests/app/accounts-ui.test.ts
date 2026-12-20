@@ -91,12 +91,12 @@ describe("the approvers' client", () => {
 describe("people with access", () => {
   const ID2 = "00000000-0000-4000-8000-000000000002", ID3 = "00000000-0000-4000-8000-000000000003", ID4 = "00000000-0000-4000-8000-000000000004";
   const rows: Person[] = [
-    { id: ID, memberId: ID3, name: "Ruth", email: "ruth@example.test", roles: ["member", "parent"], since: stamp },
-    { id: ID2, memberId: null, name: "Naomi", email: "naomi@example.test", roles: ["tutor"], since: stamp },
+    { id: ID, memberId: ID3, name: "Ruth", email: "ruth@example.test", device: false, roles: ["member", "parent"], since: stamp },
+    { id: ID2, memberId: null, name: "Naomi", email: "naomi@example.test", device: false, roles: ["tutor"], since: stamp },
     // A student may also be made a tutor (SPEC-2.md answer 3).
-    { id: ID3, memberId: null, name: "Boaz", email: "boaz@example.test", roles: ["student"], since: stamp },
+    { id: ID3, memberId: null, name: "Boaz", email: "boaz@example.test", device: false, roles: ["student"], since: stamp },
     // No verified address: listed, never offered Make tutor (adversarial review, 2026-11-03).
-    { id: ID4, memberId: null, name: "Ruth", email: null, roles: [], since: stamp },
+    { id: ID4, memberId: null, name: "Ruth", email: null, device: false, roles: [], since: stamp },
   ];
   type Props = Parameters<typeof PeopleWithAccessCard>[0];
   const props = (over: Partial<Props> = {}): Props => ({ people: rows, confirming: null, pending: false, sessionBinding: "A".repeat(43), editing: null,
@@ -174,10 +174,10 @@ describe("people with access", () => {
   });
 
   it("reads the people list strictly", () => {
-    expect(parsePeople({ ok: true, people: [{ id: ID, memberId: null, name: "Ruth", email: "ruth@example.test", roles: ["parent", "tutor"], since: stamp }] })).toEqual([{ id: ID, memberId: null, name: "Ruth", email: "ruth@example.test", roles: ["tutor", "parent"], since: stamp }]);
-    for (const bad of [{ ok: true, people: [{ id: ID, memberId: null, name: "Ruth", email: null, roles: ["owner"], since: stamp }] },
-      { ok: true, people: [{ id: ID, memberId: null, name: "Ruth", email: null, roles: ["tutor", "tutor"], since: stamp }] },
-      { ok: true, people: [{ id: ID, memberId: null, name: "Ruth", email: null, roles: [], since: stamp, extra: 1 }] },
-      { ok: true, people: [{ id: ID, memberId: "nope", name: "Ruth", email: null, roles: [], since: stamp }] }]) expect(() => parsePeople(bad)).toThrow(PortalRequestError);
+    expect(parsePeople({ ok: true, people: [{ id: ID, memberId: null, name: "Ruth", email: "ruth@example.test", device: false, roles: ["parent", "tutor"], since: stamp }] })).toEqual([{ id: ID, memberId: null, name: "Ruth", email: "ruth@example.test", device: false, roles: ["tutor", "parent"], since: stamp }]);
+    for (const bad of [{ ok: true, people: [{ id: ID, memberId: null, name: "Ruth", email: null, device: false, roles: ["owner"], since: stamp }] },
+      { ok: true, people: [{ id: ID, memberId: null, name: "Ruth", email: null, device: false, roles: ["tutor", "tutor"], since: stamp }] },
+      { ok: true, people: [{ id: ID, memberId: null, name: "Ruth", email: null, device: false, roles: [], since: stamp, extra: 1 }] },
+      { ok: true, people: [{ id: ID, memberId: "nope", name: "Ruth", email: null, device: false, roles: [], since: stamp }] }]) expect(() => parsePeople(bad)).toThrow(PortalRequestError);
   });
 });

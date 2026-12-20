@@ -212,11 +212,15 @@ export async function handleAuthRequest(request: Request, runtime: HttpRuntime):
   }
   if (path === "/api/auth/sign-out") {
     closedObject(raw, []);
+    // Sign out on a child's device (2026-12-20) removes that device, and its session with it, before the SDK ends the session.
+    await runtime.devices.endSessionDevice(request);
     const sdk = await runtime.auth.handler(sdkRequest(request, {}, runtime.origin));
     try {
       const accepted = sdk.status === 200 && !sdk.headers.has("location");
       const response = accepted ? cookies(privateJson({ ok: true }), sdk, runtime.origin) : sdk.status === 429 ? privateJson({ error: "rate-limited" }, 429) : errorResponse(undefined);
       if (accepted) response.headers.append("set-cookie", runtime.googleChallenges.clear());
+      // Any device cookie this browser holds is cleared too (the SDK has cleared the session cookie itself).
+      if (accepted) for (const cookie of runtime.devices.clearCookies(runtime.origin, false)) response.headers.append("set-cookie", cookie);
       return response;
     } finally { discard(sdk); }
   }

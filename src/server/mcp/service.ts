@@ -5,6 +5,7 @@ import { withTenantTransaction } from "../db/runtime";
 import { lockRoleGrant } from "../data/authority";
 import * as data from "../data/mcp";
 import { AccessDenied } from "../access/errors";
+import { isReservedAddress } from "../auth/device-address";
 import type { createAccessService } from "../access/service";
 import type { AccessDatabase, AccessRequest, AccessTransaction, Actor, LockIntent } from "../access/types";
 import { MCP_PATH, SCOPES, TTL, hashOpaque, pkceChallenge, randomToken, redirectMatches, redirectPermitted, requestedScopes, sign, verify } from "./oauth";
@@ -189,7 +190,7 @@ export function createMcpAuthService<Q extends PgQueryResultHKT>(input: {
         // Allow acts only for the account the page showed, confirmed with Google moments ago.
         if (viewer !== viewerOf(identity)) return { ok: false as const, reason: "account" as const };
         if (!recentGoogle(await data.sessionGoogleMarker(tx, identity.authSessionId, identity.userId))) return { ok: false as const, reason: "google" as const };
-        if (!identity.membership) return { ok: false as const, reason: "staff" as const };
+        if (!identity.membership || isReservedAddress(identity.email)) return { ok: false as const, reason: "staff" as const };
         const admin = await lockRoleGrant(tx, identity.tenantId, identity.membership.id, "admin", "data-write");
         const grant = admin ?? await lockRoleGrant(tx, identity.tenantId, identity.membership.id, "tutor", "data-write");
         if (!grant || grant.revokedAt || (grant.role !== "admin" && grant.role !== "tutor")) return { ok: false as const, reason: "staff" as const };

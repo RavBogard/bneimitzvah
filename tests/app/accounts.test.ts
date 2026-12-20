@@ -462,7 +462,7 @@ describe("people with access and Make tutor", () => {
     expect(rows.map(row => row.id).sort()).toEqual(expect.arrayContaining([memberOnly, nobody.id, t.f.adminMember.id, t.f.multiMember.id, t.f.learnerMember.id]));
     expect(rows.map(row => row.id)).not.toContain((await t.f.owner(() => t.f.db.select().from(s.membership).where(eq(s.membership.userId, t.people.off.id))))[0].id);
     expect(byId.get(nobody.id)).toMatchObject({ memberId: null, roles: [] });
-    expect(byId.get(memberOnly)).toEqual({ id: memberOnly, memberId: expect.any(String), name: "Plain Member", email: "acct-plain@example.test", roles: ["member"], since: expect.any(String) });
+    expect(byId.get(memberOnly)).toEqual({ id: memberOnly, memberId: expect.any(String), name: "Plain Member", email: "acct-plain@example.test", device: false, roles: ["member"], since: expect.any(String) });
     expect(byId.get(t.f.multiMember.id)).toMatchObject({ memberId: null, roles: ["tutor", "parent"] });
     expect(byId.get(t.f.adminMember.id)).toMatchObject({ memberId: null, roles: ["admin"] });
     expect(byId.get(t.f.learnerMember.id)).toMatchObject({ memberId: null, roles: ["student"] });

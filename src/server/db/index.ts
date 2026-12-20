@@ -38,3 +38,4 @@ export * from "./practice-sweep-schema";
 export * from "./account-display-name-schema";
 export * from "./weekly-guide-correction-schema";
 export * from "./translation-schema";
+export * from "./child-device-schema";

@@ -125,9 +125,43 @@ export function parseAcceptance(value: unknown) {
 
 // A closed endpoint set prevents callers from turning this helper into an
 // arbitrary fetch/redirect surface. No response diagnostics cross the boundary.
-type Endpoint = "/api/profile/name" | `/api/profile/name?${string}` | "/api/profile/pronouns" | `/api/profile/pronouns?${string}` | "/api/session" | "/api/session/begin" | "/api/session/door" | "/api/auth/sign-in/social" | "/api/auth/google/challenge" | "/api/auth/google/redirect" | "/api/auth/sign-in/magic-link" | "/api/auth/sign-in/code" | "/api/auth/sign-out" | "/api/invitations/pending" | "/api/invitations/accept";
-const endpoints = new Set<string>(["/api/profile/name", "/api/session", "/api/session/begin", "/api/session/door", "/api/auth/sign-in/social", "/api/auth/google/challenge", "/api/auth/google/redirect", "/api/auth/sign-in/magic-link", "/api/auth/sign-in/code", "/api/auth/sign-out", "/api/invitations/pending", "/api/invitations/accept"]);
+type Endpoint = "/api/profile/name" | `/api/profile/name?${string}` | "/api/profile/pronouns" | `/api/profile/pronouns?${string}` | "/api/session" | "/api/session/begin" | "/api/session/door" | "/api/auth/sign-in/social" | "/api/auth/google/challenge" | "/api/auth/google/redirect" | "/api/auth/sign-in/magic-link" | "/api/auth/sign-in/code" | "/api/auth/sign-out" | "/api/invitations/pending" | "/api/invitations/accept"
+  | "/api/device/check" | "/api/device/redeem" | "/api/device/resume" | "/api/device/forget" | "/api/child-devices/self";
+const endpoints = new Set<string>(["/api/profile/name", "/api/session", "/api/session/begin", "/api/session/door", "/api/auth/sign-in/social", "/api/auth/google/challenge", "/api/auth/google/redirect", "/api/auth/sign-in/magic-link", "/api/auth/sign-in/code", "/api/auth/sign-out", "/api/invitations/pending", "/api/invitations/accept",
+  "/api/device/check", "/api/device/redeem", "/api/device/resume", "/api/device/forget", "/api/child-devices/self"]);
+
+/**
+ * A child's device (2026-12-20): the device token cookie is HttpOnly and reaches only /api/device; a plain `portal_device_hint=1`
+ * cookie says one is there. When the session check answers 401 on such a device, one POST /api/device/resume (shared by every caller
+ * at that moment, and taken in turn across this browser's tabs with a Web Lock where there is one) asks for a new session, and the check
+ * is read once more. A tab that waited for the lock reads the session first, since another tab may have resumed already. A refused
+ * resume is remembered here, so the signed-out page can say to ask for a new code.
+ */
+let deviceEnded = false, resuming: Promise<boolean> | null = null;
+export const deviceSignInEnded = () => deviceEnded;
+export const deviceHint = () => typeof document !== "undefined" && document.cookie.split(";").some(part => part.trim() === "portal_device_hint=1");
+function resumeDevice(signal?: AbortSignal): Promise<boolean> {
+  const run = async () => {
+    try { await send("/api/session", undefined, signal); return true; } catch { /* Still signed out: resume below. */ }
+    return send("/api/device/resume", {}, signal).then(() => true, (error: unknown) => {
+      // "Ask for a new code" only when the server ended this device: it clears the hint cookie then, and leaves it for a token it does not know.
+      if (error instanceof PortalRequestError && error.status === 401 && !deviceHint()) deviceEnded = true;
+      return false;
+    });
+  };
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  resuming ??= (locks ? locks.request("portal-device-resume", run) : run()).finally(() => { resuming = null; });
+  return resuming;
+}
 export async function requestPortal(endpoint: Endpoint, body?: Record<string, unknown>, signal?: AbortSignal, sessionBinding?: string): Promise<unknown> {
+  try { return await send(endpoint, body, signal, sessionBinding); }
+  catch (error) {
+    if (!(endpoint === "/api/session" && body === undefined && error instanceof PortalRequestError && error.status === 401 && deviceHint())) throw error;
+    if (!await resumeDevice(signal)) throw error;
+    return send(endpoint, body, signal, sessionBinding);
+  }
+}
+async function send(endpoint: Endpoint, body?: Record<string, unknown>, signal?: AbortSignal, sessionBinding?: string): Promise<unknown> {
   // Profile reads deliberately carry a subject query; writes use only the exact
   // private path. A query can never broaden the helper into another path/origin.
   const profileEndpoint = typeof endpoint === "string" && (body === undefined

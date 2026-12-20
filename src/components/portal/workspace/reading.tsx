@@ -48,6 +48,7 @@ import type { PracticeDates } from "./practice-calendar/api";
 import { serviceSlotName, serviceSlotTime } from "./service-slot";
 import { StaffStudentLines } from "./staff/student-lines";
 import { StudentSetupChecklist } from "./staff/student-setup";
+import { ChildDevices } from "../device/devices";
 import { STUDENT_SETUP_ID } from "./staff/student-setup-address";
 import { NeedsWork } from "./staff/needs-work";
 import { TutorPracticeDays, TutorPracticeScope } from "./staff/practice";
@@ -659,6 +660,7 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
         {staff && <HubCard part="setup" title={HUB_STRINGS.setup} onOpen={openPart}><p>{mode === "admin" ? HUB_STRINGS.setupAdmin : HUB_STRINGS.setupTutor}</p></HubCard>}
       </HubCards>
       <HubLinks><a className="chip-link" href={bookletHref(student.id)} data-testid="print-booklet">{HUB_STRINGS.booklet}</a></HubLinks>
+      {mode === "parent" && <ChildDevices key={student.id} mode="parent" studentId={student.id} name={student.firstName} />}
       {/* "About {Name}" (the pronouns form) ends a parent's hub, never second. */}
       {mode === "parent" && <section className={hubStyles.about} aria-label={HUB_STRINGS.about(childName)} data-testid="hub-about">
         <PronounsEditor key={student.id} subject={{ type: "student", mode: "parent", studentId: student.id }} name={student.firstName} /></section>}
@@ -681,7 +683,8 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
   }, [shown, hubbed, practiceOpen]);
   const adminHonors = mode === "admin" && student ? <AdminHonors key={student.id} studentId={student.id} name={titleName(student)} /> : null;
   const setupPart = staff && <>{mode === "admin" && <p className={hubStyles.links}><WorkspaceLink href={setupDetailsHref(studentId)}>Edit details</WorkspaceLink><WorkspaceLink href={`/workspace/admin/students/${encodeURIComponent(studentId)}/access`}>{HUB_STRINGS.peopleAccess}</WorkspaceLink></p>}
-    {authorizedReading && <StudentSetupChecklist mode={mode === "admin" ? "admin" : "tutor"} baseline={authorizedReading} openReading={openSheet} />}</>;
+    {authorizedReading && <StudentSetupChecklist mode={mode === "admin" ? "admin" : "tutor"} baseline={authorizedReading} openReading={openSheet} />}
+    {student && <ChildDevices key={student.id} mode={mode === "admin" ? "admin" : "tutor"} studentId={student.id} name={student.firstName} />}</>;
   return <TutorPracticeScope mode={mode} studentId={studentId}><ReadingPrefsScope studentId={studentId} englishOnWide={!staff}><StudyLensScope storageKey={staff ? LENS_STORAGE.staff : null} fixed={learner && hubbed ? "lein" : undefined} noSwitch={learner && hubbed}><DepartureReview coordinator={work} />
     <div ref={hubRoot} className="student-page" data-testid="student-page" data-shown={shown}>
       {hubView}

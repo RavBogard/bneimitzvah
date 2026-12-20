@@ -73,6 +73,7 @@ import { createPendingInvitations } from "../../src/server/http/pending-invitati
 import { createGoogleChallenges } from "../../src/server/http/google-challenge";
 import { createSignInCodeBindings } from "../../src/server/http/sign-in-code-binding";
 import { createSignInCodeCap } from "../../src/server/auth/sign-in-code-cap";
+import { createDeviceService } from "../../src/server/devices/service";
 import { projectMagicLink } from "../../src/server/mail/transport";
 import { resolveTenantHost } from "../../src/server/tenancy/resolve";
 import { parseCeremonyDate } from "../../src/lib/readings/ranges";
@@ -136,6 +137,11 @@ export async function browserFixture(options: { tutorSpokenTransport?: SpokenTra
       googleChallenges: createGoogleChallenges({ db, origin: BROWSER_ORIGIN, secret: secret() }),
       signInCodes: createSignInCodeBindings({ origin: BROWSER_ORIGIN, secret: secret() }),
       signInCodeCap: createSignInCodeCap({ db, secret: secret(), capped: () => undefined }),
+      devices: createDeviceService({ db, access, auth, bucketSecret: secret(), resolveHost: async request => {
+        const host = await resolveTenantHost(db, request, deployment);
+        if (host.origin !== BROWSER_ORIGIN) throw new Error("Host mismatch");
+        return host;
+      } }),
       resolveHost: async request => {
         const host = await resolveTenantHost(db, request, deployment);
         if (host.origin !== BROWSER_ORIGIN) throw new Error("Host mismatch");

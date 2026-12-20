@@ -18,12 +18,26 @@ import { useEmailOffered } from "./workspace/email/offered";
 import { programRole } from "./shell/program";
 import { SiteBar } from "../site/site-bar";
 import { Chip, List, ListRow, PageHeader } from "../ui";
+import { parseDeviceSelf } from "./device/api";
+
+/** A child's device: the child's name, whose device this is, and Sign out (which removes the device). Nothing that needs an address. */
+export function DeviceAccountView({ name, signingOut, problem, onSignOut }: { name: string | null; signingOut: boolean; problem: string; onSignOut: () => void }) {
+  return <>
+    <PageHeader title="Account" description={name ?? undefined} />
+    <section className="account-section" data-testid="device-account">
+      {name && <p>This device is signed in for <bdi dir="auto">{name}</bdi></p>}
+      {problem && <p className="request-error" role="alert">{problem}</p>}
+      <button type="button" className="button-secondary" disabled={signingOut} onClick={onSignOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
+    </section>
+  </>;
+}
 
 /** 1.9 N23: the parent's own linked children, for the parent's practice-visibility line (asked only once the gate is open). */
 const parentChildren = () => workspaceApi.students("parent");
 const GUIDE = "https://www.centralreform.org/beit-mitzvah/";
 
-type State = Readonly<{ kind: "loading" } | { kind: "signed-out" } | { kind: "ready"; summary: SessionSummary }>;
+/** `device`: this session is a child's device (2026-12-20), with the child's first name. */
+type State = Readonly<{ kind: "loading" } | { kind: "signed-out" } | { kind: "ready"; summary: SessionSummary; device: Readonly<{ name: string | null }> | null }>;
 
 /**
  * The signed-in Account, as a list of personal things only (2026-12-19, one menu): the name, the roles (each opening its own place), email
@@ -73,14 +87,18 @@ export function AccountPage() {
   const [state, setState] = useState<State>({ kind: "loading" }), [signingOut, setSigningOut] = useState(false), [problem, setProblem] = useState("");
   const [current, setCurrent] = useState<Role | null>(null), controller = useRef<AbortController | null>(null), gate = useRef(false);
   // Email settings waits for the congregation to offer an email, from the same preferences read the page itself makes; a failed read keeps it hidden.
-  const emailOffered = useEmailOffered(state.kind === "ready" && state.summary.roles.length > 0);
+  const emailOffered = useEmailOffered(state.kind === "ready" && !state.device && state.summary.roles.length > 0);
   const check = useCallback(() => {
     controller.current?.abort();
     const request = new AbortController(); controller.current = request;
-    void requestPortal("/api/session", undefined, request.signal).then(value => {
+    void requestPortal("/api/session", undefined, request.signal).then(async value => {
       if (request.signal.aborted) return;
       const summary = parseSession(value);
-      rememberSignedIn(true); rememberAdmin(summary.roles.includes("admin")); rememberTutor(summary.roles.includes("tutor")); setCurrent(homeRole(summary.roles, rememberedRole())); setState({ kind: "ready", summary });
+      // Only a student-only account can be a child's device; asked before the page is drawn so the ordinary Account never shows first.
+      const device = summary.roles.length === 1 && summary.roles[0] === "student"
+        ? await requestPortal("/api/child-devices/self", undefined, request.signal).then(parseDeviceSelf).then(self => self.device ? { name: self.name } : null, () => null) : null;
+      if (request.signal.aborted) return;
+      rememberSignedIn(true); rememberAdmin(summary.roles.includes("admin")); rememberTutor(summary.roles.includes("tutor")); setCurrent(homeRole(summary.roles, rememberedRole())); setState({ kind: "ready", summary, device });
     }).catch(error => {
       if (request.signal.aborted) return;
       if (error instanceof PortalRequestError && error.status === 401) rememberSignedIn(false);
@@ -113,8 +131,9 @@ export function AccountPage() {
     <SiteBar signedIn={state.kind === "ready" ? true : undefined} program={state.kind === "ready" ? programRole(roles) : undefined} />
     <main id="account-main" className="workspace-main account-main" aria-busy={state.kind === "loading"}>
       {state.kind === "loading" ? <><PageHeader title="Account" /><p role="status">One moment while we check your access.</p></>
+        : state.device ? <DeviceAccountView name={state.device.name} signingOut={signingOut} problem={problem} onSignOut={() => void signOut()} />
         : <AccountView summary={state.summary} current={current} signingOut={signingOut} problem={problem} emailOffered={emailOffered} onRole={role => { rememberRole(role); setCurrent(role); }} onSignOut={() => void signOut()} />}
-      {state.kind === "ready" && <OwnPronounsSettings key={state.summary.sessionBinding} student={state.summary.roles.includes("student")} />}
+      {state.kind === "ready" && !state.device && <OwnPronounsSettings key={state.summary.sessionBinding} student={state.summary.roles.includes("student")} />}
     </main>
   </div>;
 }

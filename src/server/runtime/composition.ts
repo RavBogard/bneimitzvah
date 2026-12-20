@@ -95,6 +95,7 @@ import { createServiceCoursePath } from "../service-course/path";
 import { createServicePartFinished } from "../service-course/finished";
 import { createPracticeVisibilityService } from "../practice-visibility/service";
 import { createCeremonyDoneService } from "../students/ceremony-done";
+import { createDeviceService } from "../devices/service";
 import { createLogger } from "../logging/logger";
 import { causedBy, recordFailure, Unavailable } from "../logging/failure";
 import type { HostFrame } from "../logging/logger";
@@ -331,6 +332,9 @@ export function composeRuntime<Q extends PgQueryResultHKT>(config: RuntimeConfig
   // 1.9 N14/N15: Needs you, the tutor hand-over, the tutor's family line and Confirm reading is still right.
   const staff = once("staff", () => createStaffService({ access: access() }));
   const pendingInvitations = once("pendingInvitations", () => createPendingInvitations({ secret: config.authSecret, origin: config.origin, environment: config.deployment.environment as "local" | "preview" | "production" }));
+  // A child's device sign-in (2026-12-20): codes, devices and their sessions; redemption caps keyed on a purpose HMAC only.
+  const devices = once("devices", () => createDeviceService({ db, access: access(), auth: auth(), resolveHost: request => resolveHost(request),
+    bucketSecret: purposeSecret(config, "device-redeem-buckets"), paused: () => createLogger().deviceRedeemPaused() }));
   const googleChallenges = once("googleChallenges", () => createGoogleChallenges({ db, origin: config.origin, secret: purposeSecret(config, "google-challenges") }));
   // An eventual auth handler must resolve the request host BEFORE invoking auth.
   const resolveHost = async (request: AccessRequest, frame: HostFrame = "incoming") => {
@@ -358,7 +362,8 @@ export function composeRuntime<Q extends PgQueryResultHKT>(config: RuntimeConfig
     get notifications() { return notifications(); }, get notificationPreferences() { return notificationPreferences(); }, get saved() { return saved(); },
     get accountDisplayName() { return accountDisplayName(); }, get pronouns() { return pronouns(); }, get tutorSpoken() { return tutorSpoken(); }, get learners() { return learners(); }, get offline() { return offline(); }, get courseProgress() { return courseProgress(); }, get verseReview() { return verseReview(); },
     get serviceCourseProgress() { return serviceCourseProgress(); }, get serviceCoursePath() { return serviceCoursePath(); }, get servicePartFinished() { return servicePartFinished(); },
-    get practiceVisibility() { return practiceVisibility(); }, get staff() { return staff(); }, get ceremonyDone() { return ceremonyDone(); }, get accounts() { return accounts(); } });
+    get practiceVisibility() { return practiceVisibility(); }, get staff() { return staff(); }, get ceremonyDone() { return ceremonyDone(); }, get accounts() { return accounts(); },
+    get devices() { return devices(); } });
   builtByRuntime.set(runtime, built);
   return runtime;
 }

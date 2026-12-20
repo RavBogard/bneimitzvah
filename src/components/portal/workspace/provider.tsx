@@ -4,7 +4,7 @@ import { createDepartureGuards, type DeparturePurpose } from "./departure-guards
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import type { SessionSummary } from "../api";
+import { deviceSignInEnded, type SessionSummary } from "../api";
 import type { Context } from "./api";
 import { createWorkspaceReads, statusOf, type WorkspaceReads } from "./workspace-reads";
 import { useHeldSession } from "./session";
@@ -126,8 +126,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     <SiteBar signedIn program={shellShown ? programRole(summary!.roles) : undefined} onNavigate={controlledLink} />
     <main id="workspace-main" className="workspace-main">
       {!shellShown && <section className="workspace-state" data-testid="workspace-state" data-workspace-state={phase} aria-live="polite"><h1>{failure === null ? "Checking your access" : failure === 401 ? "Sign in to continue" : failure === 403 ? "Access has changed" : "Workspace unavailable"}</h1>
-        <p>{failure === null ? "Your student information is hidden until access has been checked." : failure === 401 ? "Sign in with the email address your invitation was sent to." : failure === 403 ? "The requested access is not available. Your previous student view has been cleared." : "We couldn’t load the workspace. Please try again shortly."}</p>
-        {failure === 401 ? <a className="button-primary" href="/sign-in">Sign in</a> : failure !== null && <button className="button-primary" onClick={() => session.retry()}>Check access again</button>}
+        <p>{failure === null ? "Your student information is hidden until access has been checked." : failure === 401 ? deviceSignInEnded() ? "Ask a parent, tutor or the rabbi for a new code." : "Sign in with the email address your invitation was sent to." : failure === 403 ? "The requested access is not available. Your previous student view has been cleared." : "We couldn’t load the workspace. Please try again shortly."}</p>
+        {failure === 401 ? <a className="button-primary" href={deviceSignInEnded() ? "/device" : "/sign-in"}>{deviceSignInEnded() ? "Enter a code" : "Sign in"}</a> : failure !== null && <button className="button-primary" onClick={() => session.retry()}>Check access again</button>}
         {/* A parent who lands here from a child's page or a sitting keeps a way back to the shelf (finding 7). */}
         {failure !== null && failure !== 401 && isParentPath(pathname) && <a className="button-text" href="/mine">My Readings</a>}</section>
       }

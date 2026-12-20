@@ -1,6 +1,7 @@
 import "server-only";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { AccessDenied } from "../access/errors";
+import { isReservedAddress } from "../auth/device-address";
 import type { createAccessService } from "../access/service";
 import type { AccessRequest, AccessTransaction, LockIntent, VerifiedIdentity } from "../access/types";
 import { lockRoleGrant } from "../data/authority";
@@ -33,7 +34,7 @@ const plain = (value: string | null | undefined, fallback: string) => {
 export function createClaudeConnectionsService<Q extends PgQueryResultHKT>(input: { access: Pick<ReturnType<typeof createAccessService<Q>>, "withVerifiedIdentity">; now?: () => number }) {
   const now = input.now ?? Date.now;
   async function staff(tx: AccessTransaction<Q>, identity: VerifiedIdentity, intent: LockIntent) {
-    if (!identity.membership) throw new AccessDenied(403);
+    if (!identity.membership || isReservedAddress(identity.email)) throw new AccessDenied(403);
     const admin = await lockRoleGrant(tx, identity.tenantId, identity.membership.id, "admin", intent);
     if (admin && !admin.revokedAt) return { role: "admin" as const, grantId: admin.id, membershipId: identity.membership.id };
     const tutor = await lockRoleGrant(tx, identity.tenantId, identity.membership.id, "tutor", intent);

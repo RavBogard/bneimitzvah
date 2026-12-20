@@ -1,10 +1,12 @@
 import { parseCeremonyDate } from "../../lib/readings/ranges";
 import { serviceSlot, type ServiceSlot } from "../../lib/readings/reading-date";
 import { AccessDenied } from "../access/errors";
+import { isReservedAddress } from "../auth/device-address";
 
 export type StudentInput={firstName:string;lastName:string;ceremonyDate:string;serviceSlot:ServiceSlot;studentKind:"child"|"adult";parentEmail:string|null;ownEmail:string|null;hebrewName?:string|null;secondParentEmail?:string|null;rehearsal1?:string|null;rehearsal2?:string|null};
 const email=(value:unknown)=>{
-  if(typeof value!=="string" || value.length>254 || /[\x00-\x1f\x7f-\x9f]/.test(value) || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(value.trim()))throw new AccessDenied(403);
+  // A reserved .invalid address (a child's device account, 2026-12-20) is never a family contact.
+  if(typeof value!=="string" || value.length>254 || /[\x00-\x1f\x7f-\x9f]/.test(value) || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(value.trim()) || isReservedAddress(value))throw new AccessDenied(403);
   return value.trim().toLowerCase();
 };
 const name=(value:unknown)=>{

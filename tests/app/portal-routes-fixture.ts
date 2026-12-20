@@ -62,6 +62,7 @@ import { createStudyWordDetailsService } from "../../src/server/study/word-detai
 import { createServiceLearningService } from "../../src/server/service-learning/service";
 import { createStudentWorkService } from "../../src/server/student-work/service";
 import { StudyUnavailable } from "../../src/server/study/types";
+import { createDeviceService } from "../../src/server/devices/service";
 
 export async function portalRoutesFixture() {
   // Guide sharing resolves citations through this; a test swaps it with setRelated (default: no related sources for any verse).
@@ -108,6 +109,8 @@ export async function portalRoutesFixture() {
     googleChallenges: createGoogleChallenges({ db: f.db, origin: "http://localhost:3000", secret: randomBytes(48).toString("base64url") }),
     signInCodes: createSignInCodeBindings({ origin: "http://localhost:3000", secret: randomBytes(48).toString("base64url") }),
     signInCodeCap: createSignInCodeCap({ db: f.db, secret: randomBytes(48).toString("base64url"), capped: () => undefined }),
+    devices: createDeviceService({ db: f.db, access: f.service, auth: f.auth, bucketSecret: randomBytes(48).toString("base64url"),
+      resolveHost: request => resolveTenantHost(f.db, request, { environment: "test", deployment: "suite" }) }),
     resolveHost: request => resolveTenantHost(f.db, request, { environment: "test", deployment: "suite" }) };
   function request(path: string, options: { who?: keyof typeof identities | "anonymous"; method?: string; body?: unknown; handle?: string; pending?: string;
     headers?: Record<string, string>; origin?: string } = {}) {

@@ -33,6 +33,7 @@ import { claudeConnectionsRouteMethods, handleClaudeConnectionsRequest } from ".
 import { handleLessonLogRequest, lessonLogRouteMethods } from "./lesson-log";
 import { handlePracticeCalendarRequest, practiceCalendarRouteMethods } from "./practice-calendar";
 import { handleTranslationRequest, translationRouteMethods } from "./translation";
+import { deviceRouteMethods, handleDeviceRequest } from "./devices";
 import { errorResponse, HttpBoundaryError, recordIfUnexpected } from "./responses";
 import { failureRecorded, recordUnexplainedStatus, runWithRequestContext } from "../logging/failure";
 import { finishHonoreeGuestResponse, finishHonoreeManagementResponse, handleHonoreeRequest, honoreeManagementRouteMethods } from "./honoree";
@@ -93,6 +94,7 @@ const routes: readonly RouteModule[] = [
   { methods: lessonLogRouteMethods, handle: handleLessonLogRequest },
   { methods: practiceCalendarRouteMethods, handle: handlePracticeCalendarRequest },
   { methods: translationRouteMethods, handle: handleTranslationRequest },
+  { methods: deviceRouteMethods, handle: handleDeviceRequest },
 ];
 function cookieBoundary(request: Request) {
   const cookie = request.headers.get("cookie");
