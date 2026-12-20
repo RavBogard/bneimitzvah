@@ -7,8 +7,11 @@ import { RecordingCollections } from "../../components/shermet-library/collectio
 import { SHERMET_CATEGORIES } from "../../lib/reference-audio/shermet-library";
 import styles from "../about/about.module.css";
 import libraryStyles from "../../components/shermet-library/library.module.css";
+import { publicMetadataBase } from "../../lib/site/origin";
+import { publicRobots } from "../../lib/site/indexing";
 export async function generateMetadata() {
-  return { title: pageTitle(await readPublicProductName(), "Recordings"), referrer: "no-referrer" as const };
+  const title = pageTitle(await readPublicProductName(), "Recordings"), description = "Browse Torah, haftarah, blessings, trope lessons and holiday recordings by collection.";
+  return { title, description, metadataBase: publicMetadataBase(), openGraph: { title, description, type: "website" }, twitter: { card: "summary_large_image" }, robots: publicRobots(), referrer: "no-referrer" as const };
 }
 export default async function RecordingsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   if (!resolveIdentity().cantorRecordings) notFound();

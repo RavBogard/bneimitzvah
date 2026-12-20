@@ -6,5 +6,5 @@ export const alt = "Learn to lein";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export default async function Image() {
-  return renderShareCard("Learn to lein");
+  return renderShareCard("Learn to lein", undefined, "Listen closely, practice a phrase, and return to the reading.");
 }
