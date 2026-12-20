@@ -123,8 +123,8 @@ export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, who
     requestAnimationFrame(() => { const heading = document.getElementById(`${id}-passage`); heading?.focus({ preventScroll: true }); heading?.scrollIntoView({ block: "start" }); });
   };
   const id = useId();
-  const commentaryRefs = (choosing ? allVerses.slice((sections[section] ?? sections[0])?.start ?? 0, (sections[section] ?? sections[0])?.end ?? allVerses.length)
-    : canonicalReadingRef(passage ?? "", kind)?.verses ?? allVerses).slice(0, 100);
+  const commentaryRefs = choosing ? allVerses.slice((sections[section] ?? sections[0])?.start ?? 0, (sections[section] ?? sections[0])?.end ?? allVerses.length)
+    : canonicalReadingRef(passage ?? "", kind)?.verses ?? allVerses;
   return <ReadCommentariesProvider refs={commentaryRefs}><div className={styles.reading} data-week-reading={choosing ? "choosing" : "chosen"}>
     {choosing || !passage
       ? <Choosing id={id} kind={kind} source={source} allVerses={allVerses} sections={sections} fetchPage={fetchPage} section={section} onSection={setSection} first={first} onFirst={setFirst}
