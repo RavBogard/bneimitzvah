@@ -19,11 +19,22 @@ afterEach(() => { forgetPublicProductName(); vi.doUnmock("../../src/server/publi
 const ORIGIN = CANONICAL_ORIGINS[1];
 // The four public routes of 2026-10-26, and /readings (Readings for everyone, Area B), the index of every reading.
 const THE_THREE = ["/read", "/learn", "/trope-chart", "/about", "/readings"];
-const TORAH_ROBOTS = [...THE_THREE, "/$", "/home$", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"];
+const TORAH_ROBOTS = [...THE_THREE, "/$", "/home$", "/recordings$", "/_next/static/", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"];
 
 test("the indexing switch ships on (Daniel, 2026-10-26) and names exactly the public routes", () => {
   expect(PUBLIC_INDEXING).toBe(true);
   expect([...INDEXABLE_PATHS]).toEqual(THE_THREE);
+});
+
+test("CRC Torah alone adds its public home and recordings library without changing fork defaults", () => {
+  const torahRule = noindexHeaderRule(true, true);
+  expect(torahRule.source).toContain("home|recordings");
+  const torahMatch = pathToRegexp(torahRule.source);
+  expect(torahMatch.test("/")).toBe(false);
+  expect(torahMatch.test("/home")).toBe(false);
+  expect(noindexHeaderRule(true, false).source).not.toContain("home|recordings");
+  expect(sitemapPaths(ORIGIN)).toEqual(expect.arrayContaining(["/home", "/recordings"]));
+  expect(sitemapPaths("https://torah.example.test")).not.toEqual(expect.arrayContaining(["/home", "/recordings"]));
 });
 
 test("the shipped state is on: the header rule skips the three routes, the public meta is indexable and robots.txt allows them", async () => {
@@ -64,6 +75,13 @@ test("with the switch on, only /read, /learn and /trope-chart are indexable; lea
   expect((await lesson.generateMetadata({ params: Promise.resolve({ lesson: "no-such-lesson" }) })).robots).toEqual(NOINDEX_META);
   expect((await import("../../src/app/layout")).metadata.robots).toEqual({ index: false, follow: false });
   expect((await import("../../src/app/connect/page")).metadata.robots).toEqual({ index: false, follow: false });
+});
+
+test("canonical Torah indexes only the queryless public home while preserving its share metadata", async () => {
+  vi.stubEnv("PORTAL_ENVIRONMENT", "production"); vi.stubEnv("PORTAL_DEPLOYMENT", "production"); vi.stubEnv("BETTER_AUTH_URL", ORIGIN);
+  const home = await import("../../src/app/home/page");
+  expect((await home.generateMetadata({ searchParams: Promise.resolve({}) })).robots).toEqual({ index: true, follow: true });
+  expect((await home.generateMetadata({ searchParams: Promise.resolve({ return: "private" }) })).robots).toEqual(NOINDEX_META);
 });
 
 test("every public page title ends with the product name read through the reader, not a literal", async () => {
@@ -110,7 +128,7 @@ test("the sitemap lists the three routes and the weekly parashot on the canonica
   for (const path of paths) expect(path).not.toMatch(/saved=|workspace|account|sign-in|api\/|connect|honoree|invitations/);
   const entries = sitemapEntries(ORIGIN);
   expect(entries.every(entry => entry.url.startsWith(`${ORIGIN}/`))).toBe(true);
-  expect(entries).toHaveLength(paths.length);
+  expect(entries).toHaveLength(paths.length + 2);
   expect(sitemapEntries(null)).toEqual([]);
 });
 
@@ -157,6 +175,6 @@ test("social previews use the selected origin and public site name on every shar
     const home = await import("../../src/app/home/page");
     const meta = await home.generateMetadata({ searchParams: Promise.resolve({}) });
     expect(meta.openGraph).toMatchObject({ images: [{ url: "/home/opengraph-image" }] });
-    expect((await (await import("../../src/app/recordings/page")).generateMetadata()).robots).toEqual(NOINDEX_META);
+  expect((await (await import("../../src/app/recordings/page")).generateMetadata()).robots).toEqual({ index: true, follow: true });
   } finally { vi.unstubAllEnvs(); }
 });

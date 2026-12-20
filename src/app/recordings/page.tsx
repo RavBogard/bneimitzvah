@@ -8,14 +8,14 @@ import { SHERMET_CATEGORIES } from "../../lib/reference-audio/shermet-library";
 import styles from "../about/about.module.css";
 import libraryStyles from "../../components/shermet-library/library.module.css";
 import { shareMetadata } from "../../lib/site/origin";
-import { NOINDEX_META } from "../../lib/site/indexing";
+import { canonicalTorahIndexing, NOINDEX_META, publicRobots } from "../../lib/site/indexing";
 export async function generateMetadata() {
   const siteName = await readPublicProductName();
   const title = pageTitle(siteName, "Recordings");
   const description = "Browse Torah, haftarah, blessings, trope lessons and holiday recordings by collection.";
   return {
     ...shareMetadata(siteName, title, description), referrer: "no-referrer" as const,
-    robots: NOINDEX_META,
+    robots: canonicalTorahIndexing() ? publicRobots() : NOINDEX_META,
   };
 }
 export default async function RecordingsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
