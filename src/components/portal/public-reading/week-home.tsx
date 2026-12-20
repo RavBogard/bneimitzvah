@@ -117,8 +117,8 @@ export function Overview({ summary, guide, rows, sections, slug, picks, allVerse
   // From 1000px the aliyot are a column at the right that stays in view while the summary scrolls; below it they follow the summary, as before.
   return <div className={styles.overview} data-has-aliyot={(prose || hook) && (aliyot.length > 0 || lines.length > 0) ? "" : undefined}>
     <div className={styles.overviewMain}>
-    {/* The hook: one sentence in larger type, under the guide's label (Claude wrote it, and it is not yet reviewed). */}
-    {hook && <div className={styles.ledeBlock}>{draftLabel}<p className={styles.lede} data-testid="week-hook">{hook}</p></div>}
+    {/* The hook: one sentence in larger type, with the guide's label beneath it (Claude wrote it, and it is not yet reviewed). */}
+    {hook && <div className={styles.ledeBlock}><p className={styles.lede} data-testid="week-hook">{hook}</p>{draftLabel}</div>}
     {prose && split && <div className={styles.summary} data-week-summary={summary ? "approved" : "draft"}>
       <MarkdownLite text={split.body} className={styles.prose} />
       {split.threads && <section className={styles.threads} aria-labelledby={`${id}-threads`} data-testid="week-threads">
