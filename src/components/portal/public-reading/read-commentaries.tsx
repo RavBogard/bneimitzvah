@@ -12,6 +12,13 @@ const Context = createContext<ReadCommentaries | null>(null);
 const commentaryWorks = (shelf: ShelfView | undefined) => shelf?.groups.find(group => group.key === "commentary")?.works ?? [];
 
 function workAt(shelf: ShelfView | undefined, title: string): ShelfWork | undefined { return commentaryWorks(shelf).find(work => work.title === title); }
+function AdditionalSources({ work }: { work: ShelfWork }) {
+  const [open, setOpen] = useState(false), rest = work.items.slice(1);
+  if (!rest.length && work.more === 0) return null;
+  return <details onToggle={event => setOpen((event.currentTarget as HTMLDetailsElement).open)}><summary>{work.more + rest.length} more comments</summary>
+    {open && <>{rest.map(item => <SourceText key={item.ref} reference={item.ref} language="he" />)}{work.more > 0 && <p>More citations are available on Sefaria.</p>}</>}
+  </details>;
+}
 
 export function ReadCommentariesProvider({ refs, children }: { refs: readonly string[]; children: ReactNode }) {
   const [state, setState] = useState<State>(() => ({ shelves: new Map(), loading: new Set(), selected: ["Rashi"], open: null, chooser: false }));
@@ -28,6 +35,8 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
     }), () => { setFailed(value => new Set([...value, ref])); setState(value => { const loading = new Set(value.loading); loading.delete(ref); return { ...value, loading }; }); });
   }, [state.loading, state.shelves]);
   const [cursor, setCursor] = useState(0);
+  const scopeKey = refs.join("\u0000");
+  useEffect(() => { setCursor(0); }, [scopeKey]);
   useEffect(() => {
     if (!state.chooser || cursor >= refs.length) return;
     const frame = window.setTimeout(() => { load(refs[cursor]!); setCursor(value => value + 1); }, 0);
@@ -46,7 +55,7 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
   };
   const close = () => setState(value => ({ ...value, open: null }));
   const chooser = <section className={styles.chooser} aria-label="Choose commentaries">
-    <div className={styles.choiceActions}><button type="button" onClick={() => setState(value => ({ ...value, selected: ["Rashi"] }))}>Just Rashi</button><button type="button" onClick={() => setState(value => ({ ...value, selected: [] }))}>Text only</button><button type="button" onClick={() => setState(value => ({ ...value, chooser: false }))}>Done</button></div>
+    <div className={styles.choiceActions}><button type="button" onClick={() => setState(value => ({ ...value, selected: ["Rashi"] }))}>Just Rashi</button><button type="button" onClick={() => setState(value => ({ ...value, selected: [] }))}>Text only</button><button type="button" onClick={() => { setState(value => ({ ...value, chooser: false })); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${state.open ?? refs[0]}"]`)?.focus()); }}>Done</button></div>
     <label className="sr-only" htmlFor="read-commentary-search">Search commentaries</label><input id="read-commentary-search" className={styles.search} placeholder="Search English or Hebrew" value={query} onChange={event => setQuery(event.currentTarget.value)} />
     <ul className={styles.workList}>{works.filter(row => !query || `${row.work.title} ${row.work.heTitle ?? ""}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(({ work, count }) => <li key={work.title}><button type="button" aria-pressed={state.selected.includes(work.title)} onClick={() => toggle(work.title)}><span aria-hidden="true">{state.selected.includes(work.title) ? "✓" : ""}</span><b>{work.title}</b>{work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}<small>{count} of {refs.length} verses</small></button></li>)}</ul>
   </section>;
@@ -56,11 +65,11 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
     panel: ref => {
       if (state.open !== ref) return null;
       const shelf = state.shelves.get(ref), available = state.selected.map(title => workAt(shelf, title)).filter((value): value is ShelfWork => Boolean(value));
-      return <section className={styles.panel} data-read-commentary-panel={ref}><header><b>Commentaries on <bdi dir="ltr">{ref}</bdi></b><span><button type="button" onClick={() => setState(value => ({ ...value, chooser: true }))}>Change</button><button type="button" onClick={close}>Close</button></span></header>
+      return <section className={styles.panel} data-read-commentary-panel={ref}><header><b>Commentaries on <bdi dir="ltr">{ref}</bdi></b><span><button type="button" onClick={() => setState(value => ({ ...value, chooser: true }))}>Change</button><button type="button" onClick={() => { close(); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${ref}"]`)?.focus()); }}>Close</button></span></header>
         {state.loading.has(ref) && <p role="status">Loading commentaries…</p>}
         {failed.has(ref) && <p role="status">Commentaries could not load. <button type="button" onClick={() => { setFailed(value => { const next = new Set(value); next.delete(ref); return next; }); load(ref); }}>Try again</button></p>}
-        {!state.loading.has(ref) && state.selected.length > 0 && available.length === 0 && <p>{state.selected.includes("Rashi") ? "No Rashi on this verse. " : "No selected commentary on this verse. "}<button type="button" onClick={() => setState(value => ({ ...value, chooser: true }))}>Browse {commentaryWorks(shelf).length || "all"} commentaries</button></p>}
-        {available.map(work => <section key={work.title} className={styles.source}><h3>{work.title} {work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}</h3><SourceText reference={work.items[0]!.ref} language="he" />{work.items.length + work.more > 1 && <p><a href={shelf?.sefariaUrl} target="_blank" rel="noopener noreferrer">Read {work.items.length + work.more - 1} more on Sefaria</a></p>}</section>)}
+        {!state.loading.has(ref) && !failed.has(ref) && state.selected.length > 0 && available.length === 0 && <p>{state.selected.includes("Rashi") ? "No Rashi on this verse. " : "No selected commentary on this verse. "}<button type="button" onClick={() => setState(value => ({ ...value, chooser: true }))}>Browse {commentaryWorks(shelf).length || "all"} commentaries</button></p>}
+        {available.map(work => <section key={work.title} className={styles.source}><h3>{work.title} {work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}</h3><SourceText reference={work.items[0]!.ref} language="he" /><AdditionalSources work={work} /></section>)}
       </section>;
     },
   };

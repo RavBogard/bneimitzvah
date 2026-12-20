@@ -123,7 +123,9 @@ export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, who
     requestAnimationFrame(() => { const heading = document.getElementById(`${id}-passage`); heading?.focus({ preventScroll: true }); heading?.scrollIntoView({ block: "start" }); });
   };
   const id = useId();
-  return <ReadCommentariesProvider refs={allVerses}><div className={styles.reading} data-week-reading={choosing ? "choosing" : "chosen"}>
+  const commentaryRefs = (choosing ? allVerses.slice((sections[section] ?? sections[0])?.start ?? 0, (sections[section] ?? sections[0])?.end ?? allVerses.length)
+    : canonicalReadingRef(passage ?? "", kind)?.verses ?? allVerses).slice(0, 100);
+  return <ReadCommentariesProvider refs={commentaryRefs}><div className={styles.reading} data-week-reading={choosing ? "choosing" : "chosen"}>
     {choosing || !passage
       ? <Choosing id={id} kind={kind} source={source} allVerses={allVerses} sections={sections} fetchPage={fetchPage} section={section} onSection={setSection} first={first} onFirst={setFirst}
         kept={passage} onChoose={choose} onKeep={() => { setFirst(null); setChoosing(false); }} scrollTo={scrollTo} sourcesAt={sourcesAt} picker={picker} />
@@ -280,7 +282,7 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
         </div>
         <div role="group" aria-label={READING_STRINGS.more} className={styles.menuActions}>
           {compare && <button type="button" data-testid="week-compare" onClick={event => { const button = document.querySelector<HTMLElement>(`[popovertarget="${menu}"]`) ?? event.currentTarget; hide(event.currentTarget); compare(verseInView(), "compare", button); }}>{READING_STRINGS.compare}</button>}
-          <button type="button" aria-pressed={notes} data-testid="week-commentaries" onClick={event => { hide(event.currentTarget); setNotes(value => !value); }}>{READING_STRINGS.commentaries}</button>
+          <button type="button" aria-pressed={notes} data-testid="week-commentaries" onClick={event => { hide(event.currentTarget); setNotes(value => !value); }}>Study notes</button>
           <div className={styles.menuSave} onClickCapture={event => { if ((event.target as Element).closest("button")) hide(event.currentTarget); }}>{saveButton(ranges, line)}</div>
           <button type="button" data-testid="week-copy-link" onClick={event => { hide(event.currentTarget); void copyLink(); }}>{READING_STRINGS.copyLink}</button>
         </div>
