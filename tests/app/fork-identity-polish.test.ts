@@ -42,7 +42,7 @@ describe("a fork's identity reaches the signed-in shell, the footer and the root
     expect(html).not.toContain("danielbogard.com");
     // The one wording test for the line (approved wording).
     expect(html).toContain("Built on the <a");
-    expect(html).toContain(">CRC Beit Mitzvah app by Rabbi Daniel Bogard</a>");
+    expect(html).toContain(">CRC Torah app by Rabbi Daniel Bogard</a>");
   });
 
   it("the root layout renders per request on a fork (so its settings are read at runtime) and stays static for CRC", async () => {
