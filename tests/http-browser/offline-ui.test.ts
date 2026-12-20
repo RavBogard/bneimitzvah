@@ -166,7 +166,7 @@ it("A2: a student's own confirmed reading is packed under its owner, and another
     expect(seen.fromWorker.filter(path => path.startsWith("/api/") && !path.startsWith("/api/public/"))).toEqual([]);
     // Practice opens the exact owner-checked reference. Inspect the owner pack with the network disabled here;
     // Next dev cannot hydrate the worker shell. The built installable test proves exact-ref reopening and native playback.
-    await tab.goto("/mine/reading", { waitUntil: "domcontentloaded" });
+    await tab.goto("/mine/reading?part=reading", { waitUntil: "domcontentloaded" });
     await tab.getByTestId("dock-up-close").click();
     const assignedOffline = tab.getByTestId("assigned-practice-offline");
     await ui(assignedOffline).toBeVisible();

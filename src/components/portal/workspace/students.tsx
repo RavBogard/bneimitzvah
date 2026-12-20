@@ -1,7 +1,7 @@
 "use client";
 import { childLearnHref } from "../../../lib/learn/child-practice";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { workspaceApi, type Student } from "./api";
 import { TutorCardLine } from "./staff/practice";
@@ -43,7 +43,6 @@ function StudentSelection({ mode, switching = false, routeStudentId }: { mode: "
   const [retry, setRetry] = useState(0), gate = useRef(false), sequence = useRef(0);
   const [paging, setPaging] = useState(false);
   // "?tab=honors" brings a parent to Family honors on the child's page.
-  const search = useSearchParams(), honorsView = mode === "parent" && search.get("tab") === "honors";
   const abort = useRef<AbortController | null>(null), rowsRef = useRef(rows), selectedRef = useRef(selected);
   rowsRef.current = rows; selectedRef.current = selected;
   const ordered = useMemo(() => sortStudentsByCeremony(rows), [rows]), strip = useRef<HTMLUListElement | null>(null);
@@ -110,8 +109,12 @@ function StudentSelection({ mode, switching = false, routeStudentId }: { mode: "
     </section>;
   }
   const selectedRow = rows.find(row => row.id === selected), selectedName = `${selectedRow?.firstName ?? ""} ${selectedRow?.lastName ?? ""}`;
-  // A parent's honors row follows the "This week" summary (focused when the Honors tab brought the parent here).
-  const selectedHonors = selected && !context && mode === "parent" ? <HonorsEntry key={`parent:${selected}`} mode="parent" studentId={selected} name={selectedName} focusOnShow={honorsView} /> : undefined;
+  // The Honors part's entry (signed-in homes): a parent's honors row, or an adult student's own (G20). A child student's note on family honors ends the Service part.
+  // An old "?tab=honors" address opens the Honors part itself (student-hub.tsx).
+  const ownAdult = mode === "student" && selectedRow?.ownAdultHonors === true;
+  const selectedHonors = selected && !context && mode === "parent" ? <HonorsEntry key={`parent:${selected}`} mode="parent" studentId={selected} name={selectedName} />
+    : selected && !context && ownAdult ? <HonorsEntry key={`student:${selected}`} mode="student" studentId={selected} name={selectedName} /> : undefined;
+  const serviceNote = selected && mode === "student" && !ownAdult ? <HonorsNote /> : undefined;
   const heading = mode === "student" ? "Your reading" : mode === "parent" ? "Your child’s reading" : "Your students";
   const focused = Boolean(routeStudentId);
   // On a student's own page the h1 is the student's name (and so is the tab title), once the list has said who that is.
@@ -128,10 +131,7 @@ function StudentSelection({ mode, switching = false, routeStudentId }: { mode: "
               : <button type="button" className="student-card" data-student-id={row.id} aria-pressed={selected === row.id} onClick={() => { void guardDeparture().then(leave => { if (leave) setSelected(row.id); }); }}><StudentCardBody row={row} honors={mode === "parent" && rows.length > 1 && !focused && !selected} /></button>}
           </li>)}</ul>{more && <button className="button-text" disabled={paging} onClick={() => void loadMore()}>{paging ? "Loading students…" : "Load more students"}</button>}</>}
           {focused && !selected && <div className="workspace-state" data-testid="student-not-found"><h2>Student not found</h2>{mode === "parent" ? <p>This student isn’t in your list. <Link href="/mine">My Readings</Link></p> : <p>This student isn’t in your list. Choose one of your students above.</p>}</div>}
-          {selected && <ReadingPanel mode={mode} studentId={selected} onStudentReload={reconcileStudent} afterSummary={selectedHonors} firstName={selectedRow?.firstName} />}
-          {/* An adult's own honors entry sits after the reading (G20). A parent's sits right after the summary, inside the panel (above). */}
-          {selected && !context && mode === "student" && selectedRow?.ownAdultHonors === true && <HonorsEntry key={`student:${selected}`} mode="student" studentId={selected} name={selectedName} />}
-          {selected && mode === "student" && rows.find(row => row.id === selected)?.ownAdultHonors !== true && <HonorsNote />}</>}
+          {selected && <ReadingPanel mode={mode} studentId={selected} onStudentReload={reconcileStudent} honors={selectedHonors} serviceNote={serviceNote} firstName={selectedRow?.firstName} />}</>}
   </section>;
 }
 

@@ -1,3 +1,4 @@
+import { openReadingPart } from "./reading-nav";
 import type { Locator, Page } from "playwright";
 
 // Synthetic mail only. Production links require the same explicit user action.
@@ -26,7 +27,9 @@ export function entryTask(tab: Page, state: EntryState, step?: "address" | "code
  */
 export async function switchRole(tab: Page, role: "Parent" | "Tutor" | "Student", studentId?: string) {
   await tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click();
-  if (role === "Tutor") { await tab.getByTestId("mine-students").waitFor(); if (studentId) await tab.locator(`a[href="/workspace/tutor/${studentId}"]`).click(); return; }
-  if (role === "Parent") { await tab.getByTestId("mine-children").waitFor(); if (studentId) await tab.locator(`a[href="/mine/child/${studentId}"]`).click(); return; }
+  // Signed-in homes (2026-12-19): a student page opens on its hub, and the Reading card opens the reading.
+  if (role === "Tutor") { await tab.getByTestId("mine-students").waitFor(); if (studentId) { await tab.locator(`a[href="/workspace/tutor/${studentId}"]`).click(); await openReadingPart(tab); } return; }
+  if (role === "Parent") { await tab.getByTestId("mine-children").waitFor(); if (studentId) { await tab.locator(`a[href="/mine/child/${studentId}"]`).click(); await openReadingPart(tab); } return; }
   await tab.locator('a[href="/mine/reading"]').first().click();
+  await openReadingPart(tab);
 }

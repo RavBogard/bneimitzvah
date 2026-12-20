@@ -43,9 +43,9 @@ test("the old role home pages lead to My Readings, and an old reading tab to its
   for (const path of ["/workspace/student", "/workspace/parent"]) { await page.goto(path); await expect(page, path).toHaveURL(/\/mine$/); }
   // The tutor's list is Program's Students now (2026-12-19, one menu): the old address opens it.
   await page.goto("/workspace/tutor"); await expect(page).toHaveURL(/\/workspace\/tutor$/); await expect(page.getByTestId("tutor-students")).toBeVisible();
-  await page.goto("/workspace/student?tab=reading"); await expect(page).toHaveURL(/\/mine\/reading$/);
-  await page.goto("/workspace/student?tab=lessons"); await expect(page).toHaveURL(/\/mine\/reading#lessons$/);
-  await page.goto("/workspace/student?tab=service"); await expect(page).toHaveURL(/\/mine\/reading#service-parts$/);
+  await page.goto("/workspace/student?tab=reading"); await expect(page).toHaveURL(/\/mine\/reading\?part=reading$/);
+  await page.goto("/workspace/student?tab=lessons"); await expect(page).toHaveURL(/\/mine\/reading\?part=lessons$/);
+  await page.goto("/workspace/student?tab=service"); await expect(page).toHaveURL(/\/mine\/reading\?part=service$/);
 });
 
 test("the tutor's student page is titled and headed with the student's name", async ({ page }) => {

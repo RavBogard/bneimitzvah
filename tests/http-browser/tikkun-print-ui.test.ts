@@ -13,7 +13,7 @@ import { normalizeHebrew } from "../../src/server/study/normalize";
 import { expandReadingRanges } from "../../src/lib/readings/ranges";
 import { TANAKH_VERSE_COUNTS } from "../../src/lib/readings/catalog";
 import * as s from "../../src/server/db/index";
-import { manage } from "./reading-nav";
+import { manage, showReading } from "./reading-nav";
 vi.mock("server-only", () => ({}));
 
 // Tikkun view and printable practice sheet, on synthetic invented syllables only.
@@ -41,7 +41,7 @@ async function page(who: "admin" | "student", mobile = false) {
   const email = who === "student" ? "pg-tikkun-student@example.test" : "pg-admin@example.test";
   expect((await api(tab, "/api/auth/sign-in/magic-link", { email })).status).toBe(200); await openAuthMail(tab, fixture.takeMail(email)); cookies.set(who, await context.cookies()); return tab;
 }
-async function loaded(tab: Page, ref: string) { await ui(tab.locator(".study-verses").getByRole("heading", { name: ref, level: 4, exact: true })).toBeVisible({ timeout: 30_000 }); }
+async function loaded(tab: Page, ref: string) { await showReading(tab, tab.locator(".study-verses").getByRole("heading", { name: ref, level: 4, exact: true }), 30_000); }
 // A student's dock (Hebrew first) keeps the three tikkun views, Colors and the text size under Text; the view chosen is the pressed row.
 // These cases are all on a student's page.
 const textMenu = (tab: Page) => tab.getByTestId("dock-text-menu");

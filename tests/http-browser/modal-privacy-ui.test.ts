@@ -27,7 +27,7 @@ async function page() {
   const tab = await context.newPage(); await safe(() => tab.goto("/", { waitUntil: "domcontentloaded" }));
   expect(await safe(() => tab.evaluate(async () => (await fetch("/api/auth/sign-in/magic-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "pg-tutor@example.test" }) })).status))).toBe(200);
   await openAuthMail(tab, fixture.takeMail("pg-tutor@example.test"));
-  await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}`, { waitUntil: "domcontentloaded" }));
+  await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" }));
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible(); return tab;
 }
 async function pendingDeparture(tab: Page, draft: string) {

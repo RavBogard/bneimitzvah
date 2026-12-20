@@ -23,7 +23,7 @@ test("a member's shelf: the title, My Readings current in the menu, no Program, 
     await expect(page.getByRole("heading", { level: 1, name: "My Readings", exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Site", exact: true }).locator('[data-place="mine"] a')).toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("program-nav")).toHaveCount(0);
-    const own = page.getByRole("region", { name: "Also working on" });
+    const own = page.getByRole("region", { name: "My Readings", exact: true });
     await expect(own).toBeVisible();
     await expect(own.getByRole("listitem")).toHaveCount(5);
     await expect(own.getByRole("link", { name: /^Synthetic reading 1\b/ })).toHaveAttribute("href", `/read?saved=${row(1).id}`);

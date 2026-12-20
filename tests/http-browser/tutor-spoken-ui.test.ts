@@ -37,7 +37,7 @@ it("previews before private sharing, exposes Hear it read, and omits every manag
   const tab = await context.newPage(); await tab.goto("/");
   const email = "pg-tutor@example.test";
   expect(await tab.evaluate(async email => (await fetch("/api/auth/sign-in/magic-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) })).status, email)).toBe(200);
-  await openAuthMail(tab, fixture.takeMail(email)); await tab.goto(`/workspace/tutor/${fixture.student.id}`);
+  await openAuthMail(tab, fixture.takeMail(email)); await tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`);
   const spoken = tab.getByTestId("tutor-spoken");
   await ui(spoken.getByRole("button", { name: "Record spoken Hebrew", exact: true })).toBeVisible();
   await spoken.getByLabel("Choose audio").setInputFiles({ name: "synthetic.wav", mimeType: "audio/wav", buffer: wav() });

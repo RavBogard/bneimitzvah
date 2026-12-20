@@ -14,7 +14,10 @@ import { installLoopbackFetchGuard } from "./egress";
 import { openAuthMail } from "./auth-navigation";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
 import * as s from "../../src/server/db/index";
-import { refreshReading, goChild, toSection } from "./reading-nav";
+import { refreshReading, goChild, toHub, toSection, showReading } from "./reading-nav";
+
+/** A child's page on its hub, where the Preparation summary is (signed-in homes, 2026-12-19). */
+async function childHub(tab: Page, id: string) { await goChild(tab, id); await toHub(tab); }
 import { upClose } from "./verse-tools";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
@@ -40,9 +43,9 @@ const prompt = (tab: Page) => tab.locator("dialog.work-departure").filter({ hasT
 const field = (tab: Page) => sheet(tab).getByLabel("What you worked on", { exact: true });
 const lessons = (tab: Page) => tab.locator(".lesson-log");
 const modals = (tab: Page) => tab.evaluate(() => document.querySelectorAll("dialog:modal").length);
-const loaded = (tab: Page, ref: string) => ui(tab.locator(".study-verses").getByRole("heading", { name: ref, level: 4, exact: true })).toBeVisible();
+const loaded = (tab: Page, ref: string) => showReading(tab, tab.locator(".study-verses").getByRole("heading", { name: ref, level: 4, exact: true }));
 async function workspace(tab: Page, role: "student" | "tutor" | "parent" | "admin") {
-  await safe(() => tab.goto(role === "admin" ? `/workspace/admin/students/${fixture.student.id}/reading` : role === "tutor" ? `/workspace/tutor/${fixture.student.id}` : `/workspace/${role}${role === "student" ? "?tab=reading" : ""}`, { waitUntil: "domcontentloaded" }));
+  await safe(() => tab.goto(role === "admin" ? `/workspace/admin/students/${fixture.student.id}/reading?part=reading` : role === "tutor" ? `/workspace/tutor/${fixture.student.id}?part=reading` : `/workspace/${role}${role === "student" ? "?tab=reading" : ""}`, { waitUntil: "domcontentloaded" }));
   if (role === "parent") await safe(() => goChild(tab, fixture.student.id));
   await ui(tab.locator("#reading-heading")).toBeVisible();
 }
@@ -115,7 +118,7 @@ it("keeps selected-parent saved notes and server-day dates read-only, quiet, and
   await ui.poll(() => requests.lessons).toBe(2); requests.lessons = 0;
   expect(requests).toEqual({ lessons: 0, dates: 0, writes: 0, raw: 0 }); await ui(parentSummary(tab)).toHaveCount(0);
   const calendar = tab.waitForResponse(response => new URL(response.url()).pathname.endsWith("/practice-calendar") && response.status() === 200);
-  await safe(() => goChild(tab, fixture.student.id));
+  await safe(() => childHub(tab, fixture.student.id));
   seededDay = await safe(async () => (await (await calendar).json()).serverDay as string);
   await ui(parentSummary(tab).getByText("No saved lesson yet.", { exact: true })).toBeVisible();
   await ui(parentSummary(tab).getByText("No practice dates recorded in these seven days.", { exact: true })).toBeVisible();
@@ -159,7 +162,7 @@ it("keeps selected-parent saved notes and server-day dates read-only, quiet, and
     await tab.route(oldPattern, async route => { try { const response = await privateRouteFetch(route, tab); if (!response) return; oldReady = true; await oldGate; try { await route.fulfill({ response }); } catch {} finally { await response.dispose(); } } finally { drained(); } });
     try {
       await refreshReading(tab); await ui.poll(() => oldReady).toBe(true);
-      await safe(() => goChild(tab, sibling.id));
+      await safe(() => childHub(tab, sibling.id));
       await ui(parentSummary(tab).getByText("No saved lesson yet.", { exact: true })).toBeVisible(); await ui(parentSummary(tab).getByText("No practice dates recorded in these seven days.", { exact: true })).toBeVisible();
     } finally { releaseOld(); }
     await oldDone; await tab.unroute(oldPattern); expect(await parentSummary(tab).textContent()).not.toContain("Synthetic parent saved note"); await ui(parentSummary(tab).locator(".parent-summary-dates time")).toHaveCount(0);
@@ -176,7 +179,7 @@ it("parent lesson and practice dates retry separately and an in-flight retry sta
   const fail = (route: Route) => route.abort("failed");
   await tab.route(lessonPath, fail);
   await tab.route(datesPath, fail);
-  await workspace(tab, "parent");
+  await workspace(tab, "parent"); await safe(() => toHub(tab));
   const summary = parentSummary(tab);
   const lesson = summary.getByRole("button", { name: "Retry latest lesson" });
   const dates = summary.getByRole("button", { name: "Retry practice dates" });
@@ -193,7 +196,7 @@ it("parent lesson and practice dates retry separately and an in-flight retry sta
     await pending.ready();
     await ui(summary.getByText("Loading practice dates…", { exact: true })).toBeVisible();
     await ui(summary.getByText("No saved lesson yet.", { exact: true })).toBeVisible();
-    await safe(() => goChild(tab, sibling.id));
+    await safe(() => childHub(tab, sibling.id));
     await ui(summary.getByText("No practice dates recorded in these seven days.", { exact: true })).toBeVisible();
   } finally { pending.release(); }
   await pending.remove();
@@ -207,7 +210,7 @@ it("initial parent-calendar guardian denial clears the accepted selected-child v
   const guardians = (await fixture.ownerDb.select({ id: s.guardian.id, parentGrantId: s.guardian.parentGrantId, practiceEnabled: s.guardian.practiceEnabled, revokedAt: s.guardian.revokedAt }).from(s.guardian).where(eq(s.guardian.studentId, fixture.student.id))).filter(row => row.revokedAt === null), revoked: typeof guardians = [];
   await tab.route(pattern, async route => { ready = true; await gate; const response = await privateRouteFetch(route, tab); if (!response) return; status = response.status(); try { await route.fulfill({ response }); } catch {} finally { await response.dispose(); } });
   try {
-    await workspace(tab, "parent"); await ui.poll(() => ready).toBe(true); await ui(parentSummary(tab)).toBeVisible();
+    await workspace(tab, "parent"); await ui.poll(() => ready).toBe(true); await safe(() => toHub(tab)); await ui(parentSummary(tab)).toBeVisible();
     for (const guardian of guardians) { await fixture.ownerDb.update(s.guardian).set({ revokedAt: new Date(), revision: sql`${s.guardian.revision}+1` }).where(eq(s.guardian.id, guardian.id)); revoked.push(guardian); } release();
     // The denied child's view is cleared. The parent's other linked child (the sibling) may then open in its place; that is the parent's own access, so the check is that the denied child is gone.
     const [denied] = await fixture.ownerDb.select({ firstName: s.student.firstName, lastName: s.student.lastName }).from(s.student).where(eq(s.student.id, fixture.student.id));
@@ -293,7 +296,7 @@ it("gives admin full lesson authority and child read-only paging while rejecting
 });
 
 it("actual session expiry on quiet return removes the selected-parent summary and saved history", async () => {
-  const tab = await page("tutor"); await workspace(tab, "parent"); await ui(parentSummary(tab)).toBeVisible();
+  const tab = await page("tutor"); await workspace(tab, "parent"); await safe(() => toHub(tab)); await ui(parentSummary(tab)).toBeVisible();
   await fixture.ownerDb.update(s.session).set({ expiresAt: new Date(0) }).where(eq(s.session.userId, fixture.tutor.id));
   await safe(() => comeBack(tab)); await ui(tab.getByRole("heading", { name: "Sign in to continue", exact: true })).toBeVisible();
   await ui(parentSummary(tab)).toHaveCount(0); await ui(tab.locator(".lesson-entry")).toHaveCount(0);

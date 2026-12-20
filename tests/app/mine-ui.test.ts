@@ -45,13 +45,13 @@ describe("the shelf's model", () => {
   });
   it("is never empty for a student, whose pinned card is there while it loads", () => {
     expect(shelfModel({ summary: { ...summary, roles: ["student"] }, own: { status: "hidden" }, pinned: null, learn }).empty).toBeNull();
-    expect(shelfModel({ summary: { ...summary, roles: ["student"] }, own: { status: "hidden" }, pinned: null, learn }).sections).toEqual(["pinned", "learn", "account"]);
+    expect(shelfModel({ summary: { ...summary, roles: ["student"] }, own: { status: "hidden" }, pinned: null, learn }).sections).toEqual(["pinned", "account"]);
   });
   it("orders the sections: pinned, also working on, Learn, Account", () => {
     const pinned = { name: "Noa", ceremony: null, done: 1, total: 4, href: "/mine/reading" };
-    expect(model({ status: "ready", readings: [reading(1)] }, pinned).sections).toEqual(["pinned", "own", "learn", "account"]);
-    expect(model({ status: "ready", readings: [] }).sections).toEqual(["learn", "account"]);
-    expect(model({ status: "loading" }).sections).toEqual(["own", "learn", "account"]);
+    expect(model({ status: "ready", readings: [reading(1)] }, pinned).sections).toEqual(["pinned", "own", "account"]);
+    expect(model({ status: "ready", readings: [] }).sections).toEqual(["account"]);
+    expect(model({ status: "loading" }).sections).toEqual(["own", "account"]);
   });
   it("sorts dated readings earliest first and undated ones last, keeping the server's order among them", () => {
     const sorted = sortOwnReadings([reading(1, { date: null }), reading(2, { date: "2026-12-05" }), reading(3, { date: "2026-10-31" }), reading(4, { date: null })]);
@@ -97,8 +97,8 @@ describe("The pinned reading card", () => {
     expect(markup).toMatch(/<a data-testid="pinned-next"[^>]*href="\/mine\/reading#up-close:torah:Genesis%201%3A2">/);
     expect(markup).toMatch(/<a data-testid="pinned-open"[^>]*href="\/mine\/reading">/);
     expect(markup).toContain('href="/learn/service"');
-    expect(markup).toContain('href="/mine/reading#service-parts"');
-    expect(markup).toContain('href="/mine/reading#lessons"');
+    expect(markup).toContain('href="/mine/reading?part=service"');
+    expect(markup).toContain('href="/mine/reading?part=lessons"');
     expect(markup).toContain("Latest from");
   });
   it("shows no note block without a note, and the plain line when no verses are assigned yet", () => {
@@ -139,15 +139,15 @@ describe("the shelf's sections", () => {
   });
   it("a student's row is the pinned card and a parent's is a card for each child; a tutor's students and Find a learner are Program's now (2026-12-19, one menu)", () => {
     expect(card(slices({ phase: "off" }))).not.toContain("mine-interim");
-    expect(model({ status: "ready", readings: [] }).sections).toEqual(["learn", "account"]);
+    expect(model({ status: "ready", readings: [] }).sections).toEqual(["account"]);
     const sections = (roles: SessionSummary["roles"], own: OwnReadingsState = { status: "hidden" }) => shelfModel({ summary: { ...summary, roles }, own, pinned: null, learn }).sections;
     // My Readings is the person's own for every role: no students and no Find a learner on it.
-    expect(sections(["tutor"])).toEqual(["learn", "account"]);
-    expect(sections(["tutor", "parent"], { status: "ready", readings: [reading(1)] })).toEqual(["children", "own", "learn", "account"]);
-    expect(sections(["admin"])).toEqual(["learn", "account"]);
-    expect(sections(["parent"])).toEqual(["children", "learn", "account"]);
-    expect(sections(["student"])).toEqual(["pinned", "learn", "account"]);
-    expect(sections(["student", "parent"])).toEqual(["pinned", "children", "learn", "account"]);
+    expect(sections(["tutor"])).toEqual(["account"]);
+    expect(sections(["tutor", "parent"], { status: "ready", readings: [reading(1)] })).toEqual(["children", "own", "account"]);
+    expect(sections(["admin"])).toEqual(["account"]);
+    expect(sections(["parent"])).toEqual(["children", "account"]);
+    expect(sections(["student"])).toEqual(["pinned", "account"]);
+    expect(sections(["student", "parent"])).toEqual(["pinned", "children", "account"]);
     // Neither a student nor a parent ever sees the empty shelf while their card loads.
     expect(shelfModel({ summary: { ...summary, roles: ["parent"] }, own: { status: "hidden" }, pinned: null, learn }).empty).toBeNull();
   });
@@ -181,7 +181,7 @@ describe("A parent's cards, one for each child (Readings for everyone E3)", () =
     expect(markup).toMatch(/Verses <bdi dir="auto">Noa<\/bdi> has got: <span>2 of 4<\/span>/);
     expect(markup).toContain("Synthetic first line.");
     expect(markup).toMatch(new RegExp(`<a [^>]*href="/mine/child/${SID}"[^>]*>Open</a>`));
-    expect(markup).toContain(`href="/mine/child/${SID}#service-parts"`);
+    expect(markup).toContain(`href="/mine/child/${SID}?part=service"`);
     expect(markup).toContain(">Honors form</button>");
     expect(markup).toContain("Practice with <bdi dir=\"auto\">Noa</bdi>");
   });

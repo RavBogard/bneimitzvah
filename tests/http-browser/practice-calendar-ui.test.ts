@@ -15,7 +15,7 @@ import { TANAKH_VERSE_COUNTS } from "../../src/lib/readings/catalog";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
 import { dayOrdinal, parsePracticeDates } from "../../src/components/portal/workspace/practice-calendar/api";
 import * as s from "../../src/server/db/index";
-import { goChild, toSection } from "./reading-nav";
+import { goChild, openPart, toHub, toSection } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 
@@ -125,6 +125,7 @@ it("shows the student's week on the pinned card, reports explicit inline verse v
     expect(seen.posts).toHaveLength(0);
     const before = await rows();
     await safe(() => tab.getByTestId("pinned-reading").getByTestId("pinned-open").click());
+    await ui(tab.getByTestId("student-hub")).toBeVisible(); await safe(() => openPart(tab, "reading"));
     await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
     // Loading the reading page and its text is not practice either; there is no Start reading button, a verse opens on a word.
     expect(seen.posts).toHaveLength(0); expect(await tab.getByRole("button", { name: "Start reading", exact: true }).count()).toBe(0);
@@ -181,7 +182,7 @@ it("shows the student's week on the pinned card, reports explicit inline verse v
 
 it("re-reads after a stale day without resending, and the next explicit open uses the fresh day", async () => {
   const tab = await page("student"), seen = traffic(tab);
-  const day = await serverDay(tab, () => safe(() => tab.goto("/mine/reading", { waitUntil: "domcontentloaded" })));
+  const day = await serverDay(tab, () => safe(() => tab.goto("/mine/reading?part=reading", { waitUntil: "domcontentloaded" })));
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
   let stale = true;
   await safe(() => tab.route("**/practice-events", async route => { if (!stale) return route.fallback(); stale = false; await route.fulfill({ status: 409, contentType: "application/json", body: '{"ok":false,"code":"stale-day"}' }); }));
@@ -209,6 +210,7 @@ it("shows read-only parent dates, then the selected child practice week with con
   expect(dayOrdinal(dates.throughDate) - dayOrdinal(dates.fromDate)).toBeLessThanOrEqual(8);
   expect(dayOrdinal(dates.fromDate)).toBeLessThanOrEqual(dayOrdinal(dates.serverDay) - 6); expect(dayOrdinal(dates.throughDate)).toBeGreaterThanOrEqual(dayOrdinal(dates.serverDay));
   expect(dates.dates).toEqual([dates.serverDay]);
+  await safe(() => toHub(tab)); // the Preparation summary heads the child's hub (signed-in homes)
   const summary = tab.getByRole("region", { name: "Preparation summary", exact: true });
   await ui(summary.locator(".parent-summary-dates time")).toHaveCount(1); await ui(summary.locator(".parent-summary-dates time")).toHaveAttribute("datetime", dates.serverDay);
   await ui(tab.getByRole("button", { name: "Practice with Synthetic", exact: true })).toBeVisible();
@@ -235,7 +237,7 @@ it("shows an assigned tutor the student's practice days on the Lessons tab, date
   {
     const tab = await page("tutor", false, true), seen = traffic(tab), before = await rows();
     const read = tab.waitForResponse(response => isCalendar(response.request()) && response.status() === 200);
-    await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}`, { waitUntil: "domcontentloaded" }));
+    await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" }));
     await ui(tab.locator("#reading-heading")).toBeVisible();
     const response = await safe(() => read), request = response.request(), url = new URL(request.url());
     expect({ method: request.method(), path: url.pathname, mode: url.searchParams.get("mode"), context: request.headers()["x-practice-context"] ?? null }).toEqual({ method: "GET", path: `/api/students/${fixture.student.id}/practice-calendar`, mode: "tutor", context: null });
@@ -247,7 +249,7 @@ it("shows an assigned tutor the student's practice days on the Lessons tab, date
     await ui(section.getByText("Dates only.", { exact: false })).toBeVisible();
     await ui(week(tab).getByRole("listitem")).toHaveCount(7); await todayMarked(tab, dates.dates.includes(dates.serverDay));
     await capture(tab, "practice-calendar-tutor");
-    await safe(() => tab.locator("[data-testid=\"reading-workspace\"]").scrollIntoViewIfNeeded());
+    await safe(() => openPart(tab, "reading"));
     await ui(tab.locator(".study-verses").first()).toBeVisible();
     await tapWord(tab, "Genesis 1:1");
     await safe(() => tab.waitForTimeout(300));

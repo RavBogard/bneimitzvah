@@ -10,7 +10,8 @@ import { LENSES, useStudyLens, type Lens } from "./study-lens";
  */
 export function LensSwitch({ onChange }: { onChange?(lens: Lens): void }) {
   const lens = useStudyLens(), [shown, setShown] = useOptimistic(lens.lens);
-  if (!lens.available) return null;
+  // A page that draws no switch (a learner's student page, whose tabs choose the view) has none.
+  if (!lens.available || !lens.switchable) return null;
   return <div className="study-kind-choice reading-lens-choice reading-lens-switch" role="group" aria-label="Reading lens">
     {LENSES.map(row => <button key={row.id} type="button" className="button-secondary" aria-pressed={shown === row.id} data-lens={row.id}
       onClick={() => { if (shown !== row.id) { startTransition(() => { setShown(row.id); lens.setLens(row.id); }); onChange?.(row.id); } }}>{row.id === "study" ? icons.works : icons.note}<span>{row.label}</span></button>)}

@@ -145,7 +145,7 @@ async function page(mobile = false, colorScheme: "light" | "dark" = "light") {
   }
   return tab;
 }
-async function tutor(tab: Page) { await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}`, { waitUntil: "domcontentloaded" })); await position(tab, 1, 100, 146); }
+async function tutor(tab: Page) { await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" })); await position(tab, 1, 100, 146); }
 async function assign(kind: "torah" | "haftarah") {
   const membership = (await fixture.ownerDb.select().from(s.membership).where(eq(s.membership.userId, fixture.admin.id)))[0];
   const refs = kind === "torah" ? ["Genesis 1:1", "Genesis 1:2", "Genesis 1:3"] : ["Isaiah 1:1", "Isaiah 1:2"];
@@ -227,7 +227,7 @@ it("held proposed reading remains readable without reference metadata and option
     await ui(assigned.getByTestId("assigned-text")).toHaveAttribute("data-practice-ref", "Isaiah 1:1");
     await ui(tab.getByRole("region", { name: "Reading playback", exact: true })).toHaveCount(0);
     expect(metadata).toBe(0); expect(bodies).toBe(0); expect(await tab.evaluate(() => window.explorationAudios.length)).toBe(0);
-    await assigned.getByRole("button", { name: "Back to reading" }).click();
+    await assigned.getByTestId("close-assigned-practice").click();
   } finally { setListeningRelease(true); }
 });
 
@@ -408,7 +408,7 @@ it("keeps proposed Torah and assigned Haftarah playback exclusive through Practi
   const practice = tab.locator("[data-assigned-practice]");
   for (const slot of ["proposed", "assigned", "practice", "proposed", "practice", "assigned", "proposed"] as const) {
     if (slot !== "practice" && await practice.count()) {
-      await practice.getByRole("button", { name: "Back to reading" }).click();
+      await practice.getByTestId("close-assigned-practice").click();
       await ui(practice).toHaveCount(0);
     }
     if (slot === "proposed") {

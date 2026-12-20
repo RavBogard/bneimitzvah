@@ -5,7 +5,8 @@ const ID = "11111111-1111-4111-8111-111111111111"; // the fixture student
 
 // The signed-in shell reads the session once when it mounts (C2, 2026-11-17): not on a client route change and not around
 // each read. A read is one request to its own endpoint; the server decides it. Synthetic student fixture only.
-const reading = (page: Page) => page.getByRole("region", { name: "Assigned reading", exact: true });
+// The student page opens on its hub (signed-in homes, 2026-12-19).
+const reading = (page: Page) => page.getByTestId("student-hub");
 function count(page: Page) {
   const seen = { session: 0, api: 0 };
   page.on("request", request => {

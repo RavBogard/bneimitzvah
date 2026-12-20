@@ -13,12 +13,12 @@ export const longDate = (date: string) => new Intl.DateTimeFormat("en-US", { wee
 /** Where a saved reading opens: the reading page with that reading's own header, marks and edits. */
 export const savedReadingHref = (id: string) => `/read?saved=${encodeURIComponent(id)}`;
 
-/** "Also working on": the readings the person saved themselves, earliest date first, the first five shown and the rest one press away. */
+/** "My Readings" (2026-12-19; was "Also working on"): the readings the person saved themselves, earliest date first, the first five shown and the rest one press away. */
 export function OwnReadingsView({ state, expanded, listId, onExpand, onRetry }: { state: OwnReadingsState; expanded: boolean; listId: string; onExpand: () => void; onRetry: () => void }) {
   if (state.status === "hidden") return null;
   const readings = state.status === "ready" ? sortOwnReadings(state.readings) : [], shown = expanded ? readings : readings.slice(0, OWN_READINGS_FIRST);
   return <section className={styles.mine} aria-labelledby="own-readings-title" aria-busy={state.status === "loading"} data-my-readings data-testid="mine-own">
-    <h2 id="own-readings-title" className={styles.mineTitle}>Also working on</h2>
+    <h2 id="own-readings-title" className={styles.mineTitle}>My Readings</h2>
     {state.status === "loading" && <p className={styles.mineLine}>Finding your readings.</p>}
     {state.status === "failed" && <><p className={styles.mineLine} role="status">My Readings didn’t load.</p>
       <button type="button" className={`button-secondary ${styles.more}`} onClick={onRetry}>Try again</button></>}

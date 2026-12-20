@@ -240,7 +240,7 @@ it("held student and child practice read directly, keep word tools and open opti
       if (await working.getAttribute("aria-pressed") !== "true") await working.click();
       await ui(working).toHaveAttribute("aria-pressed", "true");
       expect(state.pageRequests).toBe(0); expect(state.requests).toBe(0); expect(await native(tab)).toMatchObject({ count: 0, allClean: true });
-      await practice.getByRole("button", { name: "Back to reading" }).click(); await ui(openPractice).toBeFocused();
+      await practice.getByTestId("close-assigned-practice").click(); await ui(openPractice).toBeFocused();
       const directory = process.env.HELD_LISTENING_UI_CAPTURE_DIR;
       if (directory) {
         const target = resolve(directory); if (!target.startsWith(resolve(".local-logs") + sep)) throw Error("Held listening capture directory refused");
@@ -253,7 +253,7 @@ it("held student and child practice read directly, keep word tools and open opti
       await reading.focus(); await ui(reading).toBeFocused();
       await tab.getByTestId("dock-up-close").click(); await ui(practice).toBeVisible();
       expect(state.pageRequests).toBe(0); expect(state.requests).toBe(0); expect(await native(tab)).toMatchObject({ count: 0, allClean: true });
-      await practice.getByRole("button", { name: "Back to reading" }).click();
+      await practice.getByTestId("close-assigned-practice").click();
       expect(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
     const directory = process.env.HELD_LISTENING_UI_CAPTURE_DIR; if (directory) await writeFile(join(resolve(directory), "manifest.json"), JSON.stringify({ synthetic: true, images: captures }, null, 2) + "\n", { flag: "wx" });
@@ -444,6 +444,6 @@ it("keeps one playback owner for the assigned reader and Practice, with explicit
   expect((await native(tab)).currentTime).toBeGreaterThanOrEqual(halfway);
   await player(tab).getByLabel("Practice", { exact: true }).selectOption("1"); await playing(tab);
   expect(Math.round((await native(tab)).duration! * 24000)).toBe(48000);
-  await practice.getByRole("button", { name: "Back to reading" }).click(); await ui(practice).toHaveCount(0);
+  await practice.getByTestId("close-assigned-practice").click(); await ui(practice).toHaveCount(0);
   await sameOwner(tab, owner); expect(state.archiveRequests).toBe(0);
 });

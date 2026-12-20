@@ -35,7 +35,7 @@ import { AboutCard } from "./study/about-card";
 import { GuideStatusLine } from "./study/guide-status";
 import type { StudyVerse } from "./study/api";
 import { isGotIt, LiftProgress, useProgressSummary, VerseMark } from "./progress/marks";
-import { BeforeNext, LessonLog, type LessonReload } from "./lessons/panel";
+import { BeforeNext, LessonLog, lessonDay, type LessonReload } from "./lessons/panel";
 import { AliyotBlock, LessonSince, StaffNextSteps } from "./staff/lesson-prep";
 import { CHIP_TEXT } from "./staff/model";
 import { ChildPracticeDisclosure } from "../practice-visibility/disclosure";
@@ -58,6 +58,13 @@ import { ReadingFoot } from "../public-reading/reading-foot";
 import { readingChapters } from "./study/reading-place-model";
 import { Chip, Sheet } from "../../ui";
 import { learnerTitle, titleName, titlePillKeys, titleReading } from "./reading-title";
+import { HUB_STRINGS, HubCard, HubCards, HubHeader, HubLinks, PartBar, PartLink, useHubPart, type HubPart } from "./student-hub";
+import hubStyles from "./student-hub.module.css";
+import { AssignedReadingTabs, type PublicPassage } from "./assigned-tabs";
+import { HonorsSheet } from "./honors/sheet";
+import { bookletHref } from "../print/booklet-href";
+import { NEXT_STEP, parashahName } from "./today/model";
+import { setupDetailsHref } from "./staff/student-setup-address";
 
 const dayMs = 86_400_000;
 /** "Sat, Jan 2, 2027" and whole days until it, computed on the calendar date only. */
@@ -82,10 +89,6 @@ export function nextDate(student: Pick<Student, "ceremonyDate" | "rehearsal1" | 
   const chip = first.days > NEXT_DATE_CHIP_DAYS ? null : first.days === 0 ? `${name} today` : first.days === 1 ? `${name} tomorrow` : `${name} in ${first.days} days`;
   return { kind: first.kind, date: first.date, label: first.label, days: first.days, chip };
 }
-/** Where the tutor's lesson rail sits beside the text; narrower, its card sits under the title (tutor walk 2026-10-28, whole-screen rethink). */
-const RAIL_QUERY = "(min-width: 1200px)";
-const subscribeRail = (change: () => void) => { if (typeof matchMedia !== "function") return () => undefined; const query = matchMedia(RAIL_QUERY); query.addEventListener("change", change); return () => query.removeEventListener("change", change); };
-const railWide = () => typeof matchMedia === "function" && matchMedia(RAIL_QUERY).matches;
 function controlInView(node?: HTMLElement | null): boolean {
   if (!node?.isConnected || node.closest("[hidden], [inert]")) return false;
   const box = node.getBoundingClientRect();
@@ -171,10 +174,14 @@ const LISTENING_OFF = "Listening isn’t available yet. You can still read, use 
 const LISTENING_OFF_PARENT = "Listening isn’t available yet. You can read and use word tools.";
 
 /**
- * afterSummary: what sits right after a parent's "This week" summary (their honors row, 1.9 N13); nothing for any other mode.
+ * honors: the Honors part's own entry, from the page's list (a parent's honors row, 1.9 N13; an adult student's own); nothing for other modes.
+ * serviceNote: a line the Service part ends with (a child student's note on family honors).
  * firstName: the child's first name from the parent's list, for the parent's words before the reading has loaded (or when it fails to).
+ *
+ * The student, parent, tutor and admin pages are one short hub with a part for each section (signed-in homes, 2026-12-19). Every part stays mounted
+ * whichever is shown, so the loads, access checks and unsent work below are exactly the one long page's: the address's `part` only chooses what is drawn.
  */
-export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, firstName }: { mode: ReadingMode; studentId: string; onStudentReload?(student: Student): void; afterSummary?: ReactNode; firstName?: string }) {
+export function ReadingPanel({ mode, studentId, onStudentReload, honors, serviceNote, firstName }: { mode: ReadingMode; studentId: string; onStudentReload?(student: Student): void; honors?: ReactNode; serviceNote?: ReactNode; firstName?: string }) {
   const { read, readWork, readProgress, readGuide, readPracticeCalendar, summary, epoch, busy, selectChild, registerReload, registerWork, registerDeparture, guardDeparture, serviceAuthorityFailed, refresh: refreshSession } = useWorkspace();
   const identity = useIdentity();
   const completeDay = usePracticeCompleted({ mode, studentId });
@@ -278,16 +285,22 @@ export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, f
   // The tutor's lesson card reads the same snapshot: the newest "Before next time", and whether the list is ready for a new note.
   const [practiceOpen, setPracticeOpen] = useState(false);
   const staffView = mode === "tutor" || mode === "admin";
-  const [lessonCard, setLessonCard] = useState<{ key: string; ready: boolean; latest: { lessonDate: string; beforeNext: string | null } | null } | null>(null);
+  // Which part of the hub is drawn (signed-in homes): the address's `part`, the reading while the practice overlay is open, else the hub itself.
+  // A parent's sitting with a child (child-practice) is its own mode and always the reading.
+  const hubbed = mode === "student" || mode === "parent" || mode === "tutor" || mode === "admin";
+  const hub = useHubPart(hubbed), openPart = hub.open;
+  const shown: HubPart | "hub" = !hubbed || practiceOpen ? "reading" : hub.part ?? "hub";
+  // The student's hub reads the same snapshot for its Lessons card (the parent's comes from the This week store, which holds the only other receiver).
+  const lessonReceiver = staffView || mode === "student";
+  const [lessonCard, setLessonCard] = useState<{ key: string; ready: boolean; latest: { lessonDate: string; beforeNext: string | null; summary: string } | null } | null>(null);
   useLayoutEffect(() => {
-    if (!staffView || !authorizedReading || practiceOpen) return;
+    if (!lessonReceiver || !authorizedReading || practiceOpen) return;
     lessons.current?.snapshot?.(value => {
       if (value.baseline !== authorizedReading) return;
       const latest = value.lesson.status === "ready" ? value.lesson.latest : null;
-      setLessonCard({ key, ready: value.lesson.status === "ready", latest: latest ? { lessonDate: latest.lessonDate, beforeNext: latest.beforeNext ?? null } : null });
+      setLessonCard({ key, ready: value.lesson.status === "ready", latest: latest ? { lessonDate: latest.lessonDate, beforeNext: latest.beforeNext ?? null, summary: latest.summary } : null });
     });
-  }, [staffView, authorizedReading, key, practiceOpen]);
-  const wide = useSyncExternalStore(subscribeRail, railWide, () => false);
+  }, [lessonReceiver, authorizedReading, key, practiceOpen]);
   const congregation = useCongregation(Boolean(authorizedReading)), links = congregation.links;
   useLayoutEffect(() => {
     if (mode !== "parent" || !authorizedReading || !parentSummary.matches(authorizedReading, parentScope)) return;
@@ -415,25 +428,24 @@ export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, f
   // Service parts and Lessons follow the text on one page, each under its own heading (Readings for everyone E2); the tabs retired. Every part stays
   // mounted, so reloads, access checks and unsent work behave exactly as on one long page. An address that names a section (the pinned card's
   // "Lessons", the foot, an old ?tab= link the redirect kept as a hash) brings it into view once the reading has loaded.
+  // On a hub the section's part is opened first (display only; every part is already mounted and loaded).
   const toSection = useCallback((id: string) => {
-    const heading = document.getElementById(id); if (!heading?.isConnected) return;
-    const folded = heading.closest<HTMLDetailsElement>("details[data-reading-plan], details[data-section-fold], details[data-tutor-lesson-fold]"); if (folded) folded.open = true;
-    heading.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); heading.focus({ preventScroll: true });
-  }, []);
+    const part: HubPart | null = id === SECTION_IDS.service ? "service" : id === SECTION_IDS.lessons || id === SECTION_IDS.tutorLesson ? "lessons" : id === STUDENT_SETUP_ID ? "setup" : null;
+    const bring = () => {
+      const heading = document.getElementById(id); if (!heading?.isConnected) return;
+      const folded = heading.closest<HTMLDetailsElement>("details[data-reading-plan], details[data-section-fold], details[data-tutor-lesson-fold]"); if (folded) folded.open = true;
+      heading.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); heading.focus({ preventScroll: true });
+    };
+    if (hubbed && part) { openPart(part); requestAnimationFrame(bring); } else bring();
+  }, [hubbed, openPart]);
   const hashed = useRef<string | null>(null);
   // A student's plan folds into one disclosure at the foot; the parts stay mounted inside it either way, so reloads and unsent work behave the same.
   // It wraps for the whole life of a student page (never only once the reading loads), so nothing inside remounts; it starts folded only once there is a
   // reading to practice (a student with only service parts, or a portion still being explored, sees them open).
-  const plan = (children: ReactNode) => practicingMode ? <details className="reading-plan" data-reading-plan="" data-testid="reading-plan" open={!practicing || undefined}><summary>Your plan</summary>{children}</details> : children;
+  const plan = (children: ReactNode) => mode === "child-practice" ? <details className="reading-plan" data-reading-plan="" data-testid="reading-plan" open={!practicing || undefined}><summary>Your plan</summary>{children}</details> : children;
   // These two links are CRC's own resources: off CRC's origins they are hidden, never relabelled.
   const guideLink = !identity.crc ? null : <p className="field-help"><a href="https://www.centralreform.org/beit-mitzvah/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">CRC preparation guide</a></p>;
   const tabPanel = (value: "reading" | "service" | "lessons", children: ReactNode) => value === "reading" ? children : <div className="reading-section" data-section={value}>{children}</div>;
-  // A parent's page folds its rows and its text so it opens on This week (the whole-screen rethink). The parts stay mounted inside either way, so
-  // reloads, access checks and the lesson snapshot that feeds This week behave exactly as on one long page.
-  const sectionFold = (value: "service" | "lessons", label: string, children: ReactNode) => mode === "parent"
-    ? <details className="parent-row" data-section-fold={value} data-testid={`parent-row-${value}`}><summary>{label}</summary>{children}</details> : children;
-  const readingFold = (children: ReactNode) => mode === "parent"
-    ? <details className="parent-reading" data-testid="parent-reading" hidden={!student}><summary><span>See <bdi dir="auto">{student?.firstName ?? firstName ?? ""}</bdi>’s reading</span></summary>{children}</details> : children;
   // Reading actions leave the page's other work through the departure review.
   const guardReading = guardDeparture;
   const startReading = () => {
@@ -451,7 +463,9 @@ export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, f
     });
   };
   // A student's Up close opens at the first verse on the page not yet marked Got it (the first when every one is).
+  // From the hub (the student's next step), the reading is opened under the overlay, so Done returns to it.
   const openPractice = () => { const kind = selectedReading?.kind;
+    if (hubbed && hub.part !== "reading") openPart("reading");
     practice.current?.(practicing && kind ? refs => Math.max(0, refs.findIndex(ref => !isGotIt(progress, kind, ref))) : 0); };
   // The pinned card's next step (/mine/reading#up-close…) opens Up close at the verse it names (student gaps A3).
   const upClose = useRef<((kind: StudyKind, ref: string) => boolean) | null>(null);
@@ -494,8 +508,8 @@ export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, f
   // The sheet only moves to a verse (it never changes the assignment), so everyone's pill and sheet say so (project review 2026-11-16).
   const pillByKey = { change: { key: "change", label: "Go to verse", icon: "chevron", haspopup: "dialog", expanded: changeOpen, onClick: () => setChangeOpen(true) },
     manage: { key: "manage", label: MANAGE_STRINGS.title, icon: "sliders", haspopup: "dialog", expanded: manageOpen, onClick: () => setManageOpen(true) } } satisfies Record<"change" | "manage", Pill>;
-  // The parent's page keeps the text folded under "See Noa's reading", so it has no Go to verse.
-  const pills: Pill[] = mode === "parent" ? [] : titlePillKeys(staff).map(key => pillByKey[key]);
+  // The parent's reading is its own part now (signed-in homes), so a parent has Go to verse too.
+  const pills: Pill[] = titlePillKeys(staff).map(key => pillByKey[key]);
   const childName = student?.firstName ?? firstName ?? "";
   const practiceWith = mode === "parent" && student ? <button type="button" className="button-primary parent-practice" disabled={busy} onClick={() => void selectChild(student.id)}>{busy ? "Opening practice…" : <span>Practice with <bdi dir="auto">{student.firstName}</bdi></span>}</button> : null;
   const StateHeading = mode === "child-practice" ? "h2" : "h1";
@@ -511,70 +525,33 @@ export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, f
   };
   const writeNote = () => { toSection(SECTION_IDS.lessons); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-lesson-add]")?.click()); };
   // Arriving at /mine/reading#lessons (or an old ?tab= address the redirect turned into a hash): once the reading is shown, bring that section forward, once.
+  // On a hub the address's part (an old anchor included) already chose the view (student-hub.tsx `partFromLocation`).
   useEffect(() => {
-    if (hashed.current === key || !authorizedReading) return;
+    if (hubbed || hashed.current === key || !authorizedReading) return;
     const id = decodeURIComponent(window.location.hash.slice(1).split("?", 1)[0]); hashed.current = key;
     if (sectionIds.includes(id)) requestAnimationFrame(() => toSection(id));
-  }, [authorizedReading, key, toSection]);
-  const serviceBlock = tabPanel("service", <><ServiceLearningPanel id={serviceId} headingId={SECTION_IDS.service} mode={mode} studentId={studentId} baseline={current?.loading ? null : current?.value ?? null} register={registerService} reloadReading={load} onDepartureActive={setServiceDepartureActive} onVisit={(plan, unitId) => { calendar.visitUnit(plan, unitId); completeDay(); }} />
-      {identity.crc && authorizedReading && <p className="field-help"><a href={links.siddurUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">CRC digital siddur collection</a>{links.musicUrl && <> · <a href={links.musicUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Service music</a></>}</p>}</>);
-  const lessonsBlock = tabPanel("lessons", <>{staff && student && authorizedReading && <TutorPracticeDays />}{staff && student && authorizedReading && <StaffPracticeDays calendar={calendar} firstName={student.firstName} />}<LessonLog mode={mode} studentId={studentId} register={registerLessons} tabbed={false} headingId={SECTION_IDS.lessons} firstName={student?.firstName ?? firstName} /></>);
-  // A parent reads the lesson notes first (what the tutor asked), then the service parts; everyone else keeps the page's order.
-  const parts = mode === "parent" ? <>{sectionFold("lessons", "Lesson notes", lessonsBlock)}{sectionFold("service", "Service parts", serviceBlock)}</> : <>{serviceBlock}{lessonsBlock}</>;
-  // N3's section chip row (the tutor's aliyot, with "Service parts" last) is built in `study/view.tsx` and sits in a sticky bar above the passage for every role;
-  // its "Service parts" chip goes to the Service parts section below the text (`onService`).
-  // Learners (students, child practice, parents) always open in Lein; staff open in the lens they last used.
+  }, [hubbed, authorizedReading, key, toSection]);
+  // The Service card names the assigned parts from the panel's own read (no new read).
+  const [serviceUnits, setServiceUnits] = useState<{ key: string; names: readonly string[] | null } | null>(null);
+  const unitsShown = useCallback((names: readonly string[] | null) => setServiceUnits({ key, names }), [key]);
+  const serviceBlock = tabPanel("service", <><ServiceLearningPanel id={serviceId} headingId={SECTION_IDS.service} mode={mode} studentId={studentId} baseline={current?.loading ? null : current?.value ?? null} register={registerService} reloadReading={load} onDepartureActive={setServiceDepartureActive} onVisit={(plan, unitId) => { calendar.visitUnit(plan, unitId); completeDay(); }} onUnits={unitsShown} />
+      {identity.crc && authorizedReading && <p className="field-help"><a href={links.siddurUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">CRC digital siddur collection</a>{links.musicUrl && <> · <a href={links.musicUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Service music</a></>}</p>}
+      {hubbed && serviceNote}</>);
+  const lessonLog = <LessonLog mode={mode} studentId={studentId} register={registerLessons} tabbed={false} headingId={SECTION_IDS.lessons} firstName={student?.firstName ?? firstName} />;
+  // A parent's sitting with a child keeps the one long page's order inside "Your plan": the practice record, then the notes.
+  const lessonsBlock = tabPanel("lessons", <>{staff && student && authorizedReading && <TutorPracticeDays />}{staff && student && authorizedReading && <StaffPracticeDays calendar={calendar} firstName={student.firstName} />}{lessonLog}</>);
   // 1.9 N23: the assigned tutor's read of this student's practice is held by the scope itself, so its answer re-renders only the lines
   // that use it, never this panel (and never its playback). Nothing is asked for anyone else, or while the gate is closed.
-  // The tutor's lesson card and history share one disclosure. On a narrow screen the summary opens
-  // the same sidebar from a link under the title.
   const card = !practiceOpen && staff && student && authorizedReading ? <LessonCard baseline={authorizedReading} latest={lessonCard?.key === key ? lessonCard.latest : null} ready={lessonCard?.key === key && lessonCard.ready}
-    addButton={mode === "admin" && !wide} onAdd={origin => lessons.current?.add?.(origin)} calendar={calendar} onMarked={() => progress.refresh()} /> : null;
-  const revealLessons = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) toSection(event.currentTarget.hash.slice(1));
-  };
-  const body = <>
-    {/* 1.9 N16 re-measure (CLS): while the reading loads it keeps a screen of room, so what follows it never jumps into view and out again. */}
-    {current?.loading && <div className="reading-loading-space reading-loading" data-testid="reading-loading"><p role="status">{learner ? "Loading the reading…" : "Checking the current assignment, text and saved work…"}</p>
-      <div className="reading-skeleton" aria-hidden="true"><span /><span /><span /><span /><span /></div></div>}<div className="reading-workspace reading-with-work" data-testid="reading-workspace" data-assigned-practice={practiceOpen ? "" : undefined} hidden={Boolean(current?.loading)} inert={Boolean(current?.loading)}>
-    <section aria-label="Assigned reading">
-      {practiceOpen && <header className={styles.header}><h1>Practice</h1><button ref={practiceClose} type="button" className="sheet-close" aria-label="Back to reading" data-testid="close-assigned-practice" onClick={closePractice}>{icons.close}</button></header>}
-      {!student ? <div className={`workspace-state${current?.error ? "" : " reading-loading-space"}`} aria-live="polite"><StateHeading>{current?.error ? "Reading unavailable" : "Loading the assigned reading"}</StateHeading>
-        <p>{current?.error === 404 || current?.error === 403 ? "This reading is no longer available in the selected role. Choose another available student." : current?.error && mode === "parent" && childName ? <><bdi dir="auto">{childName}</bdi>’s reading didn’t load.</> : current?.error ? "We couldn’t load the confirmed assignment. No previous student’s reading is being shown." : "Checking the selected student and confirmed references."}</p>
-        {current?.error && <button className="button-secondary" onClick={() => setRetry(value => value + 1)}>{mode === "parent" ? "Try again" : "Reload reading"}</button>}</div> : <>
-      {song ? <><header hidden={practiceOpen} className={`reading-hero${learner ? " reading-current-assignment" : ""}`} aria-labelledby="reading-heading">
-        {/* A parent's sitting mirrors the student's Hebrew-first page (parent walk 2026-10-28, finding 1): under the one-line bar, the tutor's ask, then one
-            line of what the tutor sees, then the date and Go to verse (the child's name is the bar's, so its heading here is for screen readers only). */}
-        {shownAsk && <ClampedAsk text={shownAsk} />}
-        {mode === "child-practice" && <ChildPracticeDisclosure name={student.firstName} place="child-practice" />}
-        <ReaderTitle name={titleName(student)} headingId="reading-heading" level={mode === "child-practice" ? 2 : 1} line={titleLine} pills={pills} note={titleNote} hideName={mode === "child-practice"} />
-        {!practiceOpen && staff && authorizedReading && <StaffStudentLines mode={mode} baseline={authorizedReading} />}
-        {!practiceOpen && (mode === "admin" || mode === "tutor") && authorizedReading && <StudentSetupChecklist mode={mode} baseline={authorizedReading} openReading={openSheet} />}
-        {exploring || readings.length === 0 ? staff ? <StaffNextSteps mode={mode === "admin" ? "admin" : "tutor"} student={student} torahOnly={readings.length > 0} onAssign={openSheet} practiceAction={practiceAction} />
-          : <div className="reading-empty"><h2 className="hero-reference hero-reference-empty">{exploring ? "Explore the full Torah portion" : "No reading has been assigned yet"}</h2><p className="hero-meta">{exploring ? "Read the portion while you and your tutor choose your verses." : "Your tutor or rabbi will add your verses here."}</p>
-          {practiceAction && <div className="hero-actions">{practiceAction}</div>}</div> : <>
-          {/* A student's switch under the title names the reading, and Up close is in the dock (Hebrew first). A parent's ranges are in the reading itself. */}
-          {!practicing && mode !== "parent" && !staff && readings.length > 1 && <AssignedReadingSummaries readings={readings} selectedKind={selectedReading.kind} />}
-          {!practicing && practiceAction && <div className="hero-actions">{practiceAction}</div>}</>}
-      </header>
-      {!wide && (mode === "tutor" && card ? <a href={`#${SECTION_IDS.tutorLesson}`} className={`button-secondary ${styles.lessonShortcut}`} onClick={revealLessons}>Lesson and practice</a> : card)}
-      {/* The parent's page is a This week page (the whole-screen rethink): the card with Practice with the child, then Lesson notes and Service parts as
-          rows that open in place, then Family honors, and last the text behind "See Noa's reading". */}
-      {mode === "parent" && <ParentStudySummary store={parentSummary} baseline={authorizedReading ?? null} scope={parentScope} notice={congregation.consentNotice} action={practiceWith} readProgress={readProgress} refused={refreshSession}
-        retryLesson={baseline => lessons.current?.retry?.(baseline)} />}
-      {!practiceOpen && !learner && readings.length > 0 && <AssignmentContext row={selectedReading} current staff={staff} />}
-      </> : <>
-      <h2 id="reading-heading"><bdi dir="auto">{student.firstName} {student.lastName}</bdi></h2>
-      <div className="reading-student-context"><p className="reading-date">Ceremony date: <time dateTime={student.ceremonyDate}>{student.ceremonyDate}</time></p>
-      <button className="button-text" aria-label="Refresh reading" onClick={() => setRetry(value => value + 1)}>Refresh</button>
-</div>
-      {current?.loading && <p role="status">Checking the current assignment…</p>}
-      {readings.length === 0 ? <div className="reading-empty"><h3>No reading has been assigned yet</h3><p>Your tutor or rabbi will confirm the verses here.</p></div>
-        : <AssignmentContext row={selectedReading} current staff={staff} />}</>}</>}
-      {/* The rows stay mounted whether or not the reading has loaded, as the plan's parts always were, so their reloads run with the page's. */}
-      {!practiceOpen && mode === "parent" && student && <PronounsEditor key={student.id} subject={{ type: "student", mode: "parent", studentId: student.id }} name={student.firstName} />}
-      {mode === "parent" && parts}{mode === "parent" && student && afterSummary}
-      {readingFold(tabPanel("reading", <>{!practiceOpen && student && authorizedReading && !exploring && selectedReading && mode === "admin" && <GuideStatusLine kind={selectedReading.kind} readingKey={selectedReading.readingKey ?? null} />}{!practiceOpen && student && authorizedReading && !exploring && selectedReading && <LensOnly lens="lein"><div className={`guide-place guide-place-wide`}><GuideCard store={guide} kind={selectedReading.kind} firstName={student.firstName} learner={learner} /></div></LensOnly>}<VersePanelScope passage={discussionPassage}><div className="reading-passage-layout" ref={readingPanel}>{!practiceOpen && student && song && <ReadingToolbar practice={practicing ? { onUpClose: practiceReady && !current?.loading ? openPractice : undefined, listenReason: LISTENING_OFF } : undefined} listeningEnabled={listeningEnabled} tikkunAvailable={exploring || selectedReading?.kind === "torah"} worksCorpus={exploring || selectedReading?.kind !== "haftarah" ? "torah" : "neviim"} onHear={(exploring ? proposedHearReady : hearReady) && !current?.loading ? startReading : undefined} />}
+    addButton={false} onAdd={origin => lessons.current?.add?.(origin)} calendar={calendar} onMarked={() => progress.refresh()} /> : null;
+  // The Lessons part (signed-in homes): the notes first, so a tutor's or an admin's "Add lesson note" is the first control, then the lesson card and the
+  // practice record; a student's own practice days follow the notes. Every part is one already mounted, so nothing here asks for anything new.
+  const lessonsPart = tabPanel("lessons", staff ? <>{lessonLog}{card}{student && authorizedReading && <TutorPracticeDays />}{student && authorizedReading && <StaffPracticeDays calendar={calendar} firstName={student.firstName} />}</>
+    : mode === "student" ? <>{lessonLog}{student && authorizedReading && <PracticeDays calendar={calendar} />}</> : lessonLog);
+  const leaveTo = (href: string) => { void guardDeparture().then(leave => { if (leave) window.location.assign(href); }); };
+  // Overview, Sources and Read are given the passage's canonical reference and kind only (never the student): the same public reads a visitor's page makes.
+  const publicPassage: PublicPassage | null = hubbed && student && authorizedReading && !exploring && selectedReading && printSheetRef ? { kind: selectedReading.kind, ref: printSheetRef } : null;
+  const readingContent = <>{!practiceOpen && student && authorizedReading && !exploring && selectedReading && mode === "admin" && <GuideStatusLine kind={selectedReading.kind} readingKey={selectedReading.readingKey ?? null} />}{!practiceOpen && student && authorizedReading && !exploring && selectedReading && <LensOnly lens="lein"><div className={`guide-place guide-place-wide`}><GuideCard store={guide} kind={selectedReading.kind} firstName={student.firstName} learner={learner} /></div></LensOnly>}<VersePanelScope passage={discussionPassage}><div className="reading-passage-layout" ref={readingPanel}>{!practiceOpen && student && song && <ReadingToolbar practice={practicing ? { onUpClose: practiceReady && !current?.loading ? openPractice : undefined, listenReason: LISTENING_OFF } : undefined} listeningEnabled={listeningEnabled} tikkunAvailable={exploring || selectedReading?.kind === "torah"} worksCorpus={exploring || selectedReading?.kind !== "haftarah" ? "torah" : "neviim"} onHear={(exploring ? proposedHearReady : hearReady) && !current?.loading ? startReading : undefined} />}
         {authorizedReading && !listeningEnabled && (!practicing || mode === "student") && <p className="field-help">{readings.length ? mode === "parent" ? LISTENING_OFF_PARENT : LISTENING_OFF : "Listening isn’t available yet. You can keep reading the Torah portion."}</p>}
         <div hidden={practiceOpen}><ProposedTorahText audio={audio} hearHandle={proposedHear} onReadingReady={setProposedReady} onHearReady={setProposedHearReady} baseline={current?.loading ? null : current?.value ?? null} reloadMetadata={load} authorityFailed={status => { work.clear(); progress.configure(null); calendar.configure(null); studyDenied(status); }} /></div>
         {!practiceOpen && exploring && readings.length > 0 && <header><h3 data-testid="assigned-haftarah-heading">Assigned Haftarah</h3><p className="reading-reference">{displayRange(readings[0].ranges)}</p>
@@ -592,8 +569,46 @@ export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, f
       {!practiceOpen && work.notice && <p className="field-help" role="status">{work.notice}</p>}
       {!practiceOpen && authorizedReading && !practicingMode && guideLink}
       {!practiceOpen && !learner && otherReadings.length > 0 && <details className="reading-other-assignments"><summary>Other confirmed reading details</summary>{otherReadings.map(row => <AssignmentContext key={row.id} row={row} staff={staff} />)}</details>}
-      {/* The parent's text already ends in Trope chart and Print practice sheet, and its rows sit above it: one foot row, not two (finding 16). */}
-      {!practiceOpen && student && song && authorizedReading && mode !== "parent" && <ReadingFoot printLast print={printSheetHref ?? undefined} lead={practicingMode ? undefined : <><a href={`#${SECTION_IDS.service}`}>Service parts</a><a href={`#${SECTION_IDS.lessons}`} onClick={mode === "tutor" ? revealLessons : undefined}>Lessons</a></>} more={mode === "student" ? <StudentFootLinks readings={readings} /> : undefined} />}</>))}
+      {/* The parent's text already ends in Trope chart and Print practice sheet: one foot row, not two (finding 16). */}
+      {!practiceOpen && student && song && authorizedReading && mode !== "parent" && <ReadingFoot printLast print={printSheetHref ?? undefined} lead={practicingMode ? undefined : <><PartLink part="service" onOpen={openPart}>Service parts</PartLink><PartLink part="lessons" onOpen={openPart}>Lessons</PartLink></>} more={mode === "student" ? <StudentFootLinks readings={readings} /> : undefined} />}</>;
+  const stateBlock = <div className={`workspace-state${current?.error ? "" : " reading-loading-space"}`} aria-live="polite"><StateHeading>{current?.error ? "Reading unavailable" : "Loading the assigned reading"}</StateHeading>
+        <p>{current?.error === 404 || current?.error === 403 ? "This reading is no longer available in the selected role. Choose another available student." : current?.error && mode === "parent" && childName ? <><bdi dir="auto">{childName}</bdi>’s reading didn’t load.</> : current?.error ? "We couldn’t load the confirmed assignment. No previous student’s reading is being shown." : "Checking the selected student and confirmed references."}</p>
+        {current?.error && <button className="button-secondary" onClick={() => setRetry(value => value + 1)}>{mode === "parent" ? "Try again" : "Reload reading"}</button>}</div>;
+  const body = <>
+    {/* 1.9 N16 re-measure (CLS): while the reading loads it keeps a screen of room, so what follows it never jumps into view and out again. */}
+    {current?.loading && <div className="reading-loading-space reading-loading" data-testid="reading-loading"><p role="status">{learner ? "Loading the reading…" : "Checking the current assignment, text and saved work…"}</p>
+      <div className="reading-skeleton" aria-hidden="true"><span /><span /><span /><span /><span /></div></div>}<div className="reading-workspace reading-with-work" data-testid="reading-workspace" data-assigned-practice={practiceOpen ? "" : undefined} hidden={Boolean(current?.loading)} inert={Boolean(current?.loading)}>
+    <section aria-label="Assigned reading">
+      {/* The overlay keeps the full screen with a labeled Done (signed-in homes), not a bare X. */}
+      {practiceOpen && <header className={styles.header}><h1>Practice</h1><button ref={practiceClose} type="button" className={`button-hero-secondary ${styles.done}`} data-testid="close-assigned-practice" onClick={closePractice}>Done</button></header>}
+      {!student ? stateBlock : <>
+      {song ? <><header hidden={practiceOpen} className={`reading-hero${learner ? " reading-current-assignment" : ""}`} aria-labelledby="reading-heading">
+        {/* A parent's sitting mirrors the student's Hebrew-first page (parent walk 2026-10-28, finding 1): under the one-line bar, the tutor's ask, then one
+            line of what the tutor sees, then the date and Go to verse (the child's name is the bar's, so its heading here is for screen readers only). */}
+        {shownAsk && <ClampedAsk text={shownAsk} />}
+        {mode === "child-practice" && <ChildPracticeDisclosure name={student.firstName} place="child-practice" />}
+        {/* In a learner's Reading part the hub's header and the bar above already name the reading, so the title is for screen readers and the text starts higher. */}
+        <ReaderTitle name={titleName(student)} headingId="reading-heading" level={mode === "child-practice" ? 2 : 1} line={titleLine} pills={pills} note={titleNote} hideName={mode === "child-practice" || (hubbed && learner)} />
+        {exploring || readings.length === 0 ? staff ? <StaffNextSteps mode={mode === "admin" ? "admin" : "tutor"} student={student} torahOnly={readings.length > 0} onAssign={openSheet} practiceAction={practiceAction} />
+          : <div className="reading-empty"><h2 className="hero-reference hero-reference-empty">{exploring ? "Explore the full Torah portion" : "No reading has been assigned yet"}</h2><p className="hero-meta">{exploring ? "Read the portion while you and your tutor choose your verses." : "Your tutor or rabbi will add your verses here."}</p>
+          {practiceAction && <div className="hero-actions">{practiceAction}</div>}</div> : <>
+          {/* A student's switch under the title names the reading, and Up close is in the dock (Hebrew first). A parent's ranges are in the reading itself. */}
+          {!practicing && mode !== "parent" && !staff && readings.length > 1 && <AssignedReadingSummaries readings={readings} selectedKind={selectedReading.kind} />}
+          {!practicing && practiceAction && <div className="hero-actions">{practiceAction}</div>}</>}
+        {/* A parent reading the text can start practicing together from here too, as from the hub's Reading card. */}
+        {!practicing && practiceWith && readings.length > 0 && <div className="hero-actions">{practiceWith}</div>}
+      </header>
+      {!practiceOpen && !learner && readings.length > 0 && <AssignmentContext row={selectedReading} current staff={staff} />}
+      </> : <>
+      <h2 id="reading-heading"><bdi dir="auto">{student.firstName} {student.lastName}</bdi></h2>
+      <div className="reading-student-context"><p className="reading-date">Ceremony date: <time dateTime={student.ceremonyDate}>{student.ceremonyDate}</time></p>
+      <button className="button-text" aria-label="Refresh reading" onClick={() => setRetry(value => value + 1)}>Refresh</button>
+</div>
+      {current?.loading && <p role="status">Checking the current assignment…</p>}
+      {readings.length === 0 ? <div className="reading-empty"><h3>No reading has been assigned yet</h3><p>Your tutor or rabbi will confirm the verses here.</p></div>
+        : <AssignmentContext row={selectedReading} current staff={staff} />}</>}</>}
+      {/* The reading page's tab row (2026-12-19): Chant is this reader; Overview, Sources and Read are the public page's, for these verses. */}
+      <AssignedReadingTabs passage={publicPassage} chantOnly={practiceOpen} leave={leaveTo}>{tabPanel("reading", readingContent)}</AssignedReadingTabs>
     </section>
     {student && !song && <aside className="reading-tools" aria-labelledby="tools-heading"><h2 id="tools-heading">Practice tools</h2>
       <p>The confirmed assignment appears here. Use the review form below to propose and confirm changes.</p>
@@ -603,16 +618,82 @@ export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, f
     </aside>}
   </div>
   </>;
-  return <TutorPracticeScope mode={mode} studentId={studentId}><ReadingPrefsScope studentId={studentId} englishOnWide={!staff}><StudyLensScope storageKey={staff ? LENS_STORAGE.staff : null}><DepartureReview coordinator={work} />
-    {staff ? <div className={`staff-layout${practiceOpen ? ` ${styles.focused}` : ""}`} data-testid="staff-layout"><div className="staff-main">{body}{!practiceOpen && serviceBlock}</div>
-      {!practiceOpen && (mode === "tutor" ? <details key={key} className={`lesson-rail ${styles.lessonRail}`} data-testid="lesson-rail" data-tutor-lesson-fold="" hidden={!authorizedReading}>
-        <summary id={SECTION_IDS.tutorLesson} data-testid="lesson-rail-toggle">Lesson and practice</summary>
-        {card}{lessonsBlock}
-      </details> : <div className="lesson-rail" data-testid="lesson-rail">{wide && card}{lessonsBlock}</div>)}</div> : body}{!practiceOpen && editor && (staff ? <dialog ref={sheet} id={editorId} className="editor-sheet" aria-labelledby="reading-editor-title" closedby={editorBusy ? "none" : "closerequest"} onCancel={event => { event.preventDefault(); closeSheet(); }}>
+
+  // The hub (signed-in homes): a header and one card for each part, drawn from what this page has already read; each card opens its part in place.
+  const ownPage = mode === "student";
+  const backLabel = ownPage ? HUB_STRINGS.backOwn : HUB_STRINGS.back(childName);
+  const parentState = useSyncExternalStore(parentSummary.subscribe, parentSummary.snapshot, parentSummary.snapshot);
+  const latestLesson = mode === "parent" ? (authorizedReading && parentState.lesson.status === "ready" ? parentState.lesson.latest : null) : lessonCard?.key === key ? lessonCard.latest : null;
+  const lessonsSettled = mode === "parent" ? Boolean(authorizedReading) && parentState.lesson.status === "ready" : lessonCard?.key === key && lessonCard.ready;
+  const units = serviceUnits?.key === key ? serviceUnits.names : undefined;
+  const readingName = parashahName(readings.find(row => row.kind === "torah"));
+  const hubTitle = !student ? "" : ownPage ? readingName ?? HUB_STRINGS.ownReading : titleName(student);
+  const hubLine = student && countdown ? <>{staffChip}Beit Mitzvah · <time dateTime={student.ceremonyDate}>{countdown.label}</time>{countdown.phrase && ` · ${countdown.phrase}`}{!ownPage && readingName && ` · ${readingName}`}{slotLine && ` · ${slotLine}`}</> : null;
+  const showHonors = mode === "parent" || mode === "admin" || (mode === "student" && Boolean(honors));
+  const hubView = hubbed && <div className={hubStyles.hub} hidden={shown !== "hub"} data-hub-view="hub" data-testid="student-hub" data-hub-role={mode}>
+    {!student ? stateBlock : <>
+      <HubHeader title={<bdi dir="auto">{hubTitle}</bdi>} line={hubLine}>
+        {mode !== "parent" && <RehearsalDates student={student} />}
+        {staff && authorizedReading && <StaffStudentLines mode={mode === "admin" ? "admin" : "tutor"} baseline={authorizedReading} />}
+        {ownPage && readings.length > 0 && !exploring && <div className={hubStyles.next}><button type="button" className="button-primary" data-testid="hub-next" disabled={!practiceReady || current?.loading} onClick={openPractice}>{NEXT_STEP.upClose}</button></div>}
+      </HubHeader>
+      {mode === "parent" && <ParentStudySummary store={parentSummary} baseline={authorizedReading ?? null} scope={parentScope} notice={congregation.consentNotice} readProgress={readProgress} refused={refreshSession}
+        retryLesson={baseline => lessons.current?.retry?.(baseline)} />}
+      <HubCards label={ownPage ? HUB_STRINGS.ownReading : HUB_STRINGS.readingOf(childName)}>
+        <HubCard part="reading" title={HUB_STRINGS.reading} onOpen={openPart} actions={practiceWith}>
+          {readings.length === 0 ? <p>{HUB_STRINGS.noReading}</p> : exploring ? <p>{HUB_STRINGS.exploring}</p> : <>
+            <p>{readings.map(row => `${row.kind === "torah" ? "Torah" : "Haftarah"} ${displayRange(row.ranges)}`).join(" · ")}</p>
+            {marked && <p>{marked}</p>}</>}
+        </HubCard>
+        <HubCard part="lessons" title={HUB_STRINGS.lessons} onOpen={openPart}>
+          {latestLesson ? <><p className={hubStyles.label}><time dateTime={latestLesson.lessonDate}>{lessonDay(latestLesson.lessonDate)}</time>{latestLesson.beforeNext ? ` · ${HUB_STRINGS.beforeNext}` : ""}</p>
+            <p className={hubStyles.clamp} dir="auto">{latestLesson.beforeNext ?? latestLesson.summary}</p></> : lessonsSettled ? <p>{HUB_STRINGS.noLessons}</p> : null}
+        </HubCard>
+        <HubCard part="service" title={HUB_STRINGS.service} onOpen={openPart}>
+          {units === null ? <p>{HUB_STRINGS.noService}</p> : units && units.length > 0 ? <p className={hubStyles.clamp}>{units.join(" · ")}</p> : null}
+        </HubCard>
+        {showHonors && <HubCard part="honors" title={HUB_STRINGS.honors} onOpen={openPart}><p>{HUB_STRINGS.honorsLine}</p></HubCard>}
+        {staff && <HubCard part="setup" title={HUB_STRINGS.setup} onOpen={openPart}><p>{mode === "admin" ? HUB_STRINGS.setupAdmin : HUB_STRINGS.setupTutor}</p></HubCard>}
+      </HubCards>
+      <HubLinks><a href={bookletHref(student.id)} data-testid="print-booklet">{HUB_STRINGS.booklet}</a>{ownPage && identity.crc && <a href="https://www.centralreform.org/beit-mitzvah/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">CRC preparation guide</a>}</HubLinks>
+      {/* "About {Name}" (the pronouns form) ends a parent's hub, never second. */}
+      {mode === "parent" && <section className={hubStyles.about} aria-label={HUB_STRINGS.about(childName)} data-testid="hub-about">
+        <PronounsEditor key={student.id} subject={{ type: "student", mode: "parent", studentId: student.id }} name={student.firstName} /></section>}
+    </>}
+  </div>;
+  const partView = (part: HubPart, children: ReactNode, label?: string) => <div className={hubStyles.part} hidden={shown !== part} data-hub-view={part} data-testid={`part-${part}`}>
+    {hubbed && !(part === "reading" && practiceOpen) && <PartBar back={backLabel} label={label} onOpen={openPart} />}{children}</div>;
+  // A new part is drawn from the top, with focus on its heading (and back on the hub, on the card it came from); the overlay keeps its own focus.
+  const hubRoot = useRef<HTMLDivElement>(null), shownBefore = useRef(shown);
+  useEffect(() => {
+    const previous = shownBefore.current; if (previous === shown) return; shownBefore.current = shown;
+    if (!hubbed || practiceOpen) return;
+    window.scrollTo({ top: 0 });
+    const frame = requestAnimationFrame(() => {
+      const view = hubRoot.current?.querySelector<HTMLElement>(`[data-hub-view="${shown}"]`);
+      const target = shown === "hub" ? view?.querySelector<HTMLElement>(`[data-testid="hub-open-${previous}"]`) ?? view?.querySelector<HTMLElement>("h1") : view?.querySelector<HTMLElement>("h1[tabindex], h2[tabindex]");
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [shown, hubbed, practiceOpen]);
+  const adminHonors = mode === "admin" && student ? <AdminHonors key={student.id} studentId={student.id} name={titleName(student)} /> : null;
+  const setupPart = staff && <>{mode === "admin" && <p className={hubStyles.links}><WorkspaceLink href={setupDetailsHref(studentId)}>Edit details</WorkspaceLink><WorkspaceLink href={`/workspace/admin/students/${encodeURIComponent(studentId)}/access`}>{HUB_STRINGS.peopleAccess}</WorkspaceLink></p>}
+    {authorizedReading && <StudentSetupChecklist mode={mode === "admin" ? "admin" : "tutor"} baseline={authorizedReading} openReading={openSheet} />}</>;
+  return <TutorPracticeScope mode={mode} studentId={studentId}><ReadingPrefsScope studentId={studentId} englishOnWide={!staff}><StudyLensScope storageKey={staff ? LENS_STORAGE.staff : null} fixed={learner && hubbed ? "lein" : undefined} noSwitch={learner && hubbed}><DepartureReview coordinator={work} />
+    <div ref={hubRoot} className="student-page" data-testid="student-page" data-shown={shown}>
+      {hubView}
+      {partView("reading", <div className={staff ? `staff-main${practiceOpen ? ` ${styles.focused}` : ""}` : undefined}>{body}</div>, ownPage ? undefined : HUB_STRINGS.readingOf(childName))}
+      {hubbed && partView("lessons", lessonsPart)}
+      {hubbed && partView("service", serviceBlock)}
+      {hubbed && showHonors && partView("honors", mode === "admin" ? adminHonors : honors)}
+      {hubbed && staff && partView("setup", setupPart)}
+    </div>
+    {!practiceOpen && editor && (staff ? <dialog ref={sheet} id={editorId} className="editor-sheet" aria-labelledby="reading-editor-title" closedby={editorBusy ? "none" : "closerequest"} onCancel={event => { event.preventDefault(); closeSheet(); }}>
       <div className="sheet-bar"><button type="button" className="sheet-close" aria-label="Close verse editor" disabled={editorBusy} onClick={closeSheet}>{icons.close}</button></div>{editor}
     </dialog> : <div id={editorId} className="reading-editor-anchor">{editor}</div>)}
-    {!practiceOpen && plan(<>{student && practicingMode && authorizedReading && <div className="reading-plan-dates">{slotLine && <p className="hero-slot" data-testid="plan-service">{slotLine}</p>}<RehearsalDates student={student} />{guideLink}</div>}
-    {mode !== "parent" && !staff && parts}</>)}
+    {/* A parent's sitting with a child keeps "Your plan" at the foot: the service, rehearsals, service parts and lesson notes. */}
+    {!practiceOpen && !hubbed && plan(<>{student && authorizedReading && <div className="reading-plan-dates">{slotLine && <p className="hero-slot" data-testid="plan-service">{slotLine}</p>}<RehearsalDates student={student} />{guideLink}</div>}
+    {serviceBlock}{lessonsBlock}</>)}
     {student && song && <Sheet open={changeOpen} onClose={() => setChangeOpen(false)} title="Go to verse" closeLabel="Close">
       <div data-change-sheet="">{chapters.length > 0 && <label className="reading-go-to"><span>Go to verse</span>
         <select aria-label="Go to verse" value="" onChange={event => { const next = chapters.find(row => row.key === event.target.value); if (next) goToVerse(next.first); }}>
@@ -624,4 +705,14 @@ export function ReadingPanel({ mode, studentId, onStudentReload, afterSummary, f
     {printing && authorizedReading && selectedReading && <PracticeSheet baseline={authorizedReading} initialKind={selectedReading.kind} onClose={() => setPrinting(false)}
       authorityFailed={status => { work.clear(); progress.configure(null); calendar.configure(null); studyDenied(status); }} />}
   </StudyLensScope></ReadingPrefsScope></TutorPracticeScope>;
+}
+
+/** The admin's Honors part: the same honors form the admin opens from the roster, opened here on request. Nothing is read until it is opened. */
+function AdminHonors({ studentId, name }: { studentId: string; name: string }) {
+  const [open, setOpen] = useState(false), origin = useRef<HTMLButtonElement>(null);
+  return <section className={hubStyles.adminHonors} aria-labelledby="admin-honors-heading" data-testid="admin-honors">
+    <h2 id="admin-honors-heading" tabIndex={-1}>{HUB_STRINGS.familyHonors}</h2>
+    <button ref={origin} type="button" className="button-secondary" onClick={() => setOpen(true)}>{HUB_STRINGS.openHonors}</button>
+    {open && <HonorsSheet studentId={studentId} name={name} mode="admin" onClose={() => { setOpen(false); origin.current?.focus(); }} />}
+  </section>;
 }

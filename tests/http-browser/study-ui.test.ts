@@ -17,7 +17,7 @@ import { TANAKH_VERSE_COUNTS } from "../../src/lib/readings/catalog";
 import { projectStudyVerse } from "../../src/lib/hebrew/study-tokens";
 import { StudyUnavailable } from "../../src/server/study/types";
 import * as s from "../../src/server/db/index";
-import { openVerseEditor, refreshReading, goChild } from "./reading-nav";
+import { openVerseEditor, refreshReading, goChild, showReading } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 
@@ -65,7 +65,7 @@ async function click(tab: Page, name: string) {
   try { await safe(() => tab.getByRole("button", { name, exact: true }).click()); }
   catch { const steps = new Set(["Refresh reading", "Reload assigned text", "Next text page", "Previous text page", "Refresh reading and text", "Haftarah text"]); throw new Error(`Study UI ${steps.has(name) ? name : "controlled action"} failed; private details withheld`); }
 }
-async function loaded(tab: Page, ref: string) { await ui(tab.getByTestId("study-verses").getByRole("heading", { name: ref, level: 4, exact: true })).toBeVisible(); }
+async function loaded(tab: Page, ref: string) { await showReading(tab, tab.getByTestId("study-verses").getByRole("heading", { name: ref, level: 4, exact: true })); }
 function verse(tab: Page, ref: string) { return tab.locator(`[data-testid="study-verses"] [data-verse-ref="${ref}"]`); }
 async function firstHebrewInViewport(tab: Page) {
   await safe(() => tab.evaluate(async () => {
@@ -251,7 +251,7 @@ it("shows escaped structured Hebrew, qere/ketiv, paragraph and partial-English c
   expect(await practice.locator('[data-verse-ref="Genesis 1:1"] [data-family="etnachta"]').count()).toBeGreaterThan(0);
   expect(await practice.locator('[data-verse-ref="Genesis 1:1"] [data-word-index]').evaluateAll(nodes => nodes.map(node => node.getAttribute("data-word-index")).join(","))).toBe(indices);
   await capture(learner, "study-practice-mobile"); await captureDark(learner, "study-practice-mobile-dark");
-  await safe(() => practice.getByRole("button", { name: "Back to reading" }).click());
+  await safe(() => practice.getByTestId("close-assigned-practice").click());
   await ui(practice).toHaveCount(0);
   expect(calls).toBe(beforeColors);
   await click(learner, "Haftarah text"); await loaded(learner, "Isaiah 1:1"); expect(await learner.getByTestId("study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true }).count()).toBe(0);
@@ -321,7 +321,7 @@ it("wraps a synthetic long verse at Standard and Huge on a phone and keeps Start
         }), "The final Huge word is reachable in the practice passage").toBe(true);
         await safe(() => tab.screenshot({ path: join(directory, "huge-practice-end.png") }));
       }
-      await safe(() => practice.getByRole("button", { name: "Back to reading" }).click()); await ui(practice).toHaveCount(0);
+      await safe(() => practice.getByTestId("close-assigned-practice").click()); await ui(practice).toHaveCount(0);
       await ui(tab.getByTestId("assigned-text")).toHaveAttribute("data-practice-ref", "Genesis 1:1");
       await ui(verseButton).toBeFocused(); await heldReading(tab);
     }
@@ -345,7 +345,7 @@ it("retains Practice during a quiet unchanged access check", async () => {
     await ui(tab.locator('[data-workspace-state="checking"]')).toBeHidden(); await ui(practice).toBeVisible();
   } finally { release(); await tab.unroute("**/api/session"); }
   await loaded(tab, "Genesis 1:1"); await ui(practice).toBeVisible();
-  await practice.getByRole("button", { name: "Back to reading" }).click(); await ui(practice).toHaveCount(0);
+  await practice.getByTestId("close-assigned-practice").click(); await ui(practice).toHaveCount(0);
   await safe(() => tab.getByTestId("study-verses").focus()); await ui(tab.getByTestId("study-verses")).toBeFocused(); await heldReading(tab);
   await ui(tab.getByRole("region", { name: "Reading playback", exact: true })).toHaveCount(0); await ui(tab.getByRole("dialog")).toHaveCount(0);
 });

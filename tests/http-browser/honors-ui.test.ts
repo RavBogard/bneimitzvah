@@ -11,7 +11,7 @@ import { installLoopbackFetchGuard } from "./egress";
 import { openAuthMail } from "./auth-navigation";
 import { isolatedEnv } from "../helpers/isolatedEnv.mjs";
 import * as s from "../../src/server/db/index";
-import { goChild } from "./reading-nav";
+import { goChild, openPart } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 let fixture: Awaited<ReturnType<typeof browserFixture>>, browser: Browser, stop: (() => Promise<void>) | undefined, restore: (() => void) | undefined, isolated: Awaited<ReturnType<typeof isolatedEnv>> | undefined;
@@ -57,7 +57,7 @@ async function open(tab: Page, child: typeof children[number], who: "parent" | "
   if (who === "parent") {
     // Before a save the row offers "Open the honors form"; after one it reads "Family honors · n of 7 sections saved · Edit" (1.9 N13).
     const entry = tab.getByRole("region", { name: "Family honors", exact: true }).getByRole("button", { name: /^(Open the honors form|Edit)$/ });
-    await goChild(tab, child.id); await ui(entry).toBeVisible();
+    await goChild(tab, child.id); await openPart(tab, "honors"); await ui(entry).toBeVisible();
     await ui(tab.getByRole("heading", { name: /^Choose a child/ })).toHaveCount(0);
     await ui.poll(() => tab.evaluate(() => { const summary = document.querySelector(".parent-study-summary"), honors = document.getElementById("family-honors"); return !!honors && (!summary || !!(summary.compareDocumentPosition(honors) & Node.DOCUMENT_POSITION_FOLLOWING)); })).toBe(true);
     await entry.click();
@@ -84,7 +84,7 @@ async function save(tab: Page, id: string) { const result = await observe(tab, i
  */
 async function focus(tab: Page) {
   const admin = new URL(tab.url()).pathname === "/workspace/admin/students";
-  if (!admin) await ui(tab.locator(".reading-workspace:not([hidden]) .reading-hero")).toBeVisible();
+  if (!admin) await ui(tab.locator(".reading-workspace:not([hidden]) .reading-hero")).toBeAttached(); // loaded; the honors part may be the one shown
   let sessions = 0, reads = 0;
   const count = (response: import("playwright").Response) => { const url = new URL(response.url()); if (url.origin !== BROWSER_ORIGIN) return;
     if (url.pathname === "/api/session" && response.status() === 200) sessions++;
@@ -229,7 +229,7 @@ it("own adult uses the existing honors sheet and link controls while child pract
     await ui(student.locator('input[value="Synthetic Adult Honoree"]')).toHaveCount(0); expect((await api(student, `/api/students/${fixture.student.id}/honors?mode=student`)).status).toBe(403);
     expect((await api(student, `/api/students/${fixture.student.id}/honoree-links/status`, { mode: "student", startVerse: "Genesis 1:2" })).status).toBe(403);
     expect((await api(student, `/api/students/${fixture.student.id}/honoree-links/receipt`, receiptIntent)).status).toBe(403);
-    await student.goto("/mine/reading", { waitUntil: "domcontentloaded" });
+    await student.goto("/mine/reading?part=service", { waitUntil: "domcontentloaded" });
     await ui(student.getByRole("region", { name: "Family honors", exact: true })).toBeVisible(); await ui(student.getByRole("button", { name: "Open the honors form", exact: true })).toHaveCount(0);
   } finally { await fixture.ownerDb.update(s.student).set({ studentKind: "adult" }).where(eq(s.student.id, fixture.student.id)); }
   const parent = await page("parent"), entered = await api(parent, "/api/practice/enter", { studentId: children[0].id }); expect(entered.status).toBe(201); const denied = await parent.evaluate(async ({ id, handle }) => { const r = await fetch(`/api/students/${id}/honors?mode=parent`, { headers: { "X-Practice-Context": handle }, cache: "no-store" }); return r.status; }, { id: children[0].id, handle: entered.data.handle }); expect(denied).toBe(403);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Assigned, ReadingMode } from "../api";
 import { statusOf, useWorkspace, WorkspaceLink } from "../provider";
 import { ServiceUnitView } from "../../service-learning/unit-view";
@@ -19,11 +19,13 @@ import styles from "./my-service.module.css";
 import { useAssignedPartReturn } from "./part-return";
 
 export type ServiceReload = { clear(): void; reload(baseline: Assigned, signal: AbortSignal): Promise<void> };
-export function ServiceLearningPanel({ id, headingId, mode, studentId, baseline, register, reloadReading, onDepartureActive, onVisit }: {
+export function ServiceLearningPanel({ id, headingId, mode, studentId, baseline, register, reloadReading, onDepartureActive, onVisit, onUnits }: {
   id: string; /** The heading's id, when a link names it (#service-parts). */ headingId?: string; mode: ReadingMode; studentId: string; baseline: Assigned | null;
   register(value: ServiceReload): () => void; reloadReading(): Promise<Assigned>; onDepartureActive(active: boolean): void;
   /** Called only when the reader chooses a part and it opens; a reload that restores the choice is not a visit. */
   onVisit?(plan: ServicePlan, unitId: string): void;
+  /** Told the assigned parts' names once this panel's own read answers (null when none are assigned), for the hub's Service card. Nothing more is read for it. */
+  onUnits?(names: readonly string[] | null): void;
 }) {
   const { summary, epoch, readServiceMetadata, readServiceUnit, registerWork } = useWorkspace();
   const scope = JSON.stringify([summary.sessionBinding, epoch, mode, studentId]), scopeRef = useRef(scope); scopeRef.current = scope;
@@ -73,6 +75,9 @@ export function ServiceLearningPanel({ id, headingId, mode, studentId, baseline,
     } catch (error) { if (!controller.signal.aborted && turn === generation.current && selectedScope === scopeRef.current) { metadata.current = null; setState({ scope: selectedScope, error: statusOf(error) }); } }
   }
   const current = state.scope === scope ? state : null, assigned = current?.metadata;
+  const unitNames = !current || current.loading || current.error ? undefined : assigned?.state === "assigned" ? assigned.units.map(unit => unit.name).join("\n") : assigned ? "" : undefined;
+  const toldUnits = useRef(onUnits); toldUnits.current = onUnits;
+  useEffect(() => { if (unitNames !== undefined) toldUnits.current?.(unitNames ? unitNames.split("\n") : null); }, [unitNames]);
   const learnerPlan = learner && connection?.scope === scope && connection.checked && !connected;
   const planList = useRef<HTMLDivElement>(null);
   useAssignedPartReturn(planList, Boolean(learnerPlan && current && !current.loading), "plan");

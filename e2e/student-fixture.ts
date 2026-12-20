@@ -27,7 +27,9 @@ export async function mock(page: Page, f: Fixture = {}) {
     { id: TORAH_ID, status: "confirmed", kind: "torah", basis: "triennial", revision: 1, ranges: TORAH, verses: torahVerses, confirmationDate: null, needsReview: false, source: SOURCE, aliyahStarts: f.noAliyot ? null : STARTS, readingKey: "vayeshev" },
     { id: HAFTARAH_ID, status: "confirmed", kind: "haftarah", basis: "custom", revision: 1, ranges: HAFTARAH, verses: haftarahVerses, confirmationDate: null, needsReview: false, source: SOURCE, aliyahStarts: null },
   ];
-  await page.route("**/api/students/*/reading?*", route => route.fulfill(json({ student, mode: "student", context: null, readings, referenceListeningEnabled: false })));
+  // Each read is answered in the mode the page asked for (the student's own by default), so the same synthetic student serves a parent's, a tutor's and an admin's page too.
+  const modeOf = (url: string) => new URL(url).searchParams.get("mode") ?? "student";
+  await page.route("**/api/students/*/reading?*", route => route.fulfill(json({ student, mode: modeOf(route.request().url()), context: null, readings, referenceListeningEnabled: false })));
   await page.route("**/api/students/*/progress?*", route => {
     const q = new URL(route.request().url()).searchParams, kind = q.get("kind") as "torah" | "haftarah", offset = Number(q.get("offset") ?? "0");
     const all = kind === "torah" ? torahVerses : haftarahVerses, reading = readings.find(row => row.kind === kind)!;
@@ -35,14 +37,14 @@ export async function mock(page: Page, f: Fixture = {}) {
     const rows = all.map((ref, index) => ({ verseRef: ref, selfCheck: { state: state(index).self, version: 0 }, assessment: { state: state(index).assessment, version: 0 } }));
     const page_ = rows.slice(offset, offset + 100), next = offset + page_.length < all.length ? offset + page_.length : null;
     const tally = (pick: (row: (typeof rows)[number]) => string, states: string[]) => Object.fromEntries(states.map(name => [name, rows.filter(row => pick(row) === name).length]));
-    route.fulfill(json({ ok: true, binding: { studentId: ID, mode: "student", kind, assignmentId: reading.id, assignmentRevision: 1 }, offset, nextOffset: next, totalVerses: all.length, verses: page_,
+    route.fulfill(json({ ok: true, binding: { studentId: ID, mode: q.get("mode") ?? "student", kind, assignmentId: reading.id, assignmentRevision: 1 }, offset, nextOffset: next, totalVerses: all.length, verses: page_,
       counts: { selfCheck: tally(row => row.selfCheck.state, ["unmarked", "working", "got-it"]), assessment: tally(row => row.assessment.state, ["not-started", "working", "solid"]) } }));
   });
   await page.route("**/api/students/*/practice-calendar?*", route => {
     const q = new URL(route.request().url()).searchParams;
-    route.fulfill(json({ ok: true, studentId: ID, mode: "student", serverDay: today, dates: (f.practiced ?? []).filter(date => date >= q.get("fromDate")! && date <= q.get("throughDate")!) }));
+    route.fulfill(json({ ok: true, studentId: ID, mode: q.get("mode") ?? "student", serverDay: today, dates: (f.practiced ?? []).filter(date => date >= q.get("fromDate")! && date <= q.get("throughDate")!) }));
   });
-  await page.route("**/api/students/*/lesson-log?*", route => route.fulfill(json({ ok: true, studentId: ID, mode: "student", nextCursor: null,
+  await page.route("**/api/students/*/lesson-log?*", route => route.fulfill(json({ ok: true, studentId: ID, mode: modeOf(route.request().url()), nextCursor: null,
     entries: f.note === false ? [] : [{ entryId: "55555555-5555-4555-8555-555555555555", lessonDate: "2026-10-14", summary: "Chanted the first aliyah twice. Slow down at the etnachta.",
       beforeNext: f.beforeNext === undefined ? null : f.beforeNext, version: 1, displayName: "Synthetic Tutor", canEdit: false, canDelete: false }] })));
 }

@@ -38,21 +38,35 @@ test("an overlapping admin walks through all five sample views on the existing s
   const group = page.getByRole("group", { name: "View as" });
   await expect(group.getByRole("button", { name: "Admin", exact: true })).toHaveAttribute("aria-pressed", "true");
   const preview = page.getByTestId("preview-screen");
-  await expect(preview.getByRole("heading", { name: "This week" })).toBeVisible();
+  const banner = page.getByTestId("preview-banner");
+  await expect(preview.getByRole("heading", { level: 1, name: "Needs you" })).toBeVisible();
+  await expect(banner.getByRole("link")).toHaveAttribute("href", "/workspace/admin");
   await expect(page.locator('link[data-crc-offline]')).toHaveCount(0);
+  // The site's own menu, not a look-alike: one Site navigation, with Program.
+  const site = page.getByRole("navigation", { name: "Site", exact: true });
+  await expect(site).toHaveCount(1);
+  await expect(site.locator('[data-place="program"] a')).toHaveAttribute("href", /\/workspace\/admin/);
 
   const tutor = group.getByRole("button", { name: "Tutor", exact: true });
   await tutor.focus();
   await page.keyboard.press("Enter");
   await expect(tutor).toBeFocused();
-  await expect(page.getByRole("navigation", { name: "Site", exact: true }).locator('[data-place="program"] a')).toBeVisible();
+  await expect(preview).toHaveAttribute("data-preview-role", "tutor");
   await preview.getByRole("button", { name: /Noa Example/ }).click();
-  await expect(preview.getByRole("heading", { name: "Noa Example" })).toBeFocused();
-  await preview.getByRole("button", { name: "Manage reading" }).click();
-  await expect(preview.getByRole("heading", { name: "Manage reading" })).toBeFocused();
+  await expect(preview.getByTestId("preview-hub")).toBeVisible();
+  await expect(preview.getByRole("heading", { level: 1, name: "Noa Example" })).toBeFocused();
+  await expect(preview.getByTestId("hub-card-setup")).toBeVisible();
+  await expect(preview.getByTestId("hub-card-honors")).toHaveCount(0);
+  await preview.getByTestId("hub-open-lessons").click();
+  await expect(preview.getByTestId("preview-part-lessons")).toBeVisible();
+  await preview.getByTestId("part-back").click();
+  await expect(preview.getByTestId("preview-hub")).toBeVisible();
 
   await group.getByRole("button", { name: "Student", exact: true }).click();
-  await preview.getByRole("button", { name: /Aliyah 1.+Practice/ }).click();
+  await preview.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(preview.getByTestId("hub-card-setup")).toHaveCount(0);
+  await preview.getByTestId("hub-open-reading").click();
+  await preview.getByTestId("preview-part-reading").getByRole("button", { name: "Practice", exact: true }).click();
   await expect(preview.getByRole("heading", { name: "Practice", exact: true })).toBeFocused();
   await expect(preview.locator('[lang="he"][dir="rtl"]')).toHaveCount(2);
   await preview.getByRole("button", { name: "Got it, Genesis 1:1" }).click();
@@ -63,23 +77,20 @@ test("an overlapping admin walks through all five sample views on the existing s
   await group.getByRole("button", { name: "Parent", exact: true }).click();
   await expect(preview.getByText("Verses Noa has got: 1 of 2")).toBeVisible();
   await preview.getByRole("button", { name: "Open", exact: true }).click();
-  await expect(preview.getByRole("heading", { name: "Noa Example" })).toBeFocused();
+  await expect(preview.getByRole("heading", { level: 1, name: "Noa Example" })).toBeFocused();
+  await expect(preview.getByTestId("hub-card-honors")).toBeVisible();
 
   await group.getByRole("button", { name: "Signed out", exact: true }).click();
-  const site = page.getByRole("navigation", { name: "Site" });
-  await expect(site.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/preview");
-  await expect(preview.getByRole("button", { name: "Practice a reading" })).toBeVisible();
-  await expect(preview.getByRole("button", { name: "Study Torah" })).toBeVisible();
   await expect(preview.getByRole("button", { name: "Learn to lein" })).toBeVisible();
-  await site.getByRole("link", { name: "Sign in" }).click();
+  await preview.getByRole("button", { name: "Sign in" }).click();
   await expect(preview.getByRole("heading", { name: "Sign in" })).toBeFocused();
   await expect(page).toHaveURL(/\/preview\?mode=constructor$/);
-  await expect(page.getByText("Preview mode", { exact: true })).toBeVisible();
+  await expect(banner).toBeVisible();
   expect(new Set(calls)).toEqual(new Set(["GET /api/session"]));
   expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) })))
     .toEqual({ local: [SEAM_KEY], session: [] });
 
-  await page.getByRole("link", { name: "Return to admin workspace" }).click();
+  await banner.getByRole("link").click();
   await expect(page).toHaveURL(/\/workspace\/admin$/);
   await expect(page.getByRole("heading", { level: 1, name: "Needs you" })).toBeVisible();
   await expect(page.getByTestId("preview-screen")).toHaveCount(0);

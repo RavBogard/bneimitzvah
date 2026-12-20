@@ -58,7 +58,7 @@ it("keeps a refused optional short reference page local: the proposed portion re
     else if (path.endsWith("/reading/explore/page")) counts.page++;
     else if (path.endsWith(`/students/${fixture.student.id}/reading`)) counts.reading++;
   });
-  await tab.goto(`/workspace/tutor/${fixture.student.id}`, { waitUntil: "domcontentloaded" });
+  await tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" });
   await ui(portion(tab).getByText("Verses 1–100 of 146", { exact: true })).toBeVisible();
   await ui.poll(() => counts.refused, { timeout: 30_000 }).toBeGreaterThan(0);
   const settled = { ...counts };
@@ -78,7 +78,7 @@ it("keeps a refused optional short reference page local: the proposed portion re
 
 it("still clears the view when the tutor's access to the student is actually revoked", async () => {
   const tab = await tutorPage();
-  await tab.goto(`/workspace/tutor/${fixture.student.id}`, { waitUntil: "domcontentloaded" });
+  await tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" });
   await ui(portion(tab).getByText("Verses 1–100 of 146", { exact: true })).toBeVisible();
   await ui.poll(() => refusals, { timeout: 30_000 }).toBeGreaterThan(0);
   // Revocation is permanent (the schema refuses to restore it), so this test runs last.

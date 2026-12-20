@@ -58,16 +58,17 @@ export function initialLens(input: { query: Lens | null; remember: boolean; reme
 }
 function browserStorage(): Storage | null { try { return window.localStorage; } catch { return null; } }
 
-type LensContext = LensChoice & { available: boolean; setLens(lens: Lens): void; setWorks(works: readonly string[]): void; setEnglish(english: boolean): void };
-const Context = createContext<LensContext>({ lens: "lein", works: DEFAULT_WORKS, english: true, available: false, setLens: () => {}, setWorks: () => {}, setEnglish: () => {} });
+type LensContext = LensChoice & { available: boolean; /** False where the page draws no lens switch (`noSwitch`). */ switchable: boolean; setLens(lens: Lens): void; setWorks(works: readonly string[]): void; setEnglish(english: boolean): void };
+const Context = createContext<LensContext>({ lens: "lein", works: DEFAULT_WORKS, english: true, available: false, switchable: false, setLens: () => {}, setWorks: () => {}, setEnglish: () => {} });
 /**
  * One lens for a reading surface (its toolbar and its text). `storageKey` null:
  * nothing is remembered and the reading always opens in Lein (learners).
  * `query` is the lens named by the page's address, read once when it opens.
  * `fixed`: the page decides the lens itself (the public reading page, 2026-12-19: Chant is Lein, every other tab is Study). No lens is then
  * remembered or read back; the commentaries and Study's English are still kept under `storageKey`, as the account's preferences.
+ * `noSwitch`: no lens switch is drawn inside (a learner's student page, signed-in homes 2026-12-19, where the tabs above the text are the choice).
  */
-export function StudyLensScope({ storageKey, query = null, fixed, children }: { storageKey: string | null; query?: Lens | null; fixed?: Lens; children: ReactNode }) {
+export function StudyLensScope({ storageKey, query = null, fixed, noSwitch = false, children }: { storageKey: string | null; query?: Lens | null; fixed?: Lens; noSwitch?: boolean; children: ReactNode }) {
   const [choice, setChoice] = useState<LensChoice>(() => ({ lens: query ?? "lein", works: DEFAULT_WORKS, english: true }));
   // Browser storage is read after the first render, so the server's markup and the first client render agree.
   useEffect(() => {
@@ -94,7 +95,7 @@ export function StudyLensScope({ storageKey, query = null, fixed, children }: { 
       notePreferencesChanged([...change.works !== undefined ? ["works" as const] : [], ...change.english !== undefined ? ["studyEnglish" as const] : []]);
     return next;
   }), [storageKey]);
-  const value = useMemo<LensContext>(() => ({ ...choice, ...fixed ? { lens: fixed } : {}, available: true, setLens: lens => { if (!fixed) update({ lens }); }, setWorks: works => update({ works }), setEnglish: english => update({ english }) }), [choice, update, fixed]);
+  const value = useMemo<LensContext>(() => ({ ...choice, ...fixed ? { lens: fixed } : {}, available: true, switchable: !noSwitch, setLens: lens => { if (!fixed) update({ lens }); }, setWorks: works => update({ works }), setEnglish: english => update({ english }) }), [choice, update, fixed, noSwitch]);
   return createElement(Context.Provider, { value }, children);
 }
 /** Outside a StudyLensScope the reading is Lein only, with no switch. */

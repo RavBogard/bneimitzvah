@@ -15,7 +15,7 @@ import { syntheticServiceCatalog } from "../helpers/service-learning";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
 import { StudyUnavailable } from "../../src/server/study/types";
 import * as s from "../../src/server/db/index";
-import { manage, refreshReading, toSection } from "./reading-nav";
+import { manage, openPart, openReadingPart, refreshReading, toHub, toSection } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 
@@ -56,8 +56,8 @@ async function page(role: "admin" | "tutor" | "student", mobile = false) {
 async function workspace(tab: Page, role: "admin" | "tutor" | "student" | "parent", view: "service" | "reading" = "service") {
   await safe(() => tab.goto(role === "admin" ? `/workspace/admin/students/${fixture.student.id}/reading` : `/workspace/${role}${role === "student" ? "?tab=reading" : ""}`, { waitUntil: "domcontentloaded" }));
   if (role === "tutor" || role === "parent") await safe(() => tab.locator(`a[href="${role === "parent" ? "/mine/child/" : "/workspace/tutor/"}${fixture.student.id}"]`).click());
-  // Everyone reaches service parts through the tab beside the reading (1.9 N10); a test about the reading itself stays on it.
-  if (view === "reading") return;
+  // Signed-in homes (2026-12-19): the page opens on its hub; Service and Reading are each a part, opened from their cards.
+  if (view === "reading") { await openReadingPart(tab); return; }
   await safe(() => toSection(tab, "service"));
   await ui(panel(tab).getByRole("heading", { name: "Service parts", exact: true })).toBeVisible();
   await ui(panel(tab).getByText("Checking assigned service parts…", { exact: true })).toBeHidden();
@@ -154,7 +154,7 @@ it("keeps service reading and its local retry available when scripture text retu
     await click(tab, "Reload service parts");
     await ui(panel(tab).getByRole("button", { name: "Synthetic part 0", exact: true })).toBeVisible();
     await click(tab, "Synthetic part 0"); await ui(panel(tab).locator(".service-unit")).toContainText("Synthetic translation 0");
-    await safe(() => tab.locator("[data-testid=\"reading-workspace\"]").scrollIntoViewIfNeeded());
+    await safe(() => openPart(tab, "reading"));
     await ui(tab.getByRole("heading", { name: "Text unavailable", exact: true })).toBeVisible();
   } finally { scriptureUnavailable = false; }
 });
@@ -231,30 +231,32 @@ it("rejects a stale review without overwriting a newer service plan, and explici
   await assign(tab, fixture.student.id, [content.first, content.second]);
 });
 
-it("puts a tutor's service parts after the text under their own heading, keeping open material and an unsent draft while the text is used and raising the draft prompt over the page", async () => {
+it("keeps a tutor's service parts in their own part, keeping open material and an unsent draft while the text is used and raising the draft prompt over the page", async () => {
   const admin = await page("admin"); await assign(admin, fixture.student.id, [content.first, content.second]);
-  const tab = await page("tutor"); await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}`, { waitUntil: "domcontentloaded" }));
-  // Readings for everyone E2: no tabs. The text, then Service parts, then Lessons, all on the one page.
+  const tab = await page("tutor"); await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" }));
+  // Signed-in homes (2026-12-19): the text is the Reading part and Service parts its own part, both on the student's one address.
   await ui(tab.locator(".assigned-study")).toBeVisible(); expect(await tab.getByRole("tablist", { name: "Student page" }).count()).toBe(0);
+  await safe(() => openPart(tab, "service"));
   await ui(panel(tab).getByRole("heading", { name: "Service parts", exact: true })).toBeVisible();
   await ui(panel(tab).getByText("Checking assigned service parts…", { exact: true })).toBeHidden();
   await click(tab, "Synthetic part 0"); await ui(panel(tab).locator(".service-unit")).toContainText("Synthetic translation 0");
   await capture(tab, "tutor-service-tab");
-  // The text takes focus without listening being requested, and the open material stays open beside it.
+  // The text takes focus without listening being requested, and the open material stays open in its part.
+  await safe(() => openPart(tab, "reading"));
   await safe(() => tab.locator(".study-verses").focus()); await ui(tab.locator("dialog.lift")).toHaveCount(0);
   await ui(tab.locator(".study-verses")).toBeFocused(); await heldReading(tab);
   await ui(tab.getByRole("region", { name: "Reading playback", exact: true })).toHaveCount(0);
   await ui(panel(tab).locator(".service-unit")).toContainText("Synthetic translation 0");
   // An unsent service draft survives using the text.
+  await safe(() => openPart(tab, "service"));
   await click(tab, "Choose service parts"); await safe(() => panel(tab).getByRole("checkbox", { name: /Synthetic part 1/ }).check());
-  await safe(() => tab.locator("[data-testid=\"reading-workspace\"]").scrollIntoViewIfNeeded()); await ui(panel(tab).getByRole("checkbox", { name: /Synthetic part 1/ })).toBeChecked();
+  await safe(() => openPart(tab, "reading")); await ui(panel(tab).getByRole("checkbox", { name: /Synthetic part 1/, includeHidden: true })).toBeChecked();
   // A guarded reading action raises the draft prompt over the page.
   await click(tab, "Haftarah text");
   const prompt = tab.getByRole("dialog", { name: "Keep this service draft?", exact: true }); await ui(prompt).toBeVisible();
   await click(tab, "Keep editing service parts"); await ui(prompt).toBeHidden();
-  await ui(panel(tab).getByRole("checkbox", { name: /Synthetic part 1/ })).toBeChecked();
-  // E2: with no tab to bring forward, focus stays where the prompt was opened; the draft is what matters.
-  await ui(panel(tab).getByRole("button", { name: "Discard choices and start again", exact: true })).toBeVisible();
+  await ui(panel(tab).getByRole("checkbox", { name: /Synthetic part 1/, includeHidden: true })).toBeChecked();
+  await ui(panel(tab).getByRole("button", { name: "Discard choices and start again", exact: true, includeHidden: true })).toBeAttached();
   await click(tab, "Haftarah text"); await click(tab, "Discard service draft and continue");
   await ui(tab.getByRole("button", { name: "Haftarah text", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
@@ -271,7 +273,7 @@ it("suspends the reading sheet for a service decision and retains only that righ
   const admin = await page("admin"); await assign(admin, fixture.student.id, [content.first]);
   const tab = await page("tutor"); await workspace(tab, "tutor");
   await click(tab, "Choose service parts"); await safe(() => panel(tab).getByRole("checkbox", { name: /Synthetic part 1/ }).check());
-  await safe(() => tab.locator("[data-testid=\"reading-workspace\"]").scrollIntoViewIfNeeded());
+  await safe(() => openPart(tab, "reading"));
   await manage(tab, "Edit verses and aliyot");
   const sheet = tab.locator("dialog.editor-sheet"), prompt = tab.getByRole("dialog", { name: "Keep this service draft?", exact: true });
   await ui(sheet).toBeVisible();
@@ -304,12 +306,13 @@ it("suspends the reading sheet for a service decision and retains only that righ
   await tab.unroute("**/api/session");
   // A real native close must settle this idle decision as cancellation, while
   // the quiet validation above must preserve the pending decision.
-  await safe(() => tab.locator("[data-testid=\"reading-workspace\"]").scrollIntoViewIfNeeded()); await click(tab, "Haftarah text"); await ui(prompt).toBeVisible();
+  await safe(() => openPart(tab, "reading")); await click(tab, "Haftarah text"); await ui(prompt).toBeVisible();
   await safe(() => prompt.evaluate(node => (node as HTMLDialogElement).close())); await ui(prompt).toBeHidden();
   expect(await snapshot()).toEqual({ modals: 0, service: false, sheet: false });
   // E2: with no tab to bring forward, focus stays where the prompt was opened; the draft is what matters.
-  await ui(panel(tab).getByRole("button", { name: "Discard choices and start again", exact: true })).toBeVisible();
-  await safe(() => tab.locator("[data-testid=\"reading-workspace\"]").scrollIntoViewIfNeeded()); await click(tab, "Haftarah text"); await ui(prompt).toBeVisible();
+  // Signed-in homes: the prompt was raised from the Reading part, which stays shown; the draft waits in Service parts.
+  await ui(panel(tab).getByRole("button", { name: "Discard choices and start again", exact: true, includeHidden: true })).toBeAttached();
+  await safe(() => openPart(tab, "reading")); await click(tab, "Haftarah text"); await ui(prompt).toBeVisible();
   await click(tab, "Discard service draft and continue"); await ui(prompt).toBeHidden();
   expect(await snapshot()).toEqual({ modals: 0, service: false, sheet: false });
   await ui(tab.getByRole("button", { name: "Haftarah text", exact: true })).toHaveAttribute("aria-pressed", "true"); expect(writes).toBe(0);
@@ -367,7 +370,7 @@ it("clears a denied tutor draft and material immediately when the actual relatio
 
 it("fences a late selected-unit response across linked-child switching and never restores the prior child's material", async () => {
   const admin = await page("admin"); await assign(admin, sibling.id, [content.second]);
-  const parent = await page("tutor"); await workspace(parent, "parent"); await click(parent, "Practice with Synthetic");
+  const parent = await page("tutor"); await workspace(parent, "parent"); await safe(() => toHub(parent)); await click(parent, "Practice with Synthetic");
   await ui(parent.getByRole("heading", { name: /^Practicing with /, level: 1 })).toBeVisible();
   await safe(() => toSection(parent, "service"));
   let release!: () => void, held = false, delivered = false; const gate = new Promise<void>(resolve => { release = resolve; });
@@ -403,7 +406,7 @@ it("reads service-only student plans without scripture assignments and preserves
   // The student's service parts wait in "Your plan" at the foot (Hebrew first): one tap opens them.
   await ui(tab.locator("#service-parts")).toBeAttached(); await safe(() => toSection(tab, "service")); await ui(tab.locator("#service-parts")).toBeVisible();
   await fixture.ownerDb.delete(s.assignmentVerse).where(eq(s.assignmentVerse.studentId, fixture.student.id)); await fixture.ownerDb.delete(s.assignment).where(eq(s.assignment.studentId, fixture.student.id));
-  await refreshReading(tab);
+  await refreshReading(tab); await safe(() => openPart(tab, "reading"));
   await ui(tab.getByRole("heading", { name: "Explore the full Torah portion", exact: true })).toBeVisible();
   await safe(() => toSection(tab, "service")); await click(tab, "Synthetic part 0");
   await ui(panel(tab).locator(".service-unit")).toContainText("Synthetic translation 0");
@@ -420,14 +423,14 @@ it("retains superseded source readability but removes withdrawn material on auth
   expect(await panel(tab).locator(".service-unit, .service-part-choices").count()).toBe(0);
 });
 
-it("sends an old ?tab= address to its place on the student's reading, and Service parts and Lessons are headings after the text", async () => {
+it("sends an old ?tab= address to its part of the student's page", async () => {
   const tab = await page("student"); await workspace(tab, "student", "reading");
   // A student has no tab bar (Area A) and no page tabs (E2): the old address names a place on the page.
   await ui(tab.getByRole("navigation", { name: "Workspace", exact: true })).toHaveCount(0);
   expect(await tab.getByRole("tablist", { name: "Student page" }).count()).toBe(0);
   await safe(() => tab.goto("/workspace/student?tab=lessons", { waitUntil: "domcontentloaded" }));
-  await ui.poll(() => new URL(tab.url()).pathname + new URL(tab.url()).hash).toBe("/mine/reading#lessons");
-  await ui(tab.locator("#lessons")).toBeVisible(); await ui(tab.locator("#service-parts")).toBeVisible();
+  await ui.poll(() => new URL(tab.url()).pathname + new URL(tab.url()).search).toBe("/mine/reading?part=lessons");
+  await ui(tab.locator("#lessons")).toBeVisible(); await ui(tab.locator("#service-parts")).toBeHidden();
   await safe(() => tab.goto("/workspace/student", { waitUntil: "domcontentloaded" }));
   await ui.poll(() => new URL(tab.url()).pathname).toBe("/mine"); await ui(tab.getByTestId("pinned-reading")).toBeVisible();
 });

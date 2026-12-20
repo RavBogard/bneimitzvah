@@ -69,7 +69,7 @@ export function ChildCardView({ card, onPractice, onRetry, busy = false }: { car
       <button type="button" className="button-secondary" disabled={busy} onClick={onPractice}>{busy ? "Opening practice…" : <span>Practice with <bdi dir="auto">{card.first}</bdi></span>}</button>
     </div>
     <ul className={styles.childLinks} aria-label={`${card.first}’s reading`}>
-      <li><a className={styles.childLink} href={`${href}#service-parts`}>{CHILDREN_STRINGS.serviceParts}</a></li>
+      <li><a className={styles.childLink} href={`${href}?part=service`}>{CHILDREN_STRINGS.serviceParts}</a></li>
       <li><button type="button" className={styles.childLink} onClick={() => setHonors(true)}>{CHILDREN_STRINGS.honors}</button></li>
       <li><a className={styles.childLink} href={bookletHref(card.id)} data-testid="print-booklet">{CHILDREN_STRINGS.booklet}</a></li>
     </ul>
@@ -94,10 +94,12 @@ export function ChildrenView({ state, onRetry, onPractice, busy }: { state: Stat
  * The live section: the parent's children, each read through the parent's own reads (the child's reading, the marks the parent may see and the lesson notes),
  * so a card shows nothing the child's page would not. A read that fails leaves its line out; the card is still a way in.
  */
-export function ChildrenSection() {
+/** `onFirst`: told the first child's first name (nearest ceremony) once the list is read, or null (none, or the read failed), for the first-visit line. */
+export function ChildrenSection({ onFirst }: { onFirst?(name: string | null): void } = {}) {
   const { epoch, read, readProgress, readLessons, selectChild, busy, serviceAuthorityFailed } = useWorkspace();
   const [state, setState] = useState<State>({ status: "loading" }), [retry, setRetry] = useState(0);
   // The reads are the provider's; a change in their identity must not start the load again, only the epoch (a new access check) or Try again does.
+  const first = useRef(onFirst); first.current = onFirst;
   const reads = useRef({ read, readProgress, readLessons, serviceAuthorityFailed }); reads.current = { read, readProgress, readLessons, serviceAuthorityFailed };
   useEffect(() => {
     const { read, readProgress, readLessons, serviceAuthorityFailed } = reads.current;
@@ -119,8 +121,8 @@ export function ChildrenSection() {
         ]);
         return { readings: value.readings, marks, note: note.note, ask: note.ask };
       }));
-      if (!controller.signal.aborted) setState({ status: "ready", cards: students.map((student, index) => childCard(student, details[index])) });
-    })().catch(() => { if (!controller.signal.aborted) setState({ status: "failed" }); });
+      if (!controller.signal.aborted) { setState({ status: "ready", cards: students.map((student, index) => childCard(student, details[index])) }); first.current?.(students[0]?.firstName ?? null); }
+    })().catch(() => { if (!controller.signal.aborted) { setState({ status: "failed" }); first.current?.(null); } });
     return () => controller.abort();
   }, [epoch, retry]);
   return <ChildrenView state={state} busy={busy} onRetry={() => setRetry(value => value + 1)} onPractice={id => void selectChild(id)} />;

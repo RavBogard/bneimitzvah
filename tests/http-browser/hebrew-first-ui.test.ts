@@ -1,6 +1,7 @@
 // Hebrew first (student phone walk, 2026-10-28): a student practicing alone on a phone opens the reading to the Hebrew, a tapped word opens a sheet
 // without moving the page, Up close opens at the first verse not yet Got it, and Listen is present but disabled, asking for no audio, while it is not released (G3).
 // Synthetic people and invented words only; no corpus, real media or external requests.
+import { toHub } from "./reading-nav";
 import { beforeAll, afterAll, it, expect, vi } from "vitest";
 import { expect as ui } from "@playwright/test";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
@@ -50,22 +51,24 @@ async function studentReading(width: number, height: number) {
   await tab.goto("/", { waitUntil: "domcontentloaded" });
   expect(await tab.evaluate(async () => (await fetch("/api/auth/sign-in/magic-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "hf-student@example.test" }) })).status)).toBe(200);
   await openAuthMail(tab, fixture.takeMail("hf-student@example.test"));
-  await tab.goto("/mine/reading", { waitUntil: "domcontentloaded" });
+  await tab.goto("/mine/reading?part=reading", { waitUntil: "domcontentloaded" });
   await ui(tab.locator('[data-testid="study-verses"] [data-verse-ref="Genesis 1:1"]')).toBeVisible();
   return { tab, requests };
 }
 const firstWord = (tab: Page) => tab.locator('[data-testid="study-verses"] [data-word-index]').first();
 const dock = (tab: Page) => tab.getByRole("navigation", { name: "Reading tools", exact: true });
 
-it("opens a student's reading on a phone with the first Hebrew line in the first screen, the plan folded at the foot", async () => {
+it("opens a student's reading on a phone with the first Hebrew line in the first screen, the rehearsals on the hub", async () => {
   const { tab } = await studentReading(390, 844);
-  const top = await firstWord(tab).evaluate(node => node.getBoundingClientRect().top);
+  const bottom = await firstWord(tab).evaluate(node => node.getBoundingClientRect().bottom);
   expect(await tab.evaluate(() => scrollY)).toBe(0);
-  expect(top).toBeLessThan(844 / 2); // the top half: under the title and the reading switch, nothing else
+  // The first screen, above the reading tools: under the back link, the reading tabs, the title line and the reading switch, nothing else.
+  const dockTop = await dock(tab).evaluate(node => node.getBoundingClientRect().top);
+  expect(bottom).toBeLessThan(Math.min(dockTop, 844 * 0.6));
   await ui(tab.getByRole("button", { name: "Torah text", exact: true })).toHaveAttribute("aria-pressed", "true");
   await ui(tab.locator(".hero-reading-summaries")).toHaveCount(0); await ui(tab.getByTestId("hero-rehearsals")).toBeHidden();
-  const plan = tab.getByTestId("reading-plan"); await ui(plan).not.toHaveAttribute("open");
-  await plan.locator("> summary").click(); await ui(plan.getByTestId("hero-rehearsals")).toBeVisible();
+  await ui(tab.getByTestId("reading-plan")).toHaveCount(0);
+  await toHub(tab); await ui(tab.getByTestId("student-hub").getByTestId("hero-rehearsals")).toBeVisible();
   expect(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -90,10 +93,10 @@ it("opens Practice at the first verse not yet Got it and reopens an explicitly s
   await ui(practice).toBeVisible(); await ui(assigned).toHaveAttribute("data-practice-ref", "Genesis 1:1");
   const mark = practice.getByRole("group", { name: "How Genesis 1:1 is going" }).getByRole("button", { name: "Got it" });
   await mark.click(); await ui(mark).toHaveAttribute("aria-pressed", "true");
-  await practice.getByRole("button", { name: "Back to reading" }).click(); await ui(practice).toHaveCount(0);
+  await practice.getByTestId("close-assigned-practice").click(); await ui(practice).toHaveCount(0);
   await ui(tab.locator('[data-verse-ref="Genesis 1:1"] [data-testid="verse-got-it"]')).toBeVisible();
   await button.click(); await ui(assigned).toHaveAttribute("data-practice-ref", "Genesis 1:2");
-  await practice.getByRole("button", { name: "Back to reading" }).click(); await ui(practice).toHaveCount(0);
+  await practice.getByTestId("close-assigned-practice").click(); await ui(practice).toHaveCount(0);
   await ui(tab.getByTestId("study-verse-bar")).toHaveCount(0);
   await tab.locator('[data-verse-ref="Genesis 1:1"] button[data-verse-number]').click();
   const sheet = tab.getByRole("dialog", { name: "Verse tools · Genesis 1:1", exact: true });

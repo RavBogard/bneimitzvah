@@ -44,8 +44,8 @@ test.describe("at 390x844", () => {
     await expect(card(page).getByTestId("pinned-next")).toHaveAttribute("data-step", "verse");
     await expect(card(page).getByTestId("pinned-next")).toHaveAttribute("href", "/mine/reading#up-close:torah:Genesis%2037%3A4");
     await expect(card(page).getByTestId("pinned-open")).toHaveAttribute("href", "/mine/reading");
-    await expect(card(page).getByRole("link", { name: "Service parts", exact: true })).toHaveAttribute("href", "/mine/reading#service-parts");
-    await expect(card(page).getByRole("link", { name: "Lessons", exact: true })).toHaveAttribute("href", "/mine/reading#lessons");
+    await expect(card(page).getByRole("link", { name: "Service parts", exact: true })).toHaveAttribute("href", "/mine/reading?part=service");
+    await expect(card(page).getByRole("link", { name: "Lessons", exact: true })).toHaveAttribute("href", "/mine/reading?part=lessons");
     // Student gaps A1 (Daniel, 2026-11-16): the service course has a way in from the card.
     await expect(card(page).getByTestId("service-course-link")).toHaveAttribute("href", "/learn/service");
     await expect(page.getByTestId("mine-add-another")).toHaveAttribute("href", "/readings?add=1");

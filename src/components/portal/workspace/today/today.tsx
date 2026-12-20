@@ -179,7 +179,7 @@ function PinnedReady({ slices, assigned, headingId }: { slices: TodaySlices; ass
     {dates.status !== "loading" && <div className={styles.calendar}><PracticeMonths today={calendarDay} first={dates.status === "ready" ? dayOrdinal(dates.fromDate) : calendarDay - 364}
       practiced={ordinal => dates.status === "ready" && dates.dates.has(dayString(ordinal))} marks={dayMarks} lastDay={dayOrdinal(student.ceremonyDate)} /></div>}
     {readings.length > 0 && <div className={styles.actions}>
-      {readings.length > 0 && <ul className={styles.links} aria-label="In your reading"><li><a href={`${PINNED_HREF}#service-parts`}>Service parts</a></li><li><a href={`${PINNED_HREF}#lessons`}>Lessons</a></li><li><a href={bookletHref(student.id)} data-testid="print-booklet">Print booklet</a></li>
+      {readings.length > 0 && <ul className={styles.links} aria-label="In your reading"><li><a href={`${PINNED_HREF}?part=service`}>Service parts</a></li><li><a href={`${PINNED_HREF}?part=lessons`}>Lessons</a></li><li><a href={bookletHref(student.id)} data-testid="print-booklet">Print booklet</a></li>
         <li><a href="/learn/service" data-testid="service-course-link">{SERVICE_COURSE.home.title}</a></li></ul>}
     </div>}
     {own?.ownAdultHonors === true && <HonorsEntry key={student.id} mode="student" studentId={student.id} name={`${student.firstName} ${student.lastName}`} />}

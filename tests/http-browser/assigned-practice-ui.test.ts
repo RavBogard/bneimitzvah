@@ -14,7 +14,7 @@ import { syntheticUiStudyPage } from "../helpers/study-ui";
 import { normalizeHebrew } from "../../src/server/study/normalize";
 import type { StudyRequest } from "../../src/server/study/types";
 import * as s from "../../src/server/db/index";
-import { manage, openVerseEditor } from "./reading-nav";
+import { manage, openPart, openVerseEditor, toHub } from "./reading-nav";
 vi.mock("server-only", () => ({}));
 
 // Invented pointed words, a dozen to a verse, so ten verses run well past one phone screen.
@@ -63,7 +63,7 @@ async function practiceReading(role: "student" | "tutor", width: number, height:
   const email = role === "student" ? "hf-student@example.test" : "pg-tutor@example.test";
   expect(await tab.evaluate(async (email) => (await fetch("/api/auth/sign-in/magic-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) })).status, email)).toBe(200);
   await openAuthMail(tab, fixture.takeMail(email));
-  await tab.goto(role === "student" ? "/mine/reading" : `/workspace/tutor/${fixture.student.id}`, { waitUntil: "domcontentloaded" });
+  await tab.goto(role === "student" ? "/mine/reading?part=reading" : `/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" });
   await ui(tab.locator('[data-testid="study-verses"] [data-verse-ref="Genesis 1:1"]')).toBeVisible();
   return { tab, requests };
 }
@@ -71,12 +71,13 @@ async function practiceReading(role: "student" | "tutor", width: number, height:
 const surface = (tab: Page) => tab.locator("[data-assigned-practice]");
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
-it(`starts with a closed tutor sidebar and returns from Practice and the editor at ${viewport.width}px`, async () => {
+it(`keeps a tutor's lessons in their own part and returns from Practice and the editor at ${viewport.width}px`, async () => {
   const { tab } = await practiceReading("tutor", viewport.width, viewport.height);
-  const rail = tab.getByTestId("lesson-rail"), disclosure = rail.getByTestId("lesson-rail-toggle");
-  const history = rail.getByRole("heading", { name: "Lessons", exact: true });
-  const note = rail.getByText("Synthetic tutor lesson for the shared reading.", { exact: true });
-  const upcoming = rail.getByTestId("lesson-since").getByText("Synthetic next practice.", { exact: true });
+  // Signed-in homes (2026-12-19): the lesson notes and practice record are the Lessons part, not a rail beside the text.
+  const lessonsPart = tab.getByTestId("part-lessons");
+  const history = lessonsPart.getByRole("heading", { name: "Lessons", exact: true });
+  const note = lessonsPart.getByText("Synthetic tutor lesson for the shared reading.", { exact: true });
+  const upcoming = lessonsPart.getByTestId("lesson-since").getByText("Synthetic next practice.", { exact: true });
   const assertRight = async (button: import("playwright").Locator, bar: import("playwright").Locator) => {
     await ui(button).toBeInViewport();
     const close = (await button.boundingBox())!, frame = (await bar.boundingBox())!;
@@ -84,30 +85,15 @@ it(`starts with a closed tutor sidebar and returns from Practice and the editor 
     expect(close.y - frame.y).toBeLessThanOrEqual(16);
     expect(close.width).toBeGreaterThanOrEqual(44);
   };
-  await ui(rail).toBeVisible();
-  await ui(disclosure).toHaveText("Lesson and practice");
-  await ui(rail).not.toHaveAttribute("open", "");
-  await ui(history).toBeHidden();
+  await ui(tab.getByTestId("lesson-rail")).toHaveCount(0);
   await ui(note).toBeHidden();
-  await ui(rail.getByText("Synthetic next practice.", { exact: true }).filter({ visible: true })).toHaveCount(0);
-  const readingColumn = tab.getByTestId("staff-layout").locator(".staff-main");
-  const collapsedWidth = (await readingColumn.boundingBox())!.width;
-  await disclosure.focus();
-  await tab.keyboard.press("Enter");
-  await ui(history).toBeVisible();
-  await ui(note).toBeVisible();
-  await ui(upcoming).toBeVisible();
-  await ui(rail.locator(".lesson-log")).toHaveCount(1);
-  if (viewport.width >= 1200) expect((await readingColumn.boundingBox())!.width).toBeLessThan(collapsedWidth);
   await ui(tab.getByTestId("program-nav")).toBeVisible();
-  await ui(tab.getByTestId("private-pronouns")).toContainText("they/them");
   const enter = tab.locator(".reading-practice-action");
   await enter.click();
   await ui(surface(tab)).toBeVisible();
   await ui(tab.locator("dialog.lift")).toHaveCount(0);
-  await ui(tab.getByTestId("lesson-rail")).toHaveCount(0);
   await ui(tab.getByTestId("program-nav")).toBeHidden();
-  await ui(tab.getByTestId("private-pronouns")).toHaveCount(0);
+  await ui(tab.getByTestId("part-bar").filter({ visible: true })).toHaveCount(0);
   await ui(tab.getByTestId("pronouns-editor")).toHaveCount(0);
   await ui(tab.locator(".reading-other-assignments, .study-verse-bar, .guide-place")).toHaveCount(0);
   await ui(surface(tab).getByRole("button", { name: "Play aliyah", exact: true })).toBeVisible();
@@ -123,18 +109,20 @@ it(`starts with a closed tutor sidebar and returns from Practice and the editor 
   await ui(returned).toBeInViewport();
   expect(await returned.evaluate(node => node.matches(".reading-practice-action") || !!node.closest('[data-verse-ref="Genesis 1:1"]'))).toBe(true);
   expect((await serviceRead).status()).toBe(200);
+  await openPart(tab, "service");
   const serviceParts = tab.getByRole("region", { name: "Service parts", exact: true });
   await ui(serviceParts).toBeVisible();
   await ui(serviceParts.getByText("Checking assigned service parts…", { exact: true })).toHaveCount(0);
-  await ui(rail).not.toHaveAttribute("open", "");
-  await ui(note).toBeHidden();
-  if (viewport.width < 640) {
-    await tab.getByRole("link", { name: "Lesson and practice", exact: true }).click();
-    await ui(disclosure).toBeFocused();
-  }
-  else await disclosure.click();
+  await openPart(tab, "lessons");
+  await ui(history).toBeVisible();
   await ui(note).toBeVisible();
+  await ui(upcoming).toBeVisible();
+  await ui(lessonsPart.locator(".lesson-log")).toHaveCount(1);
+  await toHub(tab);
+  await ui(tab.getByTestId("hub-open-lessons")).toBeFocused();
+  await ui(tab.getByTestId("private-pronouns")).toContainText("they/them");
 
+  await openPart(tab, "reading");
   const manageButton = tab.getByRole("button", { name: "Manage reading", exact: true });
   await openVerseEditor(tab);
   const editor = tab.getByRole("dialog", { name: "Set the assigned reading" });
@@ -143,11 +131,8 @@ it(`starts with a closed tutor sidebar and returns from Practice and the editor 
   if (viewport.width < 640) await tab.keyboard.press("Escape"); else await editorClose.click();
   await ui(editor).toBeHidden();
   await ui(manageButton).toBeFocused();
-  await tab.goto(`/workspace/tutor/${fixture.student.id}`);
-  await ui(disclosure).toBeVisible();
-  await ui(rail).not.toHaveAttribute("open", "");
-  await ui(note).toBeHidden();
   if (viewport.width >= 1200) {
+    // Manage's "Add lesson note" opens the Lessons part under the note sheet.
     await manage(tab, "Add lesson note");
     const add = tab.getByRole("dialog", { name: "Add lesson note" });
     await ui(add).toBeVisible();
@@ -159,11 +144,12 @@ it(`starts with a closed tutor sidebar and returns from Practice and the editor 
     await tab.waitForURL(url => url.pathname === "/workspace/tutor");
     await tab.getByTestId("tutor-students").locator(`a[href="/workspace/tutor/${anotherStudentId}"]`).first().click();
     await tab.waitForURL(url => url.pathname === `/workspace/tutor/${anotherStudentId}`);
-    await ui(disclosure).toBeVisible();
-    await ui(rail).not.toHaveAttribute("open", "");
+    await ui(tab.getByTestId("student-hub")).toBeVisible();
     await ui(note).toHaveCount(0);
+    // An old #lessons link lands on the Lessons part.
     await tab.goto(`/workspace/tutor/${fixture.student.id}#lessons`);
-    await ui(history).toBeFocused();
+    await tab.waitForURL(url => url.searchParams.get("part") === "lessons");
+    await ui(history).toBeVisible();
     await ui(note).toBeVisible();
   }
 });
@@ -193,7 +179,7 @@ it("keeps the student's passage, progress and existing player through Practice a
   await ui(surface(tab)).toHaveCount(0);
   await ui(tab.getByTestId("assigned-text")).toHaveAttribute("data-practice-ref", "Genesis 1:1");
   await ui(tab.getByTestId("player-selection")).toHaveAttribute("data-selected-ref", "Genesis 1:1");
-  await ui(tab.getByTestId("reading-plan")).toBeAttached();
+  await ui(tab.getByTestId("part-reading")).toBeVisible();
 });
 
 it("plays the assigned aliyah in order, pauses and resumes, and stops at its recorded boundary on a phone", async () => {

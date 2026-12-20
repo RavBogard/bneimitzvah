@@ -12,6 +12,7 @@ import { PINNED_HREF, pinnedOf, PinnedReadingCard, useStudentToday, type TodaySl
 import { shelfModel, type LearnRowState, type PinnedState, type ShelfSection } from "./model";
 import { OwnReadings, useOwnReadings } from "./own-readings";
 import { MyTutorLine } from "./my-tutor";
+import { FirstVisitLine } from "./first-visit";
 import styles from "./shelf.module.css";
 
 /** My Readings (decision 7): the one place every non-admin role lands. Area D adds its sections as components beside these, each drawn from `shelfModel`'s list. */
@@ -87,12 +88,14 @@ export function Shelf() {
   const pinned: PinnedState | null = found && { name: found.name, ceremony: found.ceremony, done: found.done, total: found.total, href: PINNED_HREF };
   const student = summary.roles.includes("student");
   const view = shelfModel({ summary, own, pinned, learn });
+  const [firstChild, setFirstChild] = useState<string | null | undefined>(undefined);
   const part = (section: ShelfSection) => section === "pinned" ? <PinnedSection key={section} slices={slices} />
-    : section === "children" ? <ChildrenSection key={section} />
+    : section === "children" ? <ChildrenSection key={section} onFirst={setFirstChild} />
     : section === "own" ? <OwnReadings key={section} state={own} onRetry={retry} />
       : section === "learn" ? <LearnSection key={section} learn={learn} /> : <AccountSection key={section} />;
   return <section className="role-workspace" data-testid="shelf" aria-busy={own.status === "loading"}>
     <PageHeader title={SHELF_STRINGS.title} actions={student ? undefined : <ButtonLink href="/readings?add=1">{SHELF_STRINGS.add}</ButtonLink>} />
+    <FirstVisitLine roles={summary.roles} childName={firstChild} />
     {/* Students live in Program now, so My Readings is the person's own for staff too: the first-reading prompt shows for anyone with nothing kept. */}
     {view.empty && <EmptyShelf line={view.empty.line} linkable={summary.roles.length === 0} />}
     {view.sections.map(part)}

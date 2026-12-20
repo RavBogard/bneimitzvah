@@ -8,7 +8,7 @@ import { browserFixture } from "./fixture";
 import { BROWSER_ORIGIN, assertBrowserStartupAllowed, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
 import { isolatedEnv } from "../helpers/isolatedEnv.mjs";
-import { openVerseEditor, toSection } from "./reading-nav";
+import { openVerseEditor, toSection, openPart } from "./reading-nav";
 vi.mock("server-only", () => ({}));
 
 let fixture: Awaited<ReturnType<typeof browserFixture>>, browser: Browser, stop: (() => Promise<void>) | undefined, restore: (() => void) | undefined;
@@ -138,8 +138,10 @@ it("opens a student's page with the staff tabs and verse sheet, and links to the
     // Staff navigation stays in place when an admin opens a student from the roster.
     const tabs = tab.getByRole("navigation", { name: "Program", exact: true });
     await ui(tabs.getByRole("link", { name: "Students", exact: true })).toHaveAttribute("aria-current", "page");
-    // Readings for everyone E2: no tabs; Service parts and Lessons follow the text, and every staff action is in Manage.
+    // Signed-in homes (2026-12-19): the student page opens on its hub; the Reading card opens the text, and every staff action is in Manage.
+    await ui(tab.getByTestId("student-hub")).toBeVisible();
     expect(await tab.getByRole("tablist", { name: "Student page", exact: true }).count()).toBe(0);
+    await safe(() => openPart(tab, "reading"));
     await ui(tab.getByRole("button", { name: "Manage reading", exact: true })).toBeVisible();
     await capture(tab, "admin-student", false);
     await safe(() => openVerseEditor(tab));
@@ -147,6 +149,7 @@ it("opens a student's page with the staff tabs and verse sheet, and links to the
     await safe(() => tab.getByRole("button", { name: "Close verse editor", exact: true }).click());
     await safe(() => toSection(tab, "lessons"));
     await ui(tab.locator(".lesson-log").getByRole("button", { name: "Add lesson note", exact: true })).toBeVisible();
+    await safe(() => openPart(tab, "setup"));
     await safe(() => tab.getByRole("link", { name: "People and access", exact: true }).click());
     await ui(tab.getByRole("heading", { name: "People and access", level: 1, exact: true })).toBeVisible();
     await ui(tab.getByRole("link", { name: "Student page", exact: true })).toBeVisible();

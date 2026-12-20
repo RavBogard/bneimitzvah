@@ -71,7 +71,7 @@ async function page() {
   tab.on("requestfailed",request=>{const read=requests.get(request);if(read){read.terminal=["net::ERR_ABORTED","NS_BINDING_ABORTED"].includes(request.failure()?.errorText??"")?"aborted":"failed";read.terminalMs=Math.round(performance.now()-read.started);}});
   await safe(() => tab.goto("/", { waitUntil: "domcontentloaded" }));
   expect(await tab.evaluate(async () => (await fetch("/api/auth/sign-in/magic-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "pg-tutor@example.test" }) })).status)).toBe(200);
-  await openAuthMail(tab, fixture.takeMail("pg-tutor@example.test")); await tab.goto("/mine/reading", { waitUntil: "domcontentloaded" });
+  await openAuthMail(tab, fixture.takeMail("pg-tutor@example.test")); await tab.goto("/mine/reading?part=reading", { waitUntil: "domcontentloaded" });
   await ready(tab); await ui(tab.locator(`${studyVerses} [data-verse-ref="Genesis 1:1"]`)).toBeVisible(); await pageFetchesSettled(tab); return tab;
 }
 async function globallyGone(tab: Page) {
@@ -124,7 +124,7 @@ it("keeps calendar 403 and 404 local but makes a direct POST 401 globally termin
     await tab.route(eventPath(tab), route => route.fulfill({ status, contentType: "application/json", body: "{}" }));
     await upCloseFromDock(tab); await ui(week(tab)).toHaveCount(0); await ui(tab.locator(studyVerses)).toBeVisible();
     expect(await tab.locator(signedOutState).count()).toBe(0);
-    await click(tab, "Back to reading"); await pageFetchesSettled(tab); expect(seen.sessions).toEqual([]); // local: no session read
+    await safe(() => tab.getByTestId("close-assigned-practice").click()); await pageFetchesSettled(tab); expect(seen.sessions).toEqual([]); // local: no session read
     await tab.unroute(eventPath(tab));const expectedServiceReads=selectedReads(tab).length+1;
     await refreshReading(tab); await ready(tab,expectedServiceReads); await pageFetchesSettled(tab); seen.sessions.length = 0;
   }
@@ -138,7 +138,7 @@ it("ignores a held old calendar 401 after a real role and child-context replacem
   const hold = async (route: Route) => { held = true; try { await gate; await route.fulfill({ status: 401, contentType: "application/json", body: "{}" }).catch(() => undefined); } finally { complete(); } };
   await tab.route(eventPath(tab), hold);
   try {
-    await upCloseFromDock(tab); await ui.poll(() => held).toBe(true); await click(tab, "Back to reading");
+    await upCloseFromDock(tab); await ui.poll(() => held).toBe(true); await safe(() => tab.getByTestId("close-assigned-practice").click());
     await switchRole(tab, "Parent"); await goChild(tab, sibling.id);
     await click(tab, "Practice with Synthetic"); await ready(tab,1,sibling.id,"child-practice"); await ui(tab.locator(`${studyVerses} [data-verse-ref="Genesis 2:1"]`)).toBeVisible();
   } finally { release(); }

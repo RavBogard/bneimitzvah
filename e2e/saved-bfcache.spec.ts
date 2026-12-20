@@ -70,22 +70,22 @@ test("a saved reading restored with an ended session hides at once and says why"
   await expect(page.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
 });
 
-test("Also working on, restored with an ended session, hides at once", async ({ page }) => {
+test("My Readings, restored with an ended session, hides at once", async ({ page }) => {
   const signedIn = { value: true };
   await routes(page, signedIn);
   await page.goto("/mine");
-  await expect(page.getByRole("region", { name: "Also working on" }).getByText("Private synthetic reading")).toBeVisible();
+  await expect(page.getByRole("region", { name: "My Readings", exact: true }).getByText("Private synthetic reading")).toBeVisible();
   signedIn.value = false;
   await restoreEvent(page);
   await expect(page.locator("[data-my-readings]")).toHaveCount(0);
   await expect(page.getByText("Private synthetic reading")).toHaveCount(0);
 });
 
-test("Back after signing out hides Also working on, restored from the back-forward cache", async ({ page }) => {
+test("Back after signing out hides My Readings, restored from the back-forward cache", async ({ page }) => {
   const signedIn = { value: true };
   await routes(page, signedIn);
   await page.goto("/mine");
-  await expect(page.getByRole("region", { name: "Also working on" }).getByText("Private synthetic reading")).toBeVisible();
+  await expect(page.getByRole("region", { name: "My Readings", exact: true }).getByText("Private synthetic reading")).toBeVisible();
   await page.goto("/trope-chart");
   signedIn.value = false;
   await page.goBack();

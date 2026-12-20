@@ -1,9 +1,31 @@
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { expect as ui } from "@playwright/test";
 
-// Readings for everyone E2/E3: where the signed-in pages went. A student's reading is /mine/reading, a child's is /mine/child/<id>, the tutor's list is
-// Your students on /mine, Service parts and Lessons follow the text on one page, and every staff action is in the Manage sheet. These helpers say each
-// move once so a suite names what it wants and not the route.
+// Readings for everyone E2/E3: where the signed-in pages went. A student's reading is /mine/reading, a child's is /mine/child/<id>, a tutor's student is
+// /workspace/tutor/<id>, and every staff action is in the Manage sheet. Signed-in homes (2026-12-19): each of those addresses opens a short hub, and each
+// part (reading, lessons, service, honors, setup) opens on the same address with ?part=. These helpers say each move once so a suite names what it wants
+// and not the route.
+
+export type HubPart = "reading" | "lessons" | "service" | "honors" | "setup";
+
+/** Opens a part of a student page as a reader would: back to the hub if another part is open, then the part's card. Nothing if the part is already shown. */
+export async function openPart(tab: Page, part: HubPart) {
+  const view = tab.locator(`[data-hub-view="${part}"]`);
+  await tab.getByTestId("student-page").waitFor();
+  if (await view.isVisible()) return;
+  const back = tab.locator('[data-hub-view]:not([hidden]) [data-testid="part-back"]');
+  if (await back.count()) await back.click();
+  await tab.getByTestId(`hub-open-${part}`).click();
+  await ui(view).toBeVisible();
+}
+
+/** The student page's hub: the visible way back from a part, or nothing when the hub is already shown. */
+export async function toHub(tab: Page) {
+  await tab.getByTestId("student-page").waitFor();
+  const back = tab.locator('[data-hub-view]:not([hidden]) [data-testid="part-back"]');
+  if (await back.count()) await back.click();
+  await ui(tab.getByTestId("student-hub")).toBeVisible();
+}
 
 /**
  * Waits until the reading page has stopped moving. The text is drawn before the page's load finishes, and on a staff page the setup checklist and
@@ -16,12 +38,12 @@ export async function readingSettled(tab: Page) {
   await ui(tab.locator(['student-setup', 'staff-student-lines', 'reading-playback'].map(id => `[data-testid="${id}"][aria-busy="true"]`).join(", "))).toHaveCount(0);
 }
 
-/** Brings the Service parts or Lessons section into view (they follow the text; there are no tabs to choose). */
+/** Brings the Service parts or Lessons section into view: its part on a student page, else (a parent's sitting with a child) "Your plan" at the foot. */
 export async function toSection(tab: Page, section: "service" | "lessons") {
-  // On a student's page the sections are inside "Your plan" at the foot: it is opened first, as a reader would.
   const heading = tab.locator(section === "service" ? "#service-parts" : "#lessons");
   await heading.waitFor({ state: "attached" });
   await tab.locator('[data-testid="reading-loading"]').waitFor({ state: "detached" }).catch(() => undefined);
+  if (!(await heading.isVisible()) && await heading.evaluate(node => Boolean(node.closest("[data-hub-view]")))) await openPart(tab, section);
   // The plan folds once the reading has loaded, so it is opened again until the section stays in view.
   for (let attempt = 0; attempt < 50 && !(await heading.isVisible()); attempt++) {
     if (await heading.evaluate(node => Boolean(node.closest("details[data-reading-plan]:not([open])")))) await openPlan(tab);
@@ -39,19 +61,40 @@ export async function openPlan(tab: Page) {
   if (await plan.count() && !(await plan.evaluate(node => (node as HTMLDetailsElement).open))) await plan.locator("> summary").click();
 }
 
-/** A parent's child page, as the shelf's card opens it. */
-export async function openChild(tab: Page, studentId: string) {
-  await tab.goto(`/mine/child/${encodeURIComponent(studentId)}`, { waitUntil: "domcontentloaded" });
+/** A parent's child page, on its Reading part (the hub's Reading card). `hub` opens the hub itself. */
+export async function openChild(tab: Page, studentId: string, hub = false) {
+  await tab.goto(`/mine/child/${encodeURIComponent(studentId)}${hub ? "" : "?part=reading"}`, { waitUntil: "domcontentloaded" });
 }
 
-/** A tutor's student page, as the Your students row opens it. */
-export async function openStudent(tab: Page, studentId: string) {
-  await tab.goto(`/workspace/tutor/${encodeURIComponent(studentId)}`, { waitUntil: "domcontentloaded" });
+/** A tutor's student page, on its Reading part. `hub` opens the hub itself. */
+export async function openStudent(tab: Page, studentId: string, hub = false) {
+  await tab.goto(`/workspace/tutor/${encodeURIComponent(studentId)}${hub ? "" : "?part=reading"}`, { waitUntil: "domcontentloaded" });
 }
 
-/** The signed-in student's own reading. */
-export async function openOwnReading(tab: Page) {
-  await tab.goto("/mine/reading", { waitUntil: "domcontentloaded" });
+/** The signed-in student's own reading, on its Reading part. `hub` opens the hub itself. */
+export async function openOwnReading(tab: Page, hub = false) {
+  await tab.goto(`/mine/reading${hub ? "" : "?part=reading"}`, { waitUntil: "domcontentloaded" });
+}
+
+/**
+ * Waits for a verse of the text; when a student page opened on its hub instead (signed-in homes), opens the Reading part from its card first. Pages
+ * that are not student pages (the public reading page, the practice route) show their text directly and are left as they are.
+ */
+export async function showReading(tab: Page, verse: Locator, timeout?: number) {
+  const open = tab.locator('[data-testid="student-hub"]:not([hidden]) [data-testid="hub-open-reading"]');
+  await ui(verse.or(open).first()).toBeVisible({ timeout });
+  if (!(await verse.isVisible()) && await open.isVisible()) await open.click();
+  await ui(verse).toBeVisible({ timeout });
+}
+
+/** After a card or row opened a student page on its hub, opens its Reading part; a page that shows no hub (not found, access changed, failed) is left as it is. */
+export async function openReadingPart(tab: Page) {
+  const ready = await tab.waitForFunction(() => {
+    if (document.querySelector('[data-testid="student-hub"]:not([hidden]) [data-testid="hub-open-reading"]')) return "hub";
+    if (document.querySelector('[data-hub-view="reading"]:not([hidden])')) return "reading";
+    return document.querySelector('[data-testid="student-not-found"], [data-workspace-state]:not([data-workspace-state="checking"])') ? "other" : false;
+  }, undefined, { timeout: 30_000 }).then(handle => handle.jsonValue()).catch(() => "other");
+  if (ready === "hub") await openPart(tab, "reading");
 }
 
 /** Opens the Manage sheet (staff) and returns the row with this name. */
@@ -90,14 +133,9 @@ export async function goChild(tab: Page, studentId: string) {
 }
 
 /**
- * A parent's child page opens on This week, with the text folded under "See Noa's reading" (parent walk 2026-10-28). The tests that read or tap the text
- * open it as a reader would; a page that never shows the reading (not found, access changed, failed) is left as it is.
+ * A parent's child page opens on its hub (signed-in homes, 2026-12-19). The tests that read or tap the text open the Reading part as a reader would; a page
+ * that never shows the reading (not found, access changed, failed) is left as it is.
  */
 export async function openChildReading(tab: Page) {
-  await tab.waitForFunction(() => {
-    const fold = document.querySelector<HTMLDetailsElement>('[data-testid="parent-reading"]:not([hidden])');
-    if (fold) { if (!fold.open) fold.querySelector<HTMLElement>(":scope > summary")?.click(); return true; }
-    return Boolean(document.querySelector('[data-testid="student-not-found"], [data-workspace-state]:not([data-workspace-state="checking"])'))
-      || [...document.querySelectorAll(".workspace-state h1, .workspace-state h2")].some(node => node.textContent === "Reading unavailable");
-  }, undefined, { timeout: 30_000 }).catch(() => undefined);
+  await openReadingPart(tab);
 }

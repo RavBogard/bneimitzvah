@@ -34,11 +34,13 @@ test("every retired TP-14 row is gone from the parent, practice and honors scree
   for (const retired of ["Choose a child to see their reading.", "Who are you teaching today?", "Choose a child to practice"]) expect(source("workspace/students.tsx")).not.toContain(retired);
 });
 
-test("the parent's honors row follows the summary inside the reading, and an adult's follows the reading", () => {
+test("the honors form is the student page's own Honors part, opened from its hub card, for a parent and an adult", () => {
   const reading = source("workspace/reading.tsx"), students = source("workspace/students.tsx");
-  // Parent walk 2026-10-28: the honors row follows This week and the parent's rows, before the folded text.
-  expect(reading.indexOf("<ParentStudySummary")).toBeGreaterThan(-1); expect(reading.indexOf("{mode === \"parent\" && student && afterSummary}")).toBeGreaterThan(reading.indexOf("<ParentStudySummary"));
-  expect(reading.indexOf("{readingFold(")).toBeGreaterThan(reading.indexOf("{mode === \"parent\" && student && afterSummary}"));
-  const panel = students.indexOf("<ReadingPanel mode={mode}"), adult = students.indexOf("mode === \"student\" && selectedRow?.ownAdultHonors === true");
-  expect(panel).toBeGreaterThan(-1); expect(adult).toBeGreaterThan(panel);
+  // Signed-in homes (2026-12-19): the hub has an Honors card; its part follows Service, and the page passes the honors form in, never fetching it itself.
+  expect(reading.indexOf("<ParentStudySummary")).toBeGreaterThan(-1);
+  expect(reading.indexOf('<HubCard part="honors"')).toBeGreaterThan(reading.indexOf("<ParentStudySummary"));
+  expect(reading.indexOf('partView("honors"')).toBeGreaterThan(reading.indexOf('partView("service"'));
+  const panel = students.indexOf("<ReadingPanel mode={mode}");
+  expect(panel).toBeGreaterThan(-1); expect(students.indexOf("honors={selectedHonors}", panel)).toBeGreaterThan(panel);
+  expect(students).toContain('mode === "student" && selectedRow?.ownAdultHonors === true');
 });

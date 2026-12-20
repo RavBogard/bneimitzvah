@@ -16,7 +16,7 @@ import { expandReadingRanges } from "../../src/lib/readings/ranges";
 import { TANAKH_VERSE_COUNTS } from "../../src/lib/readings/catalog";
 import { isolatedEnv } from "../helpers/isolatedEnv.mjs";
 import * as s from "../../src/server/db/index";
-import { refreshReading as refreshPage, goChild } from "./reading-nav";
+import { refreshReading as refreshPage, goChild, showReading } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 
@@ -51,7 +51,7 @@ async function click(tab: Page, name: string) { if (await tab.getByRole("dialog"
 // Refreshing goes through the page's Manage pill where there is one, which the open verse-tools sheet covers: close the sheet first, as a reader would.
 async function refreshReading(tab: Page) { if (await tab.getByRole("dialog", { name: /^Verse tools · / }).count()) await closeVerseTools(tab); await refreshPage(tab); }
 async function loaded(tab: Page, ref = "Genesis 1:1") {
-  try { await ui(tab.locator(".study-verses").getByRole("heading", { name: ref, level: 4, exact: true })).toBeVisible(); }
+  try { await showReading(tab, tab.locator(".study-verses").getByRole("heading", { name: ref, level: 4, exact: true })); }
   catch {
     const states = await tab.evaluate(() => { const labels = ["Reading unavailable", "Text unavailable", "Checking your access", "Workspace unavailable", "Loading the assigned reading", "Checking the current assignment, text and saved work", "Sign in to continue", "No reading has been assigned yet"]; return labels.filter(label => document.body.innerText.includes(label)); });
     const directory = join(process.cwd(), ".local-logs"); await mkdir(directory, { recursive: true }); await tab.screenshot({ path: join(directory, "student-work-load-failure.png"), fullPage: true }).catch(() => undefined);

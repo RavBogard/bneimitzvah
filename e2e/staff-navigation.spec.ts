@@ -104,7 +104,7 @@ test("a pending review keeps the native sheet and its focus in place", async ({ 
     await pending;
     await route.fulfill({ status: 409, json: {} });
   });
-  await page.goto(adminReading);
+  await page.goto(`${adminReading}?part=reading`);
   await page.getByRole("button", { name: "Manage reading", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Manage reading", exact: true });
   const confirm = sheet.getByRole("button", { name: "Confirm reading is still right", exact: true });
@@ -129,7 +129,7 @@ for (const width of [320, 390]) {
     test.skip(info.project.name !== "phone", "The test sets each phone width.");
     await page.setViewportSize({ width, height: 720 });
     await setup(page, ["admin"]);
-    await page.goto(adminReading);
+    await page.goto(`${adminReading}?part=reading`);
     const dock = page.locator(".reading-toolbar");
     const action = page.locator(".reading-practice-action");
     const trigger = page.getByRole("button", { name: "Manage reading", exact: true });

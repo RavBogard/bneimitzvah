@@ -37,6 +37,7 @@ export function shelfModel(input: { summary: SessionSummary; own: OwnReadingsSta
   if (pinned || roles.includes("student")) sections.push("pinned");
   if (roles.includes("parent")) sections.push("children");
   if (own.status === "loading" || own.status === "failed" || keeps) sections.push("own");
-  sections.push("learn", "account");
+  // My Readings in the order of 2026-12-19 (signed-in homes): the student's own reading, the children, My Readings, the account line. Learn is a place in the menu.
+  sections.push("account");
   return { sections, empty };
 }

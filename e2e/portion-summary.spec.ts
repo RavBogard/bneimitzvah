@@ -189,25 +189,25 @@ async function workspace(page: Page, options: { starts?: string[] | null; summar
   await page.route("**/api/public/portion-summary*", route => route.fulfill(reply(summary(options.summary !== "draft"))));
   await page.route("**/api/public/discussions*", route => route.fulfill(reply(discussions(new URL(route.request().url()).searchParams))));
 }
-test.describe("a student's own Study", () => {
+test.describe("a student's own reading", () => {
   test.use({ timezoneId: "America/Chicago" });
-  test("with no guide overview the About card shows the approved summary with its credit, and the sources close the page", async ({ page }) => {
+  // Signed-in homes (2026-12-19): the student's Reading part wears the reading page's tabs; its Overview is the public one, for these verses.
+  test("the Overview tab shows the approved summary with its credit", async ({ page }) => {
     await workspace(page);
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/workspace/student?tab=reading");
-    await page.getByRole("group", { name: "Reading lens" }).getByRole("button", { name: "Study", exact: true }).click();
-    await expect(block(page)).toBeVisible();
-    await expect(block(page).locator("[data-portion-summary-credit]")).toHaveText(CREDIT);
-    await expect(block(page).getByRole("heading", { name: "About this portion" })).toBeVisible();
-    await expect(page.locator("[data-study-about]")).toHaveCount(1);
-    await expect(page.locator("[data-sources-rail]")).toBeVisible();
+    await page.goto("/mine/reading?part=reading");
+    await page.getByTestId("reading-tab-overview").click();
+    const overview = page.locator('[data-reading-panel="overview"]');
+    await expect(overview.locator('[data-week-summary="approved"]')).toBeVisible();
+    await expect(overview.locator("[data-portion-summary-credit]")).toHaveText(CREDIT);
   });
   test("a draft shows no card at all", async ({ page }) => {
     await workspace(page, { summary: "draft" });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/workspace/student?tab=reading");
-    await page.getByRole("group", { name: "Reading lens" }).getByRole("button", { name: "Study", exact: true }).click();
-    await expect(page.locator("[data-study-rows] [data-verse-ref]").first()).toBeVisible();
-    await expect(page.locator("[data-study-about]")).toHaveCount(0);
+    await page.goto("/mine/reading?part=reading");
+    await page.getByTestId("reading-tab-overview").click();
+    await expect(page.getByTestId("reading-tab-overview")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('[data-reading-panel="overview"]')).toBeAttached();
+    await expect(page.locator("[data-week-summary], [data-study-about], [data-portion-summary-credit]")).toHaveCount(0);
   });
 });

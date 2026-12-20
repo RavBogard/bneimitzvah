@@ -12,7 +12,7 @@ import { installLoopbackFetchGuard } from "./egress";
 import { closeVerseTools, openVerseTools, workPanel } from "./verse-tools";
 import { openAuthMail } from "./auth-navigation";
 import * as s from "../../src/server/db/index";
-import { manage, toSection } from "./reading-nav";
+import { manage, toSection, openPart } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 
@@ -38,7 +38,7 @@ async function page(fresh = false) {
     await openAuthMail(tab, fixture.takeMail("pg-tutor@example.test"));
     if (!fresh) cookies = await context.cookies();
   }
-  await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}`, { waitUntil: "domcontentloaded" }));
+  await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" }));
   await ui(tab.locator(".study-verses")).toBeVisible(); return tab;
 }
 async function choose(tab: Page, part = 1) {
@@ -46,7 +46,7 @@ async function choose(tab: Page, part = 1) {
   await ui(panel(tab).getByText("Checking assigned service parts…", { exact: true })).toBeHidden();
   await click(tab, "Choose service parts");
   await safe(() => panel(tab).getByRole("checkbox", { name: new RegExp(`Synthetic part ${part}`) }).check());
-  await safe(() => tab.locator("[data-testid=\"reading-workspace\"]").scrollIntoViewIfNeeded());
+  await safe(() => openPart(tab, "reading"));
 }
 async function prepareReading(tab: Page) {
   await manage(tab, "Edit verses and aliyot"); await ui(sheet(tab)).toBeVisible();
@@ -135,7 +135,7 @@ it("serializes service and unknown-note guards, and canceling the later decision
   await safe(() => tab.keyboard.press("Escape")); await ui(sheet(tab)).toBeHidden(); expect(await modalCount(tab)).toBe(0);
   // The service decision brought its tab forward. Reopen the rightful reading
   // tab/stream before checking retained coordinator text, not a hidden control.
-  await safe(() => tab.locator("[data-testid=\"reading-workspace\"]").scrollIntoViewIfNeeded());
+  await safe(() => openPart(tab, "reading"));
   await openVerseTools(tab, "Genesis 1:1");
   if (await note.getAttribute("open") === null) await safe(() => note.locator("summary").first().click());
   await ui(note.getByRole("textbox")).toHaveValue(text); await ui(note.locator(".work-status")).toContainText("Save not confirmed");

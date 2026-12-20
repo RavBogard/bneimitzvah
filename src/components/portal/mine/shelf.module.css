@@ -56,3 +56,7 @@
 .dateText { white-space: nowrap; }
 .metaLine:empty { display: none; }
 .metaLine > [data-tone] { margin-inline-end: 0.25rem; vertical-align: baseline; }
+/* The first-visit line (signed-in homes): one plain line at the top of My Readings, dismissed once on this device. */
+.firstVisit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; margin-block: 0.75rem 0; padding: 0.5rem 1rem; border-radius: var(--radius-control); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.firstVisit p { margin: 0; flex: 1 1 16rem; }
+.firstVisit button { min-height: 44px; }

@@ -11,7 +11,7 @@ import { closeVerseTools, openVerseTools, workPanel } from "./verse-tools";
 import { openAuthMail, switchRole } from "./auth-navigation";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
 import * as s from "../../src/server/db/index";
-import { refreshReading, goChild } from "./reading-nav";
+import { refreshReading, goChild, showReading } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 
@@ -37,7 +37,7 @@ const cards = (tab: Page) => tab.getByRole("list", { name: "Student", exact: tru
 const card = (tab: Page, id: string) => cards(tab).locator(`[data-student-id="${id}"]`);
 /** A student's row in Your students on the shelf (the tutor's list page is /mine now). */
 const row = (tab: Page, id: string) => tab.getByTestId("mine-students").locator(`a[href="/workspace/tutor/${id}"]`);
-async function loaded(tab: Page, ref: string) { await ui(tab.locator(".study-verses").getByRole("heading", { name: ref, exact: true })).toBeVisible(); }
+async function loaded(tab: Page, ref: string) { await showReading(tab, tab.locator(".study-verses").getByRole("heading", { name: ref, exact: true })); }
 async function capture(tab: Page, name: string) {
   await safe(() => tab.evaluate(async () => { await document.fonts.ready; scrollTo(0, 0); }));
   expect(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
