@@ -67,3 +67,29 @@ describe("the ways back from Learn's dead ends (student walk finding 10)", () =>
     expect(link(plain, "learn-back")).toContain('href="/learn"'); expect(link(plain, "learn-open-reading")).toBeNull();
   });
 });
+
+describe("Learn's front page is four cards (review item 16, Daniel 2026-12-20)", () => {
+  const cards = (html: string) => [...html.matchAll(/<section [^>]*aria-labelledby="(card-[a-z]+)" data-card="([a-z]+)"/g)].map(match => match[2]);
+  const destinations = (html: string) => new Set([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1].replace(/&amp;/g, "&")));
+  it("puts Chant Torah, Prepare a reading, Learn the service and Listen and look up in that order, signed out and for a student", () => {
+    for (const value of [{ status: "none" }, { status: "pending" }, { status: "ready", torah: reading("torah", ["Genesis 23:1"]), haftarah: null }]) {
+      const html = render(value);
+      expect(cards(html)).toEqual(["chant", "prepare", "service", "listen"]);
+      for (const id of ["card-chant", "card-prepare", "card-service", "card-listen"]) expect(html).toMatch(new RegExp(`<h2 id="${id}"`));
+    }
+  });
+  it("keeps the long lists behind a labeled button inside their card, never a bare triangle", () => {
+    const html = render({ status: "none" });
+    expect(html.match(/<details/g)).toHaveLength(2);
+    expect(html.match(/<details class="[^"]*more[^"]*" data-more="(lessons|reference)"/g)).toHaveLength(2);
+    expect(html.indexOf('data-more="lessons"')).toBeLessThan(html.indexOf('data-card="prepare"'));
+    expect(html.indexOf('data-more="reference"')).toBeGreaterThan(html.indexOf('data-card="listen"'));
+    expect(html.indexOf('data-testid="learn-saved-note"')).toBeGreaterThan(html.indexOf('data-more="reference"'));
+  });
+  it("still reaches every destination the page had", () => {
+    const visitor = destinations(render({ status: "none" }));
+    for (const href of ["/learn/prepare", "/learn/prepare?kind=haftarah", "/learn/service", "/trope-chart", "/learn/about", "/learn/chant"]) expect(visitor.has(href) || [...visitor].some(link => link.startsWith(href)), href).toBe(true);
+    const student = destinations(render({ status: "ready", torah: reading("torah", ["Genesis 23:1"]), haftarah: null }));
+    for (const href of ["/mine/reading", "/mine", "/learn/run-through", "/learn/prepare?ref=Genesis+23:1&kind=torah"]) expect([...student].some(link => decodeURIComponent(link) === href || link === href), href).toBe(true);
+  });
+});

@@ -102,9 +102,9 @@ test("a box 2 naming card still plays the phrase on open, with the ordinary prom
   await expect.poll(() => plays(page)).toBe(1);
 });
 
-test("the first-verse path shows Your turn before it can say You can lein this verse, and says it only after Same as the reader", async ({ page }) => {
+test("the first-verse path shows Your turn before it can say You can chant this verse, and says it only after Same as the reader", async ({ page }) => {
   await seed(page, progress(["torah-etnachta"]));
-  const verdict = page.getByText("You can lein this verse.", { exact: true }), stage = page.locator("[data-preparation-stage]");
+  const verdict = page.getByText("You can chant this verse.", { exact: true }), stage = page.locator("[data-preparation-stage]");
   const turn = page.getByText("Chant it without the recording. Then hear the reader.", { exact: true });
   await page.goto("/learn/torah-first-verse");
   await expect(stage).toHaveAttribute("data-preparation-stage", "model");

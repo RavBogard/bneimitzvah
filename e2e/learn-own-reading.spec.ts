@@ -64,7 +64,7 @@ test("the course home gives Noa a first-phrase row after the endings and a way b
   await expect(row).toHaveText("First phrase of your verse");
   expect(await row.getAttribute("href")).toBe("/learn/prepare?ref=Genesis+23%3A1&kind=torah");
   // The row follows the endings unit and precedes the next one.
-  const order = await page.locator("#path-torah").locator("xpath=ancestor::section[1]").locator("h3, [data-first-phrase]").allTextContents();
+  const order = await page.locator("#path-torah").locator("xpath=ancestor::section[1]").locator("h4, [data-first-phrase]").allTextContents();
   expect(order.indexOf("First phrase of your verse")).toBe(order.indexOf("The two endings") + 1);
   await expect(page.getByRole("main").getByRole("link", { name: "My Readings", exact: true })).toHaveAttribute("href", "/mine");
   // A Torah student keeps the Torah path first.

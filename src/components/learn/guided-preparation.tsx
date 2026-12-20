@@ -111,13 +111,13 @@ export function GuidedPreparation({ verse, lein, onDone, onAnother }: { verse: A
     {state.stage === "whole-check" && comparisonFailed && <p>The comparison recording needs a successful retry. Replay the whole verse, work on a part, or return later.</p>}
     {state.stage === "recover" && <p>Choose a familiar part below, try from there, then connect it to the next part. This is a practice strategy; ask your congregation about public-reading customs.</p>}
     {state.stage === "summary" ? <>
-      {state.selfComparison === "same" && <p>You can lein this verse.</p>}
-      {/* Daniel 2026-10-24, answer 1 ("Keep ours, gated"): the only ending line is "You can lein this verse.", after "Same as the reader". */}
+      {state.selfComparison === "same" && <p>You can chant this verse.</p>}
+      {/* Daniel 2026-10-24, answer 1 ("Keep ours, gated"): the only ending line is "You can lein this verse." (now "chant": the activity's name, Daniel 2026-12-20), after "Same as the reader". */}
       <p>Return later: try the part you prepared before replay. Revisit anything uncertain.</p>
       <div className={styles.preparationActions}>
         <button type="button" className="button-secondary" onClick={() => stage("whole-attempt")}>Try this verse before replay</button>
         {onAnother && <button type="button" className="button-secondary" onClick={() => { player.stop(); onAnother(); }}>Prepare another verse</button>}
-        {lein && <a className="button-secondary" href={lein}>Open in Lein</a>}
+        {lein && <a className="button-secondary" href={lein}>Open in Chant</a>}
         <button type="button" className="button-start" onClick={() => { player.stop(); onDone(); }}>Finish practice</button>
       </div>
     </> : <>
@@ -137,8 +137,8 @@ export function GuidedPreparation({ verse, lein, onDone, onAnother }: { verse: A
         <label>Practice part <select value={state.part} onChange={event => go({ type: "part", part: Number(event.target.value) })}>{parts.map((_, n) => <option key={n} value={n}>Part {n + 1}</option>)}</select></label>
         <button type="button" className={styles.textButton} onClick={() => go({ type: "part", part: state.part })}>Open this part</button>
         <label><input type="checkbox" checked={colors} onChange={event => setColors(event.target.checked)} /> Show phrase colors</label>
-        <p>Try familiar words with less help. In Lein, the Tikkun menu offers pointed text, side by side or letters only, with the pointed text there whenever you need it.</p>
-        {lein && <a href={lein}>Practice this verse in Lein</a>}
+        <p>Try familiar words with less help. On the Chant tab, the Tikkun menu offers pointed text, side by side or letters only, with the pointed text there whenever you need it.</p>
+        {lein && <a href={lein}>Practice this verse in Chant</a>}
         <button type="button" className={styles.textButton} onClick={() => stage("recover")}>Find a starting point after a stumble</button>
       </details>
       <button type="button" className={styles.textButton} onClick={() => stage("summary")}>Return later</button>

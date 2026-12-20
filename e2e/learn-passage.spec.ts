@@ -20,7 +20,7 @@ test("the guided start comes before keyboard access to both melody paths and dir
   await expect(haftarah).not.toBeVisible();
   const start = page.locator("[data-chant-next]").getByRole("link", { name: "Start", exact: true });
   await expect(start).toBeVisible();
-  // The reference column sits beside the primary action on wide screens. Keyboard order stays the same.
+  // The trope reference course is in the last card, behind its own labeled button: Start comes first in keyboard order.
   expect(await start.evaluate((link, toggle) => !!(link.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING), await picker.elementHandle())).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("learning-start-closed.png"), fullPage: true });
   await picker.focus(); await page.keyboard.press("Enter");
@@ -88,7 +88,7 @@ test("comparison offers exact verse repair, recovery and an honest public return
   expect(target.searchParams.get("ref")).toBe("Genesis 12:1-2");
   await expect(page.getByText("This link reopens the public text. It doesn't save your practice step.", { exact: true })).toBeVisible();
   await page.getByText("Use fewer cues or try Tikkun", { exact: true }).click();
-  const lein = new URL((await page.getByRole("link", { name: "Open this exact section in Lein / Tikkun" }).getAttribute("href"))!, "https://example.test");
+  const lein = new URL((await page.getByRole("link", { name: "Open this exact section in Chant / Tikkun" }).getAttribute("href"))!, "https://example.test");
   expect(lein.searchParams.get("ref")).toBe("Genesis 12:1-2");
   await page.getByRole("button", { name: "Prepare another passage", exact: true }).click();
   await stage(page, "choose");
@@ -126,7 +126,7 @@ test("a passage whose models fail keeps the requested public reading and never r
   await page.route("**/api/public/reference/short?**", route => route.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
   await page.goto("/learn/prepare?ref=Genesis+12%3A1-3&kind=torah");
   await expect(page.getByText("A practice recording isn't available for this passage yet.", { exact: false })).toBeVisible();
-  const href = await page.getByRole("link", { name: "Read this passage in Lein", exact: true }).getAttribute("href");
+  const href = await page.getByRole("link", { name: "Read this passage in Chant", exact: true }).getAttribute("href");
   expect(new URL(href!, "https://example.test").searchParams.get("ref")).toBe("Genesis 12:1-3");
   await expect(page.getByRole("button", { name: "Prepare this section", exact: true })).toHaveCount(0);
   expect(await plays(page)).toBe(0);

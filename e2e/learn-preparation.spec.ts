@@ -59,7 +59,7 @@ test("a learner can repair a word or an uncertain tune, join parts, return later
   await page.getByRole("button", { name: "Return later", exact: true }).click(); await at(page, "summary");
   await expect(page.getByText("Return later: try the part you prepared before replay.", { exact: false })).toBeVisible();
   await expect(page.getByText("You've practiced preparing a verse", { exact: false })).toHaveCount(0); // Daniel, answer 1: our ending only, gated
-  await expect(page.getByText("You can lein this verse.", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("You can chant this verse.", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Try this verse before replay", exact: true }).click(); await at(page, "whole-attempt");
   expect(await plays(page)).toBe(0);
   await page.getByRole("button", { name: "Return later", exact: true }).click();
@@ -108,7 +108,7 @@ test("a shorter stage reveals its focused prompt below the sticky bar after a lo
 
 test("the first-verse result is only a temporary explicit learner comparison", async ({ page }) => {
   await page.goto("/learn/torah-first-verse"); await at(page, "model");
-  const result = page.getByText("You can lein this verse.", { exact: true });
+  const result = page.getByText("You can chant this verse.", { exact: true });
   await expect(result).toHaveCount(0);
   await page.getByRole("button", { name: "Go straight to a whole-verse attempt" }).click();
   await page.getByRole("button", { name: "Compare the whole verse", exact: true }).click();

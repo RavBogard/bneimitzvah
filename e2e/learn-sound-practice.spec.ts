@@ -28,7 +28,7 @@ test("a sound lesson teaches echo and independent production, permits specific r
   await page.getByRole("button", { name: "Finish this practice", exact: true }).click();
   await expect(page.locator("main")).toHaveAttribute("data-step", "done");
   await expect(page.getByText("Return to this phrase whenever you need it.", { exact: false })).toBeVisible();
-  await expect(page.getByText("You can lein this verse.", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("You can chant this verse.", { exact: true })).toHaveCount(0);
 });
 
 test("orientation has a real engine phrase and no opening recognition, endpoint or halves examination", async ({ page }) => {
@@ -74,12 +74,12 @@ test("a comparison model failure cannot produce a positive first-verse result un
   const positive = page.getByRole("button", { name: "Same as the reader", exact: true }); await expect(positive).toBeDisabled();
   await page.getByRole("combobox", { name: "Model speed", exact: true }).selectOption("0.75"); await expect(positive).toBeDisabled();
   await page.getByRole("button", { name: "Return later", exact: true }).click();
-  await expect(page.getByText("You can lein this verse.", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("You can chant this verse.", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Try this verse before replay", exact: true }).click();
   await page.getByRole("button", { name: "Compare the whole verse", exact: true }).click(); await expect(positive).toBeDisabled();
   unavailable = false;
   const model = page.getByRole("button", { name: "Hear the whole verse", exact: true }); await model.click();
   await expect(model).toHaveAttribute("data-state", "playing"); await expect(model).toHaveAttribute("data-state", "idle", { timeout: 15_000 });
   await expect(positive).toBeEnabled(); await positive.click();
-  await expect(page.getByText("You can lein this verse.", { exact: true })).toBeVisible();
+  await expect(page.getByText("You can chant this verse.", { exact: true })).toBeVisible();
 });

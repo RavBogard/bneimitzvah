@@ -1,4 +1,4 @@
-/* Learn to lein, inside the Song session world (DESIGN.md): lake app bar and primary action, lake canvas,
+/* Learn to chant, inside the Song session world (DESIGN.md): lake app bar and primary action, lake canvas,
    white objects with inset hairlines, marigold only as a fill or ring, Bricolage for UI and Noto Serif
    Hebrew for every Hebrew word, which is always the largest text on its screen. Existing tokens only;
    flat print, no shadows or gradients; the ink pull is the one authored motion. */
@@ -49,6 +49,34 @@
 /* ---------- course home ---------- */
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
 .next { margin-top: 1.75rem; padding: 1.25rem 1.25rem 1.5rem; border-radius: var(--radius-object); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.learnHome { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+/* Review item 16 (Daniel 2026-12-20): four equal white cards, one column on a phone and two from 700px; the long lists open inside
+   their card behind a labeled pill, and an open list takes the whole row so its card never towers over its neighbour. */
+.homeCards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.homeCard { display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; padding: 1.25rem 1.25rem 1.375rem; border-radius: var(--radius-object); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.homeCard > * { margin: 0; }
+.homeCard:has(> details[open]) { grid-column: 1 / -1; }
+.cardTitle { font-size: 1.375rem; font-weight: 750; line-height: 1.15; letter-spacing: -0.015em; }
+.cardLine { color: var(--color-muted); font-size: var(--text-body); line-height: 1.45; max-width: 42ch; }
+.homeCard > .review { margin-top: 0; }
+.cardAction { align-self: flex-start; margin-top: auto; }
+/* Destinations are chips, never a loose row of underlined links (review item 18). */
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chips a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-control-rule);
+  color: var(--color-action); font-size: var(--text-callout); font-weight: 650; text-decoration: none; }
+.chips a:hover { background: var(--color-hover); color: var(--color-action); }
+.more { margin-top: auto; }
+.more > summary { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 48px; padding: 0 0.875rem 0 1.125rem; border-radius: var(--radius-pill); background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-control-rule); color: var(--color-ink); font-weight: 650; text-decoration: none; list-style: none; cursor: pointer; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary:hover { background: var(--color-hover); }
+.more > summary svg { flex: none; color: var(--color-action); transform: rotate(90deg); transition: transform 160ms var(--ease-settle); }
+.more[open] > summary svg { transform: rotate(-90deg); }
+.more[open] > summary { margin-bottom: 0.75rem; }
+.lessonList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0 1.5rem; }
+.lessonList a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+.chantNext { padding: 1rem 1rem 1.125rem; border-radius: var(--radius-control); background: var(--lake-tint); }
+.chantNext .nextTitle { margin: 0; font-size: 1.625rem; }
 .nextTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .nextLabel { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 0.75rem; border-radius: var(--radius-pill); background: var(--marigold); color: var(--on-ink); font-size: 0.875rem; font-weight: 700; }
 .nextTitle { margin-top: 1rem; font-size: 2rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; }
@@ -64,14 +92,14 @@
 .practiceMelody { margin-inline-start: auto; color: var(--color-muted); font-size: var(--text-callout); font-weight: 600; }
 .practiceMelody + svg { margin-inline-start: -0.5rem; }
 .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.75rem; }
-.resourceGroups { display: grid; gap: 0.25rem; margin-top: 0.75rem; }
-.resourceGroups .links { margin-top: 0; }
-.links > span { flex-basis: 100%; color: var(--color-muted); font-size: var(--text-caption); font-weight: 700; }
 .links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .saved { margin-top: 0.75rem; color: var(--color-muted); font-size: 0.875rem; }
+.learnHome .saved { margin-top: 0; }
 .paths { display: grid; gap: 2.25rem; align-content: start; }
+.more .paths { margin-top: 0.5rem; }
 .pathHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
 .pathNote { color: var(--color-muted); font-size: var(--text-callout); }
+.more .pathHead h3 { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
 .unitTitle { margin: 1.25rem 0 0.25rem; color: var(--color-muted); font-size: 0.875rem; font-weight: 650; }
 .path { list-style: none; margin: 0; padding: 0; }
 .step { position: relative; }
@@ -245,11 +273,19 @@ a.stepLink:hover { background: var(--color-hover); color: var(--color-ink); }
   .homeLead { position: sticky; top: 2rem; }
   .phraseLarge { font-size: 3.125rem; }
 }
+@media (min-width: 700px) {
+  .homeCards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .homeCard { padding: 1.5rem 1.5rem 1.625rem; }
+  .homeCard[data-card="listen"]:has(> details[open]) .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; }
+}
 @media (max-width: 640px) {
   .main { padding-block: 1.5rem 3rem; }
   .title { font-size: var(--text-display); }
   .intro { font-size: var(--text-body); }
   .next { padding: 1.125rem 1rem 1.25rem; }
+  .chantNext { padding-inline: 0.875rem; }
+  .chantNext .nextTitle { font-size: 1.5rem; }
+  .homeCard { padding-inline: 1rem; }
   .nextTitle { font-size: 1.75rem; }
   .nextAction > a { flex: 1 1 100%; }
   .bar { grid-template-columns: auto minmax(0, 1fr); row-gap: 0.25rem; }

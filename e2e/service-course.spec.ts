@@ -101,7 +101,7 @@ test("signed out, Learn links the service course and the sitemap leaves it out",
   }
   const sitemap = await request.get("/sitemap.xml"); expect((await sitemap.text()), "sitemap").not.toContain("/learn/service");
   const robots = await request.get("/robots.txt"); expect((await robots.text())).toContain("Disallow: /");
-  await page.goto("/learn"); await expect(page.getByRole("link", { name: "Learn the service", exact: true })).toHaveAttribute("href", "/learn/service");
+  await page.goto("/learn"); await expect(page.locator("[data-service-course]")).toHaveAttribute("href", "/learn/service");
 });
 
 test("every one of the 37 morning lessons opens at 360 px and runs to its Done screen with the siddur link on its own page", async ({ page }) => {

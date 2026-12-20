@@ -34,7 +34,7 @@ const ENDINGS_UNIT: Record<Melody, string> = { torah: "u1-the-two-endings", haft
 function PathList({ melody, progress, next, after }: { melody: Melody; progress: Progress; next: Lesson | null; after?: ReactNode }) {
   const units = COURSE.units.filter(unit => unit.melody === melody);
   return <>{units.map(unit => <div key={unit.id}>
-    {!(unit.lessons.length === 1 && COURSE.lessons.find(row => row.id === unit.lessons[0])?.title === unit.title) && <h3 className={styles.unitTitle}>{unit.title}</h3>}
+    {!(unit.lessons.length === 1 && COURSE.lessons.find(row => row.id === unit.lessons[0])?.title === unit.title) && <h4 className={styles.unitTitle}>{unit.title}</h4>}
     <ol className={styles.path}>{unit.lessons.map(id => {
       const lesson = COURSE.lessons.find(row => row.id === id)!, done = isDone(progress, id);
       const state = done ? "done" : next?.id === id ? "next" : "later";
@@ -70,7 +70,7 @@ export function QuickTenLinks({ progress }: { progress: Progress }) {
     <span>{DRAFTED.quickTen.homeRow}</span>{open.length > 1 && <span className={styles.practiceMelody}>{practice.melody === "torah" ? "Torah" : "Haftarah"}</span>}{icons.arrow}</a>)}</div>;
 }
 
-/** The course home: one next step, the review line when anything is due, the two paths, and what you can hear. */
+/** The course home: four cards (Chant Torah, Prepare a reading, Learn the service, Listen and look up), then the saved note. */
 export function CourseHome() {
   const child = useChildLearning(), { progress: loaded, account, until } = useProgress();
   const identity = useIdentity();
@@ -85,39 +85,60 @@ export function CourseHome() {
   // 1.9 N19: opening Learn brings the student's Got it and Solid verses into their own verse cards.
   useVerseReview(!!mine);
   const paths = (["torah", "haftarah"] as const).map(melody => melody === "torah"
-    ? <section key="torah" aria-labelledby="path-torah"><div className={styles.pathHead}><h2 id="path-torah">Torah</h2></div><PathList melody="torah" progress={progress} next={next} after={<FirstPhraseRow own={own} melody="torah" />} /></section>
-    : <section key="haftarah" aria-labelledby="path-haftarah"><div className={styles.pathHead}><h2 id="path-haftarah">Haftarah</h2>{!haftarahOpen && <span className={styles.pathNote} data-testid="path-note">Best after The two endings.</span>}</div>
+    ? <section key="torah" aria-labelledby="path-torah"><div className={styles.pathHead}><h3 id="path-torah">Torah</h3></div><PathList melody="torah" progress={progress} next={next} after={<FirstPhraseRow own={own} melody="torah" />} /></section>
+    : <section key="haftarah" aria-labelledby="path-haftarah"><div className={styles.pathHead}><h3 id="path-haftarah">Haftarah</h3>{!haftarahOpen && <span className={styles.pathNote} data-testid="path-note">Best after The two endings.</span>}</div>
       <PathList melody="haftarah" progress={progress} next={next} after={<FirstPhraseRow own={own} melody="haftarah" />} /></section>);
   if (haftarahFirst) paths.reverse();
+  // Review item 16 (Daniel 2026-12-20): four equal cards, each a place, with the long lists behind a labeled button inside their card.
   return <div className={`portal-shell ${styles.shell}`}>
     <a className="skip-link" href="#learn-main">Skip to the course</a>
     <LearnAppBar />
     <main id="learn-main" className={styles.main} aria-busy={!ready}>
-      <div className={styles.home}>
-        <div className={styles.homeLead}>
+      <div className={styles.learnHome}>
+        <div>
           <h1 className={styles.title}>Learn to chant Torah</h1>
           <p className={styles.intro} data-testid="learn-intro">Begin with a real verse, or open a reading you are preparing.</p>
-          {mine && !child && <p className={styles.ownLink}><a href="/mine/reading" data-testid="learn-open-reading">Open my reading</a></p>}
-          {account.state === "synced" && !child && <PersonalStudyLink course="learn" eligible={isStudent} />}
-          {!haftarahFirst && <section className={styles.next} aria-labelledby="chant-next" data-chant-next={(chantNext ?? lessonById("torah-sof-pasuk")!).id}>
-            <h2 id="chant-next" className={styles.nextTitle}>{chantNext ? chantNext.id === "torah-sof-pasuk" ? "Chant your first Torah verse" : chantNext.title : "Prepare a passage"}</h2>
-            <div className={styles.nextAction}><a className="button-start" href={chantNext ? chantHref(chantNext) : "/learn/prepare"} aria-describedby="chant-next">{chantNext ? "Start" : "Prepare a passage"}</a><span className={styles.minutes}>{chantNext ? "a short practice" : "keep building your reading"}</span></div>
-          </section>}
-          {priorityReading && <a className={styles.review} href={preparationHref(firstVerseOf(priorityReading), priorityReading.kind)} data-assigned-passage><span>Prepare my {priorityReading.kind === "haftarah" ? "haftarah" : "Torah"} reading</span>{icons.arrow}</a>}
-          {returnReady && <a className={styles.review} href="/learn/chant?lesson=return" data-chant-return><span>Try a familiar ending on new words</span>{icons.arrow}</a>}
-          {review && <a className={styles.review} href="/learn/review"><span>{reviewLine(review)}</span>{icons.arrow}</a>}
-          {/* 1.9 N19: a student with their own reading runs through it, no audio and colours off. */}
-          {mine && <a className={styles.review} href="/learn/run-through" data-run-through><span>Run-through</span>{icons.arrow}</a>}
-          {/* Student gaps A1 (Daniel, 2026-11-16): the service course, the blessings and prayers a student leads, for a student with their own reading. */}
-          <a className={styles.review} href="/learn/service" data-service-course><span>{SERVICE_COPY.home.title}</span>{icons.arrow}</a>
-          {ready && <QuickTenLinks progress={progress} />}
-          <details><summary>Choose a Torah chanting lesson</summary><ul>{CHANT_ORDER.map(id => { const lesson = lessonById(id)!; return <li key={id}><a href={chantHref(lesson)}>{lesson.title}</a></li>; })}</ul></details>
-          <div className={styles.resourceGroups}><nav className={styles.links} aria-label="Prepare a reading"><span>Prepare a reading</span><a href="/learn/prepare">Prepare a passage</a><a href="/learn/prepare?kind=haftarah">Prepare a haftarah</a>{mine && <a href="/mine">My Readings</a>}</nav><nav className={styles.links} aria-label="Listening and study tools"><span>Listening and study tools</span>{identity.cantorRecordings && <a href="/recordings">Recordings</a>}<a href="/trope-chart">Trope chart</a><a href="/learn/about">About</a></nav></div>
-          {/* 1.9 N23: what the tutor sees of Learn, told to the student; behind the same release gate as the tutor's lines. */}
-          <LearnPracticeDisclosure signedIn={account.state === "synced"} isStudent={child ? selectedStudent : isStudent} />
-          {!child && account.state !== "synced" && <p className={styles.saved} data-testid="learn-saved-note">Progress is saved on this device. <a href={signInAddress("/learn")}>Sign in</a> with Google or an email code to return to your lessons on another device.</p>}
         </div>
-        <div className={styles.paths}><details data-next={next?.id}><summary>Trope reference course</summary><p className={styles.muted}>Use the full course, chart and practice activities whenever you want more detail.</p>{next && <p><a href={`/learn/${next.id}`}>Continue with {next.title}</a></p>}{paths}</details></div>
+        <div className={styles.homeCards}>
+          <section className={styles.homeCard} aria-labelledby="card-chant" data-card="chant">
+            <h2 id="card-chant" className={styles.cardTitle}>Chant Torah</h2>
+            {!haftarahFirst && <div className={styles.chantNext} data-chant-next={(chantNext ?? lessonById("torah-sof-pasuk")!).id}>
+              <h3 id="chant-next" className={styles.nextTitle}>{chantNext ? chantNext.id === "torah-sof-pasuk" ? "Chant your first Torah verse" : chantNext.title : "Prepare a passage"}</h3>
+              <div className={styles.nextAction}><a className="button-start" href={chantNext ? chantHref(chantNext) : "/learn/prepare"} aria-describedby="chant-next">{chantNext ? "Start" : "Prepare a passage"}</a><span className={styles.minutes}>{chantNext ? "a short practice" : "keep building your reading"}</span></div>
+            </div>}
+            {returnReady && <a className={styles.review} href="/learn/chant?lesson=return" data-chant-return><span>Try a familiar ending on new words</span>{icons.arrow}</a>}
+            {review && <a className={styles.review} href="/learn/review"><span>{reviewLine(review)}</span>{icons.arrow}</a>}
+            {ready && <QuickTenLinks progress={progress} />}
+            {account.state === "synced" && !child && <PersonalStudyLink course="learn" eligible={isStudent} />}
+            <details className={styles.more} data-more="lessons"><summary>All lessons{icons.arrow}</summary><ul className={styles.lessonList}>{CHANT_ORDER.map(id => { const lesson = lessonById(id)!; return <li key={id}><a href={chantHref(lesson)}>{lesson.title}</a></li>; })}</ul></details>
+          </section>
+          <section className={styles.homeCard} aria-labelledby="card-prepare" data-card="prepare">
+            <h2 id="card-prepare" className={styles.cardTitle}>Prepare a reading</h2>
+            <p className={styles.cardLine}>Work through any passage verse by verse, Torah or haftarah.</p>
+            {priorityReading && <a className={styles.review} href={preparationHref(firstVerseOf(priorityReading), priorityReading.kind)} data-assigned-passage><span>Prepare my {priorityReading.kind === "haftarah" ? "haftarah" : "Torah"} reading</span>{icons.arrow}</a>}
+            {/* 1.9 N19: a student with their own reading runs through it, no audio and colours off. */}
+            {mine && <a className={styles.review} href="/learn/run-through" data-run-through><span>Run-through</span>{icons.arrow}</a>}
+            <div className={styles.chips}>
+              {mine && !child && <a href="/mine/reading" data-testid="learn-open-reading">Open my reading</a>}
+              <a href="/learn/prepare">Prepare a passage</a><a href="/learn/prepare?kind=haftarah">Prepare a haftarah</a>{mine && <a href="/mine">My Readings</a>}
+            </div>
+          </section>
+          {/* Student gaps A1 (Daniel, 2026-11-16): the service course, the blessings and prayers a student leads. */}
+          <section className={styles.homeCard} aria-labelledby="card-service" data-card="service">
+            <h2 id="card-service" className={styles.cardTitle}>{SERVICE_COPY.home.title}</h2>
+            <p className={styles.cardLine}>The blessings and prayers of the Shabbat service, one at a time.</p>
+            <a className={`button-hero-secondary ${styles.cardAction}`} href="/learn/service" data-service-course>Open the service course</a>
+          </section>
+          <section className={styles.homeCard} aria-labelledby="card-listen" data-card="listen">
+            <h2 id="card-listen" className={styles.cardTitle}>Listen and look up</h2>
+            <p className={styles.cardLine}>Look up a trope sign, or take the full trope course at your own pace.</p>
+            <div className={styles.chips}>{identity.cantorRecordings && <a href="/recordings">Recordings</a>}<a href="/trope-chart">Trope chart</a><a href="/learn/about">About</a></div>
+            <details className={styles.more} data-more="reference" data-next={next?.id}><summary>Trope reference course{icons.arrow}</summary><p className={styles.muted}>Use the full course, chart and practice activities whenever you want more detail.</p>{next && <p><a href={`/learn/${next.id}`}>Continue with {next.title}</a></p>}<div className={styles.paths}>{paths}</div></details>
+          </section>
+        </div>
+        {/* 1.9 N23: what the tutor sees of Learn, told to the student; behind the same release gate as the tutor's lines. */}
+        <LearnPracticeDisclosure signedIn={account.state === "synced"} isStudent={child ? selectedStudent : isStudent} />
+        {!child && account.state !== "synced" && <p className={styles.saved} data-testid="learn-saved-note">Progress is saved on this device. <a href={signInAddress("/learn")}>Sign in</a> with Google or an email code to return to your lessons on another device.</p>}
       </div>
     </main>
   </div>;

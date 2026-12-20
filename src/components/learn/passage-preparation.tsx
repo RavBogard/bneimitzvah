@@ -19,7 +19,7 @@ type Stage = "choose" | "preview" | "verse" | "boundary" | "boundary-attempt" | 
 /** This page only accepts a public reference. Account assignments and progress never enter this flow. */
 export function PassagePreparation({ target }: { target: Target | null }) {
   return <div className={`portal-shell ${styles.shell}`}><a className="skip-link" href="#passage-main">Skip to passage preparation</a><LearnAppBar />
-    <main id="passage-main" className={styles.main}><a href="/learn">Learn to lein</a><h1>Prepare a passage</h1>
+    <main id="passage-main" className={styles.main}><a href="/learn">Learn to chant</a><h1>Prepare a passage</h1>
       <p>Choose a short section. Learn its parts, connect the verses, then try without the recording.</p>
       <LearnServices>{target ? <PassageSource key={`${target.kind}:${target.ref}`} target={target} /> : <div role="status"><p>This reference cannot be opened. Choose a Torah or haftarah reading.</p><a href="/learn/prepare">Use this week's Torah reading</a><p><a href="/readings?for=prepare">Choose a reading</a></p></div>}</LearnServices>
     </main></div>;
@@ -35,7 +35,7 @@ function PassageSource({ target }: { target: Target }) {
 function WeekPassage({ kind, retry, onRetry }: { kind: Melody; retry: number; onRetry(): void }) {
   const week = useWeekVerses(kind, retry);
   if (week.status === "loading") return <p role="status">Loading the reading…</p>;
-  if (week.status === "error") return <><LoadFailure rateLimited={week.rateLimited} onRetry={onRetry} /><p><a href={`/read${kind === "haftarah" ? "?kind=haftarah" : ""}`}>Open the reading in Lein</a></p></>;
+  if (week.status === "error") return <><LoadFailure rateLimited={week.rateLimited} onRetry={onRetry} /><p><a href={`/read${kind === "haftarah" ? "?kind=haftarah" : ""}`}>Open the reading</a></p></>;
   if (week.status === "none") return <div role="status"><p>No {kind === "haftarah" ? "haftarah" : "Torah"} passage is available for these weeks.</p><button type="button" className="button-secondary" onClick={onRetry}>Try again</button><p><a href="/readings?for=prepare">Choose a reading</a></p></div>;
   return <LoadedPassage key={`${kind}:${week.date}:${retry}`} data={weekData(week, kind)} onRetry={onRetry} />;
 }
@@ -61,7 +61,7 @@ function ReferencePassage({ target, retry, onRetry }: { target: { ref: string; k
     return () => controller.abort();
   }, [target.ref, target.kind, retry, loader, audio]);
   if (data.status === "loading") return <p role="status">Loading the reading…</p>;
-  if (data.status === "error") return <><LoadFailure rateLimited={data.rateLimited} onRetry={onRetry} /><p><a href={leinHref({ ref: target.ref, kind: target.kind, verse: 1 })}>Open this passage in Lein</a></p></>;
+  if (data.status === "error") return <><LoadFailure rateLimited={data.rateLimited} onRetry={onRetry} /><p><a href={leinHref({ ref: target.ref, kind: target.kind, verse: 1 })}>Open this passage in Chant</a></p></>;
   return <LoadedPassage key={`${target.ref}:${retry}`} data={data} onRetry={onRetry} />;
 }
 
@@ -91,8 +91,8 @@ function LoadedPassage({ data, onRetry }: { data: PassageData; onRetry(): void }
     <p className={styles.reference}>{data.label}</p><h2 ref={heading} tabIndex={-1} id="passage-step">{title[stage]}</h2>
     {stage === "choose" ? <>
       <p>Start with an amount you can work on today, considering unfamiliar words, length and how much of the tune you know. You can change the section whenever you need.</p>
-      {first < 0 ? <div role="status"><p>A practice recording isn't available for this passage yet. Open the reading in Lein or try again.</p><button type="button" className="button-secondary" onClick={onRetry}>Try again</button><p><a href={data.reading}>Read this passage in Lein</a></p></div> : <>
-        {data.verses.some(verse => !verse.wordReady) && <p role="status">Some verses don't have a practice recording yet. Select an available section below, or <a href={data.reading}>keep the full reading open in Lein</a>.</p>}
+      {first < 0 ? <div role="status"><p>A practice recording isn't available for this passage yet. Open the reading in Chant or try again.</p><button type="button" className="button-secondary" onClick={onRetry}>Try again</button><p><a href={data.reading}>Read this passage in Chant</a></p></div> : <>
+        {data.verses.some(verse => !verse.wordReady) && <p role="status">Some verses don't have a practice recording yet. Select an available section below, or <a href={data.reading}>keep the full reading open in Chant</a>.</p>}
         <div className={styles.form}><label>Start at <select value={start} onChange={event => { player.stop(); const n = Number(event.target.value); setStart(n); setEnd(Math.min(n + 1, passageRunEnd(data.verses, n))); }}>{data.verses.map((verse, index) => <option key={verse.ref} value={index} disabled={!verse.wordReady}>{verse.ref}{verse.wordReady ? "" : " — text only"}</option>)}</select></label>
           <label>Through <select value={end} onChange={event => { player.stop(); setEnd(Number(event.target.value)); }}>{data.verses.slice(start, passageRunEnd(data.verses, start) + 1).map((verse, index) => <option key={verse.ref} value={start + index}>{verse.ref}</option>)}</select></label></div>
         {ref && <><p>{ref} · {selected.reduce((total, verse) => total + verse.wordCount, 0)} words</p>{passageText(null)}<button type="button" className="button-start" onClick={() => { setVerseIndex(0); setBoundaryIndex(0); setRestart(0); go("preview"); }}>Prepare this section</button></>}
@@ -120,7 +120,7 @@ function LoadedPassage({ data, onRetry }: { data: PassageData; onRetry(): void }
           : <form action="/learn/prepare" method="get" className={styles.form}><label>Different passage reference <input name="ref" required placeholder={kind === "haftarah" ? "Isaiah 40:3-5" : "Genesis 12:3-5"} /></label><input type="hidden" name="kind" value={kind} /><button type="submit" className="button-start">Prepare another passage</button></form>}
         <p>Choose different material and use the same preparation steps. The reading tools remain available.</p></>}
       <nav className={styles.actions} aria-label="Passage practice">{stage !== "attempt" && <button type="button" className="button-secondary" onClick={() => go("attempt")}>Try the whole section without the recording</button>}{selected.length > 1 && !stage.startsWith("boundary") && <button type="button" className="button-secondary" onClick={() => repairBoundary(0)}>Practice a verse boundary</button>}<button type="button" className="button-secondary" onClick={() => go("choose")}>Change the section</button></nav>
-      <details className={styles.help}><summary>Use fewer cues or try Tikkun</summary><label><input type="checkbox" checked={colors} onChange={event => setColors(event.target.checked)} /> Show phrase colors</label><p>For familiar text, try fewer cues. Lein's Tikkun menu shows the same words side by side or in letters only, with the pointed text whenever you need it.</p><a href={lein}>Open this exact section in Lein / Tikkun</a></details>
+      <details className={styles.help}><summary>Use fewer cues or try Tikkun</summary><label><input type="checkbox" checked={colors} onChange={event => setColors(event.target.checked)} /> Show phrase colors</label><p>For familiar text, try fewer cues. The Chant tab's Tikkun menu shows the same words side by side or in letters only, with the pointed text whenever you need it.</p><a href={lein}>Open this exact section in Chant / Tikkun</a></details>
     </>}
   </section>;
 }
