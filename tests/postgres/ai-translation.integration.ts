@@ -19,7 +19,7 @@ it("reserves across separate database sessions, shares results, and prevents a c
   const origin = "http://localhost:3000";
   const edition = "Synthetic", body = { ref: "Sample 1:1", index: 0, edition };
   const source: SourceTextReader = vi.fn(async (ref: string) => ({
-    ref, sefariaUrl: "", segments: [{ hebrew: [{ text: "דוגמה " + ref.slice(-1) }], english: null }],
+    ref, sefariaUrl: "", segments: [{ hebrew: [{ text: "דוגמה " + ref.slice(-1) }], english: ref.endsWith("9") ? [{ text: "Existing" }] : null }],
     editions: [{ language: "he" as const, title: edition, license: "CC0", credit: "", licenseLabel: "", url: "" }],
   }));
   const waiting = Promise.withResolvers<void>(), generating = Promise.withResolvers<void>();
@@ -39,6 +39,11 @@ it("reserves across separate database sessions, shares results, and prevents a c
   expect((await call("admin", body, { origin: "https://other.example" })).status).toBe(403);
   expect((await call("admin", body, { "X-Practice-Context": "synthetic" })).status).toBe(403);
   expect(source).not.toHaveBeenCalled();
+  expect((await call("admin", { ...body, ref: "Sample 1:9" })).status).toBe(422);
+  expect((await call("tutor", { ...body, edition: "Wrong" })).status).toBe(422);
+  const extra = { ...body, text: "Arbitrary client text" };
+  expect((await call("tutor", extra)).status).toBe(422);
+  expect(gateway).not.toHaveBeenCalled();
   const first = call("admin");
   try {
     await Promise.race([generating.promise, first.then(r => { throw Error("Gateway was never reached, HTTP " + r.status); })]);
@@ -59,11 +64,15 @@ it("reserves across separate database sessions, shares results, and prevents a c
   expect((await readQuota()).find(q => q.period === "site-month")?.count).toBe(1);
   expect((await call("tutor", next(5))).status).toBe(200);
   expect(gateway).toHaveBeenCalledTimes(2);
+  gateway.mockRejectedValueOnce(new Error("Synthetic disconnect"));
+  expect((await call("tutor", next(7))).status).toBe(503);
+  expect((await call("admin", next(7))).status).toBe(409);
+  expect((await readQuota()).find(q => q.period === "site-day")?.count).toBe(3);
   await setLimit("site-month", 500);
   expect((await call("tutor", next(6))).status).toBe(429);
   expect((await call("tutor", body)).status).toBe(200);
-  expect((await readQuota()).find(q => q.period === "site-day")?.count).toBe(2);
-  expect(gateway).toHaveBeenCalledTimes(2);
+  expect((await readQuota()).find(q => q.period === "site-day")?.count).toBe(3);
+  expect(gateway).toHaveBeenCalledTimes(3);
   await withTenantTransaction(f.aDb, { tenantId: "other" }, async tx => {
     expect(await tx.select().from(aiTranslation)).toHaveLength(0);
     expect(await tx.select().from(aiTranslationQuota)).toHaveLength(0);
