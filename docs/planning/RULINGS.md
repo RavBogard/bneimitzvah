@@ -239,3 +239,5 @@ Findings: `2026-12-20-full-review/REVIEW.md`. Spec: `../superpowers/specs/2026-1
 - Review items 3 to 19 are approved to build without further check-ins, area by area, with a short list to Daniel after each.
 - A child with no email of their own gets a sign-in of their own ("Build a child sign-in"), with a design and an adversarial review before it ships. Resolves the item open since 2026-11-16.
 - Soon: Daniel starts introducing the site to tutors and students. Audiences, in his words: himself preparing each week, Beit Mitzvah students (adults and children), and other rabbis.
+- Child sign-in is a one-time device code: a short code or QR that works once within 15 minutes; the device then stays signed in as the child until the ceremony plus 30 days; each device is listed and can be removed. The child's linked parent, an admin and the assigned tutor may issue one (Daniel chose to include the tutor). No password or PIN.
+- Not for now: a page for other congregations' rabbis, and word and topic search ("Neither for now").
