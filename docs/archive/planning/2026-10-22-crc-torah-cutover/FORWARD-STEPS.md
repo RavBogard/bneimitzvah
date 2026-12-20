@@ -1,5 +1,7 @@
 # Two steps for torah.centralreform.org
 
+**Completed December 20, 2026.** DNS, TLS, both Google entries and the canonical production rebuild were verified. The instructions below are historical.
+
 These two changes make **torah.centralreform.org** the address of CRC Torah. They take about five minutes. Nothing else is needed from you: the site is already set up for the address and switches over once both are in. The current address, beitmitzvah.centralreform.org, keeps working and sends visitors to the new one.
 
 ## 1. DNS record (SiteGround, centralreform.org)

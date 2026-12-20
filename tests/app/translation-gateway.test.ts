@@ -24,7 +24,7 @@ test("uses only native OIDC and sends quoted inert source data to the fixed gate
   expect(init).toMatchObject({ method: "POST", redirect: "error", credentials: "omit", cache: "no-store" });
   expect((init?.headers as Record<string, string>).authorization).toBe("Bearer synthetic.oidc");
   const body = JSON.parse(String(init?.body));
-  expect(body.model).toBe("openai/gpt-4.1-mini"); expect(body.tools).toBeUndefined();
+  expect(body.model).toBe("openai/gpt-4.1"); expect(body.tools).toBeUndefined();
   expect(body.messages[1].content).toBe("<source>\nבָּרָא\n</source>");
 });
 

@@ -6,9 +6,8 @@ import type { createAccessService } from "../access/service";
 import * as schema from "../db";
 import { CommentaryUnavailable, type CommentaryReader } from "./commentary";
 import { SourceTextUnavailable, type SourceTextReader } from "./source-text";
+import { TRANSLATION_MODEL, TRANSLATION_INSTRUCTIONS } from "./translation-gateway";
 
-const MODEL = "openai/gpt-4.1-mini";
-const PROMPT_VERSION = "literal-hebrew-v1";
 const LEASE_MS = 90_000;
 const CRC_TENANT = "crc";
 
@@ -59,7 +58,7 @@ function chapterAddress(verse: string): string | null {
 }
 
 function sameIdentity(expected: Identity, received: Identity): boolean { return expected.tenantId === received.tenantId && expected.userId === received.userId && received.tenantId === CRC_TENANT; }
-function digest(edition: string, text: string): string { return createHash("sha256").update(`${MODEL}\n${PROMPT_VERSION}\n${edition}\n${text}`).digest("hex"); }
+function digest(edition: string, text: string): string { return createHash("sha256").update(`${TRANSLATION_MODEL}\n${TRANSLATION_INSTRUCTIONS}\n${edition}\n${text}`).digest("hex"); }
 
 type Execute = Readonly<{ execute(query: unknown): Promise<unknown> }>;
 function returnedCount(result: unknown): number {
