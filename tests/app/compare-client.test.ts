@@ -59,3 +59,9 @@ test("Works names the new commentators and says which cover only the Torah or on
   for (const name of ["Ramban", "Ibn Ezra", "Sforno", "Rashbam", "Or HaChaim", "Kli Yakar", "Chizkuni", "Radak", "Metzudat David"]) expect(torah).toContain(name);
   expect(torah).toContain("Prophets only"); expect(prophets).toContain("Torah only");
 });
+
+test("the public Tikkun menu explains its unpointed scroll-style text without changing its choices", () => {
+  const markup = renderToStaticMarkup(createElement(StudyLensScope, { storageKey: null, query: "lein", children: createElement(ReadingToolbar, { tikkunAvailable: true }) }));
+  expect(markup).toContain("Scroll-style Hebrew without vowel or chant marks.");
+  for (const view of ["Pointed text", "Side by side", "Tikkun only"]) expect(markup).toContain(`>${view}</button>`);
+});

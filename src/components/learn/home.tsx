@@ -112,10 +112,10 @@ export function CourseHome() {
           <a className={styles.review} href="/learn/service" data-service-course><span>{SERVICE_COPY.home.title}</span>{icons.arrow}</a>
           {ready && <QuickTenLinks progress={progress} />}
           <details><summary>Choose a Torah chanting lesson</summary><ul>{CHANT_ORDER.map(id => { const lesson = lessonById(id)!; return <li key={id}><a href={chantHref(lesson)}>{lesson.title}</a></li>; })}</ul></details>
-          <nav className={styles.links} aria-label="Course"><a href="/learn/prepare">Prepare a passage</a><a href="/learn/prepare?kind=haftarah">Prepare a haftarah</a>{identity.cantorRecordings && <a href="/recordings">Recordings</a>}<a href="/trope-chart">Trope chart</a><a href="/learn/about">About</a>{mine && <a href="/mine">My Readings</a>}</nav>
+          <div className={styles.resourceGroups}><nav className={styles.links} aria-label="Prepare a reading"><span>Prepare a reading</span><a href="/learn/prepare">Prepare a passage</a><a href="/learn/prepare?kind=haftarah">Prepare a haftarah</a>{mine && <a href="/mine">My Readings</a>}</nav><nav className={styles.links} aria-label="Listening and study tools"><span>Listening and study tools</span>{identity.cantorRecordings && <a href="/recordings">Recordings</a>}<a href="/trope-chart">Trope chart</a><a href="/learn/about">About</a></nav></div>
           {/* 1.9 N23: what the tutor sees of Learn, told to the student; behind the same release gate as the tutor's lines. */}
           <LearnPracticeDisclosure signedIn={account.state === "synced"} isStudent={child ? selectedStudent : isStudent} />
-          {!child && account.state !== "synced" && <p className={styles.saved} data-testid="learn-saved-note">Progress is saved on this device. <a href={signInAddress("/learn")}>Sign in</a> with Google or an email code to return to Learn to lein.</p>}
+          {!child && account.state !== "synced" && <p className={styles.saved} data-testid="learn-saved-note">Progress is saved on this device. <a href={signInAddress("/learn")}>Sign in</a> with Google or an email code to return to your lessons on another device.</p>}
         </div>
         <div className={styles.paths}><details data-next={next?.id}><summary>Trope reference course</summary><p className={styles.muted}>Use the full course, chart and practice activities whenever you want more detail.</p>{next && <p><a href={`/learn/${next.id}`}>Continue with {next.title}</a></p>}{paths}</details></div>
       </div>

@@ -6,6 +6,8 @@ import { CRC_ORIGINS, isProductionOrigin } from "../../lib/site/identity";
 
 export type RuntimeConfig = Readonly<{
   deployment: DeploymentScope; origin: string; databaseUrl: string; authSecret: string;
+  /** The one Vercel production deployment authority allowed to deliver the reviewed scheduled GETs. */
+  cronOrigin?: string;
   google?: Readonly<{ clientId: string; clientSecret: string }>;
   mail: Readonly<{ apiKey: string; from: string }>;
   tutorSpoken?: Readonly<{ storeId: string }>;
@@ -26,6 +28,13 @@ const clean = (s: unknown): s is string => typeof s === "string" && s.length > 0
 // CRC's own list; a fork adds exactly one more through CANONICAL_ORIGIN (isProductionOrigin, src/lib/site/identity.ts).
 export const PRODUCTION_ORIGINS: readonly string[] = CRC_ORIGINS;
 export const mailbox = (s: unknown): s is string => typeof s === "string" && s.length <= 254 && /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/.test(s);
+function vercelCronOrigin(value: unknown): string | undefined {
+  if (!clean(value)) return undefined;
+  try {
+    const url = new URL(`https://${value}`);
+    return url.origin === `https://${value}` && url.protocol === "https:" && !url.port && url.hostname.endsWith(".vercel.app") ? url.origin : undefined;
+  } catch { return undefined; }
+}
 
 // Values enter only from trusted server configuration, never request headers.
 export function loadRuntimeConfig(env: Readonly<Record<string, string | undefined>>): RuntimeConfig {
@@ -80,7 +89,11 @@ export function loadRuntimeConfig(env: Readonly<Record<string, string | undefine
     if (env.PORTAL_AI_TRANSLATION_ENABLED !== undefined && env.PORTAL_AI_TRANSLATION_ENABLED !== "true" && env.PORTAL_AI_TRANSLATION_ENABLED !== "false") throw new Unavailable("config/translation-flag");
     if (env.PORTAL_MUSIC_DETAILS_ENABLED !== undefined && env.PORTAL_MUSIC_DETAILS_ENABLED !== "true" && env.PORTAL_MUSIC_DETAILS_ENABLED !== "false") throw new Unavailable("config/music-details-flag");
     if(env.CRON_SECRET!==undefined && (!clean(env.CRON_SECRET) || env.CRON_SECRET.length<32 || env.CRON_SECRET.length>512 || env.CRON_SECRET===serviceMusic?.token || env.CRON_SECRET===env.BETTER_AUTH_SECRET))throw new Unavailable("config/cron-secret");
-    return Object.freeze({ deployment: Object.freeze({ environment, deployment: env.PORTAL_DEPLOYMENT }), origin: origin.origin,
+    // Vercel Cron invokes the immutable deployment host rather than the public custom domain. This is deliberately
+    // absent for previews, forks and non-CRC deployments; the request fence in composition.ts still requires it exactly.
+    const cronOrigin = environment === "production" && env.PORTAL_DEPLOYMENT === "production" && env.VERCEL_ENV === "production" && CRC_ORIGINS.includes(origin.origin)
+      ? vercelCronOrigin(env.VERCEL_URL) : undefined;
+    return Object.freeze({ deployment: Object.freeze({ environment, deployment: env.PORTAL_DEPLOYMENT }), origin: origin.origin, cronOrigin,
       databaseUrl: env.DATABASE_URL, authSecret: env.BETTER_AUTH_SECRET, google, referenceAudio, tutorSpoken, serviceMusic, serviceCronSecret:env.CRON_SECRET, mcpEnabled: env.PORTAL_MCP_ENABLED === "true",
       musicDetailsEnabled: env.PORTAL_MUSIC_DETAILS_ENABLED === "true",
       notificationsEnabled: env.PORTAL_NOTIFICATIONS_ENABLED === "true",

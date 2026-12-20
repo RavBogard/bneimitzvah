@@ -79,7 +79,7 @@ test("the finding-1 walk runs twice in a row without meeting the limit", async (
   for (let round = 1; round <= 2; round++) {
     await visit(`${round} chant`, "/read?step=chant", () => expect(page.locator("section[aria-label='Torah text']")).toBeVisible({ timeout: 20_000 }));
     await visit(`${round} overview`, "/read", () => expect(page.getByTestId("reading-tabs")).toBeVisible({ timeout: 20_000 }));
-    await visit(`${round} vayera`, "/read?date=2026-10-31&step=read", () => expect(page.locator("[data-week-choose] [data-verse-ref]").first()).toBeVisible({ timeout: 20_000 }));
+    await visit(`${round} vayera`, "/read?date=2026-10-31&step=read", () => expect(page.getByTestId("week-passage-title")).toBeVisible({ timeout: 20_000 }));
     await visit(`${round} print`, "/print?date=2026-10-31", () => expect(page.locator("main")).toBeVisible({ timeout: 20_000 }));
     await visit(`${round} learn`, "/learn/intro-phrases", () => expect(page.locator("main[data-step=hear]")).toBeVisible({ timeout: 20_000 }));
   }

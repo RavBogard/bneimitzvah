@@ -2,6 +2,16 @@
 
 Updated 2026-12-20. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
 
+## First visits and production checks, December 20
+
+Daniel approved the first-use work through deployment. See the [two independent assessments](../../../.impeccable/critique/2026-12-20T15-58-28Z__src-components-portal-public-reading-view-tsx.md). Keep the four reading tabs. Make reading possible before choosing a range and explain the action on each tab. Use My Readings at all widths. Separate learning resources from passage preparation. Use one setup link for a new student so adult learners are never told they need a parent invitation.
+
+[Family trial](../2026-12-20-first-visit/PILOT.md). Synthetic accounts only for software checks. Daniel runs the real session. No family contacted.
+
+The public morning service returned 503 with no active text. Imported only the pinned public Shabbat Shacharit feed edfef85 through scripts/import-course-text.mjs. Verified one active build and all 21 requested units with nonempty lines. No prayer text in the repository.
+
+Schedule preview, December 20. Vercel called the deployment hostname and was rejected before authorization. Only approved scheduled job paths may use that production authority with scheduler credentials. Notifications are disabled with no pending deliveries. No eligible practice events or days through the next sweep. Of 20 upcoming linked ceremonies, 15 matched the stored details and five would send for the first time. Daniel reviewed the preview and approved restoring the existing music sync for those five and future eligible ceremonies. All three jobs stay on their normal schedules. Verify the next scheduled runs in Vercel.
+
 ## Read and Sources, December 20
 
 Daniel approved the [commentary design and release](../../superpowers/specs/2026-12-19-verse-commentaries-design.md). In `public-reading`, Read opens selected Sefaria works beside each verse and keeps extra choices in session. Guide picks and their editorial attribution belong in Greatest hits. Sources also has Explore all. Its starting points use the numeric TorahHeatMap snapshot in `lib/readings/attention.ts`. Current citations and credits come through the public shelf. No account schema, Chant or tenant changes.
@@ -27,7 +37,7 @@ Integrated on codex/torah-chant-research-1219 with the December 19 site work. Ch
 - **Small gaps:** the honoree link offers "Hear the blessings"; the weekly guide and an approved summary are in the offline pack; Claude can invite a family (`invite_family`), and the consent line says so; Email settings shows only while email is offered.
 - **Content:** all 60 regular readings have a fuller guide in `src/server/guide-admin/weekly/<slug>.json` (787 sources), served by `GET /api/public/weekly-guide`, labeled as written by Claude and not yet reviewed. Register a new or changed file with `node scripts/weekly-guides-register.mjs`.
 
-**Weekly-guide corrections.** Daniel approved completing the release. The admin tools `get_weekly_guide`, `save_weekly_guide`, `clear_weekly_guide_correction` were integrated from `claude/claude-tools` (fb547d83 and 65f962af). Saving or clearing requires an attended session with study consent. A saved guide is public and clearing it restores the file. The migration and authority checks passed on a temporary database and an independent reviewer checked the access rules. Release requires production migration 0068, verification and green CI. Never edit a real guide as a smoke test.
+**Weekly-guide corrections.** Daniel approved completing the release. The admin tools `get_weekly_guide`, `save_weekly_guide`, `clear_weekly_guide_correction` were integrated from `claude/claude-tools` (fb547d83 and 65f962af). Saving or clearing requires an attended session with study consent. A saved guide is public and clearing it restores the file. The migration and authority checks passed on a temporary database and an independent reviewer checked the access rules. Migration 0068 was applied and verified before release. Never edit a real guide as a smoke test.
 
 **Site polish.** Learn now links directly to Recordings where offered. The service course and trope chart were already linked. This release addresses the narrow phone menu and light paper on dark devices. The browser suites have intermittent failures in reading exploration, chant playback and the practice calendar. Check each failure on its merits. Later, each needing Daniel's decision: word and topic search, calendar choice for other congregations, account deletion and data download, a web editor for per-student notes. Not walkable with synthetic data, so worth a hand check: sign-in, practice with a child, the honors form, Run-through, the recordings list.
 
@@ -56,11 +66,11 @@ GATE December 20. [All 15 checks](https://github.com/RavBogard/bneimitzvah/actio
 
 The Vercel AI Gateway project budget is $1 a month. Signed-in readers can request short untranslated public-domain or CC0 source segments. New attempts have limits of 4 per minute and 15 per day per reader, 60 per day and 500 per month for CRC. Gateway failures count. A cached translation costs no new generation. The first production test missed a warning in Haamek Davar on Exodus 10:1. GPT-4.1 with commentary-specific instructions handled the phrase and a separate synthetic legal distinction correctly. Keying the cache on the model and instructions prevents stale answers after changes.
 
-Search, December 20. Daniel opened the public site to search. Include /home and /recordings in the Torah sitemap with the existing public study pages and named readings. Verify production headers, metadata, sitemap, and private exclusions before checking both domains in Meta's debugger. Daniel approved refreshing the existing Facebook attachment only.
+Search and sharing, December 20. 4eadd27a passed 15 jobs. Verified all 68 sitemap URLs are public, all seven public pages are indexable and private routes stay noindex. A query on /home keeps it out of search.
 
-Social preview repair, December 20. A Facebook card still referenced the old host. Reproduced the legacy image returning HTML. Only the former Beit Mitzvah host redirects the listed public card images and robots.txt to fixed Torah destinations without request parameters. The Torah crawl rules also allow the exact root redirect and public cards. Verify the two hosts deliver identical PNGs, then refresh the public Torah URL in Meta's Sharing Debugger if available. The original post may retain cached data.
+All 12 legacy image redirects passed. The image was visible on the existing post after reload. Facebook retained the old label and rejected its attachment refresh. New Torah previews worked.
 
-Follow-up outside this release. All three scheduled tasks already returned 404 on deployment-specific hosts before the switch (December 20 at 10:17, 11:43 and 14:05 UTC). Review intended effects and cron authorization separately before enabling any mail or destructive processing. Mobile Google, email sign-in and external Claude reconnection were not exercised during the switch.
+Mobile Google, email sign-in and external Claude reconnection were not exercised at cutover.
 
 ### Entry behavior, November 25
 
@@ -98,7 +108,7 @@ Daniel approved starting the tutor lesson sidebar collapsed and placing Close in
 
 **Additional recordings, November 20 release candidate.** The `codex/karaite-finkel` branch adds 110 Egyptian Karaite recordings by Hazan Rotem Cohen and 300 CRC teaching tracks by Cantor Josh Finkel as optional full recordings. Shermet remains the default for verse practice. Four Karaite tracks have unresolved passage boundaries. Twenty-two prepared Finkel clips with speech flags remain private. The 300 selected performances have tag-free public derivatives with identical decoded audio (`45f828e1`), totaling 189 MB in the existing private store. The legacy copies remain private. Explicit device saves last 14 days. Daniel closed the search for additional traditions after reviewing the listening options.
 
-- **Site:** https://beitmitzvah.centralreform.org (canonical; `BETTER_AUTH_URL` selects it). The other CRC hostnames redirect there. The intended main address, torah.centralreform.org, is not switched yet (cutover "T7", below).
+- **Site:** https://torah.centralreform.org is canonical. The previous host sends visitors to /home and public share cards to their matching images.
 - **Product name and state:** CRC Torah, in public beta since v2.0.0: "Beta" label in the header, `PUBLIC_INDEXING = true` in `src/lib/site/indexing.ts`. No real families have been invited; the pilot waits on Daniel ("I'll say when").
 - **November 20 production releases:** `c247ba7f` introduced the complete Shermet collection, `87005a17` set the faster teaching pace, and `3b50f002` completed the timing and speed-menu release. The combined tutor, learner and Guides release is live at `7ec26e38`. All 15 CI jobs passed and independent reviewers signed off. The last tag recorded is v2.2.0 (2026-10-28).
 - **What is in it:** public reading (Lein, Study, Learn to lein, the trope chart, print sheet), every signed-in person's shelf of readings, the student's assigned reading with Shermet and PocketTorah audio, Got it marks, tutor notes and lesson log, practice calendar and visibility, family honors and honoree links, the service course (Shabbat morning, evening and Havdalah; linked for students as "Learn the service"), base study guides for all 168 catalog keys, portion summaries, the per-student booklet, the admin's This week, Students, People, Guides and Settings, the portal MCP for staff, Maven intake, the music-card details sender, and guide export and import for other congregations.
@@ -111,7 +121,6 @@ Daniel approved starting the tutor lesson sidebar collapsed and placing Close in
 
 - **Study guides:** every catalog key has a published base guide, origin claude, not yet reviewed. Daniel marks guides reviewed as he reads them. The ones flagged as sensitive for his read: yom-kippur-mincha (Lev 18), achrei-mot, i-samuel-15 (Zachor), ezekiel-37, nasso, behar. Plan: `docs/superpowers/plans/2026-10-28-replacing-the-study-guide-booklet.md`.
 - **Another congregation's own copy:** `DEPLOYING.md`, the fork identity work, cantor recordings on copies and the full guide export are merged; see "Copies for other congregations" above. Plan: `docs/planning/2026-10-30-second-congregation-copy/PLAN.md`.
-- **torah.centralreform.org cutover (T7):** waits on CRC's firewall and SiteGround DNS. Then Daniel sets `BETTER_AUTH_URL`, rebuild, and check that beitmitzvah's `/sw.js` is the tombstone (runbook: `docs/archive/planning/2026-10-22-crc-torah-cutover/RUNBOOK.md`, section 4.3).
 
 ## Shipped 2026-11-16 and 17
 
@@ -130,7 +139,7 @@ Review: `docs/planning/2026-11-16-project-review/REPORT.md`. Decisions: `RULINGS
 ## Next, in order (REPORT section 6)
 
 1. Dead weight still to clear: one catalogue test in place of the 38 frozen migration tests, the source-grepping tests.
-2. Admin intake: one setup flow for a student instead of four places. Bulk invitation is not wanted now.
+2. Verify setup with staff in the pilot. The post-add action now opens the existing checklist.
 3. Structural simplification, one area per change (Daniel 2026-11-17: no fixed launch date, simplify now): C3 the hand-written validators, C5 the triplicated code and the note-save coordinator now that it serves notes only.
 4. The parts of C6 Daniel asked to have proposed in detail: open reference audio served openly, fewer confirm steps and replay receipts, the second-congregation plumbing (scope only).
 
@@ -141,10 +150,9 @@ Small known follow-ups:
 - The Tutors page's "Remove as a tutor" and the tutor hand-over leave `account_approver` live on the revoked grant, so a re-granted tutor cannot be designated an approver again (Low). Fix through a shared data helper.
 - Identifiers still spelled the British way (`practisedDays` on the wire, `since-practised` test id, a CSS class): rename when the files are next touched.
 - `rosterSheetId` and `tutorDraft` are still accepted by the settings schema so stored settings keep loading; `"student-import"` is still a signing purpose in `students/bindings.ts`. Nothing uses them.
-- Practice-history retention (ruling 14) runs: `vercel.json` calls `/api/internal/practice-calendar/sweep` daily at 11:43 UTC, which runs `practice-calendar/maintenance.ts` through `scheduler.ts`. Nothing left to wire.
+- Verify the next scheduled practice-history sweep in production. Do not force a live sweep for testing.
 - The music card keeps a ceremony's last names if every student leaves it; closing this needs a receiver change on centralreform.live.
 - An importing rabbi cannot yet remove an imported guide's credit once its text is replaced.
-- `DEPLOYING.md` (about line 240) still says `vercel.json` has two cron entries; there are three, and what the practice-history sweep answers on a fork with its variables unset has not been checked.
 - A "high" advisory in zod reaches the app through `@vercel/blob` and `@vercel/oidc`; the only offered fix is a breaking downgrade. Recheck when those packages update.
 
 ## Waiting on Daniel
@@ -153,26 +161,25 @@ Small known follow-ups:
 - How a child without their own email signs in (G9), once the number of such children is known.
 - The rest of the "Unclear, ask Daniel" list in `RULINGS.md` (items 3, 4, 5 and 7).
 - Whether everyday words (Shabbat, Torah, shofar, midrash) may appear in Latin letters in guides; the default meanwhile is yes, only quoted Hebrew is never romanised.
-- Sending the other congregation's starter prompt; the T7 DNS and firewall steps.
+- Sending the other congregation’s starter prompt.
 - GitHub support purge of the old commits that named a student (closed PR refs), from the 2026-10-21 history rewrite.
 - A look at the tutor's student page on a phone: its builder could not render it locally; CI's browser suites pass.
 
 ## Dated reminders
 
-- Before 2026-12-21: import the course text to production.
 - Neon cost: the check planned for about 2026-10-30 is not recorded as done. Pull the page-view counter if spend heads past $10 a month.
 
 ## Operational facts
 
 - **Deploy:** Vercel builds Production from main through the Git integration. CI (`.github/workflows/ci.yml`) runs on pull requests and by hand; the current practice is a `workflow_dispatch` run on the working branch, then a fast-forward of main to the green commit. A full run takes about 9 minutes. A deploy that breaks the live site is rolled back at once and fixed forward.
-- **Migrations:** production has 61 entries through `0061_private_pronouns`. The November 20 release applied and verified `0058_guide_web_release` first, then `0059` through `0061`. The preceding 57 ledger entries and 468 existing guide rows were preserved. Post-checks confirmed RLS, grants, indexes, and triggers. Apply future migrations using `scripts/db-migrate.mjs` with the owner connection before deploying code that depends on them (`DEPLOYING.md`, section 3.2).
+- **Migrations:** production is verified through 0069. The December 20 service-course text import used the existing 0043 tables.
 - **Database roles:** the app connects as the restricted runtime role; RLS is forced on tenant tables; nothing is granted to PUBLIC.
 - **Production flags (Vercel env), as last recorded:**
   - `PORTAL_MCP_ENABLED=true` (false and a redeploy turns every MCP and OAuth route off).
   - `PORTAL_NOTIFICATIONS_ENABLED` unset: notifications parked; only sign-in, invitation and the two account emails are sent.
   - `REFERENCE_AUDIO_STUDENT_RELEASE=true`, with `REFERENCE_AUDIO_CATALOG_SHA256` (ee39c3e1…) and `REFERENCE_AUDIO_SHORT_MANIFEST_SHA256` (f60823cb…) pinned. PocketTorah only; no Finkel variables.
   - `PORTAL_OFFLINE_ENABLED`: offline is on unless this is `false` (nothing records it being set); `false` and a redeploy serves the worker tombstone.
-  - `PORTAL_MUSIC_DETAILS_ENABLED`: whether it was switched on after migration 0057 is not recorded. Check before relying on music-card details (`docs/planning/2026-10-31-music-card-details/DECIDED.md`, release steps 3 and 4).
+  - `PORTAL_MUSIC_DETAILS_ENABLED=true` verified December 20. The music card preview is recorded above.
 - **Crons** (`vercel.json`): service-ecosystem drain 10:17 UTC, practice-history sweep 11:43 UTC, notifications run 14:05 UTC (sends nothing while parked).
 - **Firewall:** Vercel Firewall rate limit on `/api/public/`, 120 requests a minute per IP.
 - **Private Blob store** (iad1, Production only, OIDC): holds the private reference objects and the 168 Finkel objects, which stay until Daniel says otherwise.

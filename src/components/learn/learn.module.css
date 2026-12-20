@@ -64,6 +64,9 @@
 .practiceMelody { margin-inline-start: auto; color: var(--color-muted); font-size: var(--text-callout); font-weight: 600; }
 .practiceMelody + svg { margin-inline-start: -0.5rem; }
 .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.75rem; }
+.resourceGroups { display: grid; gap: 0.25rem; margin-top: 0.75rem; }
+.resourceGroups .links { margin-top: 0; }
+.links > span { flex-basis: 100%; color: var(--color-muted); font-size: var(--text-caption); font-weight: 700; }
 .links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .saved { margin-top: 0.75rem; color: var(--color-muted); font-size: 0.875rem; }
 .paths { display: grid; gap: 2.25rem; align-content: start; }

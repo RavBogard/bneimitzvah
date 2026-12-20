@@ -237,7 +237,7 @@ Never set these, in Vercel or anywhere the app runs: `DATABASE_MIGRATION_URL` an
 
 Leave all of these unset in a fork: `CHANT_BLOB_TOKEN`, `BEIT_MITZVAH_MUSIC_URL`, `BEIT_MITZVAH_SERVICE_TOKEN`, `PORTAL_MUSIC_DETAILS_ENABLED` (CRC's own music service), `PORTAL_OFFLINE_ENABLED` (unset means offline is on, but the offline worker and pack run only on CRC's own two origins, so in a fork they stay inert whatever it says; only `false` turns offline off), `CRC_COMPONENT_PAGE`, `BLOB_READ_WRITE_TOKEN` (used only on your own computer for section 9, never in Vercel Production).
 
-The two entries in `vercel.json` `crons` call internal routes for music and notifications. With the related variables unset both answer `503` and do nothing (verified locally), so Vercel's cron log shows a failed run each day. That is expected and harmless in a fork; tell the rabbi so it does not look like an outage.
+The three schedules in `vercel.json` cover music, practice history and notifications. The deployment-host exception is specific to CRC production. A fork's unrecognized deployment host is refused before any job runs. Configure and test your own authenticated scheduling policy before relying on scheduled delivery or retention. Never add the temporary deployment host as a sign-in alias.
 
 ## 8. Deploy and verify
 

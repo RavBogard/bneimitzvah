@@ -85,9 +85,11 @@ it("moves between the pages of Program, finds a student, and adds one in a sheet
   await capture(tab, "admin-roster-sheet", false);
   await safe(() => sheet(tab).getByRole("button", { name: "Save student", exact: true }).click());
   await ui(sheet(tab)).toBeHidden();
-  // 1.9 N14 (AD-02), this message's one wording check: three next steps, each a link.
-  await ui(tab.getByTestId("roster-added")).toHaveText("Added Synthetic. Next: choose a tutor, invite a parent, assign the reading");
-  for (const name of ["choose a tutor", "invite a parent", "assign the reading"]) await ui(tab.getByTestId("roster-added").getByRole("link", { name, exact: true })).toBeVisible();
+  // Adding a student stops at the existing setup checklist; it never suggests or sends an invitation automatically.
+  await ui(tab.getByTestId("roster-added")).toContainText("Added Synthetic.");
+  const setup = tab.getByTestId("roster-added").getByRole("link", { name: "Open student setup", exact: true });
+  await ui(setup).toHaveAttribute("href", /\/workspace\/admin\/students\/[^/]+\/reading\?part=setup$/);
+  await ui(tab.getByTestId("roster-added")).toContainText("does not send invitations");
   await ui(roster(tab).getByRole("listitem")).toHaveCount(3);
   // Edit opens the same sheet with the student's details; the student kind is a two-way choice.
   await safe(() => roster(tab).getByRole("button", { name: "Details for Synthetic Added", exact: true }).click());

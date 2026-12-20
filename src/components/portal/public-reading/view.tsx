@@ -62,7 +62,7 @@ import { Overview, Sources, useAddressBack, usePortionGuide } from "./week-home"
 import { LoadFailed, type ReadingRequest } from "./week-passage";
 import { useRefSource } from "./week-text";
 import { AllPortions, WeekArrows } from "./week-nav";
-import { portionAddress, portionBySlug, portionOf, ReadingTabs, ReadPanel, readingTabs, readSections, shownTab, TabPanel, useOpened, usePortionPlace } from "./reading-page";
+import { portionAddress, portionBySlug, portionOf, ReadingTabHelp, ReadingTabs, ReadPanel, readingTabs, readSections, shownTab, TabPanel, useOpened, usePortionPlace } from "./reading-page";
 
 export const displayRange = (ranges: readonly string[]) => ranges.join("; ").replace(/(\d)-(\d)/g, "$1–$2");
 const statusOf = (error: unknown) => error instanceof PortalRequestError ? error.status : 503;
@@ -344,7 +344,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
   const readList = useMemo(() => readSource ? readSections(readVerses, readAliyot, displayRange(readSource.passage.ranges)) : [], [readSource, readVerses, readAliyot]);
   const readRequest = useMemo<ReadingRequest | null>(() => {
     const at = linked !== null ? torahVerses[linked - 1] : undefined, section = sectionOfPick(effectivePick);
-    return shown?.kind === "torah" && (at || section) ? { seq, ...at ? { verse: at } : {}, ...section ? { section } : {} } : null;
+    return shown?.kind === "torah" && (at || section) ? { seq, ...at ? { verse: at, mode: "choose" as const } : {}, ...section ? { section, mode: "section" as const } : {} } : null;
   }, [seq, Boolean(shown)]); // eslint-disable-line react-hooks/exhaustive-deps
   const readWhole = readSource?.passage.kind === "haftarah" ? canonicalReadingRef(readSource.passage.ranges.join("; "), "haftarah")?.ref ?? null : null;
   const readKind = readSource?.passage.kind ?? "torah";
@@ -363,7 +363,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
       after={date ? <WeekArrows date={date} today={today} onWeek={toWeek} /> : undefined} sheetExtra={close => <AllPortions today={today} close={close} />}
       switcher={<PassageSwitch labels={sources.map(row => ({ label: row.label, kind: row.source.passage.kind }))} index={index} onIndex={toPassage} shown={shown ? displayRange(shown.ranges) : undefined} />} />
     {save.sheet}
-    {current && sources.length > 0 && <ReadingTabs tabs={tabs} tab={tab} onTab={toTab} />}
+    {current && sources.length > 0 && <><ReadingTabs tabs={tabs} tab={tab} onTab={toTab} /><ReadingTabHelp tab={tab} /></>}
     <ReadingBlock reserve={!week?.error && !(current && !sources.length)}>
     {week?.error && <div className="workspace-state" role="status"><h2>{week.error === 400 ? "That date isn’t available" : "The reading didn’t load"}</h2>
       <p>{week.error === 400 ? "Choose a Shabbat within the next few years, or go back to this week." : week.error === 429 ? RATE_LIMITED_MESSAGE : "Check your connection and try again."}</p>
@@ -382,7 +382,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
             : !ready || !readSource ? <p role="status">Loading the reading…</p>
               : <ReadPanel key={`${current.date}|${readKind}|${division}`} kind={readKind} storeDate={readKind === "torah" ? current.date : null} readingDate={current.date} scope={`week:${current.date}:${readKind}`}
                 whole={readWhole} source={readSource} allVerses={readVerses} sections={readList} request={readRequest} picker={readPicker}
-                initialPassage={readKind === "torah" ? saveReturn.choose ? saveReturn.choose.join("; ") : linkedPassage : null} onChosen={() => { setLinked(null); setPick("full"); }} onPassage={setChosenPassage}
+                initialPassage={readKind === "torah" ? saveReturn.choose ? saveReturn.choose.join("; ") : linkedPassage : null} onChosen={() => { setLinked(null); setPick("full"); }} onSectionShown={n => { if (division === "full") { setLinked(null); setPick(pickOfSection("full", n)); } }} onPassage={setChosenPassage}
                 linkFor={readLink} saveButton={(ranges, line) => <SaveSelectionButton save={save} passage={{ title, label: line, kind: readKind, ranges, date: current.date }} onSaved={() => {}} back={back.forSave(ranges)} offer={back.choiceOffer} />}
                 commentaries={ref => <RefStudy passage={ref} kind={readKind} date={current.date} />}
                 {...readKind === "torah" && place ? { starredRefs: guide.starredRefs, starred: guide.starred } : {}} />}
@@ -510,7 +510,7 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
         : <>{readingDate ? <time dateTime={readingDate}>{longDate(readingDate)}</time> : "Any reading"} · {passages.map((row, at) => <span key={at}>{at > 0 && " · "}<bdi dir="ltr">{displayRange([row.ref])}</bdi></span>)}</>}
       switcher={<PassageSwitch labels={passages.map(row => ({ label: row.label, kind: row.kind }))} index={index} onIndex={toPassage} shown={passages[index] ? displayRange([passages[index].ref]) : undefined} />} />
     {save.sheet}
-    {sources.length > 0 && <ReadingTabs tabs={tabs} tab={tab} onTab={toTab} />}
+    {sources.length > 0 && <><ReadingTabs tabs={tabs} tab={tab} onTab={toTab} /><ReadingTabHelp tab={tab} /></>}
     <ReadingBlock reserve={!loaded?.error}>
     {loaded?.error && <div className="workspace-state" role="status"><h2>{loaded.error === 400 ? "That reading isn’t available" : "The reading didn’t load"}</h2>
       <p>{loaded.error === 400 ? "Choose another reading, or go back to this week." : loaded.error === 429 ? RATE_LIMITED_MESSAGE : "Check your connection and try again."}</p>

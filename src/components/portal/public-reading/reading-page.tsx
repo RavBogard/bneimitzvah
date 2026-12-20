@@ -24,6 +24,12 @@ import styles from "./week-home.module.css";
  * pointed Hebrew with English; Chant is the reader with trope colors, recordings, the tikkun and practice. The tab is in the address (`step=`).
  */
 export const TAB_LABELS: Readonly<Record<ReadTab, string>> = Object.freeze({ overview: "Overview", sources: "Sources", read: "Read", chant: "Chant" });
+const TAB_HELP: Readonly<Record<ReadTab, string>> = Object.freeze({
+  overview: "Start with the story, then explore each section, or aliyah.",
+  sources: "Browse the guide’s picks or explore all sources by verse.",
+  read: "Tap a Hebrew word for help or the book beside a verse for commentary.",
+  chant: "Try “Hear verse” when available.",
+});
 export const TABS_LABEL = "Reading";
 const tabId = (tab: ReadTab) => `reading-tab-${tab}`, panelId = (tab: ReadTab) => `reading-panel-${tab}`;
 
@@ -47,6 +53,11 @@ export function ReadingTabs({ tabs, tab, onTab }: { tabs: readonly ReadTab[]; ta
     {tabs.map(row => <button key={row} type="button" role="tab" id={tabId(row)} aria-controls={panelId(row)} aria-selected={row === tab} tabIndex={row === tab ? 0 : -1}
       className={styles.tab} data-testid={`reading-tab-${row}`} onClick={() => onTab(row)}>{TAB_LABELS[row]}</button>)}
   </div>;
+}
+
+/** One quiet orientation line makes the four reading modes legible without an onboarding layer. */
+export function ReadingTabHelp({ tab }: { tab: ReadTab }) {
+  return <p className={styles.tabHelp} data-tab={tab} data-testid="reading-tab-help">{TAB_HELP[tab]}</p>;
 }
 
 /** One tab's panel; Overview, Sources and Read carry the weekly home's mark, so they print as the light page (week-scheme.css). `keep`: once opened it stays drawn (hidden) while another tab is shown, so a chosen verse or an open source survives a look elsewhere. */

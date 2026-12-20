@@ -74,7 +74,7 @@ async function measure(page: Page, address: string, aliyot = false) {
   await watchShifts(page);
   await mock(page, LATENCY, aliyot);
   await page.goto(address);
-  await expect(page.locator(".study-verses [data-verse-ref], [data-week-choose] [data-verse-ref]").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".study-verses [data-verse-ref], [data-week-choose] [data-verse-ref], [data-week-verses] [data-verse-ref]").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Save this reading", exact: true })).toBeAttached({ timeout: 30_000 });
   await page.waitForTimeout(2000);
   const shifts = await page.evaluate(() => (window as unknown as { __shifts: Shift[] }).__shifts);
@@ -116,7 +116,8 @@ test("/read on Read does not jump while the week, the reading and the text arriv
 for (const [name, address] of [["Chant", "/read?step=chant"], ["Read", "/read?step=read"]]) {
   test(`/read with the aliyah chips in ${name} does not jump while the week, the aliyot, the reading and the text arrive (CLS below 0.1 at 4x CPU)`, async ({ page }) => {
     const { shifts, value } = await measure(page, address, true);
-    await expect(page.getByRole("tablist", { name: name === "Chant" ? "Reading sections" : "Aliyot" })).toBeVisible();
+    if (name === "Chant") await expect(page.getByRole("tablist", { name: "Reading sections" })).toBeVisible();
+    else await expect(page.getByTestId("week-section-navigation")).toBeVisible();
     console.log(`CLS with chips in ${name}:`, value.toFixed(4));
     expect(value, JSON.stringify(shifts)).toBeLessThan(0.1);
   });
@@ -136,6 +137,7 @@ test("at a 200% root font on a Pixel 7 the reading, its Find a reading field and
     expect(control && control.x >= 0 && control.x + control.width <= size.view, `${name} is inside the screen`).toBe(true);
   }
   await page.getByTestId("reading-tab-read").click();
+  await page.getByTestId("week-change-verses").click();
   await expect(page.locator("[data-week-choose] [data-verse-ref]").first()).toBeVisible();
   size = await fits(); expect(size.scroll, "Read").toBeLessThanOrEqual(size.view);
   // Find a reading and the way to the index are in the Change sheet.

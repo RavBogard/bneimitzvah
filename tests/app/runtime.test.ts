@@ -8,7 +8,8 @@ import { authFixture } from "./auth-stack-helper";
 import * as schema from "../../src/server/db/index";
 import { loadRuntimeConfig } from "../../src/server/runtime/config";
 import { RuntimeUnavailable } from "../../src/server/runtime/errors";
-import { composeRuntime, createRuntimeScope } from "../../src/server/runtime/composition";
+import { composeRuntime, createRuntimeScope, type HttpRuntime } from "../../src/server/runtime/composition";
+import { createHttpDispatcher } from "../../src/server/http/dispatch";
 import { createPersistentReadingCache } from "../../src/server/data/reading-cache";
 import { createHebcalReader, hebcalRequest, ReadingUnavailable } from "../../src/lib/readings/proposals";
 import { TANAKH_VERSE_COUNTS } from "../../src/lib/readings/catalog";
@@ -52,9 +53,57 @@ test("private configuration rejects aliases, environment contradictions, operato
   for (const change of invalid) expect(await safeUnavailable(() => loadRuntimeConfig({ ...base, ...change }))).toBe(true);
   const production = loadRuntimeConfig({ ...base, PORTAL_ENVIRONMENT: "production", PORTAL_DEPLOYMENT: "production", VERCEL_ENV: "production", NODE_ENV: "production", BETTER_AUTH_URL: "https://bneimitzvah.centralreform.org" });
   expect(production.deployment).toEqual({ environment: "production", deployment: "production" });
+  expect(production.cronOrigin).toBeUndefined();
   const preview = loadRuntimeConfig({ ...base, PORTAL_ENVIRONMENT: "preview", VERCEL_ENV: "preview", BETTER_AUTH_URL: "https://one-exact-preview.example.test" });
   expect(preview.origin).toBe("https://one-exact-preview.example.test");
   expect(Object.isFrozen(preview)).toBe(true);
+});
+
+test("only CRC production's exact Vercel deployment host can resolve the approved cron GETs", async () => {
+  const f = await authFixture(); clients.push(f);
+  const db = drizzle(f.client, { schema });
+  const config = loadRuntimeConfig({ ...env(), PORTAL_ENVIRONMENT: "production", PORTAL_DEPLOYMENT: "production", VERCEL_ENV: "production", NODE_ENV: "production",
+    BETTER_AUTH_URL: "https://torah.centralreform.org", VERCEL_URL: "bneimitzvah-production-123.vercel.app", CRON_SECRET: randomBytes(32).toString("base64url") });
+  expect(config.cronOrigin).toBe("https://bneimitzvah-production-123.vercel.app");
+  const runtime = composeRuntime(config, db, async () => { throw new Error("No external requests permitted"); });
+  const dispatch = createHttpDispatcher(async action => action(runtime));
+  const notifications = { cron: vi.fn(async () => ({ sent: 0 })) }, practiceSweep = { cron: vi.fn(async () => ({ processed: 0 })) }, serviceScheduler = { authorize: vi.fn(), drain: vi.fn(async () => ({ attempted: 0, completed: 0 })) };
+  const inertDispatch = createHttpDispatcher(async action => action({ origin: config.origin, resolveHost: runtime.resolveHost, notifications, practiceSweep, serviceScheduler } as unknown as HttpRuntime));
+  const valid = (path: string, headers: Record<string, string> = {}) => runtime.resolveHost({ url: `${config.cronOrigin}${path}`, headers: new Headers(headers), method: "GET" } as Parameters<typeof runtime.resolveHost>[0]);
+  for (const path of ["/api/internal/service-ecosystem/drain", "/api/internal/notifications/run", "/api/internal/practice-calendar/sweep"]) {
+    expect((await valid(path, { host: "bneimitzvah-production-123.vercel.app", "x-forwarded-host": "bneimitzvah-production-123.vercel.app", "x-forwarded-proto": "https", "x-forwarded-port": "443" })).tenantId).toBe("crc");
+  }
+  for (const request of [
+    () => valid("/api/internal/notifications/run?x=1"),
+    () => valid("/api/internal/other"),
+    () => valid("/api/internal/notifications/run", { host: "torah.centralreform.org" }),
+  ]) await expect(request()).rejects.toMatchObject({ status: 404 });
+  // Deployment-host transport is not authorization: the normal scheduler boundary still rejects bad bearer and cookies.
+  const cronUrl = `${config.cronOrigin}/api/internal/notifications/run`;
+  const musicUrl = `${config.cronOrigin}/api/internal/service-ecosystem/drain`;
+  expect((await dispatch(new Request(cronUrl, { headers: { authorization: `Bearer ${"x".repeat(43)}` } }))).status).toBe(401);
+  expect((await dispatch(new Request(cronUrl, { headers: { authorization: `Bearer ${config.serviceCronSecret}`, cookie: "a=b" } }))).status).toBe(403);
+  expect((await dispatch(new Request(musicUrl, { headers: { authorization: `Bearer ${"x".repeat(43)}` } }))).status).toBe(401);
+  expect((await dispatch(new Request(musicUrl, { headers: { authorization: `Bearer ${config.serviceCronSecret}`, cookie: "a=b" } }))).status).toBe(403);
+  expect((await inertDispatch(new Request(cronUrl, { headers: { authorization: `Bearer ${config.serviceCronSecret}` } }))).status).toBe(200);
+  expect(notifications.cron).toHaveBeenCalledOnce();
+  expect((await inertDispatch(new Request(`${config.cronOrigin}/api/internal/practice-calendar/sweep`, { headers: { authorization: `Bearer ${config.serviceCronSecret}` } }))).status).toBe(200);
+  expect(practiceSweep.cron).toHaveBeenCalledOnce();
+  expect((await inertDispatch(new Request("https://unrecognized-production.vercel.app/api/internal/service-ecosystem/drain", { headers: { authorization: `Bearer ${config.serviceCronSecret}` } }))).status).toBe(404);
+  expect((await inertDispatch(new Request(musicUrl, { headers: { authorization: `Bearer ${config.serviceCronSecret}`, host: "unrecognized-production.vercel.app" } }))).status).toBe(404);
+  expect(serviceScheduler.authorize).not.toHaveBeenCalled(); expect(serviceScheduler.drain).not.toHaveBeenCalled();
+  expect((await inertDispatch(new Request(musicUrl, { headers: { authorization: `Bearer ${config.serviceCronSecret}` } }))).status).toBe(200);
+  expect(serviceScheduler.authorize).toHaveBeenCalledOnce(); expect(serviceScheduler.drain).toHaveBeenCalledOnce();
+  expect((await inertDispatch(new Request(`${cronUrl}?unexpected=1`, { headers: { authorization: `Bearer ${config.serviceCronSecret}` } }))).status).toBe(404);
+  expect((await inertDispatch(new Request(cronUrl, { method: "POST", headers: { authorization: `Bearer ${config.serviceCronSecret}` } }))).status).toBe(405);
+  const preview = loadRuntimeConfig({ ...env(), PORTAL_ENVIRONMENT: "preview", PORTAL_DEPLOYMENT: "synthetic-runtime", VERCEL_ENV: "preview", BETTER_AUTH_URL: "https://one-exact-preview.example.test", VERCEL_URL: "bneimitzvah-production-123.vercel.app" });
+  expect(preview.cronOrigin).toBeUndefined();
+  for (const deploymentUrl of ["bneimitzvah-production-123.vercel.app.evil.invalid", "bneimitzvah-production-123.vercel.app:443", "https://bneimitzvah-production-123.vercel.app", "BNEIMITZVAH-production-123.vercel.app"]) {
+    expect(loadRuntimeConfig({ ...env(), PORTAL_ENVIRONMENT: "production", PORTAL_DEPLOYMENT: "production", VERCEL_ENV: "production", NODE_ENV: "production", BETTER_AUTH_URL: "https://torah.centralreform.org", VERCEL_URL: deploymentUrl }).cronOrigin, deploymentUrl).toBeUndefined();
+  }
+  const fork = loadRuntimeConfig({ ...env(), PORTAL_ENVIRONMENT: "production", PORTAL_DEPLOYMENT: "production", VERCEL_ENV: "production", NODE_ENV: "production",
+    BETTER_AUTH_URL: "https://bneimitzvah.example.test", CANONICAL_ORIGIN: "https://bneimitzvah.example.test", CONGREGATION_NAME: "Example", VERCEL_URL: "fork-production-123.vercel.app" });
+  expect(fork.cronOrigin).toBeUndefined();
 });
 
 test("production selects exactly one configured CRC origin and rejects sibling aliases or preview reuse", async () => {

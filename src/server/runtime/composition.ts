@@ -102,6 +102,20 @@ import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import { RuntimeUnavailable } from "./errors";
 import { AccessDenied } from "../access/errors";
 
+const SCHEDULED_CRON_PATHS = new Set(["/api/internal/service-ecosystem/drain", "/api/internal/notifications/run", "/api/internal/practice-calendar/sweep"]);
+/** Vercel Cron's deployment host is transport-only, never a tenant or browser authority. */
+function isTrustedScheduledCronRequest(request: AccessRequest, cronOrigin: string | undefined) {
+  if (!cronOrigin || (request as { method?: unknown }).method !== "GET") return false;
+  try {
+    const expected = new URL(cronOrigin), url = new URL(request.url);
+    if (url.origin !== expected.origin || url.username || url.password || url.search || !SCHEDULED_CRON_PATHS.has(url.pathname)) return false;
+    const sameAuthority = (value: string | null) => value === null || value.toLowerCase() === expected.host;
+    if (!sameAuthority(request.headers.get("host")) || !sameAuthority(request.headers.get("x-forwarded-host"))) return false;
+    const proto = request.headers.get("x-forwarded-proto"), port = request.headers.get("x-forwarded-port");
+    return (proto === null || proto === "https") && (port === null || port === "443");
+  } catch { return false; }
+}
+
 const purposeSecret = (config: RuntimeConfig, purpose: string) => createHmac("sha256", config.authSecret)
   .update(`crc-portal:v1:${config.deployment.environment}:${config.deployment.deployment}:${config.origin}:${purpose}`).digest("base64url");
 
@@ -320,7 +334,11 @@ export function composeRuntime<Q extends PgQueryResultHKT>(config: RuntimeConfig
   const googleChallenges = once("googleChallenges", () => createGoogleChallenges({ db, origin: config.origin, secret: purposeSecret(config, "google-challenges") }));
   // An eventual auth handler must resolve the request host BEFORE invoking auth.
   const resolveHost = async (request: AccessRequest, frame: HostFrame = "incoming") => {
-    const resolved = await resolveTenantHost(db, request, config.deployment, frame, hosts);
+    const scheduledCron = isTrustedScheduledCronRequest(request, config.cronOrigin);
+    // The external deployment hostname is transport-only: resolve the configured canonical CRC authority rather than
+    // adding that deployment hostname to the tenant directory or to any browser/auth trusted-origin list.
+    const hostRequest = scheduledCron ? { url: config.origin, headers: new Headers() } : request;
+    const resolved = await resolveTenantHost(db, hostRequest, config.deployment, scheduledCron ? "configured" : frame, hosts);
     if (resolved.origin !== config.origin) throw new RuntimeUnavailable();
     return resolved;
   };

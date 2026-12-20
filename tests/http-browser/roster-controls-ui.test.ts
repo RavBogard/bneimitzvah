@@ -133,7 +133,7 @@ it("creates adults without parent contact, requires the contact for each kind an
   const contact = { firstName: "Synthetic", lastName: "AdultContact", ceremonyDate: "2027-01-02", studentKind: "adult", parentEmail: null, ownEmail: "synthetic-adult@example.test" };
   expect((await api(tab, "/api/admin/students", { student: { ...contact, ownEmail: null } })).status).toBe(403);
   await safe(() => tab.getByLabel("Student email", { exact: true }).fill(contact.ownEmail)); await capture(tab, "roster-adult-contact-desktop");
-  await click(tab, "Save student"); await ui(tab.getByTestId("roster-added").locator('a[href$="/access"]')).toBeVisible();
+  await click(tab, "Save student"); const setup = tab.getByTestId("roster-added").getByRole("link", { name: "Open student setup", exact: true }); await ui(setup).toHaveAttribute("href", /\/workspace\/admin\/students\/[^/]+\/reading\?part=setup$/); await ui(tab.getByTestId("roster-added")).toContainText("does not send invitations");
   let row = (await api(tab, "/api/admin/students")).data.students.find((row: { lastName: string }) => row.lastName === contact.lastName);
   expect(row.serviceSlot === "unknown" && row.studentKind === "adult" && row.parentEmail === null && row.ownEmail === contact.ownEmail).toBe(true);
   const originalRevision = row.revision;

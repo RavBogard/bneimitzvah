@@ -103,6 +103,7 @@ test("Sources in dark mode: card text, Hebrew, muted lines, links, chips and the
 
 test("Reading in dark mode: the Hebrew is at least 7:1 while choosing, on the chosen verse and once chosen; verse numbers and English stay readable", async ({ page }) => {
   await open(page, "read");
+  await page.getByTestId("week-change-verses").click();
   const row = (ref: string) => page.locator(`[data-week-choose] [data-verse-ref="${ref}"]`).first();
   await atLeast(row("Genesis 18:2").locator("[data-hebrew-ref], [lang='he']").first(), 7, "Hebrew while choosing");
   await row("Genesis 18:3").click();
