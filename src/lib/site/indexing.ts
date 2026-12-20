@@ -32,6 +32,6 @@ type RobotsTxt = { rules: { userAgent: string; allow?: string[]; disallow: strin
 export function robotsTxt(origin: string | null, indexing: boolean = PUBLIC_INDEXING): RobotsTxt {
   if (!indexing) return { rules: { userAgent: "*", disallow: "/" } };
   const canonicalTorah = origin === "https://torah.centralreform.org";
-  const rules = { userAgent: "*", allow: [...INDEXABLE_PATHS, ...(canonicalTorah ? ["/$", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"] : [])], disallow: "/" };
+  const rules = { userAgent: "*", allow: [...INDEXABLE_PATHS, ...(canonicalTorah ? ["/$", "/home$", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"] : [])], disallow: "/" };
   return origin ? { rules, sitemap: `${origin}/sitemap.xml` } : { rules };
 }

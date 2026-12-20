@@ -19,7 +19,7 @@ afterEach(() => { forgetPublicProductName(); vi.doUnmock("../../src/server/publi
 const ORIGIN = CANONICAL_ORIGINS[1];
 // The four public routes of 2026-10-26, and /readings (Readings for everyone, Area B), the index of every reading.
 const THE_THREE = ["/read", "/learn", "/trope-chart", "/about", "/readings"];
-const TORAH_ROBOTS = [...THE_THREE, "/$", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"];
+const TORAH_ROBOTS = [...THE_THREE, "/$", "/home$", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"];
 
 test("the indexing switch ships on (Daniel, 2026-10-26) and names exactly the public routes", () => {
   expect(PUBLIC_INDEXING).toBe(true);
