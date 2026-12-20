@@ -37,7 +37,9 @@ test("translation is click-only, sends a citation, handles service responses, an
   const translate = page.getByRole("button", { name: "Translate with AI" });
   await expect(translate).toBeVisible();
   expect(requests).toHaveLength(0);
-  await translate.click(); await translate.click();
+  // Dispatch both taps in the same turn: the second must be rejected by the in-flight ref,
+  // rather than Playwright waiting for a now-disabled button.
+  await translate.evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
   await expect.poll(() => requests.length).toBe(1);
   release();
   await expect(page.getByLabel("AI translation")).toContainText("Synthetic AI wording.");
