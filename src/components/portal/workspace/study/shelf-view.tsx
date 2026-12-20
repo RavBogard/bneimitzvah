@@ -6,6 +6,7 @@ import { BilingualEntry, CommentaryEntry, commentHebrew, Runs } from "./commenta
 import { fetchShelf, fetchSourceText, type ShelfView as ShelfAnswer, type SourceTextAnswer } from "./shelf-api";
 import { licenseLabel } from "../../../../lib/readings/edition-credit";
 import styles from "./commentary.module.css";
+import { AiTranslation } from "./ai-translation";
 
 /** One linked text, opened in place: its segments (three lines, then More; Hebrew in place), then its credit. */
 /**
@@ -30,6 +31,7 @@ export function SourceText({ reference, language, bilingual = false, translation
   if (!current.value) return current.status === 404 ? <p className={styles.status}>{onSefaria}</p>
     : <p className={styles.status} role="status">This text isn’t available right now. <button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button> {onSefaria}</p>;
   const { segments, editions, sefariaUrl } = current.value;
+  const hebrewEdition = editions.find(edition => edition.language === "he"), canTranslate = Boolean(hebrewEdition && ["Public Domain", "PD", "CC0"].includes(hebrewEdition.license));
   if (bilingual) {
     // Claude's translation is of the whole citation: all of Sefaria's Hebrew, then the translation, under one More.
     const hebrew = translation && segments.map(commentHebrew).filter(Boolean).map((node, index) => <Fragment key={index}>{index > 0 && " "}{node}</Fragment>);
@@ -46,7 +48,7 @@ export function SourceText({ reference, language, bilingual = false, translation
     </div>;
   }
   return <div className={styles.sourceText}>
-    {segments.map((segment, index) => <CommentaryEntry key={index} comment={segment} words={[]} verseRef={reference} language={language} englishTag />)}
+    {segments.map((segment, index) => <Fragment key={index}><CommentaryEntry comment={segment} words={[]} verseRef={reference} language={language} englishTag />{!segment.english && hebrewEdition && <AiTranslation request={{ ref: reference, index, edition: hebrewEdition.title }} eligible={canTranslate} />}</Fragment>)}
     <p className={styles.compareCredit}>
       {[...editions].sort((a, b) => Number(b.language === "en") - Number(a.language === "en")).map(edition => <span key={edition.language} className={styles.creditLine}>{edition.language === "he" ? "Hebrew" : "English"}: <a href={edition.url} target="_blank" rel="noopener noreferrer">{edition.credit}</a></span>)}
       <a className={styles.creditLine} href={sefariaUrl} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{reference}</bdi> on Sefaria</a>
