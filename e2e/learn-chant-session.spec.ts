@@ -18,14 +18,15 @@ test("the beginner route leaves each solo attempt silent and completes without c
   await expect(page.getByText("The recording is off.", { exact: false })).toBeVisible();
 
   await page.getByRole("button", { name: "Hear the reader", exact: true }).click();
-  await expect.poll(() => plays(page)).toBeGreaterThan(0);
+  // Each requested recording first primes a silent clip, then plays the reader; wait for the pair so the baseline is not captured mid-request.
+  await expect.poll(() => plays(page)).toBe(2);
   const heard = await plays(page);
 
   const repair = page.getByTestId("chant-repair");
   await repair.locator("summary").click();
   const wordReplay = repair.getByTestId("play-tile").first();
   await wordReplay.click();
-  await expect.poll(() => plays(page)).toBeGreaterThan(heard);
+  await expect.poll(() => plays(page)).toBe(heard + 2);
   const repaired = await plays(page);
 
   // Move through the remaining guided steps without letting a transition play the reader.
