@@ -93,7 +93,7 @@ export function parseShelfLinks(value: unknown, requested: string): ShelfAnswer 
     groups.push({ key: definition.key, label: shelfGroupLabel(definition.key), count: members.reduce((sum, work) => sum + work.links.length, 0), works: members.map(work => {
       const items = itemsOf(work.links);
       return Object.freeze({ title: work.title, heTitle: work.heTitle, dates: work.dates, category: work.category, curated: Number.isFinite(work.rank),
-        items: Object.freeze(items.slice(0, SHELF_LIMITS.itemsPerWork)), more: Math.max(0, items.length - SHELF_LIMITS.itemsPerWork) });
+        items: Object.freeze(items), more: 0 });
     }) });
   }
   // Bounded: at most 400 works and 384 KiB, giving up the least prominent works first (the end of the last group).

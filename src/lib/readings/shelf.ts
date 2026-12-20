@@ -11,7 +11,8 @@ export type ShelfWork = Readonly<{ title: string; heTitle: string | null; dates:
   items: readonly ShelfItem[]; more: number }>;
 export type ShelfGroup = Readonly<{ key: ShelfGroupKey; label: string; count: number; works: readonly ShelfWork[] }>;
 export type ShelfAnswer = Readonly<{ verse: string; sefariaUrl: string; groups: readonly ShelfGroup[] }>;
-export const SHELF_LIMITS = Object.freeze({ itemsPerWork: 50, works: 400, responseBytes: 384 * 1024, segments: 1000, title: 256, category: 128, ref: 512 });
+/** Every validated upstream link can be retained when the bounded public response permits it. The reader pages these locally; this is not a display cap. */
+export const SHELF_LIMITS = Object.freeze({ itemsPerWork: 4096, works: 400, responseBytes: 384 * 1024, segments: 1000, title: 256, category: 128, ref: 512 });
 
 type GroupDefinition = Readonly<{ key: ShelfGroupKey; label: string; categories: readonly string[] | null; curated: Readonly<{ torah: readonly string[]; neviim: readonly string[] }> }>;
 const both = (names: readonly string[]) => Object.freeze({ torah: Object.freeze([...names]), neviim: Object.freeze([...names]) });

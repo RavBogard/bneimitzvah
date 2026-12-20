@@ -62,10 +62,10 @@ test("the shelf keeps a display-only collective title with an ASCII edge space",
   expect(work).toMatchObject({ title: "Kitzur Ba'al HaTurim", heTitle: "קיצור בעל הטורים" });
 });
 
-test("caps: 50 items a work with the rest counted, 400 works, 384 KiB", () => {
+test("keeps every validated citation for one work, while bounding works and response bytes", () => {
   const many = Array.from({ length: 60 }, (_, i) => linkRow({ index: "Synthetic Many", category: "Midrash", ref: `Synthetic Many ${i + 1}:1` }));
-  expect(parseShelfLinks(many, verse).groups[0].works[0]).toMatchObject({ more: 10 });
-  expect(parseShelfLinks(many, verse).groups[0].works[0].items).toHaveLength(SHELF_LIMITS.itemsPerWork);
+  expect(parseShelfLinks(many, verse).groups[0].works[0]).toMatchObject({ more: 0 });
+  expect(parseShelfLinks(many, verse).groups[0].works[0].items).toHaveLength(60);
   const works = Array.from({ length: 500 }, (_, i) => linkRow({ index: `Synthetic Work ${i + 1}`, category: "Chasidut", ref: `Synthetic Work ${i + 1} 1` }));
   const capped = parseShelfLinks(works, verse);
   expect(capped.groups.reduce((sum, group) => sum + group.works.length, 0)).toBe(SHELF_LIMITS.works);
@@ -73,6 +73,13 @@ test("caps: 50 items a work with the rest counted, 400 works, 384 KiB", () => {
   const bounded = parseShelfLinks(heavy, verse);
   expect(new TextEncoder().encode(JSON.stringify(bounded)).byteLength).toBeLessThanOrEqual(SHELF_LIMITS.responseBytes);
   expect(bounded.groups[0].works.length).toBeGreaterThan(0);
+});
+
+test("retains a dense linked work so the reader can page all of its citations", () => {
+  const dense = Array.from({ length: 216 }, (_, i) => linkRow({ index: "Midrash Sekhel Tov", title: "Midrash Sekhel Tov", category: "Midrash", ref: `Midrash Sekhel Tov on Exodus ${i + 1}:1`, anchor: "Exodus 12:20" }));
+  const work = parseShelfLinks(dense, "Exodus 12:20").groups[0]!.works[0]!;
+  expect(work.items).toHaveLength(216);
+  expect(work.more).toBe(0);
 });
 
 test("hostile rows are refused one by one; a body where none was asked for, or too many rows, refuses the answer", () => {
