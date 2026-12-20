@@ -463,6 +463,29 @@ test("Explore all focuses a verse, finds a work across the reading, and opens it
   await expect(page.getByRole("group", { name: "Verses matching this source" }).getByRole("button").first()).toBeVisible();
   await page.getByRole("group", { name: "Verses matching this source" }).getByRole("button").first().click();
   await page.getByRole("button", { name: /Rashi.*1 citation/ }).click();
+  await page.getByRole("button", { name: /Find this work/ }).click();
+  await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("button", { name: /Rashi on Genesis/ }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("Explore all pages a dense work through its last citation without preloading source text", async ({ page }) => {
+  await mock(page, fullerGuide);
+  let sourceRequests = 0;
+  page.on("request", request => { if (new URL(request.url()).pathname === "/api/public/source") sourceRequests++; });
+  await page.route("**/api/public/related?*", route => {
+    const verse = new URL(route.request().url()).searchParams.get("verse")!;
+    const items = Array.from({ length: 216 }, (_, at) => ({ ref: `Rashi on ${verse}:${at + 1}`, segments: 1 }));
+    return route.fulfill(reply({ verse, sefariaUrl: shelfSefariaUrl(verse), productName: "Synthetic Portal", groups: [{ key: "commentary", label: "Commentary", count: 216, works: [{ title: "Rashi", heTitle: "רש״י", dates: null, category: "Commentary", curated: true, items, more: 0 }] }] }));
+  });
+  await page.goto(`${week}&step=sources`);
+  await page.getByRole("button", { name: "Explore all" }).click();
+  await page.getByRole("button", { name: /Rashi.*216 citations/ }).click();
+  await expect(page.getByRole("button", { name: /Rashi on Genesis.*:1$/ }).first()).toBeVisible();
+  expect(sourceRequests).toBe(0);
+  await page.getByRole("button", { name: "Show all 216 citations" }).click();
+  await expect(page.getByRole("button", { name: /Rashi on Genesis.*:216$/ })).toBeVisible();
+  expect(sourceRequests).toBe(0);
+  await page.getByRole("button", { name: /Rashi on Genesis.*:216$/ }).click();
+  await expect.poll(() => sourceRequests).toBe(1);
 });
