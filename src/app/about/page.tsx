@@ -8,13 +8,19 @@ import { REFERENCE_ATTRIBUTION } from "../../lib/reference-audio/contract";
 import { pageTitle } from "../../lib/site/product-name";
 import { resolveIdentity } from "../../lib/site/identity";
 import { publicRobots } from "../../lib/site/indexing";
-import { publicMetadataBase } from "../../lib/site/origin";
+import { shareMetadata } from "../../lib/site/origin";
 import { readPublicProductName } from "../../server/public-site/names";
 import styles from "./about.module.css";
 
 export const revalidate = 3600;
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: pageTitle(await readPublicProductName(), "About"), metadataBase: publicMetadataBase(), referrer: "no-referrer", robots: publicRobots() };
+  const siteName = await readPublicProductName();
+  const title = pageTitle(siteName, "About");
+  const description = "Meet the congregation and explore the people, texts and recordings behind the readings.";
+  return {
+    ...shareMetadata(siteName, title, description), referrer: "no-referrer" as const,
+    robots: publicRobots(),
+  };
 }
 
 const CONGREGATION = "https://www.centralreform.org/";

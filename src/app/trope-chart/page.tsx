@@ -9,13 +9,19 @@ import styles from "./chart.module.css";
 import { pageTitle } from "../../lib/site/product-name";
 import { publicRobots } from "../../lib/site/indexing";
 import { readPublicProductName } from "../../server/public-site/names";
-import { publicMetadataBase } from "../../lib/site/origin";
+import { shareMetadata } from "../../lib/site/origin";
 import { SiteBar } from "../../components/site/site-bar";
 import { resolveIdentity } from "../../lib/site/identity";
 
 export const revalidate = 3600;
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: pageTitle(await readPublicProductName(), "Trope chart"), metadataBase: publicMetadataBase(), referrer: "no-referrer", robots: publicRobots() };
+  const siteName = await readPublicProductName();
+  const title = pageTitle(siteName, "Trope chart");
+  const description = "Find the marks, melodies and phrase families for chanting Torah and haftarah.";
+  return {
+    ...shareMetadata(siteName, title, description), referrer: "no-referrer" as const,
+    robots: publicRobots(),
+  };
 }
 /** T3 P4-1: the signs of the poetic books sit in their own closed section, since no Torah or haftarah reading uses them. */
 const POETIC_SIGNS: readonly string[] = ["ole", "dehi", "iluy", "atnach-hafukh"];

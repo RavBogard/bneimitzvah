@@ -4,15 +4,16 @@ import { ProductNameScope } from "../../components/portal/public-reading/product
 import { pageTitle } from "../../lib/site/product-name";
 import { publicRobots } from "../../lib/site/indexing";
 import { readPublicProductName } from "../../server/public-site/names";
-import { publicMetadataBase } from "../../lib/site/origin";
+import { shareMetadata } from "../../lib/site/origin";
 
 // Open to anyone, like /read. A static shell: the browser asks for the calendar, so the CDN serves this page itself and it regenerates hourly.
 export const revalidate = 3600;
 export async function generateMetadata(): Promise<Metadata> {
+  const siteName = await readPublicProductName();
+  const title = pageTitle(siteName, "Readings");
+  const description = "Find a parashah, holiday or passage and see when it’s read next.";
   return {
-    title: pageTitle(await readPublicProductName(), "Readings"),
-    description: "Every parashah, holiday and passage, with the Shabbat each is next read.",
-    metadataBase: publicMetadataBase(), referrer: "no-referrer",
+    ...shareMetadata(siteName, title, description), referrer: "no-referrer" as const,
     robots: publicRobots(),
   };
 }

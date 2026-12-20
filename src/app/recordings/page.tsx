@@ -7,11 +7,16 @@ import { RecordingCollections } from "../../components/shermet-library/collectio
 import { SHERMET_CATEGORIES } from "../../lib/reference-audio/shermet-library";
 import styles from "../about/about.module.css";
 import libraryStyles from "../../components/shermet-library/library.module.css";
-import { publicMetadataBase } from "../../lib/site/origin";
-import { publicRobots } from "../../lib/site/indexing";
+import { shareMetadata } from "../../lib/site/origin";
+import { NOINDEX_META } from "../../lib/site/indexing";
 export async function generateMetadata() {
-  const title = pageTitle(await readPublicProductName(), "Recordings"), description = "Browse Torah, haftarah, blessings, trope lessons and holiday recordings by collection.";
-  return { title, description, metadataBase: publicMetadataBase(), openGraph: { title, description, type: "website" }, twitter: { card: "summary_large_image" }, robots: publicRobots(), referrer: "no-referrer" as const };
+  const siteName = await readPublicProductName();
+  const title = pageTitle(siteName, "Recordings");
+  const description = "Browse Torah, haftarah, blessings, trope lessons and holiday recordings by collection.";
+  return {
+    ...shareMetadata(siteName, title, description), referrer: "no-referrer" as const,
+    robots: NOINDEX_META,
+  };
 }
 export default async function RecordingsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   if (!resolveIdentity().cantorRecordings) notFound();
