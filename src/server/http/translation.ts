@@ -15,6 +15,8 @@ export async function handleTranslationRequest(request: Request, runtime: HttpRu
     const result = runtime.translation ? await runtime.translation.translate(request, await readJsonBody(request)) : { ok: false as const, error: "unavailable" as const };
     const status = result.ok ? 200 : result.error === "in-progress" ? 409 : result.error === "exhausted" ? 429 : result.error === "unavailable" ? 503 : 422;
     if (status === 200 || status === 409 || status === 429) return privateJson(result as JsonValue, status);
-    return new Response(JSON.stringify(result), { status, headers: Object.assign(privateHeaders(), { "content-type": "application/json; charset=utf-8" }) });
+    const headers = privateHeaders();
+    headers.set("content-type", "application/json; charset=utf-8");
+    return new Response(JSON.stringify(result), { status, headers });
   } catch (error) { return errorResponse(error); }
 }
