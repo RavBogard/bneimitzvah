@@ -427,8 +427,8 @@ summary { cursor: pointer; min-height: 44px; padding-block: 0.5rem; text-decorat
 .site-bar-account[aria-current="page"] { background: rgb(255 255 255 / 0.28); box-shadow: inset 0 0 0 2px #fff; }
 /* A print page's way back: a plain link at the right of the small row. */
 .site-bar-back { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-inline-start: auto; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
-/* Signed in, the name gives way to the disc below 440px; the brand link keeps its name for screen readers. */
-@media (max-width: 439.98px) { .site-bar-name { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* The places sit in the bottom bar below 1000px, so the name stays beside the disc; it gives way only on the narrowest screens. */
+@media (max-width: 339.98px) { .site-bar-name { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (max-width: 374.98px) { .site-bar .site-beta { display: none; } }
 
 /* The bottom bar, below 1000px: every place with an icon and a label (never an icon alone), each at least 44px. The page keeps the bar's measured
