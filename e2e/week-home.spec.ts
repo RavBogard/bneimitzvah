@@ -472,7 +472,6 @@ test("Explore all focuses a verse, finds a work across the reading, and opens it
 test("Explore all pages a dense work through its last citation without preloading source text", async ({ page }) => {
   await mock(page, fullerGuide);
   let sourceRequests = 0;
-  page.on("request", request => { if (new URL(request.url()).pathname === "/api/public/source") sourceRequests++; });
   await page.route("**/api/public/related?*", route => {
     const verse = new URL(route.request().url()).searchParams.get("verse")!;
     const items = Array.from({ length: 216 }, (_, at) => ({ ref: `Rashi on ${verse}:${at + 1}`, segments: 1 }));
@@ -480,7 +479,11 @@ test("Explore all pages a dense work through its last citation without preloadin
   });
   await page.goto(`${week}&step=sources`);
   await page.getByRole("button", { name: "Explore all" }).click();
-  await page.getByRole("button", { name: /Rashi.*216 citations/ }).click();
+  // Greatest hits fetches its own five texts on entry. Count requests from the explorer once its metadata has arrived.
+  const dense = page.getByRole("button", { name: /Rashi.*216 citations/ });
+  await expect(dense).toBeVisible();
+  page.on("request", request => { if (new URL(request.url()).pathname === "/api/public/source") sourceRequests++; });
+  await dense.click();
   await expect(page.getByRole("button", { name: /Rashi on Genesis.*:1$/ }).first()).toBeVisible();
   expect(sourceRequests).toBe(0);
   await page.getByRole("button", { name: "Show all 216 citations" }).click();
