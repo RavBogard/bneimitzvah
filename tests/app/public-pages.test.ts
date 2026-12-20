@@ -98,11 +98,11 @@ test("every public page title ends with the product name read through the reader
     (await (await import("../../src/app/learn/about/page")).generateMetadata()).title,
     (await (await import("../../src/app/learn/review/page")).generateMetadata()).title,
   ];
-  expect(titles).toEqual(["This week’s reading | Test Torah", "Learn to lein | Test Torah", "Trope chart | Test Torah", "About | Learn to lein | Test Torah", "Review | Learn to lein | Test Torah"]);
+  expect(titles).toEqual(["This week’s reading | Test Torah", "Learn to chant | Test Torah", "Trope chart | Test Torah", "About | Learn to chant | Test Torah", "Review | Learn to chant | Test Torah"]);
   const { COURSE } = await import("../../src/lib/learn/course");
   const lesson = COURSE.lessons[0];
   const meta = await (await import("../../src/app/learn/[lesson]/page")).generateMetadata({ params: Promise.resolve({ lesson: lesson.id }) });
-  expect(meta.title).toBe(`${lesson.title} | Learn to lein | Test Torah`);
+  expect(meta.title).toBe(`${lesson.title} | Learn to chant | Test Torah`);
   expect(pageTitle("P", "A", "B")).toBe("A | B | P");
 });
 

@@ -9,8 +9,8 @@ import { shareMetadata } from "../../lib/site/origin";
 export const revalidate = 3600;
 export async function generateMetadata(): Promise<Metadata> {
   const siteName = await readPublicProductName();
-  const title = pageTitle(siteName, "Learn to lein");
-  const description = "Hear the phrases, then lein a verse of this week’s reading.";
+  const title = pageTitle(siteName, "Learn to chant");
+  const description = "Hear the phrases, then chant a verse of this week’s reading.";
   return {
     ...shareMetadata(siteName, title, description), referrer: "no-referrer" as const,
     robots: publicRobots(),

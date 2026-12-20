@@ -404,12 +404,12 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
     </>}
     </ReadingBlock>
     {/* After the room the reading keeps, so it never moves while the text arrives. */}
-    {current && sources.length > 0 && !choosing && save.pill && <ReadingSave pill={save.pill} />}
+    {current && sources.length > 0 && !choosing && save.pill && save.step !== "signed-out" && <ReadingSave pill={save.pill} />}
   </Shell></MoreScope>;
 }
 
-/** Save, or Sign in to save, at the foot of the reading's tabs (2026-12-20 B): out of the title block, after whatever the tab shows. Read's Options
- * sheet has it too, for the verses chosen there. */
+/** Save at the foot of the reading's tabs (2026-12-20 B): out of the title block, after whatever the tab shows. Read's Options sheet has it too,
+ * for the verses chosen there. A signed-out visitor has the "Save this reading" card instead, which says what signing in keeps, so not both. */
 function ReadingSave({ pill }: { pill: Pill }) {
   return <div className={styles.saveFoot} data-testid="reading-save"><PillControl pill={pill} /></div>;
 }
@@ -550,7 +550,7 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
     </>}
     </ReadingBlock>
     {/* After the room the reading keeps, so it never moves while the text arrives. */}
-    {sources.length > 0 && !choosing && save.pill && <ReadingSave pill={save.pill} />}
+    {sources.length > 0 && !choosing && save.pill && save.step !== "signed-out" && <ReadingSave pill={save.pill} />}
   </Shell></MoreScope>;
 }
 

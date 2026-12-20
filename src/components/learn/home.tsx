@@ -119,7 +119,7 @@ export function CourseHome() {
             {/* 1.9 N19: a student with their own reading runs through it, no audio and colours off. */}
             {mine && <a className={styles.review} href="/learn/run-through" data-run-through><span>Run-through</span>{icons.arrow}</a>}
             <div className={styles.chips}>
-              {mine && !child && <a href="/mine/reading" data-testid="learn-open-reading">Open my reading</a>}
+              {mine && !child && <a href="/mine/reading?part=reading" data-testid="learn-open-reading">Open my reading</a>}
               <a href="/learn/prepare">Prepare a passage</a><a href="/learn/prepare?kind=haftarah">Prepare a haftarah</a>{mine && <a href="/mine">My Readings</a>}
             </div>
           </section>

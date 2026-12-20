@@ -5,7 +5,8 @@ import { isSaturday, shabbatOnOrAfter, thisShabbat } from "../../lib/readings/pu
 export type Place = "week" | "readings" | "learn" | "mine" | "sign-in" | "program";
 /** Who has a Program, and which one: the admin's opens on Needs you, the tutor's on Students. */
 export type ProgramRole = "admin" | "tutor";
-export type PlaceItem = Readonly<{ key: Place; label: string; href: string; current: boolean }>;
+/** `short`: the bottom bar's label where the full one would take two lines (the place keeps `label` as its accessible name). */
+export type PlaceItem = Readonly<{ key: Place; label: string; href: string; current: boolean; short?: string }>;
 
 export const NEEDS_YOU_HREF = "/workspace/admin";
 export const ADMIN_STUDENTS_HREF = "/workspace/admin/students";
@@ -15,6 +16,8 @@ export const PROGRAM_HREF: Readonly<Record<ProgramRole, string>> = Object.freeze
 export const PLACE_LABELS: Readonly<Record<Place, string>> = Object.freeze({
   week: "This week", readings: "Readings", learn: "Learn", mine: "My Readings", "sign-in": "Sign in", program: "Program",
 });
+/** With Program the bottom bar has five places, and "My Readings" would wrap at 360px: there it says "Mine" (2026-12-20 review, item 10; approved). */
+export const MINE_SHORT = "Mine";
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
@@ -47,6 +50,8 @@ export function currentPlace(pathname: string | null | undefined, search: string
   }
   if (under(path, "/readings") || under(path, "/recordings")) return "readings";
   if (under(path, "/learn") || under(path, "/trope-chart")) return "learn";
+  // Claude connections is Program's for the admin and a tutor's own setting on Account (2026-12-20 review, item 11).
+  if (under(path, "/workspace/claude")) return program === "admin" ? "program" : null;
   if (programPath(path)) return program ? "program" : under(path, "/mine") ? "mine" : null;
   if (under(path, "/workspace/email")) return program === "admin" ? "program" : null;
   if (under(path, "/mine") || under(path, "/workspace/student") || under(path, "/workspace/parent") || under(path, "/workspace/practice")) return "mine";
@@ -57,7 +62,7 @@ export function currentPlace(pathname: string | null | undefined, search: string
 /** The places, in order: This week, Readings, Learn, My Readings or Sign in, then Program for staff and tutors. */
 export function placesFor({ signedIn, program, pathname, search, today = null }: { signedIn: boolean; program: ProgramRole | null; pathname: string | null | undefined; search: string | null; today?: string | null }): PlaceItem[] {
   const staff = signedIn ? program : null, current = currentPlace(pathname, search, staff, today);
-  const item = (key: Place, href: string): PlaceItem => ({ key, label: PLACE_LABELS[key], href, current: current === key });
+  const item = (key: Place, href: string): PlaceItem => ({ key, label: PLACE_LABELS[key], href, current: current === key, ...key === "mine" && staff ? { short: MINE_SHORT } : {} });
   return [
     item("week", "/read"), item("readings", "/readings"), item("learn", "/learn"),
     signedIn ? item("mine", "/mine") : item("sign-in", "/sign-in"),

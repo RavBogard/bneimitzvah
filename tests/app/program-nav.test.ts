@@ -27,12 +27,12 @@ describe("the admin's Program", () => {
 });
 
 describe("the tutor's Program", () => {
-  it("is Students, with Link requests for a tutor who approves them and Claude connections", () => {
-    expect(keys("tutor", "/workspace/tutor")).toEqual({ primary: ["students", "claude"], current: ["students"], secondary: null, sub: [] });
+  it("is Students, with Link requests for a tutor who approves them; Claude connections is on Account (2026-12-20 review, item 11)", () => {
+    expect(keys("tutor", "/workspace/tutor")).toEqual({ primary: ["students"], current: ["students"], secondary: null, sub: [] });
     expect(keys("tutor", "/workspace/tutor/x")?.current).toEqual(["students"]);
     expect(keys("tutor", "/mine/learner/x")?.current).toEqual(["students"]);
-    expect(keys("tutor", "/workspace/accounts", { approver: true })).toMatchObject({ primary: ["students", "requests", "claude"], current: ["requests"] });
-    for (const path of ["/mine", "/workspace/email", "/workspace/admin/settings"]) expect(keys("tutor", path), path).toBeNull();
+    expect(keys("tutor", "/workspace/accounts", { approver: true })).toMatchObject({ primary: ["students", "requests"], current: ["requests"] });
+    for (const path of ["/mine", "/workspace/email", "/workspace/admin/settings", "/workspace/claude"]) expect(keys("tutor", path), path).toBeNull();
   });
   it("belongs to the admin first, then the tutor; a student or parent has none", () => {
     expect(programRole(["admin", "tutor"])).toBe("admin");

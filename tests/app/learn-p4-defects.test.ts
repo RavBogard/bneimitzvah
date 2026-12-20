@@ -109,8 +109,8 @@ describe("F6 finding 20: the Sign in in /learn's saved line is a link", () => {
 describe("F6 finding 23: Quick ten's tab title carries the product name like every other Learn page", () => {
   it("builds it from the shared page-title helper", () => {
     const source = read("src/app/learn/practice/[id]/page.tsx");
-    expect(source).toMatch(/pageTitle\(await readPublicProductName\(\), practice\.title, "Learn to lein"\)/);
-    expect(source).not.toContain("| Learn to lein`");
+    expect(source).toMatch(/pageTitle\(await readPublicProductName\(\), practice\.title, "Learn to chant"\)/);
+    expect(source).not.toContain("| Learn to chant`");
   });
 });
 

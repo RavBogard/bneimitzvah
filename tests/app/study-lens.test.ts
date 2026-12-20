@@ -95,7 +95,7 @@ test("Study opens with Rashi on, for the signed-out public page and for the work
   const study = (storageKey: string | null) => renderToStaticMarkup(createElement(StudyLensScope, { storageKey, query: "study", children: createElement(ReadingToolbar, {}) }));
   for (const key of [null, LENS_STORAGE.weekly, LENS_STORAGE.staff]) expect(study(key)).toContain('aria-label="Commentaries: Rashi"');
   const lein = renderToStaticMarkup(createElement(StudyLensScope, { storageKey: null, children: createElement(LensSwitch) }));
-  expect(lein).toMatch(/aria-pressed="true" data-lens="lein">(<svg.*?<\/svg>)?<span>Lein<\/span>/);
+  expect(lein).toMatch(/aria-pressed="true" data-lens="lein">(<svg.*?<\/svg>)?<span>Chant<\/span>/);
 });
 
 test("the Women's Commentary covers the Torah only: chosen on a haftarah it says what it covers; Rashi, the default, covers both and says nothing", () => {
@@ -288,9 +288,9 @@ test("the toolbar: Lein keeps Tikkun; Study drops it and adds Commentaries, five
 test("the switch is Lein | Study with the current lens pressed, and absent outside a lens scope", () => {
   const markup = inLens(createElement(LensSwitch), "study");
   expect(markup).toContain('aria-label="Reading lens"');
-  expect(markup).toMatch(/aria-pressed="false" data-lens="lein"><svg.*?<\/svg><span>Lein<\/span><\/button>/);
+  expect(markup).toMatch(/aria-pressed="false" data-lens="lein"><svg.*?<\/svg><span>Chant<\/span><\/button>/);
   expect(markup).toMatch(/aria-pressed="true" data-lens="study"><svg.*?<\/svg><span>Study<\/span><\/button>/);
-  expect(inLens(createElement(LensSwitch), null)).toMatch(/aria-pressed="true" data-lens="lein">(<svg.*?<\/svg>)?<span>Lein<\/span>/);
+  expect(inLens(createElement(LensSwitch), null)).toMatch(/aria-pressed="true" data-lens="lein">(<svg.*?<\/svg>)?<span>Chant<\/span>/);
   expect(renderToStaticMarkup(createElement(LensSwitch))).toBe("");
 });
 

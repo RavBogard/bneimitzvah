@@ -443,7 +443,7 @@
       "id": "u4-your-first-verse",
       "melody": "torah",
       "title": "Your first verse",
-      "summary": "Lein Genesis 1:1, one part at a time.",
+      "summary": "Chant Genesis 1:1, one part at a time.",
       "lessons": [
         "torah-first-verse"
       ]
@@ -479,7 +479,7 @@
       "id": "u7-your-first-haftarah-verse",
       "melody": "haftarah",
       "title": "Your first haftarah verse",
-      "summary": "Lein one verse of this week's haftarah.",
+      "summary": "Chant one verse of this week's haftarah.",
       "lessons": [
         "haftarah-first-verse"
       ]
@@ -2329,8 +2329,8 @@
       "family": null,
       "accents": [],
       "title": "Your first verse",
-      "summary": "Lein the Torah's first verse, Genesis 1:1",
-      "goal": "After this you have leined Genesis 1:1, one part at a time and then whole.",
+      "summary": "Chant the Torah's first verse, Genesis 1:1",
+      "goal": "After this you have chanted Genesis 1:1, one part at a time and then whole.",
       "body": [
         "Now put two familiar phrases together on one verse: Genesis 1:1, the first verse of the Torah. It has a rest and an ending.",
         "Learn it one part at a time. Hear the first part, chant it back, then try it without the recording. Do the same with the second part, then connect the two and chant the whole verse. Breathe at the rest and at the end.",
@@ -4218,8 +4218,8 @@
       "family": null,
       "accents": [],
       "title": "Your first haftarah verse",
-      "summary": "Lein one verse of this week's haftarah",
-      "goal": "After this you have leined one verse of this week's haftarah.",
+      "summary": "Chant one verse of this week's haftarah",
+      "goal": "After this you have chanted one verse of this week's haftarah.",
       "body": [
         "Same steps as your first Torah verse: hear the phrases one by one, hear the verse whole, chant along slowly, then at full speed.",
         "If this week's haftarah has no recording yet, the app offers a verse from a recent one instead. If your own reading is saved, the app offers that."

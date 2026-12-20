@@ -41,7 +41,7 @@ test("a learner opens the course, hears a phrase, misses one item and gets it ba
   const response = await page.goto("/learn");
   expect(response?.status()).toBe(200);
   expect(response?.headers()["x-robots-tag"]).toBeUndefined();
-  await expect(page).toHaveTitle("Learn to lein | CRC Torah");
+  await expect(page).toHaveTitle("Learn to chant | CRC Torah");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByTestId("learn-intro")).toHaveText("Begin with a real verse, or open a reading you are preparing.");
   const next = page.locator("[data-next]");

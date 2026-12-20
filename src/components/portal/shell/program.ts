@@ -29,13 +29,14 @@ export function programRole(roles: readonly string[]): ProgramRole | null {
 /** Whether a page is one of Program's, for this Program (Email settings is Program's only for the admin). */
 export function programPage(role: ProgramRole, pathname: string): boolean {
   if (role === "admin") return pathname === NEEDS_YOU_HREF || under(pathname, "/workspace/admin") || isPeople(pathname) || isSettings(pathname) || isStudents(pathname);
-  return isStudents(pathname) || under(pathname, CLAUDE_HREF) || under(pathname, ACCOUNTS_HREF);
+  // Claude connections is a tutor's own setting, reached from Account (2026-12-20 review, item 11); it is Program's only for the admin, under Settings.
+  return isStudents(pathname) || under(pathname, ACCOUNTS_HREF);
 }
 
 /**
  * The sub-navigation for a Program page, or null on any other page. Admin: Needs you, Students, People, Guides, Settings, with a second row inside
- * People, Guides and Settings. Tutor: Students, then Link requests for a tutor who approves them and Claude connections (Account keeps only
- * personal things, so these are reached here). `emailOffered`: Email shows in Settings only while the congregation sends portal email.
+ * People, Guides and Settings. Tutor: Students, then Link requests for a tutor who approves them (a tutor's Claude connections is on Account,
+ * 2026-12-20 review, item 11). `emailOffered`: Email shows in Settings only while the congregation sends portal email.
  */
 export function programNav({ role, pathname, approver, emailOffered }: { role: ProgramRole | null; pathname: string; approver: boolean; emailOffered: boolean }): ProgramNavModel | null {
   if (!role || !programPage(role, pathname)) return null;
@@ -43,7 +44,6 @@ export function programNav({ role, pathname, approver, emailOffered }: { role: P
   if (role === "tutor") return { role, secondary: null, primary: [
     link("students", "Students", TUTOR_STUDENTS_HREF, isStudents(pathname)),
     ...approver ? [link("requests", "Link requests", ACCOUNTS_HREF, under(pathname, ACCOUNTS_HREF))] : [],
-    link("claude", "Claude connections", CLAUDE_HREF, under(pathname, CLAUDE_HREF)),
   ] };
   const primary = [
     link("needs-you", "Needs you", NEEDS_YOU_HREF, pathname === NEEDS_YOU_HREF),

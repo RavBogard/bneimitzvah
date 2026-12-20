@@ -37,17 +37,23 @@ test("the bottom bar shows an icon and a label for every place, never an icon al
   const bottom = nav(bar({ signedIn: true, program: "admin" }), "bottom");
   const items = [...bottom.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(match => match[1]);
   expect(items).toHaveLength(5);
-  for (const item of items) { expect(item).toMatch(/<svg[^>]*aria-hidden="true"/); expect(item).toMatch(/class="site-place-label">/); }
+  for (const item of items) { expect(item).toMatch(/<svg[^>]*aria-hidden="true"/); expect(item).toMatch(/class="site-place-label"( aria-hidden="true")?>[^<]+</); }
   expect(nav(bar({ signedIn: true }), "top")).not.toContain("<svg");
   const css = readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8");
   expect(css).toMatch(/@media \(min-width: 1000px\) \{[^}]*\.site-places-top \{ display: block; \}[^}]*\.site-places-bottom \{ display: none; \}/);
 });
 
-test("narrow phones keep the My Readings label visible, with room for two lines", () => {
-  const markup = nav(bar({ signedIn: true, program: "admin" }), "bottom");
-  expect(markup).toContain('data-place="mine"');
-  expect(markup).toContain('site-place-label">My Readings');
-  expect(markup).not.toContain("Saved");
+test("with Program's five places the bottom bar says Mine, keeping My Readings as the name; everyone else, and the row, say My Readings", () => {
+  // 2026-12-20 review, item 10 ("Mine" approved): five places each fit one line at 360px.
+  for (const program of ["admin", "tutor"] as const) {
+    const markup = nav(bar({ signedIn: true, program }), "bottom");
+    expect(markup).toContain('data-place="mine"');
+    expect(markup).toMatch(/<a [^>]*aria-label="My Readings"[^>]*>.*?<span class="site-place-label" aria-hidden="true">Mine<\/span>/);
+    expect(nav(bar({ signedIn: true, program }), "top")).toContain('site-place-label">My Readings');
+  }
+  expect(nav(bar({ signedIn: true }), "bottom")).toContain('site-place-label">My Readings');
+  expect(nav(bar({ signedIn: true }), "bottom")).not.toContain('aria-label="My Readings"');
+  expect(nav(bar({ signedIn: true, program: "admin" }), "bottom")).not.toContain("Saved");
   const css = readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8");
   expect(css).toMatch(/\.site-places-bottom \.site-place \{[^}]*min-height: 4rem[^}]*white-space: normal/);
 });
@@ -92,7 +98,9 @@ test("which place is current", () => {
   for (const path of ["/workspace/admin", "/workspace/admin/students", "/workspace/admin/students/x/reading", "/workspace/admin/invitations", "/workspace/accounts", "/workspace/admin/settings", "/workspace/claude", "/workspace/email", "/workspace/admin/guides"]) {
     expect(currentPlace(path, null, "admin"), path).toBe("program");
   }
-  for (const path of ["/workspace/tutor", "/workspace/tutor/x", "/mine/learner/x", "/workspace/claude"]) expect(currentPlace(path, null, "tutor"), path).toBe("program");
+  for (const path of ["/workspace/tutor", "/workspace/tutor/x", "/mine/learner/x"]) expect(currentPlace(path, null, "tutor"), path).toBe("program");
+  // A tutor's Claude connections is on Account (2026-12-20 review, item 11): no place is current there.
+  expect(currentPlace("/workspace/claude", null, "tutor")).toBeNull();
   // Email settings is personal for everyone but the admin.
   expect(currentPlace("/workspace/email", null, "tutor")).toBeNull();
   expect(currentPlace("/workspace/email", null, null)).toBeNull();

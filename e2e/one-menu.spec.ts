@@ -74,6 +74,23 @@ test("below 1000px every place shows its label under an icon, as a 44px target, 
   expect(clear).toBe(true);
 });
 
+test("at 360px the five places of staff and tutors each fit one line, My Readings shown as Mine and still named My Readings", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "A phone-width check.");
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const roles of [["admin"], ["tutor"]]) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await signedIn(page, roles);
+    await page.goto("/mine");
+    const bar = page.getByTestId("bottom-bar");
+    await expect(bar.locator(".site-place")).toHaveCount(5);
+    // 2026-12-20 review, item 10: a label on two lines is taller than its own line height.
+    const lines = await bar.locator(".site-place-label").evaluateAll(nodes => nodes.map(node => { const style = getComputedStyle(node); return Math.round(node.getBoundingClientRect().height / parseFloat(style.lineHeight)); }));
+    expect(lines, roles.join()).toEqual([1, 1, 1, 1, 1]);
+    await expect(bar.getByRole("link", { name: "My Readings", exact: true })).toBeVisible();
+    await expect(bar.locator('[data-place="mine"] .site-place-label')).toHaveText("Mine");
+  }
+});
+
 for (const width of [390, 820]) {
   test(`on the reading page at ${width}px the dock sits directly above the bottom bar, the bar steps away on a scroll down and returns on a scroll up`, async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "Widths are set by the test.");
@@ -129,6 +146,13 @@ test("Account holds personal things only; Program pages are not linked from it",
   await page.goto("/account");
   await expect(page.getByTestId("account-roles").getByRole("link")).toHaveCount(2);
   for (const href of ["/preview", "/workspace/admin/settings", "/workspace/claude", "/workspace/accounts"]) await expect(page.locator(`main a[href="${href}"]`)).toHaveCount(0);
+  // A tutor's Claude connections is a personal setting on Account, not in Program (2026-12-20 review, item 11).
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await signedIn(page, ["tutor"]);
+  await page.goto("/account");
+  await expect(page.locator('main a[href="/workspace/claude"]')).toBeVisible();
+  await page.goto("/workspace/tutor");
+  await expect(page.getByTestId("program-nav").locator('[data-program-link="claude"]')).toHaveCount(0);
 });
 
 test("no Program page scrolls sideways on a phone: each row of the sub-navigation scrolls inside itself", async ({ page }, info) => {

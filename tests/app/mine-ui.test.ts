@@ -95,11 +95,17 @@ describe("The pinned reading card", () => {
     expect(markup).toContain("2 of 4");
     // Student gaps A3: the primary action names the first verse not marked Got it and opens it Up close; the whole reading is the second way in.
     expect(markup).toMatch(/<a data-testid="pinned-next"[^>]*href="\/mine\/reading#up-close:torah:Genesis%201%3A2">/);
-    expect(markup).toMatch(/<a data-testid="pinned-open"[^>]*href="\/mine\/reading">/);
+    // The card is the student's home (2026-12-20 review, item 8): Open my reading opens the Reading part, and three cards open Lessons, Service and the booklet.
+    expect(markup).toMatch(/<a data-testid="pinned-open"[^>]*href="\/mine\/reading\?part=reading">/);
     expect(markup).toContain('href="/learn/service"');
-    expect(markup).toContain('href="/mine/reading?part=service"');
-    expect(markup).toContain('href="/mine/reading?part=lessons"');
+    const anchor = (id: string) => markup.match(new RegExp(`<a [^>]*data-testid="${id}"[^>]*>`))?.[0] ?? "";
+    expect(anchor("pinned-part-service")).toContain('href="/mine/reading?part=service"');
+    expect(anchor("pinned-part-lessons")).toContain('href="/mine/reading?part=lessons"');
+    expect(markup).toMatch(/<a [^>]*data-testid="print-booklet"/);
     expect(markup).toContain("Latest from");
+    // The practice days and the calendar are in Lessons now (item 9).
+    expect(markup).not.toContain("practice-week");
+    expect(markup).not.toContain("Practice calendar");
   });
   it("shows no note block without a note, and the plain line when no verses are assigned yet", () => {
     expect(card(slices({ note: false }))).not.toContain('data-testid="today-note"');
@@ -134,7 +140,7 @@ describe("the shelf's sections", () => {
   });
   it("the Learn row opens Learn, the pinned card opens the pinned reading, and Account is a plain link", () => {
     expect(renderToStaticMarkup(createElement(LearnSection, { learn }))).toContain('href="/learn"');
-    expect(card(slices())).toContain('href="/mine/reading"');
+    expect(card(slices())).toContain('href="/mine/reading?part=reading"');
     expect(renderToStaticMarkup(createElement(AccountSection))).toMatch(/<a href="\/account"[^>]*>Account<\/a>/);
   });
   it("a student's row is the pinned card and a parent's is a card for each child; a tutor's students and Find a learner are Program's now (2026-12-19, one menu)", () => {

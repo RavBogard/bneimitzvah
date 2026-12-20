@@ -28,10 +28,11 @@ export const SHELF_STRINGS = Object.freeze({
   thisShabbat: "This week",
   find: "Find a reading",
   linkTitle: (shortName: string) => `Preparing a Beit Mitzvah at ${shortName}?`,
-  learnTitle: "Learn to lein",
+  learnTitle: "Learn to chant",
   learnStart: "Start the course",
   account: "Account",
-  accountMeta: " · roles, email, sign out",
+  /** Beside the Account chip (was " · roles, email, sign out" after a text link). */
+  accountMeta: "Roles, email, sign out",
 });
 
 /** The student's pinned reading, first on the shelf (E1). */
@@ -48,7 +49,7 @@ export function LearnSection({ learn }: { learn: LearnRowState }) {
 
 /** The muted way to Account, which no longer has a place in the bar. */
 export function AccountSection() {
-  return <p className={styles.account}><a href="/account" data-testid="mine-account">{SHELF_STRINGS.account}</a><span>{SHELF_STRINGS.accountMeta}</span></p>;
+  return <p className={styles.account}><a href="/account" className="chip-link" data-testid="mine-account">{SHELF_STRINGS.account}</a><span>{SHELF_STRINGS.accountMeta}</span></p>;
 }
 
 /** The first sign-in: how to add a reading, and, for an account with no role, how to ask to be linked to a Beit Mitzvah. */
@@ -100,7 +101,7 @@ export function Shelf() {
     {view.empty && <EmptyShelf line={view.empty.line} linkable={summary.roles.length === 0} />}
     {view.sections.map(part)}
     <MyTutorLine />
-    {student && <p className={styles.addQuiet}><a href="/readings?add=1" data-testid="mine-add-another">{SHELF_STRINGS.addAnother}</a></p>}
+    {student && <p className={styles.addQuiet}><a href="/readings?add=1" className="chip-link" data-testid="mine-add-another">{SHELF_STRINGS.addAnother}</a></p>}
     <ShelfFoot />
   </section>;
 }

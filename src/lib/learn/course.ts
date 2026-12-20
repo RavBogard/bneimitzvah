@@ -80,7 +80,7 @@ export type Course = Readonly<{ schema: typeof COURSE_SCHEMA; families: Readonly
   units: readonly CourseUnit[]; lessons: readonly Lesson[]; lookAlikes: Readonly<Record<LookAlikePairId, LookAlikePair>>; practice: readonly Practice[] }>;
 
 export class CourseError extends Error {
-  constructor(readonly problems: readonly string[]) { super(`Learn to lein course is invalid: ${problems.slice(0, 5).join("; ")}`); }
+  constructor(readonly problems: readonly string[]) { super(`Learn to chant course is invalid: ${problems.slice(0, 5).join("; ")}`); }
 }
 const BODY_WORDS = 130;
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);

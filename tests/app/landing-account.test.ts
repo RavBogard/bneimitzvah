@@ -171,12 +171,15 @@ describe("Account is a list: who is signed in, Roles with the current one marked
     expect(markup.match(/data-tone="info"/g)).toHaveLength(1);
     expect(markup.indexOf('data-testid="account-roles"')).toBeLessThan(markup.indexOf('href="/workspace/email"'));
   });
-  test("Account carries no Program pages: no View as, settings, Claude connections or account requests, for any role", () => {
+  test("Account carries no Program pages: no View as, settings or account requests, for any role; Claude connections only for a tutor who is not the admin", () => {
     for (const roles of [["admin"], ["admin", "tutor"], ["tutor"], ["student"], ["parent"]] as Role[][]) {
       const markup = view(roles, roles[0], { approver: true });
-      for (const href of ["/preview", "/workspace/settings", "/workspace/claude", "/workspace/accounts", "/workspace/more"]) expect(markup).not.toContain(`href="${href}`);
+      for (const href of ["/preview", "/workspace/settings", "/workspace/accounts", "/workspace/more"]) expect(markup).not.toContain(`href="${href}`);
       expect(markup).toContain('href="https://www.centralreform.org/beit-mitzvah/"');
+      // A tutor's Claude connections is a personal setting (2026-12-20 review, item 11); the admin's stays under Program's Settings.
+      expect(markup.includes('href="/workspace/claude"'), roles.join("+")).toBe(roles.length === 1 && roles[0] === "tutor");
     }
+    expect(view(["tutor"], "tutor", {}, false)).toContain('href="/workspace/claude"');
   });
   test("an account with no role asks for one here; a role's account does not unless it has no saved layer", () => {
     expect(view([], null)).toContain("account-request");
@@ -208,6 +211,7 @@ describe("wording", () => {
     const markup = renderToStaticMarkup(createElement(AccountView, { summary: summary(["tutor"], { approver: true }), current: "tutor", signingOut: false, problem: "", onRole: () => undefined, onSignOut: () => undefined }));
     expect(words(markup)).toEqual(["Account", "You’re signed in", "Display name", "Loading name…",
       // Readings for everyone, decision 16 (plan D8): the one sentence under the N23 line.
+      "Claude connections", "the Claude apps connected as you",
       "Readings you keep, with their marks and notes, can be seen by tutors and the rabbi.", "Need help?",
       "Signing out removes your private reading and notes from this device’s screen. Use it on a shared phone or computer.", "Sign out"]);
   });

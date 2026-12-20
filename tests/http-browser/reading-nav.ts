@@ -9,23 +9,34 @@ import { clickSitePlace } from "./auth-navigation";
 
 export type HubPart = "reading" | "lessons" | "service" | "honors" | "setup";
 
-/** Opens a part of a student page as a reader would: back to the hub if another part is open, then the part's card. Nothing if the part is already shown. */
+/** The pinned card's way into each part of the student's own reading (2026-12-20 review, item 8: the card on /mine is the student's home, with no hub). */
+const PINNED_PARTS: Partial<Record<HubPart, string>> = { reading: "pinned-open", lessons: "pinned-part-lessons", service: "pinned-part-service" };
+
+/**
+ * Opens a part of a student page as a reader would: back to the hub if another part is open, then the part's card. Nothing if the part is already
+ * shown. A student's own page has no hub: back leads to My Readings, and the pinned card's link (or, for a part it has none for, the part's address) opens it.
+ */
 export async function openPart(tab: Page, part: HubPart) {
   const view = tab.locator(`[data-hub-view="${part}"]`);
-  await tab.getByTestId("student-page").waitFor();
+  await tab.getByTestId("student-page").or(tab.locator("[data-pinned-card]")).first().waitFor();
   if (await view.isVisible()) return;
   const back = tab.locator('[data-hub-view]:not([hidden]) [data-testid="part-back"]');
   if (await back.count()) await back.click();
-  await tab.getByTestId(`hub-open-${part}`).click();
+  const hubCard = tab.getByTestId(`hub-open-${part}`), pinned = PINNED_PARTS[part];
+  const card = pinned ? hubCard.or(tab.locator(`[data-pinned-card] [data-testid="${pinned}"]`)) : hubCard.or(tab.locator("[data-pinned-card]"));
+  await card.first().waitFor();
+  if (await hubCard.count()) await hubCard.click();
+  else if (pinned) await tab.locator(`[data-pinned-card] [data-testid="${pinned}"]`).click();
+  else await tab.goto(`/mine/reading?part=${part}`, { waitUntil: "domcontentloaded" });
   await ui(view).toBeVisible();
 }
 
-/** The student page's hub: the visible way back from a part, or nothing when the hub is already shown. */
+/** The student page's hub: the visible way back from a part, or nothing when the hub is already shown. A student's own page has no hub: back is My Readings' pinned card. */
 export async function toHub(tab: Page) {
   await tab.getByTestId("student-page").waitFor();
   const back = tab.locator('[data-hub-view]:not([hidden]) [data-testid="part-back"]');
   if (await back.count()) await back.click();
-  await ui(tab.getByTestId("student-hub")).toBeVisible();
+  await ui(tab.getByTestId("student-hub").or(tab.locator("[data-pinned-card]")).first()).toBeVisible();
 }
 
 /**
@@ -72,7 +83,7 @@ export async function openStudent(tab: Page, studentId: string, hub = false) {
   await tab.goto(`/workspace/tutor/${encodeURIComponent(studentId)}${hub ? "" : "?part=reading"}`, { waitUntil: "domcontentloaded" });
 }
 
-/** The signed-in student's own reading, on its Reading part. `hub` opens the hub itself. */
+/** The signed-in student's own reading, on its Reading part. `hub` opens the bare address, which goes on to My Readings (2026-12-20 review, item 8). */
 export async function openOwnReading(tab: Page, hub = false) {
   await tab.goto(`/mine/reading${hub ? "" : "?part=reading"}`, { waitUntil: "domcontentloaded" });
 }
@@ -82,7 +93,8 @@ export async function openOwnReading(tab: Page, hub = false) {
  * that are not student pages (the public reading page, the practice route) show their text directly and are left as they are.
  */
 export async function showReading(tab: Page, verse: Locator, timeout?: number) {
-  const open = tab.locator('[data-testid="student-hub"]:not([hidden]) [data-testid="hub-open-reading"]');
+  // A student's bare /mine/reading goes on to My Readings (2026-12-20 review, item 8), whose pinned card opens the reading.
+  const open = tab.locator('[data-testid="student-hub"]:not([hidden]) [data-testid="hub-open-reading"], [data-pinned-card] [data-testid="pinned-open"]');
   await ui(verse.or(open).first()).toBeVisible({ timeout });
   if (!(await verse.isVisible()) && await open.isVisible()) await open.click();
   await ui(verse).toBeVisible({ timeout });
@@ -92,10 +104,11 @@ export async function showReading(tab: Page, verse: Locator, timeout?: number) {
 export async function openReadingPart(tab: Page) {
   const ready = await tab.waitForFunction(() => {
     if (document.querySelector('[data-testid="student-hub"]:not([hidden]) [data-testid="hub-open-reading"]')) return "hub";
+    if (document.querySelector('[data-pinned-card] [data-testid="pinned-open"]')) return "pinned";
     if (document.querySelector('[data-hub-view="reading"]:not([hidden])')) return "reading";
     return document.querySelector('[data-testid="student-not-found"], [data-workspace-state]:not([data-workspace-state="checking"])') ? "other" : false;
   }, undefined, { timeout: 30_000 }).then(handle => handle.jsonValue()).catch(() => "other");
-  if (ready === "hub") await openPart(tab, "reading");
+  if (ready === "hub" || ready === "pinned") await openPart(tab, "reading");
 }
 
 /** Staff tools live with the reading: a page still on its hub (a roster row or a card just opened it) opens the Reading part first, as a reader would. */

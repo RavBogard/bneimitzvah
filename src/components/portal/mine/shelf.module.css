@@ -7,10 +7,8 @@
 .card { display: grid; gap: 0.75rem; padding: 1.25rem; border-radius: var(--radius-object); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); }
 .cardTitle { font-size: 1.125rem; margin: 0; }
 .foot { margin: 1.5rem 0 0; color: var(--color-muted); font-size: 0.875rem; }
-.addQuiet { margin: 0; }
-.addQuiet a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--weight-semibold); }
-.account { display: flex; flex-wrap: wrap; align-items: center; margin: 1rem 0 0; color: var(--color-muted); font-size: 0.875rem; }
-.account a { display: inline-flex; align-items: center; min-height: 44px; }
+.addQuiet { margin: 1rem 0 0; }
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 1rem 0 0; color: var(--color-muted); font-size: 0.875rem; }
 /* Readings for everyone (plan D7): Your students, Find a learner and the Tutor line. */
 .sectionTitle { font-size: 1.125rem; margin: 0 0 0.5rem; }
 .findInput { width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; border-radius: var(--radius-object); border: 1px solid var(--color-rule); background: var(--color-surface); color: inherit; font: inherit; }
@@ -41,12 +39,13 @@
 .childFailed p { margin: 0; color: var(--color-muted); }
 .childNote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--color-muted); }
 .childActions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.childLinks { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }
+.childLinks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .childLinks li { margin: 0; }
 .childLinks { align-items: center; }
 /* One link style for the row: the anchor and the honors button share size, colour and baseline (finding 12). */
-.childLink { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--color-action); font: inherit; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
-.childLink:hover { color: var(--color-action-hover); }
+/* The places inside a child's reading are chips (2026-12-20 review, item 18): the anchors and the honors button share one look. */
+.childLink { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 1rem; border: 0; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); color: var(--color-ink); font: inherit; font-size: 0.9375rem; font-weight: 650; line-height: 1.25; text-decoration: none; cursor: pointer; }
+.childLink:hover { color: var(--color-ink); box-shadow: inset 0 0 0 2px var(--lake); }
 /* The section after the children (Also working on) keeps the shelf's one gap (finding 13). */
 .section + :global([data-my-readings]) { margin-top: 1.5rem; }
 @media (max-width: 640px) { .chips > * { flex: 1 1 auto; } }

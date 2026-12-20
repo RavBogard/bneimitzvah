@@ -43,6 +43,7 @@ export async function switchRole(tab: Page, role: "Parent" | "Tutor" | "Student"
   if (role === "Tutor") { await clickSitePlace(tab, "Program"); await tab.getByTestId("mine-students").waitFor(); if (studentId) { await tab.locator(`a[href="/workspace/tutor/${studentId}"]`).click(); await openReadingPart(tab); } return; }
   await clickSitePlace(tab, "My Readings");
   if (role === "Parent") { await tab.getByTestId("mine-children").waitFor(); if (studentId) { await tab.locator(`a[href="/mine/child/${studentId}"]`).click(); await openReadingPart(tab); } return; }
-  await tab.locator('a[href="/mine/reading"]').first().click();
+  // The student's home is the pinned card (2026-12-20 review, item 8): Open my reading opens the Reading part directly.
+  await tab.locator('[data-pinned-card] [data-testid="pinned-open"]').click();
   await openReadingPart(tab);
 }

@@ -43,9 +43,11 @@ test.describe("at 390x844", () => {
     await page.goto("/mine");
     await expect(card(page).getByTestId("pinned-next")).toHaveAttribute("data-step", "verse");
     await expect(card(page).getByTestId("pinned-next")).toHaveAttribute("href", "/mine/reading#up-close:torah:Genesis%2037%3A4");
-    await expect(card(page).getByTestId("pinned-open")).toHaveAttribute("href", "/mine/reading");
-    await expect(card(page).getByRole("link", { name: "Service parts", exact: true })).toHaveAttribute("href", "/mine/reading?part=service");
-    await expect(card(page).getByRole("link", { name: "Lessons", exact: true })).toHaveAttribute("href", "/mine/reading?part=lessons");
+    // The card is the student's home (2026-12-20 review, item 8): Open my reading opens the Reading part, and three cards open Lessons, Service and the booklet.
+    await expect(card(page).getByTestId("pinned-open")).toHaveAttribute("href", "/mine/reading?part=reading");
+    await expect(card(page).getByTestId("pinned-part-service")).toHaveAttribute("href", "/mine/reading?part=service");
+    await expect(card(page).getByTestId("pinned-part-lessons")).toHaveAttribute("href", "/mine/reading?part=lessons");
+    await expect(card(page).getByTestId("print-booklet")).toHaveAttribute("href", /^\/print\/booklet\//);
     // Student gaps A1 (Daniel, 2026-11-16): the service course has a way in from the card.
     await expect(card(page).getByTestId("service-course-link")).toHaveAttribute("href", "/learn/service");
     await expect(page.getByTestId("mine-add-another")).toHaveAttribute("href", "/readings?add=1");
@@ -66,24 +68,30 @@ test.describe("at 390x844", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
-  test("seven quiet dots show the last seven days with no number, tally or streak wording", async ({ page }) => {
+  // The practice days and the calendar are in Lessons (2026-12-20 review, item 9).
+  test("seven quiet dots in Lessons show the last seven days with no number, tally or streak wording", async ({ page }) => {
     await mock(page, { practiced: ["2026-10-12", "2026-10-14", "2026-10-16"] });
     await page.goto("/mine");
-    const dots = card(page).locator(".practice-week");
+    await expect(card(page).getByTestId("pinned-next")).toBeVisible();
+    await expect(card(page).locator(".practice-week")).toHaveCount(0);
+    await page.goto("/mine/reading?part=lessons");
+    const lessons = page.getByTestId("part-lessons");
+    const dots = lessons.locator(".practice-week");
     await expect(dots.locator("li")).toHaveCount(7);
     await expect(dots.locator(".practice-day-done")).toHaveCount(3);
     const text = (await dots.textContent()) ?? "";
-    expect(text).not.toMatch(/\d/);
+    // Each dot's accessible label names its date; there is no count, tally or streak.
+    expect(text).not.toMatch(/streak|in a row|\b\d+\s*(?:of|days|times|\/)\b/i);
     expect(text).toContain("practiced");
-    await expect(card(page).getByText("Days you practiced · Open Practice or finish a lesson, review, Run-through or service activity.", { exact: true })).toBeVisible();
+    await expect(lessons.getByText("Days you practiced · Open Practice or finish a lesson, review, Run-through or service activity.", { exact: true })).toBeVisible();
   });
 
-  test("the latest lesson note is pinned, with Before next time when the tutor wrote one", async ({ page }) => {
+  test("the latest lesson note is pinned as Before your next lesson when the tutor wrote one; the whole note is in Lessons", async ({ page }) => {
     await mock(page, { beforeNext: "When I finish the first aliyah, I will chant it once without the recording." });
     await page.goto("/mine");
     await expect(card(page).getByText("Latest from Synthetic Tutor · Oct 14:", { exact: true })).toBeVisible();
-    await expect(card(page).getByText("Chanted the first aliyah twice. Slow down at the etnachta.")).toBeVisible();
     await expect(card(page).getByText("Before your next lesson: When I finish the first aliyah, I will chant it once without the recording.", { exact: true })).toBeVisible();
+    await expect(card(page).getByText("Chanted the first aliyah twice. Slow down at the etnachta.")).toHaveCount(0);
   });
 
   test("without a note there is no note block, and without a Before next time line the note stands alone", async ({ page }) => {
@@ -97,18 +105,19 @@ test.describe("at 390x844", () => {
     await expect(card(page).getByTestId("today-note")).toBeVisible();
   });
 
-  test("the calendar marks the rehearsals and the ceremony, and goes forward to the ceremony month", async ({ page }) => {
+  test("the calendar in Lessons marks the rehearsals and the ceremony, and goes forward to the ceremony month", async ({ page }) => {
     await mock(page, { practiced: ["2026-10-14"] });
-    await page.goto("/mine");
-    await card(page).getByText("Practice calendar", { exact: true }).click();
-    await expect(card(page).getByText("October 2026", { exact: true })).toBeVisible();
-    await expect(card(page).getByRole("cell", { name: /Saturday, October 17, today, rehearsal/ })).toBeVisible();
-    await card(page).getByRole("button", { name: "Next month", exact: true }).click();
-    await expect(card(page).getByRole("cell", { name: /Saturday, November 7, rehearsal/ })).toBeVisible();
-    await card(page).getByRole("button", { name: "Next month", exact: true }).click();
-    await expect(card(page).getByText("December 2026", { exact: true })).toBeVisible();
-    await expect(card(page).getByRole("cell", { name: /Saturday, December 12, ceremony/ })).toBeVisible();
-    await expect(card(page).getByRole("button", { name: "Next month", exact: true })).toBeDisabled();
+    await page.goto("/mine/reading?part=lessons");
+    const lessons = page.getByTestId("part-lessons");
+    await lessons.getByText("Practice calendar", { exact: true }).click();
+    await expect(lessons.getByText("October 2026", { exact: true })).toBeVisible();
+    await expect(lessons.getByRole("cell", { name: /Saturday, October 17, today, rehearsal/ })).toBeVisible();
+    await lessons.getByRole("button", { name: "Next month", exact: true }).click();
+    await expect(lessons.getByRole("cell", { name: /Saturday, November 7, rehearsal/ })).toBeVisible();
+    await lessons.getByRole("button", { name: "Next month", exact: true }).click();
+    await expect(lessons.getByText("December 2026", { exact: true })).toBeVisible();
+    await expect(lessons.getByRole("cell", { name: /Saturday, December 12, ceremony/ })).toBeVisible();
+    await expect(lessons.getByRole("button", { name: "Next month", exact: true })).toBeDisabled();
   });
 });
 
