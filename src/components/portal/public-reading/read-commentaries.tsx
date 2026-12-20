@@ -6,6 +6,7 @@ import { ShelfLinksCredit, SourceText } from "../workspace/study/shelf-view";
 import { fetchShelf, type ShelfView } from "../workspace/study/shelf-api";
 import { useStudyLens } from "../workspace/study-lens";
 import { COMMENTARY_WORKS } from "../../../lib/readings/commentary";
+import { attentionCount } from "../../../lib/readings/attention";
 import type { ShelfWork } from "../../../lib/readings/shelf";
 import styles from "./read-commentaries.module.css";
 
@@ -13,7 +14,7 @@ type State = Readonly<{ shelves: ReadonlyMap<string, ShelfView>; loading: Readon
 type ReadCommentaries = Readonly<{ toolbar: ReactNode; book(ref: string): ReactNode; panel(ref: string): ReactNode }>;
 const Context = createContext<ReadCommentaries | null>(null);
 const commentaryWorks = (shelf: ShelfView | undefined) => shelf?.groups.find(group => group.key === "commentary")?.works ?? [];
-const canonicalTitle = (title: string) => title.replace(";", ":");
+const canonicalTitle = (title: string) => title === "The Torah; A Women's Commentary" ? COMMENTARY_WORKS.womens!.title : title;
 const registryKeyForTitle = (title: string) => Object.values(COMMENTARY_WORKS).find(work => work.title === canonicalTitle(title))?.key;
 const titleForRegistryKey = (key: string) => COMMENTARY_WORKS[key]?.title ?? key;
 
@@ -78,7 +79,7 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
   const works = useMemo(() => {
     const result = new Map<string, { work: ShelfWork; count: number }>();
     for (const ref of refs) for (const work of commentaryWorks(state.shelves.get(ref))) {
-      const prior = result.get(work.title); result.set(work.title, { work, count: (prior?.count ?? 0) + 1 });
+      const title = canonicalTitle(work.title), prior = result.get(title); result.set(title, { work: { ...work, title }, count: (prior?.count ?? 0) + 1 });
     }
     return [...result.values()].sort((a, b) => Number(Boolean(workAt(state.shelves.get(state.open ?? ""), b.work.title))) - Number(Boolean(workAt(state.shelves.get(state.open ?? ""), a.work.title))) || Number(b.work.title === "Rashi") - Number(a.work.title === "Rashi") || a.work.title.localeCompare(b.work.title));
   }, [refs, state.open, state.shelves]);
@@ -99,7 +100,7 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
     <p className={styles.progress}>{refs.some(ref => state.shelves.has(ref)) ? `${refs.filter(ref => state.shelves.has(ref)).length} of ${refs.length} verses checked` : "Finding commentaries…"}{refs.filter(ref => failed.has(ref)).length ? <> · {refs.filter(ref => failed.has(ref)).length} unavailable <button type="button" onClick={() => refs.filter(ref => failed.has(ref)).forEach(retry)}>Try again</button></> : ""}</p>
     <ul className={styles.workList}>{works.filter(row => !query || `${row.work.title} ${row.work.heTitle ?? ""}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(({ work, count }) => <li key={work.title}><button type="button" aria-pressed={state.selected.includes(work.title)} onClick={() => toggle(work.title)}><span aria-hidden="true">{state.selected.includes(work.title) ? "✓" : ""}</span><b>{work.title}</b>{work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}<small>{count} of {refs.length} verses</small></button></li>)}</ul>
     {!works.filter(row => !query || `${row.work.title} ${row.work.heTitle ?? ""}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())).length && !state.loading.size && <p>{query ? "No commentaries match this search." : "No matching commentaries in this passage."}</p>}
-    {state.open && state.shelves.get(state.open) && <ShelfLinksCredit productName={state.shelves.get(state.open)!.productName} label="Commentaries" />}
+    {works.length > 0 && <ShelfLinksCredit productName={state.shelves.values().next().value!.productName} label="Commentaries" />}
   </section>;
   const api: ReadCommentaries = {
     toolbar: <div className={styles.toolbar}><button type="button" className="button-secondary" data-testid="read-commentaries" aria-expanded={state.chooser} onClick={() => setState(value => ({ ...value, chooser: !value.chooser }))}>Commentaries{state.selected.length === 1 ? ` · ${state.selected[0]}` : state.selected.length ? ` · ${state.selected[0]} + ${state.selected.length - 1}` : ""}</button>{state.chooser && chooser}</div>,
@@ -107,14 +108,14 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
     panel: ref => {
       if (state.open !== ref) return null;
       const shelf = state.shelves.get(ref), available = state.selected.map(title => workAt(shelf, title)).filter((value): value is ShelfWork => Boolean(value));
-      const nextRashi = state.selected.includes("Rashi") ? refs.slice(Math.max(0, refs.indexOf(ref) + 1)).find(next => workAt(state.shelves.get(next), "Rashi")) : undefined;
+      const nextRashi = state.selected.includes("Rashi") ? refs.slice(Math.max(0, refs.indexOf(ref) + 1)).find(next => state.shelves.has(next) ? workAt(state.shelves.get(next), "Rashi") : (attentionCount(next, "Rashi") ?? 0) > 0) : undefined;
       return <section className={styles.panel} data-read-commentary-panel={ref}><header><b>Commentaries on <bdi dir="ltr">{ref}</bdi></b><span><button type="button" onClick={() => setState(value => ({ ...value, chooser: true }))}>Change</button><button type="button" onClick={() => { close(); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${ref}"]`)?.focus()); }}>Close</button></span></header>
         {state.loading.has(ref) && <p role="status">Loading commentaries…</p>}
         {failed.has(ref) && <p role="status">Commentaries could not load. <button type="button" onClick={() => retry(ref)}>Try again</button></p>}
         {shelf && !state.loading.has(ref) && !failed.has(ref) && state.selected.length > 0 && available.length === 0 && !state.selected.some(registryKeyForTitle) && <p>No selected commentary on this verse. <button type="button" onClick={() => setState(value => ({ ...value, chooser: true }))}>Browse {commentaryWorks(shelf).length || "all"} commentaries</button></p>}
         {state.selected.map(title => { const key = registryKeyForTitle(title); return key ? <RegisteredSource key={key} work={key} ref={ref} refs={[ref]} fallback={workAt(shelf, title)} browseCount={commentaryWorks(shelf).length} onBrowse={() => setState(value => ({ ...value, chooser: true }))} /> : null; })}
         {available.filter(work => !registryKeyForTitle(work.title)).map(work => <section key={work.title} className={styles.source}><h3>{work.title} {work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}</h3><SourceText reference={work.items[0]!.ref} language="he" /><AdditionalSources work={work} /></section>)}
-        {nextRashi && <p><button type="button" onClick={() => { setOpen(nextRashi); requestAnimationFrame(() => { const book = document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${nextRashi}"]`); book?.scrollIntoView({ block: "center" }); book?.focus(); }); }}>Next Rashi</button></p>}
+        {nextRashi && <p><button type="button" onClick={() => { setOpen(nextRashi); requestAnimationFrame(() => { const book = document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${nextRashi}"]`); book?.scrollIntoView({ block: "center" }); book?.focus(); }); }}>Next Rashi · {nextRashi.split(" ").at(-1)}</button></p>}
         {shelf && <ShelfLinksCredit productName={shelf.productName} label="Commentaries" />}
       </section>;
     },
