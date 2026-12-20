@@ -21,7 +21,7 @@ test("translation is click-only, sends a citation, handles service responses, an
     return route.fulfill(reply({ ref, sefariaUrl: sourceSefariaUrl(ref), segments: [{ hebrew: [{ text: "אָב גַּד" }], english: null }], editions: [edition(ref)] }));
   });
   const requests: unknown[] = [];
-  let release: (() => void) | null = null;
+  let release = () => { throw new Error("translation request did not start"); };
   await page.route("**/api/study/translate", async route => {
     requests.push(route.request().postDataJSON());
     if (requests.length === 1) await new Promise<void>(resolve => { release = resolve; });
@@ -39,7 +39,7 @@ test("translation is click-only, sends a citation, handles service responses, an
   expect(requests).toHaveLength(0);
   await translate.click(); await translate.click();
   await expect.poll(() => requests.length).toBe(1);
-  release?.();
+  release();
   await expect(page.getByLabel("AI translation")).toContainText("Synthetic AI wording.");
   expect(requests).toEqual([{ ref: "Rashi on Genesis 18:1:1", index: 0, edition: "Synthetic public-domain Hebrew" }]);
 
