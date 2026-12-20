@@ -146,7 +146,7 @@ export function Sources({ guide, picks, stars, onVerse, part, allVerses = [], sc
         : <GreatestHits identity={identity} answer={answer} picks={picks} stars={stars} onVerse={onVerse} kind={kind} onKind={setKind} kinds={kinds} />;
   if (!explorerVerses.length) return greatest;
   return <div className={styles.sourcePaths}>
-    <div className={styles.sourcePathTabs} role="tablist" aria-label="Sources"><button type="button" role="tab" aria-selected={view === "hits"} onClick={() => setView("hits")}>Greatest hits</button><button type="button" role="tab" aria-selected={view === "explore"} onClick={() => setView("explore")}>Explore all</button></div>
+    <div className={styles.sourcePathTabs} role="group" aria-label="Sources"><button type="button" aria-pressed={view === "hits"} onClick={() => setView("hits")}>Greatest hits</button><button type="button" aria-pressed={view === "explore"} onClick={() => setView("explore")}>Explore all</button></div>
     {view === "hits" ? greatest : <SourcesExplorer key={explorerVerses.join("\u0001")} verses={explorerVerses} scopes={scopes} onReadAround={onVerse} />}
   </div>;
 }

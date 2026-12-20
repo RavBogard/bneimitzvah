@@ -451,7 +451,7 @@ test("Explore all focuses a verse, finds a work across the reading, and opens it
   await mock(page, fullerGuide);
   await page.route("**/api/public/related?*", route => route.fulfill(reply(related(new URL(route.request().url()).searchParams.get("verse")!))));
   await page.goto(`${week}&step=sources`);
-  await page.getByRole("tab", { name: "Explore all" }).click();
+  await page.getByRole("button", { name: "Explore all" }).click();
   await page.getByRole("group", { name: "Most discussed verses" }).getByRole("button").first().click();
   await expect(page.getByRole("heading", { name: /Genesis/ }).last()).toBeVisible();
   const search = page.getByRole("searchbox", { name: "Find a source" });
