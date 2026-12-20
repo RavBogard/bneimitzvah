@@ -147,7 +147,8 @@ describe("the saved reading's header (Readings for everyone C1)", () => {
   it("is the reader's title block with Change, and its eyebrow MY READING is gone", () => {
     const markup = renderToStaticMarkup(createElement(SavedReadingPage, { id: ID, verse: null }));
     expect(markup).toContain('id="public-reading-title"');
-    expect(markup).toMatch(/data-more-button=""[^>]*>Change/);
+    // Change is an icon button beside the week arrows since the 2026-12-20 review: it is found by its marker and its accessible name, not its text.
+    expect(markup).toMatch(/<button[^>]*data-more-button=""[^>]*aria-label="Change reading"/);
     expect(markup).not.toMatch(/MY READING|class="[^"]*eyebrow/i);
   });
 });
