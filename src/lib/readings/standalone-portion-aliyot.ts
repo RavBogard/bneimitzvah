@@ -27,4 +27,4 @@ const STANDALONE: Readonly<Record<string, readonly SectionRow[]>> = Object.freez
 });
 
 /** Aliyot only for an exact named standalone portion; combined readings deliberately return null. */
-export function standalonePortionAliyot(slug: string): readonly SectionRow[] | null { return STANDALONE[slug] ?? null; }
+export function standalonePortionAliyot(slug: string): readonly SectionRow[] | null { return Object.hasOwn(STANDALONE, slug) ? STANDALONE[slug]! : null; }
