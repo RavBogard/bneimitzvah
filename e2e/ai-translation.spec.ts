@@ -13,7 +13,7 @@ const related = (verse: string) => ({ verse, sefariaUrl: shelfSefariaUrl(verse),
 
 test("translation is click-only, sends a citation, handles service responses, and never duplicates an in-flight click", async ({ page }) => {
   await mockVayera(page);
-  await page.route("**/api/public/weekly-guide?*", route => route.fulfill(reply({ reading: "vayera", rabbiName: "Synthetic", guide: { overview: "Synthetic.", aliyot: Array.from({ length: 7 }, () => "Synthetic."), highlights: [] } })));
+  await page.route("**/api/public/weekly-guide?*", route => route.fulfill(reply({ reading: "vayera", rabbiName: "Synthetic", guide: { overview: "Synthetic.", aliyot: Array.from({ length: 7 }, () => "Synthetic."), highlights: [{ verse: "Genesis 18:1", ref: "Genesis Rabbah 48:9", kind: "Midrash", title: "Synthetic source", note: "Synthetic note." }] } })));
   await page.route("**/api/public/portion-summary?*", route => route.fulfill(reply({ reading: "vayera", summary: null })));
   await page.route("**/api/public/related?*", route => route.fulfill(reply(related(new URL(route.request().url()).searchParams.get("verse")!))));
   await page.route("**/api/public/source?*", route => {
