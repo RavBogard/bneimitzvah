@@ -67,7 +67,7 @@ async function commentaries(page: Page) {
   const use = page.getByTestId("week-use-aliyah"), title = page.getByTestId("week-passage-title");
   await expect(use.or(title).first()).toBeVisible();
   if (await use.isVisible()) await use.click();
-  await page.getByTestId("week-more").click();
+  await page.getByTestId("week-options").click();
   await page.getByTestId("week-commentaries").click();
   await expect(rows(page).first()).toBeVisible();
 }

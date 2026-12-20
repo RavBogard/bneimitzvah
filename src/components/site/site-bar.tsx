@@ -135,7 +135,7 @@ export function useKeyboardOpen(): boolean {
 }
 
 /** A page with the reader's docked tools (the passage toolbar), which the bottom bar makes room for. */
-const dockShown = () => document.querySelector(".reading-passage-layout > .reading-toolbar:not([data-hidden])") !== null;
+const dockShown = () => document.querySelector(".reading-passage-layout > .reading-toolbar:not([data-hidden]), [data-testid='reading-tabs']") !== null;
 
 /**
  * The bottom bar below 1000px. It measures itself: `--site-places-h` is the room the page keeps at its foot, and `--shell-bar-h` is where the

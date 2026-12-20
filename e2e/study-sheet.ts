@@ -43,7 +43,7 @@ export async function openStudy(page: Page, address = "/read?step=read"): Promis
   await expect(use.or(title).first()).toBeVisible();
   if (await use.isVisible()) await use.click();
   await expect(title).toBeVisible();
-  await page.getByTestId("week-more").click();
+  await page.getByTestId("week-options").click();
   await page.getByTestId("week-commentaries").click();
   const notes = page.locator("[data-week-commentaries]");
   await expect(notes.locator("[data-verse-ref]").first()).toBeVisible();

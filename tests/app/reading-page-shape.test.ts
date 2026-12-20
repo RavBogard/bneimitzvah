@@ -1,0 +1,42 @@
+import { expect, test } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { guideHook, HOME_STRINGS, Overview, splitThreads } from "../../src/components/portal/public-reading/week-home";
+import type { WeeklyGuideState } from "../../src/components/portal/public-reading/week-api";
+
+// Spec 2026-12-20 B: Overview leads with the guide's hook when it has one, gives the closing "threads" paragraph its own block, and keeps the aliyot
+// as their own column. Synthetic text only.
+const overview = "A synthetic first paragraph.\n\nA synthetic second paragraph.\n\nA teacher might take up several threads: one, two and three.";
+const state = (guide: Record<string, unknown>): WeeklyGuideState => ({ answer: { guide: guide as never, rabbiName: "Rabbi Synthetic" }, loading: false, failed: false, retry: () => {} });
+const draw = (guide: Record<string, unknown>) => renderToStaticMarkup(createElement(Overview, { summary: null, guide: state(guide), rows: null, sections: [], slug: "vayera", picks: [], allVerses: [], onAliyah: () => {} }));
+const aliyot = Array.from({ length: 7 }, (_, at) => `Synthetic line ${at + 1}.`);
+
+test("the closing paragraph about what teachers take up is split off; any other summary is left whole", () => {
+  expect(splitThreads(overview)).toEqual({ body: "A synthetic first paragraph.\n\nA synthetic second paragraph.", threads: "A teacher might take up several threads: one, two and three." });
+  expect(splitThreads("Teachers return to the synthetic question.")).toEqual({ body: "Teachers return to the synthetic question.", threads: null });
+  expect(splitThreads("One.\n\nTwo.")).toEqual({ body: "One.\n\nTwo.", threads: null });
+});
+
+test("the hook is optional: a string is the lede, anything else is none", () => {
+  expect(guideHook({ guide: { hook: "  A synthetic hook.  " } })).toBe("A synthetic hook.");
+  for (const guide of [{}, { hook: "" }, { hook: 3 }, null]) expect(guideHook({ guide })).toBeNull();
+  expect(guideHook(null)).toBeNull();
+});
+
+test("with a hook, the lede comes first under the guide's label, then the summary, then the threads under their own heading", () => {
+  const markup = draw({ overview, aliyot, highlights: [], hook: "A synthetic hook sentence." });
+  const label = markup.indexOf('data-guide-label="claude-draft"'), hook = markup.indexOf('data-testid="week-hook"'), first = markup.indexOf("A synthetic first paragraph"), threads = markup.indexOf('data-testid="week-threads"');
+  expect(label).toBeGreaterThan(-1);
+  expect(hook).toBeGreaterThan(label);
+  expect(first).toBeGreaterThan(hook);
+  expect(threads).toBeGreaterThan(first);
+  expect(markup).toContain(`>${HOME_STRINGS.threads}</h2>`);
+  expect(markup.match(/data-guide-label=/g)).toHaveLength(1);
+  expect(markup).toContain("data-has-aliyot");
+});
+
+test("without a hook there is no lede and the label stays after the summary", () => {
+  const markup = draw({ overview, aliyot, highlights: [] });
+  expect(markup).not.toContain('data-testid="week-hook"');
+  expect(markup.indexOf('data-guide-label="claude-draft"')).toBeGreaterThan(markup.indexOf('data-testid="week-threads"'));
+});
