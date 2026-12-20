@@ -1,30 +1,127 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { createAccessService } from "../access/service";
-import * as s from "../db";
-import { SourceTextUnavailable, type PinnedSourceReader, type SourceTextReader } from "./source-text";
+import * as schema from "../db";
+import { CommentaryUnavailable, type CommentaryReader } from "./commentary";
+import { SourceTextUnavailable, type SourceTextReader } from "./source-text";
 
-const MODEL="openai/gpt-4.1-mini", PROMPT="literal-hebrew-v1", LEASE_MS=90_000;
-type Input={ref:string;index:number;edition:string}|{work:string;verse:string;index:number;edition:string};
-export type TranslationResult={ok:true;text:string}|{ok:false;error:"ineligible"|"in-progress"|"exhausted"|"unavailable"};
-const clean=(x:unknown):x is string=>typeof x==="string"&&x.length>0&&x.length<=240&&x.trim()===x&&x.isWellFormed()&&!/[\0-\x1f\x7f]/.test(x);
-export function translationInput(x:unknown):Input|null { if(!x||typeof x!=="object"||Array.isArray(x)||Object.getPrototypeOf(x)!==Object.prototype)return null; const v=x as Record<string,unknown>,k=Object.keys(v).sort().join(","); if(!Number.isInteger(v.index)||(v.index as number)<0||(v.index as number)>63||!clean(v.edition))return null; if(k==="edition,index,ref"&&clean(v.ref))return {ref:v.ref,index:v.index as number,edition:v.edition}; if(k==="edition,index,verse,work"&&clean(v.work)&&clean(v.verse))return {work:v.work,verse:v.verse,index:v.index as number,edition:v.edition}; return null; }
-function runs(value:unknown):string|null { if(!Array.isArray(value))return null; const out=value.map(v=>v&&typeof v==="object"&&typeof (v as {text?:unknown}).text==="string"?(v as {text:string}).text:"").join("");return out.trim()?out:null; }
-function segment(source:Awaited<ReturnType<SourceTextReader>>,value:Input){const row=source.segments[value.index], edition=source.editions.find(x=>x.language==="he"&&x.title===value.edition); const text=row?.english===null&&row.hebrew?runs(row.hebrew):null; return edition&&["Public Domain","PD","CC0"].includes(edition.license)&&text&&Buffer.byteLength(text)<=3000&&/[\u0590-\u05ff]/u.test(text)?text:null;}
-async function count(tx:any, statement:any):Promise<number>{const row=await tx.execute(statement);return Number((row.rows?.[0]??row[0])?.count??0);}
-async function quota(tx:any, tenantId:string, subject:string, period:string, bucket:string):Promise<number>{const result:any=await tx.execute(sql`insert into ai_translation_quota (tenant_id,subject,period,bucket,count) values (${tenantId},${subject},${period},date_trunc(${bucket},now() at time zone 'UTC'),1) on conflict (tenant_id,subject,period,bucket) do update set count=ai_translation_quota.count+1 returning count`);return Number((result.rows?.[0]??result[0])?.count??1001);}
-export function createTranslationService<Q extends PgQueryResultHKT>(input:{access:Pick<ReturnType<typeof createAccessService<Q>>,"withVerifiedIdentity">;source:SourceTextReader;pinned:PinnedSourceReader;enabled:boolean;subject:(userId:string)=>string;gateway:(text:string,signal:AbortSignal)=>Promise<string>}) {
-  return { async translate(request:Request, raw:unknown):Promise<TranslationResult> {
-    const value=translationInput(raw); if(!value)return {ok:false,error:"ineligible"}; if(!input.enabled)return {ok:false,error:"unavailable"};
-    // Cheap request cap is charged before Sefaria so a signed-in scraper cannot turn this into a proxy.
-    const preflight=await input.access.withVerifiedIdentity(request,{intent:"data-write",mutation:true},async(tx,identity)=>{const subject=input.subject(identity.userId);await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${identity.tenantId}),0)`);const row:any=await tx.execute(sql`insert into ai_translation_quota (tenant_id,subject,period,bucket,count) values (${identity.tenantId},${subject},'request-minute',date_trunc('minute',now()),1) on conflict (tenant_id,subject,period,bucket) do update set count=ai_translation_quota.count+1 returning count`);return Number((row.rows?.[0]??row[0])?.count??21)<=20;}); if(!preflight)return {ok:false,error:"exhausted"};
-    let source:Awaited<ReturnType<SourceTextReader>>; try { source="ref" in value?await input.source(value.ref,request.signal):await input.pinned(`${value.work} on ${value.verse}`,{language:"he",title:value.edition},request.signal); } catch(error) {return {ok:false,error:error instanceof SourceTextUnavailable&&error.code!=="upstream"?"ineligible":"unavailable"};}
-    const hebrew=segment(source,value);if(!hebrew)return {ok:false,error:"ineligible"}; const digest=createHash("sha256").update(`${MODEL}\n${PROMPT}\n${value.edition}\n${hebrew}`).digest("hex");
-    const reservation=await input.access.withVerifiedIdentity(request,{intent:"data-write",mutation:true},async(tx,identity)=>{const subject=input.subject(identity.userId);await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${identity.tenantId}),0)`);const old=await tx.select().from(s.aiTranslation).where(and(eq(s.aiTranslation.tenantId,identity.tenantId),eq(s.aiTranslation.digest,digest)));if(old[0]?.text)return {kind:"cached" as const,text:old[0].text};if(old[0]?.leaseUntil && old[0].leaseUntil.getTime()>Date.now())return {kind:"busy" as const};const minute=await quota(tx,identity.tenantId,subject,"translation-minute","minute"),day=await quota(tx,identity.tenantId,subject,"translation-day","day"),siteDay=await quota(tx,identity.tenantId,"site","site-day","day"),month=await quota(tx,identity.tenantId,"site","site-month","month");if(minute>4||day>15||siteDay>60||month>500)return {kind:"cap" as const};const leaseUntil=new Date(Date.now()+LEASE_MS);if(old[0])await tx.update(s.aiTranslation).set({leaseUntil,updatedAt:new Date()}).where(and(eq(s.aiTranslation.tenantId,identity.tenantId),eq(s.aiTranslation.digest,digest)));else await tx.insert(s.aiTranslation).values({tenantId:identity.tenantId,digest,leaseUntil});return {kind:"go" as const};});
-    if(reservation.kind==="cached")return {ok:true,text:reservation.text!};if(reservation.kind==="busy")return {ok:false,error:"in-progress"};if(reservation.kind==="cap")return {ok:false,error:"exhausted"};
-    let text:string;try{text=await input.gateway(hebrew,request.signal);}catch{return {ok:false,error:"unavailable"};}if(!text.isWellFormed()||!text.trim()||text!==text.trim()||Buffer.byteLength(text)>12000||/[<>\0-\x1f\x7f]/.test(text))return {ok:false,error:"unavailable"};
-    return input.access.withVerifiedIdentity(request,{intent:"data-write",mutation:true},async(tx,identity)=>{const row=await tx.select().from(s.aiTranslation).where(and(eq(s.aiTranslation.tenantId,identity.tenantId),eq(s.aiTranslation.digest,digest)));if(!row[0]||row[0].text||row[0].leaseUntil===null||row[0].leaseUntil.getTime()<Date.now())return {ok:false,error:"unavailable"} as TranslationResult;await tx.update(s.aiTranslation).set({text,leaseUntil:null,updatedAt:new Date()}).where(and(eq(s.aiTranslation.tenantId,identity.tenantId),eq(s.aiTranslation.digest,digest)));return {ok:true,text};});
-  }};
+const MODEL = "openai/gpt-4.1-mini";
+const PROMPT_VERSION = "literal-hebrew-v1";
+const LEASE_MS = 90_000;
+const CRC_TENANT = "crc";
+
+type PublicInput = Readonly<{ ref: string; index: number; edition: string }>;
+type CommentaryInput = Readonly<{ work: string; verse: string; index: number; edition: string }>;
+type Input = PublicInput | CommentaryInput;
+type Identity = Readonly<{ tenantId: string; userId: string }>;
+type QuotaPeriod = "request-minute" | "translation-minute" | "translation-day" | "site-day" | "site-month";
+export type TranslationResult = Readonly<{ ok: true; text: string }> | Readonly<{ ok: false; error: "ineligible" | "in-progress" | "exhausted" | "unavailable" }>;
+
+const cleanString = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 240 && value.trim() === value && value.isWellFormed() && !/[\u0000-\u001f\u007f]/.test(value);
+const plainText = (value: unknown): value is string => typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= 12_000 && value.isWellFormed() && !/[<>\u0000-\u001f\u007f]/.test(value);
+
+export function translationInput(value: unknown): Input | null {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) return null;
+  const input = value as Record<string, unknown>, keys = Object.keys(input).sort().join(",");
+  if (!Number.isInteger(input.index) || (input.index as number) < 0 || (input.index as number) > 63 || !cleanString(input.edition)) return null;
+  if (keys === "edition,index,ref" && cleanString(input.ref)) return Object.freeze({ ref: input.ref, index: input.index as number, edition: input.edition });
+  if (keys === "edition,index,verse,work" && cleanString(input.work) && cleanString(input.verse)) return Object.freeze({ work: input.work, verse: input.verse, index: input.index as number, edition: input.edition });
+  return null;
+}
+
+function runsText(value: unknown): string | null {
+  if (!Array.isArray(value)) return null;
+  const result = value.map(run => run && typeof run === "object" && typeof (run as { text?: unknown }).text === "string" ? (run as { text: string }).text : "").join("");
+  return result.trim() ? result : null;
+}
+
+function publicSegment(source: Awaited<ReturnType<SourceTextReader>>, input: PublicInput): string | null {
+  const row = source.segments[input.index];
+  const edition = source.editions.find(candidate => candidate.language === "he" && candidate.title === input.edition);
+  const text = row?.english === null && row.hebrew ? runsText(row.hebrew) : null;
+  return edition && ["Public Domain", "PD", "CC0"].includes(edition.license) && text && Buffer.byteLength(text) <= 3000 && /[\u0590-\u05ff]/u.test(text) ? text : null;
+}
+
+function commentarySegment(chapter: Awaited<ReturnType<CommentaryReader>>, input: CommentaryInput): string | null {
+  const match = /^(?:[A-Za-z ]+) ([1-9][0-9]*):([1-9][0-9]*)$/.exec(input.verse);
+  if (!match) return null;
+  const comment = chapter.verses[match[2]]?.comments[input.index];
+  const edition = chapter.editions.find(candidate => candidate.language === "he" && candidate.title === input.edition);
+  const text = comment?.english === null && comment.hebrew ? runsText(comment.hebrew) : null;
+  return edition && ["Public Domain", "PD", "CC0"].includes(edition.license) && text && Buffer.byteLength(text) <= 3000 && /[\u0590-\u05ff]/u.test(text) ? text : null;
+}
+
+function chapterAddress(verse: string): string | null {
+  const match = /^(.+ [1-9][0-9]*):[1-9][0-9]*$/.exec(verse);
+  return match ? match[1] : null;
+}
+
+function sameIdentity(expected: Identity, received: Identity): boolean { return expected.tenantId === received.tenantId && expected.userId === received.userId && received.tenantId === CRC_TENANT; }
+function digest(edition: string, text: string): string { return createHash("sha256").update(`${MODEL}\n${PROMPT_VERSION}\n${edition}\n${text}`).digest("hex"); }
+
+type Execute = Readonly<{ execute(query: unknown): Promise<unknown> }>;
+function returnedCount(result: unknown): number {
+  const row = (result as { rows?: unknown[] }).rows?.[0] ?? (Array.isArray(result) ? result[0] : undefined);
+  return typeof row === "object" && row !== null && typeof (row as { count?: unknown }).count === "number" ? (row as { count: number }).count : Number((row as { count?: unknown })?.count ?? NaN);
+}
+async function quotaCount(tx: Execute, tenantId: string, subject: string, period: QuotaPeriod, bucket: string): Promise<number> {
+  const result = await tx.execute(sql`select count from ai_translation_quota where tenant_id=${tenantId} and subject=${subject} and period=${period} and bucket=date_trunc(${bucket}, now() at time zone 'UTC')`);
+  return returnedCount(result) || 0;
+}
+async function incrementQuota(tx: Execute, tenantId: string, subject: string, period: QuotaPeriod, bucket: string): Promise<void> {
+  await tx.execute(sql`insert into ai_translation_quota (tenant_id,subject,period,bucket,count) values (${tenantId},${subject},${period},date_trunc(${bucket},now() at time zone 'UTC'),1) on conflict (tenant_id,subject,period,bucket) do update set count=ai_translation_quota.count+1`);
+}
+
+export function createTranslationService<Q extends PgQueryResultHKT>(input: Readonly<{ access: Pick<ReturnType<typeof createAccessService<Q>>, "withVerifiedIdentity">; source: SourceTextReader; commentary: CommentaryReader; enabled: boolean; subject(userId: string): string; gateway(text: string, signal: AbortSignal): Promise<string> }>) {
+  return Object.freeze({ async translate(request: Request, raw: unknown): Promise<TranslationResult> {
+    const supplied = translationInput(raw);
+    if (!supplied) return { ok: false, error: "ineligible" };
+    if (!input.enabled) return { ok: false, error: "unavailable" };
+    const first = await input.access.withVerifiedIdentity(request, { intent: "data-write", mutation: true }, async (tx, identity) => {
+      if (identity.tenantId !== CRC_TENANT) return null;
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${identity.tenantId}),0)`);
+      const subject = input.subject(identity.userId);
+      if (await quotaCount(tx, identity.tenantId, subject, "request-minute", "minute") >= 20) return null;
+      await incrementQuota(tx, identity.tenantId, subject, "request-minute", "minute");
+      return Object.freeze({ tenantId: identity.tenantId, userId: identity.userId });
+    });
+    if (!first) return { ok: false, error: "exhausted" };
+    let hebrew: string | null;
+    try {
+      if ("ref" in supplied) hebrew = publicSegment(await input.source(supplied.ref, request.signal), supplied);
+      else { const chapter = chapterAddress(supplied.verse); hebrew = chapter ? commentarySegment(await input.commentary(supplied.work, chapter, request.signal), supplied) : null; }
+    } catch (error) { return { ok: false, error: error instanceof SourceTextUnavailable || error instanceof CommentaryUnavailable ? "ineligible" : "unavailable" }; }
+    if (!hebrew) return { ok: false, error: "ineligible" };
+    const key = digest(supplied.edition, hebrew), leaseToken = randomBytes(32).toString("hex"), leaseUntil = new Date(Date.now() + LEASE_MS);
+    const reservation = await input.access.withVerifiedIdentity(request, { intent: "data-write", mutation: true }, async (tx, identity) => {
+      if (!sameIdentity(first, identity)) return { kind: "gone" as const };
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${identity.tenantId}),0)`);
+      const old = await tx.select().from(schema.aiTranslation).where(and(eq(schema.aiTranslation.tenantId, identity.tenantId), eq(schema.aiTranslation.digest, key)));
+      if (old[0]?.text) return { kind: "cached" as const, text: old[0].text };
+      if (old[0]?.leaseUntil && old[0].leaseUntil > new Date()) return { kind: "busy" as const };
+      const subject = input.subject(identity.userId);
+      const limits: readonly [QuotaPeriod, string, string, number][] = [["translation-minute", subject, "minute", 4], ["translation-day", subject, "day", 15], ["site-day", "site", "day", 60], ["site-month", "site", "month", 500]];
+      for (const [period, quotaSubject, bucket, limit] of limits) if (await quotaCount(tx, identity.tenantId, quotaSubject, period, bucket) >= limit) return { kind: "cap" as const };
+      for (const [period, quotaSubject, bucket] of limits) await incrementQuota(tx, identity.tenantId, quotaSubject, period, bucket);
+      if (old[0]) await tx.update(schema.aiTranslation).set({ leaseToken, leaseUntil, updatedAt: new Date() }).where(and(eq(schema.aiTranslation.tenantId, identity.tenantId), eq(schema.aiTranslation.digest, key)));
+      else await tx.insert(schema.aiTranslation).values({ tenantId: identity.tenantId, digest: key, leaseToken, leaseUntil });
+      return { kind: "go" as const };
+    });
+    if (reservation.kind === "cached") return { ok: true, text: reservation.text };
+    if (reservation.kind === "busy") return { ok: false, error: "in-progress" };
+    if (reservation.kind !== "go") return { ok: false, error: reservation.kind === "cap" ? "exhausted" : "unavailable" };
+    let translated: string;
+    try { translated = await input.gateway(hebrew, request.signal); } catch { return { ok: false, error: "unavailable" }; }
+    if (!plainText(translated)) return { ok: false, error: "unavailable" };
+    return input.access.withVerifiedIdentity(request, { intent: "data-write", mutation: true }, async (tx, identity) => {
+      if (!sameIdentity(first, identity)) return { ok: false, error: "unavailable" };
+      const old = await tx.select().from(schema.aiTranslation).where(and(eq(schema.aiTranslation.tenantId, identity.tenantId), eq(schema.aiTranslation.digest, key)));
+      if (!old[0] || old[0].leaseToken !== leaseToken || old[0].leaseUntil?.getTime() !== leaseUntil.getTime()) return { ok: false, error: "unavailable" };
+      const saved = await tx.update(schema.aiTranslation).set({ text: translated, leaseToken: null, leaseUntil: null, updatedAt: new Date() }).where(and(eq(schema.aiTranslation.tenantId, identity.tenantId), eq(schema.aiTranslation.digest, key), eq(schema.aiTranslation.leaseToken, leaseToken))).returning({ digest: schema.aiTranslation.digest });
+      if (saved.length !== 1) return { ok: false, error: "unavailable" };
+      return { ok: true, text: translated };
+    });
+  } });
 }

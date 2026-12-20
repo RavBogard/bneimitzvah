@@ -58,6 +58,7 @@ import { createSefariaPinnedSourceReader } from "../study/source-text";
 import { createSefariaSourceReader } from "../study/source-text";
 import { createTranslationService } from "../study/translation-service";
 import { createTranslationGateway } from "../study/translation-gateway";
+import { createSefariaCommentaryReader } from "../study/commentary";
 import { createGuideChecker } from "../study-guides/citations";
 import { createGuideShareService } from "../guide-share/service";
 import { createGuideAdminService } from "../guide-admin/service";
@@ -266,7 +267,7 @@ export function composeRuntime<Q extends PgQueryResultHKT>(config: RuntimeConfig
   const readingExploration = once("readingExploration", () => createReadingExplorationService({ access: access(), practice: practice(), loadReading: loadReading(), loadText: loadText(), signingSecret: purposeSecret(config, "reading-exploration") }));
   const studyWordAids = once("studyWordAids", () => createStudyWordAidsService({ access: access(), practice: practice(), loadText: loadText() }));
   const sourceContent = once("sourceContent", () => createSourceContentService({ access: access(), practice: practice(), related: sefaria.metadata.related, editions: sefaria.metadata.editions, content: sefaria.content.text }));
-  const translation = once("translation", () => createTranslationService({ access: access(), source: createSefariaSourceReader({ fetch }), pinned: createSefariaPinnedSourceReader({ fetch }), enabled: config.translationEnabled, subject: userId => createHmac("sha256", purposeSecret(config, "translation-subject")).update(userId).digest("hex"), gateway: createTranslationGateway(fetch) }));
+  const translation = once("translation", () => createTranslationService({ access: access(), source: createSefariaSourceReader({ fetch }), commentary: createSefariaCommentaryReader({ fetch }), enabled: config.translationEnabled, subject: userId => createHmac("sha256", purposeSecret(config, "translation-subject")).update(userId).digest("hex"), gateway: createTranslationGateway(fetch) }));
   const sourceAssignments = once("sourceAssignments", () => createSourceAssignmentsService({ access: access(), practice: practice(), related: sefaria.metadata.related }));
   const honors = once("honors", () => createHonorsService({ access: access() }));
   // Portal MCP: the full study service (writes too) behind live, grant-bound connection authority.
