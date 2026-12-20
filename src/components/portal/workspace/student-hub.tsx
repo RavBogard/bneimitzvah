@@ -22,7 +22,7 @@ export const HUB_STRINGS = Object.freeze({
   open: "Open",
   ownReading: "Your reading",
   readingOf: (name: string) => `${name}’s reading`,
-  back: (name: string) => `Back to ${name}`,
+  back: (name: string) => (name ? `Back to ${name}` : "Back"),
   backOwn: "Back to your reading",
   about: (name: string) => `About ${name}`,
   noReading: "No reading has been assigned yet.",

@@ -1,6 +1,6 @@
 # State — CRC B'nei Mitzvah portal
 
-Updated 2026-12-19. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+Updated 2026-12-20. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
 
 ## Learn to chant Torah, December 19
 
@@ -8,25 +8,26 @@ Updated 2026-12-19. This file is replaced, not appended: it says where the work 
 
 Integrated on codex/torah-chant-research-1219 with the December 19 site work. Checked all 35 guided steps and both return steps against live text and timing metadata. Confirmed timed human playback and Hebrew highlighting in a local browser. Software checks do not establish learning. Next educational check is a live, equal-time comparison with simple replay when Daniel starts the family pilot.
 
-## This week, December 19
+## The whole-site rethink, December 20
 
-[Plan and Daniel's answers](../2026-12-19-weekly-prep/PLAN.md); rulings in `RULINGS.md`, "Decided 2026-12-19". Daniel found the morning's fold-out Weekly prep panel cluttered and "not a home". It is replaced. The weekly Torah portion in Study (where torah.centralreform.org lands) now opens as **This week** with three steps, for everyone, phone and iPad first:
+[Plan](../2026-12-19-whole-site-rethink/PLAN.md); rulings in `RULINGS.md`, "Decided 2026-12-19 (the whole-site rethink)". Specs: one reading page, one menu, signed-in homes (`docs/superpowers/specs/2026-12-19-*`). Daniel approved all four steps. Live on main:
 
-- **Overview:** a summary of about 350 words and a paragraph for each of the seven aliyot; an aliyah opens Reading there.
-- **Sources:** ten to fifteen texts per portion, read on the page in Hebrew and English, each with a note on why it matters, filter chips by kind, a star, and "Read around this verse".
-- **Reading:** tap a first and last verse (across an aliyah break if wanted) or arrive from an aliyah or source; then large pointed Hebrew with English under it on a phone and beside it from 700px, Print, Change verses, and More (text size, Compare translations, Commentaries, Save, Open in Lein). Starred sources are gathered under the verses.
+- **One reading page.** `/read` shows every reading with tabs Overview · Sources · Read · Chant (haftarah and holiday readings: Read and Chant). The tab is in the address (`step=`); `lens=lein` opens Chant; a saved reading opens on Chant. On a phone the verse list is behind a Verses button.
+- **One menu.** This week · Readings · Learn · My Readings (or Sign in), plus Program for staff and tutors: the site bar from 1000px, a labeled bottom bar below. Program: admin has Needs you (`/workspace/admin`), Students, People, Guides, Settings; a tutor has Students (`/workspace/tutor`), Link requests, Claude connections. Account holds only personal things. `/workspace/more` and `/admin` redirect.
+- **Signed-in homes.** Each role's student page (`/mine/reading`, `/mine/child/[id]`, `/workspace/tutor/[id]`, `/workspace/admin/students/[id]/reading`) is a short hub of cards (Reading, Lessons, Service, Honors, Setup by role, Print booklet); a part opens on the same address with `?part=` and a way back; old anchors and `?tab=` links land on the matching part. The assigned reading wears the four tabs; Overview, Sources and Read get only the passage's kind and reference. My Readings shows one dismissible first-visit line per role (`crc-torah:first-visit/v1`, device only). View as shows the real page bodies under "Viewing as a {role} · Return to Program". Adversarial review passed (wrong-student reach, address parameters, public components, View as, chant gate, role data).
+- **Weekly home additions:** source markers at verses, a word card on tap, `passage=` links with "Copy link to this passage", "Print with starred sources", week arrows and All portions, dark mode on the weekly home. Chosen verses and stars stay on the device (Daniel refused the account migration).
+- **Small gaps:** the honoree link offers "Hear the blessings"; the weekly guide and an approved summary are in the offline pack; Claude can invite a family (`invite_family`), and the consent line says so; Email settings shows only while email is offered.
+- **Content:** all 60 regular readings have a fuller guide in `src/server/guide-admin/weekly/<slug>.json` (787 sources), served by `GET /api/public/weekly-guide`, labeled as written by Claude and not yet reviewed. Register a new or changed file with `node scripts/weekly-guides-register.mjs`.
 
-Content: all 60 regular readings (53 single, 7 double) have a fuller guide in `src/server/guide-admin/weekly/<slug>.json`: 787 sources, each fetched and read on Sefaria by its writer, 15 with Claude's own translation where Sefaria has no English. They are served by the public `GET /api/public/weekly-guide` and labeled "Written by Claude for CRC · not yet reviewed by {rabbi}"; an approved portion summary still takes precedence. A new or changed file is registered with `node scripts/weekly-guides-register.mjs` (the import list and the reviewed digest in `scripts/repo-policy.mjs`). `weekly-drafts.json` remains only as the fallback shape.
+Held: **weekly-guide correction through Claude** (`get_weekly_guide`, `save_weekly_guide`, `clear_weekly_guide_correction`) is built and reviewed on branch `claude/claude-tools` (commits fb547d83, 65f962af). It merges only after Daniel applies `0068_weekly_guide_correction.sql` to production by check, apply and verify.
 
-Decided here: the step is in the address (`step=sources|reading`); the chosen passage and stars are kept on the device per week (`crc-torah:week-passage/v1`, `crc-torah:week-stars/v1`, six weeks), so stars work signed out too; Lein, haftarah, triennial, chosen refs, saved readings and festival weeks keep the old reader; the Lein/Study switch, Start reading and the Save pill left this page's header (Save and Open in Lein are under More); Mishnah is filed under Talmud and Rambam under Commentary; modern commentators are not named unless the source text names them; hard passages (Leviticus 18 and 20, the sotah, Midian, Baal Peor, Amalek) are described plainly with voices that limit or wrestle with them.
-
-Not done, in order: (1) chosen verses and stars kept with the account so they follow a person between devices: needs one migration, which Daniel applies; (2) the weekly guide is not in the offline pack; (3) the Guides admin page does not yet list or mark these guides reviewed, so the label cannot change per portion; (4) the separate aliyah divisions for Matot, Masei, Nitzavim and Vayeilech were written from the standard divisions without a live Hebcal check (they are consistent with the combined readings in the fixture). Flake to fix: `tests/http-browser/reading-exploration-ui.test.ts` ("held proposed reading remains readable...") failed once on a content-only commit and passed on re-run.
+Not done: Learn's doors to the trope chart, service course and recordings (the Learn pages are being rewritten by another coder; do not touch `src/app/learn` or `src/components/learn`); print sheets other than the weekly home still print dark tokens on a dark-mode device; "My Readings" wraps to two lines in a five-place phone bottom bar; `tests/http-browser/reading-exploration-ui.test.ts` has failed twice on unrelated commits and passed on re-run, a flake to fix; the separate aliyah divisions for Matot, Masei, Nitzavim and Vayeilech were written without a live Hebcal check. Later, each needing Daniel's decision: word and topic search, calendar choice for other congregations, account deletion and data download, a web editor for per-student notes. Not walkable with synthetic data, so worth a hand check: sign-in, practice with a child, the honors form, Run-through, the recordings list.
 
 ## Admin link and print options, December 4
 
 Daniel asked for an easier way into the admin console and for trope colors and a side-by-side tikkun on the print sheet. Both changes are on main.
 
-- **Admin:** an admin's site bar shows **Admin** on every page outside the admin console (which has its own tabs); it opens This week. `/admin` is a short address for the same place. The link follows a per-browser hint set when a session answers with the admin role and cleared at sign-out; it grants nothing.
+- **Admin:** superseded on December 20 by **Program** in the one menu; `/admin` redirects to Needs you. The link still follows a per-browser hint that grants nothing.
 - **Print sheet:** Languages gains **Tikkun, side by side** (Torah only: pointed text on the right, the scroll's letters on the left, no English) and a **Trope colors** checkbox (the reading page's phrase fills; needs vowels and trope). Both live in the address (`show=tikkun`, `colors=on`) and in the Claude print tool's format.
 
 Decided here: trope colors are off by default on the sheet, so existing links and black-and-white printers print as before (the booklet keeps color by default). A haftarah is not offered the tikkun, as on screen; a link that asks for one prints the Hebrew alone. In a tikkun "Letters only" is not offered, since the scroll column already is that.
@@ -121,6 +122,7 @@ Small known follow-ups:
 - Practice-history retention (ruling 14) runs: `vercel.json` calls `/api/internal/practice-calendar/sweep` daily at 11:43 UTC, which runs `practice-calendar/maintenance.ts` through `scheduler.ts`. Nothing left to wire.
 - The music card keeps a ceremony's last names if every student leaves it; closing this needs a receiver change on centralreform.live.
 - An importing rabbi cannot yet remove an imported guide's credit once its text is replaced.
+- `DEPLOYING.md` (about line 240) still says `vercel.json` has two cron entries; there are three, and what the practice-history sweep answers on a fork with its variables unset has not been checked.
 - A "high" advisory in zod reaches the app through `@vercel/blob` and `@vercel/oidc`; the only offered fix is a breaking downgrade. Recheck when those packages update.
 
 ## Waiting on Daniel
@@ -149,7 +151,7 @@ Small known follow-ups:
   - `REFERENCE_AUDIO_STUDENT_RELEASE=true`, with `REFERENCE_AUDIO_CATALOG_SHA256` (ee39c3e1…) and `REFERENCE_AUDIO_SHORT_MANIFEST_SHA256` (f60823cb…) pinned. PocketTorah only; no Finkel variables.
   - `PORTAL_OFFLINE_ENABLED`: offline is on unless this is `false` (nothing records it being set); `false` and a redeploy serves the worker tombstone.
   - `PORTAL_MUSIC_DETAILS_ENABLED`: whether it was switched on after migration 0057 is not recorded. Check before relying on music-card details (`docs/planning/2026-10-31-music-card-details/DECIDED.md`, release steps 3 and 4).
-- **Crons** (`vercel.json`): service-ecosystem drain 10:17 UTC, notifications run 14:05 UTC (sends nothing while parked).
+- **Crons** (`vercel.json`): service-ecosystem drain 10:17 UTC, practice-history sweep 11:43 UTC, notifications run 14:05 UTC (sends nothing while parked).
 - **Firewall:** Vercel Firewall rate limit on `/api/public/`, 120 requests a minute per IP.
 - **Private Blob store** (iad1, Production only, OIDC): holds the private reference objects and the 168 Finkel objects, which stay until Daniel says otherwise.
 - **Spend:** Claude may approve new cost while the portal total stays under $10 a month, logging each item here. Nothing is logged as added since the page-view counter (2026-10-23).
