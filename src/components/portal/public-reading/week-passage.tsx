@@ -20,6 +20,7 @@ import { fetchPublicWordAids, fetchPublicWordDetails, type PublicSource } from "
 import { RATE_LIMITED_MESSAGE } from "./rate-limited";
 import { readWeekPassage, rememberWeekPassage } from "./week-api";
 import { useRun } from "./week-text";
+import { ReadCommentariesProvider, useReadCommentaries } from "./read-commentaries";
 import styles from "./week-home.module.css";
 
 /** A place the Reading step is asked to open at: an aliyah (from Overview) or one verse (from a source or a link). `seq` makes each ask new. */
@@ -59,7 +60,7 @@ export type VerseSources = Readonly<{ count(verse: string): number; render(verse
  * its own verses already chosen. The selection is the reader's own model (verse-selection.ts, drawn through Study's VerseChoiceView), with a fixed
  * first-then-last rule.
  */
-export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, whole = null, source, allVerses, sections, fetchPage, request, initialPassage, onChosen, onPassage, linkFor, picker, saveButton, commentaries, starred, verseSources = null, starredRefs = [] }: {
+export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, whole = null, source, allVerses, sections, fetchPage, request, initialPassage, onChosen, onPassage, linkFor, picker, saveButton, commentaries, starred, starredRefs = [] }: {
   kind?: "torah" | "haftarah";
   /** The Shabbat whose chosen verses are kept on this device (a week's Torah only); null keeps nothing. */
   storeDate: string | null;
@@ -76,7 +77,6 @@ export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, who
   /** Told the passage shown chosen (null while choosing), so the address can carry it. */
   onPassage?(passage: string | null): void;
   /** The guide's sources at their verses, in both states; null while the guide has none (or has not answered). */
-  verseSources?: VerseSources | null;
   /** The starred sources' citations, in portion order: with any, Print offers the passage with them. */
   starredRefs?: readonly string[];
   /** The existing Save for these verses (the Choose verses bar's), drawn in More. */
@@ -95,8 +95,7 @@ export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, who
   const shown = choosing ? null : passage, told = useRef(onPassage); told.current = onPassage;
   useEffect(() => { told.current?.(shown); }, [shown]);
   // One verse's sources open at a time, in either state; a second verse's closes the first.
-  const [openSources, setOpenSources] = useState<string | null>(null);
-  const sourcesAt = useSourcesAt(verseSources, openSources, setOpenSources);
+  const sourcesAt: SourcesAt = () => null;
   const sectionOf = (ref: string) => Math.max(0, sectionIndexAt(sections, allVerses.indexOf(ref)));
   const placeOf = (asked: ReadingRequest | null, kept: string | null) => {
     const at = asked?.section ? sections.findIndex(row => row.n === asked.section) : -1;
@@ -124,14 +123,14 @@ export function WeekPassage({ kind = "torah", storeDate, readingDate, scope, who
     requestAnimationFrame(() => { const heading = document.getElementById(`${id}-passage`); heading?.focus({ preventScroll: true }); heading?.scrollIntoView({ block: "start" }); });
   };
   const id = useId();
-  return <div className={styles.reading} data-week-reading={choosing ? "choosing" : "chosen"}>
+  return <ReadCommentariesProvider refs={allVerses}><div className={styles.reading} data-week-reading={choosing ? "choosing" : "chosen"}>
     {choosing || !passage
       ? <Choosing id={id} kind={kind} source={source} allVerses={allVerses} sections={sections} fetchPage={fetchPage} section={section} onSection={setSection} first={first} onFirst={setFirst}
         kept={passage} onChoose={choose} onKeep={() => { setFirst(null); setChoosing(false); }} scrollTo={scrollTo} sourcesAt={sourcesAt} picker={picker} />
       : <VersePanelScope><Chosen id={id} kind={kind} scope={scope} readingDate={readingDate} linkFor={linkFor} passage={passage} source={source} allVerses={allVerses} fetchPage={fetchPage} sourcesAt={sourcesAt} starredRefs={starredRefs}
         onChange={() => { setChoosing(true); setFirst(null); const start = canonicalReadingRef(passage, kind)?.verses[0]; if (start) { setSection(sectionOf(start)); scrollTo.current = start; } }}
         saveButton={saveButton} commentaries={commentaries} starred={starred} /></VersePanelScope>}
-  </div>;
+  </div></ReadCommentariesProvider>;
 }
 
 /** What a verse adds for its sources: the marker beside its number and, while open, the sources under it; null for a verse with none. */
@@ -165,6 +164,7 @@ function Choosing({ id, kind, source, allVerses, sections, fetchPage, section, o
   section: number; onSection(index: number): void; first: string | null; onFirst(ref: string | null): void; kept: string | null;
   onChoose(ref: string): void; onKeep(): void; scrollTo: { current: string | null }; sourcesAt: SourcesAt;
 }) {
+  const read = useReadCommentaries();
   const shown = sections[section] ?? sections[0], { run, error, retry } = useRun(source, fetchPage, shown.start, shown.end);
   const keptVerses = useMemo(() => new Set(kept ? canonicalReadingRef(kept, kind)?.verses ?? [] : []), [kept, kind]);
   // The first tap is held here, above the aliyah tabs, so moving to another aliyah keeps it; the second tap, either side of it, makes the passage.
@@ -186,6 +186,7 @@ function Choosing({ id, kind, source, allVerses, sections, fetchPage, section, o
   return <section className={styles.choosing} aria-label="Choose verses" data-week-choose="">
     <div className={styles.chooseBar} id={`${id}-tabs`}>
       {picker}
+      {read.toolbar}
       {/* One section is the whole passage: nothing to switch between. */}
       {sections.length > 1 && <SectionTabs label={sections[0].n === "1" ? "Aliyot" : "Sections"} panelId={`${id}-section`} current={shown.n} tabs={sections.map(row => ({ id: row.n, label: row.label }))}
         onSelect={n => onSection(Math.max(0, sections.findIndex(row => row.n === n)))} />}
@@ -203,7 +204,7 @@ function Choosing({ id, kind, source, allVerses, sections, fetchPage, section, o
       {error !== null ? <LoadFailed status={error} onRetry={retry} />
         : !run ? <p role="status">Loading the text…</p>
           : <>
-            <StudyRows verses={run.verses} group={`${id}-rows`} sections={labels} readingOnly showEnglish choice={view} works={noWorks} aside={sourcesAt} />
+            <StudyRows verses={run.verses} group={`${id}-rows`} sections={labels} readingOnly showEnglish choice={view} works={noWorks} aside={ref => { const guide = sourcesAt(ref); return { marker: <>{guide?.marker}{read.book(ref)}</>, after: <>{guide?.after}{read.panel(ref)}</> }; }} />
             {next !== null && <NextSection onNext={() => go(next)} preview={null} />}
             <div className="study-more"><StudyCredits chapters={run.chapters} summary="About this text" /></div>
           </>}
@@ -221,6 +222,7 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
   onChange(): void; saveButton(ranges: readonly string[], line: string): ReactNode; commentaries(ref: string): ReactNode; starred?: ReactNode;
   sourcesAt: SourcesAt; starredRefs: readonly string[];
 }) {
+  const read = useReadCommentaries();
   const canonical = canonicalReadingRef(passage, kind), verses = canonical?.verses ?? [];
   const start = allVerses.indexOf(verses[0] ?? ""), end = start + verses.length;
   const { run, error, retry } = useRun(source, fetchPage, start, end);
@@ -255,6 +257,7 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
       <h2 id={`${id}-passage`} className={styles.passageTitle} tabIndex={-1} data-testid="week-passage-title"><bdi dir="ltr">{line}</bdi></h2>
       <p className={styles.passageCount}>{verses.length === 1 ? "1 verse" : `${verses.length} verses`}</p>
       <div className={styles.actions}>
+        {read.toolbar}
         {starredRefs.length ? <button type="button" className="button-secondary" popoverTarget={printMenu} data-testid="week-print" aria-haspopup="true">{READING_STRINGS.print}</button>
           : <a className="button-secondary" href={printAddress(printTarget)} data-testid="week-print">{READING_STRINGS.print}</a>}
         <button type="button" className="button-secondary" data-testid="week-change-verses" onClick={onChange}>{READING_STRINGS.change}</button>
@@ -291,12 +294,12 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
             <WordGroup scope={`${scope}:${passage}`} first={firstWord}>
             <ol className={styles.verses} data-week-verses="" data-size={prefs.size}>
               {run.verses.map((verse, at) => { const extra = sourcesAt(verse.ref); return <li key={verse.ref} className={styles.verse} data-verse-ref={verse.ref}>
-                <span className={styles.verseSide}><span className={styles.verseNumber} lang="en" dir="ltr">{verse.ref.replace(/^.*:/, "")}</span>{extra?.marker}</span>
+                <span className={styles.verseSide}><span className={styles.verseNumber} lang="en" dir="ltr">{verse.ref.replace(/^.*:/, "")}</span>{read.book(verse.ref)}{extra?.marker}</span>
                 <StudyHebrew verse={verse} colors={null} id={`${id}-verse-${at}`} className={styles.hebrew}
                   onWordSelect={card ? (word, element) => tapWord({ openCard: card, play: () => undefined }, verse.ref, word, element ?? null) : undefined}
                   wordAction={card ? "card" : "tools"} toolsAvailable={Boolean(card)} />
                 <p className={styles.english} lang="en" dir="ltr">{verse.english ?? "English reference unavailable for this verse."}</p>
-                {extra?.after && <div className={styles.verseAfter}>{extra.after}</div>}
+                {(extra?.after || read.panel(verse.ref)) && <div className={styles.verseAfter}>{read.panel(verse.ref)}{extra?.after}</div>}
               </li>; })}
             </ol>
             </WordGroup>

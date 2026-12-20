@@ -411,7 +411,7 @@ export function SavedReadingPage({ id, verse, learner = null, step }: { id: stri
           // The verses alone: the reading's name and date stay with the account (Share passage is where a member chooses to share the date).
           linkFor={passage => readAddress({ mode: "ref", ref: passage, kind: reading.kind }, { step: "read" })}
           saveButton={() => null} commentaries={ref => <OwnLayerScope value={portionOwn}><RefStudy passage={ref} kind={reading.kind} date={reading.date ?? undefined} /></OwnLayerScope>}
-          {...portionPlace && reading.kind === "torah" ? { verseSources: guide.verseSources, starredRefs: guide.starredRefs, starred: guide.starred } : {}} />
+          {...portionPlace && reading.kind === "torah" ? { starredRefs: guide.starredRefs, starred: guide.starred } : {}} />
       </TabPanel>
     </TabLens>}
     {reading && tab === "chant" && <TabLens chant><TabPanel which="chant" tab={tab} opened={opened}>

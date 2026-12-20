@@ -56,6 +56,12 @@ test("only rows anchored on the verse are kept", () => {
   expect(shape(parseShelfLinks(rows, verse))).toEqual([["midrash", ["A", "B"]]]);
 });
 
+test("the shelf keeps a display-only collective title with an ASCII edge space", () => {
+  const row = linkRow({ index: "Kitzur Ba'al HaTurim on Genesis", title: "Kitzur Ba'al HaTurim ", he: "קיצור בעל הטורים ", category: "Commentary", ref: "Kitzur Ba'al HaTurim on Genesis 12:1:1" });
+  const work = parseShelfLinks([row], verse).groups[0]!.works[0]!;
+  expect(work).toMatchObject({ title: "Kitzur Ba'al HaTurim", heTitle: "קיצור בעל הטורים" });
+});
+
 test("caps: 50 items a work with the rest counted, 400 works, 384 KiB", () => {
   const many = Array.from({ length: 60 }, (_, i) => linkRow({ index: "Synthetic Many", category: "Midrash", ref: `Synthetic Many ${i + 1}:1` }));
   expect(parseShelfLinks(many, verse).groups[0].works[0]).toMatchObject({ more: 10 });

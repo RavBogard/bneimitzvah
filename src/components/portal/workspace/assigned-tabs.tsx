@@ -82,7 +82,7 @@ export function AssignedReadingTabs({ passage, chantOnly, leave, children }: { p
           : <ReadPanel key={ref} kind={kind} storeDate={null} scope={`passage:${kind}:${ref}`} whole={ref} source={source} allVerses={verses} sections={sections} request={readAsk}
             initialPassage={null} onChosen={() => undefined} linkFor={chosen => readAddress({ mode: "ref", ref: chosen, kind }, { step: "read" })} saveButton={() => null}
             commentaries={chosen => <RefStudy passage={chosen} kind={kind} />}
-            {...place && kind === "torah" ? { verseSources: guide.verseSources, starredRefs: guide.starredRefs, starred: guide.starred } : {}} />}
+            {...place && kind === "torah" ? { starredRefs: guide.starredRefs, starred: guide.starred } : {}} />}
     </TabPanel></TabLens>}
     {/* Chant: the assigned reader itself. It stays drawn while another tab is shown, so its marks, audio scope and unsent work are never remounted. */}
     <div role={showTabs ? "tabpanel" : undefined} id={showTabs ? "reading-panel-chant" : undefined} aria-labelledby={showTabs ? "reading-tab-chant" : undefined}

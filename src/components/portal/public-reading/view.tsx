@@ -380,7 +380,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
                 initialPassage={readKind === "torah" ? saveReturn.choose ? saveReturn.choose.join("; ") : linkedPassage : null} onChosen={() => { setLinked(null); setPick("full"); }} onPassage={setChosenPassage}
                 linkFor={readLink} saveButton={(ranges, line) => <SaveSelectionButton save={save} passage={{ title, label: line, kind: readKind, ranges, date: current.date }} onSaved={() => {}} back={back.forSave(ranges)} offer={back.choiceOffer} />}
                 commentaries={ref => <RefStudy passage={ref} kind={readKind} date={current.date} />}
-                {...readKind === "torah" && place ? { verseSources: guide.verseSources, starredRefs: guide.starredRefs, starred: guide.starred } : {}} />}
+                {...readKind === "torah" && place ? { starredRefs: guide.starredRefs, starred: guide.starred } : {}} />}
         </TabPanel>
       </TabLens>
       {tab === "chant" && <TabLens chant><TabPanel which="chant" tab={tab} opened={opened}>
@@ -526,7 +526,7 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
               linkFor={passage => readAddress({ mode: "ref", ref: passage, kind: readKind, readingDate }, { step: "read" })}
               saveButton={(ranges, line) => <SaveSelectionButton save={save} passage={{ title, label: line, kind: readKind, ranges, date: readingDate ?? null }} onSaved={() => {}} back={back.forSave(ranges)} offer={back.choiceOffer} />}
               commentaries={ref => <RefStudy passage={ref} kind={readKind} date={readingDate} />}
-              {...portionPlace && readKind === "torah" ? { verseSources: guide.verseSources, starredRefs: guide.starredRefs, starred: guide.starred } : {}} />}
+              {...portionPlace && readKind === "torah" ? { starredRefs: guide.starredRefs, starred: guide.starred } : {}} />}
         </TabPanel>
       </TabLens>
       {tab === "chant" && <TabLens chant><TabPanel which="chant" tab={tab} opened={opened}>
