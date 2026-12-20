@@ -1,6 +1,6 @@
 # Running your own copy of this portal
 
-This is the runbook for a congregation that runs its own copy (a fork) of the CRC B'nei Mitzvah portal on its own GitHub, Vercel, Neon, Google and Resend accounts. It is written for the AI assistant (Claude) who does the work for a non-technical rabbi. Every command and value below is exact. A step marked **(unverified)** could not be confirmed, so check it as you go and do not assume. Sections 3, 4 and 9 and the build and start in section 8 were rehearsed end to end on a disposable local Postgres with a fork identity (no real Neon, Vercel, Google or Resend account); everything that needs those live services is still unverified.
+This is the runbook for a congregation that runs its own copy (a fork) of the CRC Torah app on its own GitHub, Vercel, Neon, Google and Resend accounts. It is written for the AI assistant (Claude) who does the work for a non-technical rabbi. Every command and value below is exact. A step marked **(unverified)** could not be confirmed, so check it as you go and do not assume. Sections 3, 4 and 9 and the build and start in section 8 were rehearsed end to end on a disposable local Postgres with a fork identity (no real Neon, Vercel, Google or Resend account); everything that needs those live services is still unverified.
 
 Ground rules for the assistant:
 

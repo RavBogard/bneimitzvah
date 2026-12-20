@@ -1,6 +1,6 @@
-# CRC B'nei Mitzvah
+# CRC Torah
 
-A web portal for child and adult Beit Mitzvah students at Central Reform Congregation, St. Louis. Students prepare their assigned Torah, haftarah and service readings with Hebrew text, translation, existing reference recordings and verse-specific study tools. The primary practice flow is direct word/verse playback in a continuous Hebrew passage.
+A home for weekly Torah study and chanting at Central Reform Congregation in St. Louis. Readers can compare Sefaria commentaries on a verse, find passages that drew attention across the tradition, and practice with text and recordings side by side.
 
 Tutors and rabbis manage assigned readings, sources and notes. Parents can use their own account and explicitly open a linked child's practice view. Every record belongs to a congregation. The current release serves CRC; adding another congregation remains a separate gate.
 
@@ -8,7 +8,7 @@ Generated chant is not released: no student hears it until it passes Daniel's li
 
 ## Status
 
-CRC Torah is live in public beta at [beitmitzvah.centralreform.org](https://beitmitzvah.centralreform.org): public reading and study, Learn to lein, the service course, signed-in shelves of readings, and the Beit Mitzvah workspace for students, parents, tutors and the rabbi. Human reference recordings (PocketTorah) play for everyone. [STATE.md](docs/planning/2026-10-15-kickoff/STATE.md) says what is released, in progress and next; [RULINGS.md](docs/planning/RULINGS.md) lists Daniel's rulings in force. Another congregation can run its own copy: see [DEPLOYING.md](DEPLOYING.md).
+CRC Torah is live in public beta at [torah.centralreform.org](https://torah.centralreform.org). It includes public reading and study, Learn to lein, the service course, signed-in shelves of readings, and the Beit Mitzvah workspace for students, parents, tutors and the rabbi. Human reference recordings (PocketTorah) play for everyone. [STATE.md](docs/planning/2026-10-15-kickoff/STATE.md) says what is released, in progress and next; [RULINGS.md](docs/planning/RULINGS.md) lists Daniel's rulings in force. Another congregation can run its own copy: see [DEPLOYING.md](DEPLOYING.md).
 
 ## Run it
 
