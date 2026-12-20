@@ -144,7 +144,8 @@ function resumeDevice(signal?: AbortSignal): Promise<boolean> {
   const run = async () => {
     try { await send("/api/session", undefined, signal); return true; } catch { /* Still signed out: resume below. */ }
     return send("/api/device/resume", {}, signal).then(() => true, (error: unknown) => {
-      if (error instanceof PortalRequestError && error.status === 401) deviceEnded = true;
+      // "Ask for a new code" only when the server ended this device: it clears the hint cookie then, and leaves it for a token it does not know.
+      if (error instanceof PortalRequestError && error.status === 401 && !deviceHint()) deviceEnded = true;
       return false;
     });
   };

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import {
   DEVICE_CODE_ALPHABET, DEVICE_TOKEN_SHAPE, deviceLabel, deviceWindowEnd, formatDeviceCode, hashDeviceCode, hashDeviceToken, newAuthId, newDeviceCode, newDeviceToken,
-  normalizeDeviceCode, unmatchableCodeHash,
+  networkOf, normalizeDeviceCode, unmatchableCodeHash,
 } from "../../src/server/devices/codes";
 import { isDeviceAccountAddress, isReservedAddress, newDeviceAddress } from "../../src/server/auth/device-address";
 import { deliverable, createAccountMailTransport, createMailTransport, createNotificationTransport } from "../../src/server/mail/transport";
@@ -61,6 +61,20 @@ describe("device codes and tokens", () => {
     expect(deviceLabel("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("Windows computer");
     expect(deviceLabel(null)).toBe("Device");
     expect(DEVICE_LABELS).toContain(deviceLabel("<script>"));
+  });
+});
+
+describe("the network an attempt is counted against", () => {
+  it("is an IPv4 address whole and an IPv6 address by its /64", () => {
+    expect(networkOf("203.0.113.7")).toBe("203.0.113.7");
+    expect(networkOf("203.0.113.8")).not.toBe(networkOf("203.0.113.7"));
+    expect(networkOf("2001:db8:1:2:aaaa::1")).toBe("2001:db8:1:2::/64");
+    expect(networkOf("2001:0DB8:0001:0002:ffff:eeee:dddd:cccc")).toBe("2001:db8:1:2::/64");
+    expect(networkOf("[2001:db8:1:2::9]")).toBe("2001:db8:1:2::/64");
+    expect(networkOf("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(networkOf("2001:db8:1:3::1")).not.toBe(networkOf("2001:db8:1:2::1"));
+    expect(networkOf("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(networkOf("")).toBe("");
   });
 });
 

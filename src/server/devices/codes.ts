@@ -84,3 +84,22 @@ export function deviceLabel(userAgent: string | null): "iPhone" | "iPad" | "Andr
   if (/Linux/.test(agent)) return "Linux computer";
   return "Device";
 }
+
+/**
+ * The part of a client address that names one network for the attempt caps: an IPv4 address whole, an IPv6 address by its /64 (one home
+ * or phone gets a whole /64, so keying on the full address would give it endless buckets). An IPv4-mapped IPv6 address counts as its IPv4
+ * address. Anything else is kept as given, lower-cased.
+ */
+export function networkOf(address: string): string {
+  const value = address.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
+  if (!value.includes(":")) return value;
+  const mapped = /^(?:0{0,4}:){0,5}(?:0{0,4}:)?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(value) ?? /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(value);
+  if (mapped) return mapped[1];
+  const halves = value.split("::");
+  if (halves.length > 2) return value;
+  const head = halves[0] ? halves[0].split(":") : [], tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  if (tail.some(part => part.includes("."))) tail.splice(tail.length - 1, 1, "0", "0");
+  const groups = halves.length === 2 ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  if (groups.length !== 8 || groups.some(group => !/^[0-9a-f]{1,4}$/.test(group))) return value;
+  return `${groups.slice(0, 4).map(group => group.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}

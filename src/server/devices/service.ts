@@ -15,7 +15,7 @@ import { insertGrant, linkInvitedStudent, obtainMembership, writeInvitationAudit
 import { isDeviceAccountAddress, isReservedAddress, newDeviceAddress } from "../auth/device-address";
 import {
   DEVICE_CODE_LIFETIME_MS, DEVICE_CODES_PER_HOUR, DEVICE_TOKEN_SHAPE, deviceLabel, deviceWindowEnd, formatDeviceCode, hashDeviceCode, hashDeviceToken,
-  newAuthId, newDeviceCode, newDeviceToken, normalizeDeviceCode, unmatchableCodeHash,
+  networkOf, newAuthId, newDeviceCode, newDeviceToken, normalizeDeviceCode, unmatchableCodeHash,
 } from "./codes";
 
 /**
@@ -84,6 +84,26 @@ export function createDeviceService<Q extends PgQueryResultHKT>(input: {
     return null;
   }
 
+  /**
+   * The session token this request's own session cookie names, when its signature is good: the account this browser is signed in to, which a
+   * redeem ends before it signs the browser in as the child.
+   */
+  async function ownSessionToken(request: AccessRequest, origin: string): Promise<string | null> {
+    const name = sessionCookieName(secureFor(origin));
+    for (const part of (request.headers.get("cookie") ?? "").split(";")) {
+      const pair = part.trim(), equal = pair.indexOf("=");
+      if (equal < 1 || pair.slice(0, equal) !== name) continue;
+      let value: string;
+      try { value = decodeURIComponent(pair.slice(equal + 1)); } catch { return null; }
+      const dot = value.lastIndexOf(".");
+      if (dot < 1) return null;
+      const token = value.slice(0, dot), given = Buffer.from(value.slice(dot + 1));
+      const expected = Buffer.from(createHmac("sha256", (await input.auth.$context).secret).update(token).digest("base64"));
+      return given.length === expected.length && timingSafeEqual(given, expected) ? token : null;
+    }
+    return null;
+  }
+
   // ---- Attempt caps (verification rows, like the sign-in code cap: keyed on an HMAC, gone after the hour) ---------------------------------
   const hmac = (value: string) => createHmac("sha256", input.bucketSecret).update(value).digest("hex");
   /**
@@ -91,7 +111,8 @@ export function createDeviceService<Q extends PgQueryResultHKT>(input: {
    * client's x-forwarded-for is never read. Without the platform header every request shares one bucket. Only an HMAC is stored, for an hour.
    */
   function networkKey(tenantId: string, request: AccessRequest) {
-    const address = (request.headers.get("x-vercel-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64);
+    // An IPv6 address counts by its /64, an IPv4 address whole (networkOf).
+    const address = networkOf((request.headers.get("x-vercel-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64));
     return hmac(JSON.stringify(["network", tenantId, address]));
   }
   const tenantBucket = (tenantId: string) => `device-redeem:tenant:${hmac(JSON.stringify(["tenant", tenantId, ""]))}`;
@@ -321,10 +342,13 @@ export function createDeviceService<Q extends PgQueryResultHKT>(input: {
     const tried = await attempt(resolved.tenantId, request);
     if (tried.limited) return { ok: false, reason: "rate-limited" };
     const code = normalizeDeviceCode(supplied), hash = code ? hashDeviceCode(code) : unmatchableCodeHash();
+    const previous = await ownSessionToken(request, resolved.origin);
     const result = !code || !confirmed(resolved, hash, confirmation) ? null : await withTenantTransaction(input.db, resolved, async tx => {
       const usable = await usableCode(tx, resolved.tenantId, hash);
       if (!usable) return null;
       const { row, standing } = usable;
+      // The account this browser was signed in to is signed out first, in the same transaction, so the child's session never sits beside it.
+      if (previous) await tx.delete(s.session).where(eq(s.session.token, previous));
       await tx.update(s.childDeviceCode).set({ redeemedAt: new Date(now()) }).where(and(eq(s.childDeviceCode.tenantId, row.tenantId), eq(s.childDeviceCode.id, row.id)));
       const session = await newSession(tx, standing.identity.userId, standing.until);
       const device = newDeviceToken();

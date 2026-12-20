@@ -31,7 +31,8 @@ type Pending = Readonly<{ code: string; name: string; confirmation: string }>;
  */
 export function DeviceEntry() {
   const [code, setCode] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState("");
-  const [pending, setPending] = useState<Pending | null>(null), [signedIn, setSignedIn] = useState(false);
+  // Whether this browser may be signed in now: unknown until the session check settles; anything but a plain 401 counts as signed in.
+  const [pending, setPending] = useState<Pending | null>(null), [signedIn, setSignedIn] = useState<boolean | null>(null);
   const gate = useRef(false), field = useRef<HTMLInputElement>(null), confirm = useRef<HTMLButtonElement>(null);
 
   const failure = (error: unknown) => {
@@ -56,7 +57,7 @@ export function DeviceEntry() {
     void run(async () => {
       try {
         // A browser that is signed in already is signed out of that account first, as the page says.
-        if (signedIn) await signOutOfPortal();
+        if (signedIn !== false) await signOutOfPortal();
         parseRedeemed(await requestPortal("/api/device/redeem", { code: pending.code, confirmation: pending.confirmation }));
         window.location.replace("/mine");
         await new Promise(() => {});
@@ -73,15 +74,16 @@ export function DeviceEntry() {
       try { setCode(shaped(decodeURIComponent(fragment))); } catch { /* Not a code. */ }
     }
     let live = true;
-    requestPortal("/api/session").then(() => { if (live) setSignedIn(true); }, () => {});
+    requestPortal("/api/session").then(() => { if (live) setSignedIn(true); },
+      (error: unknown) => { if (live) setSignedIn(!(error instanceof PortalRequestError && error.status === 401)); });
     return () => { live = false; };
   }, []);
   // After a refused code, or Cancel, the emptied field takes focus again once it is enabled; the confirm step focuses its button.
   useEffect(() => {
     if (busy) return;
-    if (pending) confirm.current?.focus();
+    if (pending) { if (signedIn !== null) confirm.current?.focus(); }
     else if (problem) field.current?.focus();
-  }, [busy, problem, pending]);
+  }, [busy, problem, pending, signedIn]);
   function submit(event: FormEvent) { event.preventDefault(); if (code.replace(" ", "").length) checkCode(code); }
 
   return <div className="portal-shell">
@@ -94,8 +96,8 @@ export function DeviceEntry() {
         {problem && <p className="request-error" role="alert" data-testid="device-problem">{problem}</p>}
         {pending ? <div data-testid="device-confirm">
           <p>This device will be signed in for <bdi dir="auto">{pending.name}</bdi>.</p>
-          {signedIn && <p data-testid="device-signed-in">You are signed in now. Signing in as <bdi dir="auto">{pending.name}</bdi> signs this browser out of that account first.</p>}
-          <button ref={confirm} type="button" className="button-primary" data-testid="device-confirm-sign-in" disabled={busy} onClick={redeem}>
+          {signedIn === true && <p data-testid="device-signed-in">You are signed in now. Signing in as <bdi dir="auto">{pending.name}</bdi> signs this browser out of that account first.</p>}
+          <button ref={confirm} type="button" className="button-primary" data-testid="device-confirm-sign-in" disabled={busy || signedIn === null} onClick={redeem}>
             {busy ? "Signing in…" : <>Sign in as <bdi dir="auto">{pending.name}</bdi></>}</button>
           <p><a href="/device" data-testid="device-cancel" onClick={event => { event.preventDefault(); cancel(); }}>Not <bdi dir="auto">{pending.name}</bdi>? Cancel</a></p>
         </div> : <form onSubmit={submit}>

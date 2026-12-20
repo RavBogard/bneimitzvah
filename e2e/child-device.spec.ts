@@ -60,18 +60,25 @@ test("a scanned code only fills the field; the check names the child, and only S
   expect(calls.filter(call => call.path === "/api/device/redeem")).toHaveLength(1);
 });
 
-test("a browser that is signed in already is told it will be signed out of that account first", async ({ page }) => {
-  await page.route("**/api/session", route => json(route, 200, { membershipAvailable: true, roles: ["parent"], saved: true, approver: false, sessionBinding: binding }));
-  await page.route("**/api/students?*", route => json(route, 200, { students: [] }));
+test("a browser that may be signed in (the session check failed) is signed out before the redeem, and the button waits for the check", async ({ page }) => {
+  const order: string[] = [];
+  let answerSession: (() => void) | undefined;
+  const sessionHeld = new Promise<void>(resolve => { answerSession = resolve; });
+  await page.route("**/api/session", async route => { order.push("session"); await sessionHeld; return json(route, 503, { error: "unavailable" }); });
   await page.route("**/api/device/check", route => json(route, 200, { ok: true, name: "Noa", confirmation: CONFIRMATION }));
-  let redeems = 0;
-  await page.route("**/api/device/redeem", route => { redeems++; return json(route, 500, {}); });
+  await page.route("**/api/auth/sign-out", route => { order.push("sign-out"); return json(route, 200, { ok: true }); });
+  await page.route("**/api/device/redeem", route => { order.push("redeem"); return json(route, 200, { ok: true, next: "/mine" }); });
   await page.goto("/device");
   await page.getByRole("textbox").fill(CODE);
   await page.getByTestId("device-submit").click();
+  const confirm = page.getByTestId("device-confirm-sign-in");
+  await expect(confirm).toBeDisabled();
+  answerSession!();
   await expect(page.getByTestId("device-signed-in")).toBeVisible();
-  await page.getByTestId("device-cancel").click();
-  expect(redeems).toBe(0);
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(page).toHaveURL(/\/mine$/);
+  expect(order.filter(step => step !== "session")).toEqual(["sign-out", "redeem"]);
 });
 
 test("the sign-in page links to /device", async ({ page }) => {

@@ -8,8 +8,9 @@ DROP TRIGGER IF EXISTS child_device_identity_revoked ON student_identity;
 DROP TRIGGER IF EXISTS child_device_membership_disabled ON membership;
 DROP TRIGGER IF EXISTS child_device_student_grant_revoked ON role_grant;
 DROP FUNCTION IF EXISTS portal_child_device_cascade();
-DELETE FROM "session" s USING child_device d JOIN membership m ON m.tenant_id = d.tenant_id AND m.id = d.membership_id
-  WHERE s.user_id = m.user_id AND s.id IN (d.session_id, d.previous_session_id);
+-- By the child accounts' own address shape (the one src/server/auth/device-address.ts makes), not through the forced-RLS tables, which an
+-- owner without BYPASSRLS would see as empty.
+DELETE FROM "session" WHERE user_id IN (SELECT id FROM "user" WHERE email ~ '^child-[a-f0-9]{32}@device\.invalid$');
 DROP TABLE IF EXISTS child_device;
 DROP TABLE IF EXISTS child_device_code;
 DROP FUNCTION IF EXISTS portal_child_device_session_end();

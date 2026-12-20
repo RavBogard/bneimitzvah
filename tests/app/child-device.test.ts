@@ -164,8 +164,11 @@ describe("redeeming a code", () => {
     for (const body of [{ code: second }, { code: second, confirmation: null }, { code: second, confirmation: `${Date.now() + 60_000}.${"A".repeat(43)}` }, { code: first, confirmation: other }])
       expect(pick(await t.call("/api/device/redeem", { body, headers: fresh() }))).toEqual(refusal);
     expect((await t.codeRows()).every(row => !row.redeemedAt)).toBe(true);
-    // Typed in lower case with a hyphen, it works once.
-    const { session, device, answer } = await t.redeemed(second.toLowerCase().replace(" ", "-"), fresh());
+    // Typed in lower case with a hyphen, it works once, and a browser signed in to another account is signed out of it first.
+    const adultSession = t.f.identities.admin.cookie;
+    expect(await t.sessionStatus(adultSession)).toBe(200);
+    const { session, device, answer } = await t.redeemed(second.toLowerCase().replace(" ", "-"), { ...fresh(), cookie: adultSession });
+    expect(await t.sessionStatus(adultSession)).toBe(401);
     expect(answer.json).toEqual({ ok: true, next: "/mine" });
     expect(answer.headers.get("cache-control")).toContain("no-store");
     expect(await t.sessionStatus(session)).toBe(200);
@@ -179,7 +182,7 @@ describe("redeeming a code", () => {
     expect(hint).toMatch(/^portal_device_hint=1; Path=\/; SameSite=Lax/);
     expect(hint).not.toContain("HttpOnly");
     // Expired: a code checked sixteen minutes on; and a confirmation is good for five minutes only.
-    const third = (await t.issue("admin", "admin", t.child.id)).json.code as string;
+    const third = (await t.issue("multi", "parent", t.child.id)).json.code as string;
     const late = (await t.checked(third, fresh())).json.confirmation as string;
     t.withDevices({ now: () => Date.now() + 6 * 60_000 });
     expect(pick(await t.call("/api/device/redeem", { body: { code: third, confirmation: late }, headers: fresh() }))).toEqual(refusal);

@@ -238,7 +238,14 @@ test("real PostgreSQL: device codes and devices are tenant-isolated, column-gran
       await query(owner, "BEGIN");
       try {
         const audited = (await query(owner, "SELECT count(*)::int AS n FROM audit_event WHERE action LIKE 'device.%'")).rows[0].n;
+        const childSession = await session();
+        const adultSession = randomBytes(16).toString("hex");
+        await query(owner, "INSERT INTO session (id,expires_at,token,created_at,updated_at,user_id) VALUES ($1,now() + interval '1 day',$2,now(),now(),$3)", [adultSession, randomBytes(16).toString("hex"), parent.user]);
         await owner.query(script);
+        // Every child device account's session is gone; nobody else's is touched.
+        assert.equal(await sessionLive(childSession), false);
+        assert.equal((await query(owner, "SELECT count(*)::int AS n FROM session WHERE user_id = $1", [kid.user])).rows[0].n, 0);
+        assert.equal(await sessionLive(adultSession), true);
         for (const name of ["child_device", "child_device_code"]) assert.equal((await query(owner, "SELECT to_regclass($1) AS r", [name])).rows[0].r, null);
         assert.equal((await query(owner, "SELECT count(*)::int AS n FROM pg_trigger WHERE tgname LIKE 'child_device%'")).rows[0].n, 0);
         assert.equal((await query(owner, "SELECT count(*)::int AS n FROM pg_proc WHERE proname LIKE 'portal_child_device%'")).rows[0].n, 0);
