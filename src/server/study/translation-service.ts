@@ -19,13 +19,13 @@ type Identity = Readonly<{ tenantId: string; userId: string }>;
 type QuotaPeriod = "request-minute" | "translation-minute" | "translation-day" | "site-day" | "site-month";
 export type TranslationResult = Readonly<{ ok: true; text: string }> | Readonly<{ ok: false; error: "ineligible" | "in-progress" | "exhausted" | "unavailable" }>;
 
-const cleanString = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 240 && value.trim() === value && value.isWellFormed() && !/[\u0000-\u001f\u007f]/.test(value);
+const cleanString = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 300 && value.trim() === value && value.isWellFormed() && !/[\u0000-\u001f\u007f]/.test(value);
 const plainText = (value: unknown): value is string => typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= 12_000 && value.isWellFormed() && !/[<>\u0000-\u001f\u007f]/.test(value);
 
 export function translationInput(value: unknown): Input | null {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) return null;
   const input = value as Record<string, unknown>, keys = Object.keys(input).sort().join(",");
-  if (!Number.isInteger(input.index) || (input.index as number) < 0 || (input.index as number) > 63 || !cleanString(input.edition)) return null;
+  if (!Number.isInteger(input.index) || (input.index as number) < 0 || (input.index as number) >= ("work" in input ? 100 : 64) || !cleanString(input.edition)) return null;
   if (keys === "edition,index,ref" && cleanString(input.ref)) return Object.freeze({ ref: input.ref, index: input.index as number, edition: input.edition });
   if (keys === "edition,index,verse,work" && cleanString(input.work) && cleanString(input.verse)) return Object.freeze({ work: input.work, verse: input.verse, index: input.index as number, edition: input.edition });
   return null;
@@ -41,7 +41,7 @@ function publicSegment(source: Awaited<ReturnType<SourceTextReader>>, input: Pub
   const row = source.segments[input.index];
   const edition = source.editions.find(candidate => candidate.language === "he" && candidate.title === input.edition);
   const text = row?.english === null && row.hebrew ? runsText(row.hebrew) : null;
-  return edition && ["Public Domain", "PD", "CC0"].includes(edition.license) && text && Buffer.byteLength(text) <= 3000 && /[\u0590-\u05ff]/u.test(text) ? text : null;
+  return edition && ["Public Domain", "PD", "CC0"].includes(edition.license) && text && Buffer.byteLength(text) <= 3000 && /[א-ת]/u.test(text) ? text : null;
 }
 
 function commentarySegment(chapter: Awaited<ReturnType<CommentaryReader>>, input: CommentaryInput): string | null {
@@ -50,7 +50,7 @@ function commentarySegment(chapter: Awaited<ReturnType<CommentaryReader>>, input
   const comment = chapter.verses[match[2]]?.comments[input.index];
   const edition = chapter.editions.find(candidate => candidate.language === "he" && candidate.title === input.edition);
   const text = comment?.english === null && comment.hebrew ? runsText(comment.hebrew) : null;
-  return edition && ["Public Domain", "PD", "CC0"].includes(edition.license) && text && Buffer.byteLength(text) <= 3000 && /[\u0590-\u05ff]/u.test(text) ? text : null;
+  return edition && ["Public Domain", "PD", "CC0"].includes(edition.license) && text && Buffer.byteLength(text) <= 3000 && /[א-ת]/u.test(text) ? text : null;
 }
 
 function chapterAddress(verse: string): string | null {
@@ -92,7 +92,7 @@ export function createTranslationService<Q extends PgQueryResultHKT>(input: Read
     try {
       if ("ref" in supplied) hebrew = publicSegment(await input.source(supplied.ref, request.signal), supplied);
       else { const chapter = chapterAddress(supplied.verse); hebrew = chapter ? commentarySegment(await input.commentary(supplied.work, chapter, request.signal), supplied) : null; }
-    } catch (error) { return { ok: false, error: error instanceof SourceTextUnavailable || error instanceof CommentaryUnavailable ? "ineligible" : "unavailable" }; }
+    } catch (error) { return { ok: false, error: (error instanceof SourceTextUnavailable || error instanceof CommentaryUnavailable) && error.code !== "upstream" ? "ineligible" : "unavailable" }; }
     if (!hebrew) return { ok: false, error: "ineligible" };
     const key = digest(supplied.edition, hebrew), leaseToken = randomBytes(32).toString("hex"), leaseUntil = new Date(Date.now() + LEASE_MS);
     const reservation = await input.access.withVerifiedIdentity(request, { intent: "data-write", mutation: true }, async (tx, identity) => {

@@ -56,7 +56,7 @@ export function AiTranslation({ request, eligible }: { request: AiTranslationReq
   };
 
   if (text) return <section className={styles.aiTranslation} aria-label="AI translation">
-    <p className={styles.aiTranslationLabel}>AI translation · unreviewed, may contain errors</p>
+    <p role="status" className={styles.aiTranslationLabel}>AI translation · Unreviewed and may contain errors</p>
     <p>{text}</p>
   </section>;
 
@@ -68,7 +68,7 @@ export function AiTranslation({ request, eligible }: { request: AiTranslationReq
       {status === 401 ? <><ReturnSignInLink>Sign in</ReturnSignInLink> to translate.</>
         : status === 404 || status === 422 ? "Translation is not available for this text."
           : status === 409 ? "A translation is already in progress."
-            : status === 429 ? "Translation limit reached."
+            : status === 429 ? "Translation limit reached. You can still read the original and open other sources."
               : <>Translation is unavailable right now. <button type="button" onClick={() => void send()}>Try again</button></>}
     </p>}
   </div>;
