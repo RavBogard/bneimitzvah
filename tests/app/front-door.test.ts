@@ -8,6 +8,7 @@ import AcceptInvitationPage from "../../src/app/invitations/accept/page";
 import AccountRoute from "../../src/app/account/page";
 import SignInPage from "../../src/app/sign-in/page";
 import { metadata as rootMetadata } from "../../src/app/layout";
+import { NOINDEX_META } from "../../src/lib/site/indexing";
 import { frontDoorAccount, PortalEntry } from "../../src/components/portal/entry";
 import { FrontDoor, signedInDoor, ThisWeekView } from "../../src/components/portal/front-door/front-door";
 import type { PublicWeek } from "../../src/components/portal/public-reading/api";
@@ -17,9 +18,19 @@ const week = (date: string): PublicWeek => ({ date, parashah: "Noach", fetchedAt
   torah: { kind: "torah", ranges: ["Genesis 6:9-11:32"], verseCount: 153, pages: [] },
   haftarah: { kind: "haftarah", ranges: ["Isaiah 54:1-55:5"], verseCount: 22, pages: [] } });
 
-test("the front door is also at /home, the same page, for arrivals that torah's Study root would otherwise take (Daniel 2026-11-25)", () => {
+test("the front door is also at /home with matching metadata apart from that route's robots policy", async () => {
   expect(HomeAtHome).toBe(Home);
-  expect(homeAtHomeMetadata).toBe(generateMetadata);
+  for (const query of [{}, { token: "synthetic-private" }]) {
+    const [frontDoor, home] = await Promise.all([
+      generateMetadata({ searchParams: Promise.resolve(query) }),
+      homeAtHomeMetadata({ searchParams: Promise.resolve(query) }),
+    ]);
+    const { robots: frontDoorRobots, ...frontDoorMetadata } = frontDoor;
+    const { robots: homeRobots, ...homeMetadata } = home;
+    expect(homeMetadata).toEqual(frontDoorMetadata);
+    expect(frontDoorRobots).toBeUndefined();
+    expect(homeRobots).toEqual(NOINDEX_META);
+  }
 });
 
 test("the home is CRC Torah's front door: This week, then the Beit Mitzvah door, then Learn to lein", async () => {
