@@ -58,7 +58,7 @@ test("the home is CRC Torah's front door: This week, then the Beit Mitzvah door,
 test("the home's metadata names CRC Torah and describes the three doors; every page stays noindex", async () => {
   const metadata = await generateMetadata({ searchParams: Promise.resolve({}) });
   expect(metadata.title).toBe("CRC Torah");
-  expect(metadata.description).toBe("Lein, learn to lein, and study the weekly Torah and haftarah at Central Reform Congregation");
+  expect(metadata.description).toBe("Study the weekly Torah portion, explore commentary, and learn to chant with Central Reform Congregation.");
   expect(metadata.referrer).toBe("strict-origin-when-cross-origin");
   expect((await generateMetadata({ searchParams: Promise.resolve({ token: "synthetic-private" }) })).referrer).toBe("no-referrer");
   expect(rootMetadata.title).toBe("CRC Torah");
