@@ -46,9 +46,12 @@ async function readMark(): Promise<string | null> {
 
 /** A long title steps down so it still sits in a few calm lines inside TITLE_MAX_WIDTH. */
 export const titleSize = (title: string) => title.length <= 14 ? 104 : title.length <= 24 ? 84 : title.length <= 40 ? 68 : 56;
+/** The institution is identity-owned. Do not repeat a fork's product name beneath itself. */
+export const cardInstitution = (productName: string, institution: string) => institution === productName ? null : institution;
 
 export async function renderShareCard(title: string, productName?: string, subtitle?: string): Promise<ImageResponse> {
-  const [name, [sans, hebrew], disc] = await Promise.all([productName ?? readPublicProductName(), readFonts(), readMark()]);
+  const identity = resolveIdentity(), [name, [sans, hebrew], disc] = await Promise.all([productName ?? readPublicProductName(), readFonts(), readMark()]);
+  const institution = cardInstitution(name, identity.name);
   const family = "Bricolage Grotesque, Noto Serif Hebrew";
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", background: LAKE, padding: "72px 88px", fontFamily: family, color: WHITE }}>
@@ -62,7 +65,7 @@ export async function renderShareCard(title: string, productName?: string, subti
       <div style={{ display: "flex", alignItems: "center" }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- rendered to a PNG by ImageResponse, never to the page */}
         {disc && <img src={disc} width={56} height={56} alt="" />}
-        <div style={{ display: "flex", flexDirection: "column", marginLeft: disc ? 20 : 0 }}><div style={{ display: "flex", fontSize: 40, fontWeight: 750, color: WHITE }}>{name}</div><div style={{ display: "flex", marginTop: 4, fontSize: 20, color: "#dbe8f6" }}>Central Reform Congregation</div></div>
+        <div style={{ display: "flex", flexDirection: "column", marginLeft: disc ? 20 : 0 }}><div style={{ display: "flex", fontSize: 40, fontWeight: 750, color: WHITE }}>{name}</div>{institution && <div style={{ display: "flex", marginTop: 4, fontSize: 20, color: "#dbe8f6" }}>{institution}</div>}</div>
       </div>
     </div>,
     { ...SHARE_CARD_SIZE, fonts: [{ name: "Bricolage Grotesque", data: sans, weight: 800, style: "normal" }, { name: "Noto Serif Hebrew", data: hebrew, weight: 400, style: "normal" }] },

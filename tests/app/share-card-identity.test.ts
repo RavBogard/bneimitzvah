@@ -13,6 +13,11 @@ const brandReads = () => reads.filter(path => /[\\/]brand[\\/]/.test(path));
 
 // /learn, /read and /trope-chart prerender their opengraph-image and twitter-image through renderShareCard at build time, in the build's environment.
 describe("the prerendered share cards", () => {
+  it("uses the active congregation name below the product without repeating a fork's product", async () => {
+    const { cardInstitution } = await import("../../src/server/public-site/share-card");
+    expect(cardInstitution("CRC Torah", "Central Reform Congregation")).toBe("Central Reform Congregation");
+    expect(cardInstitution("Temple Torah", "Temple Torah")).toBeNull();
+  });
   it("never read the CRC artwork when the build is not a CRC build, whatever the logo setting says", async () => {
     const { renderShareCard } = await import("../../src/server/public-site/share-card");
     for (const settings of [{}, { CONGREGATION_LOGO: "brand/mural-512.png" }, { BETTER_AUTH_URL: "https://torah.fork-congregation.example", CANONICAL_ORIGIN: "https://torah.fork-congregation.example" }]) {
