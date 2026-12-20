@@ -464,7 +464,7 @@ test("Explore all focuses a verse, finds a work across the reading, and opens it
   await page.getByRole("group", { name: "Verses matching this source" }).getByRole("button").first().click();
   await page.getByRole("button", { name: /Rashi.*1 citation/ }).click();
   await page.getByRole("button", { name: /Find this work/ }).click();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("group", { name: "Verses matching this source" }).getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByRole("button", { name: /Rashi on Genesis/ }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
