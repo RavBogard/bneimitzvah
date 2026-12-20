@@ -31,7 +31,8 @@ export function WeekBand({ eyebrow, name, hebrew, hook, hookState, compact, stat
   const identity = useIdentity(), loading = state === "pending";
   return <div className={styles.band} data-week-band="">{before}<section className={styles.week} data-testid="this-week" data-week-state={state} data-compact={compact ? "" : undefined}
     data-hook={compact ? undefined : hookState} aria-labelledby={headingId} aria-busy={loading || undefined}>
-    <p className={styles.eyebrow}>{eyebrow}</p>
+    {/* The date, where a reading page's title line keeps it (data-reading-ranges): this Shabbat's, or another week's in full. */}
+    <p className={styles.eyebrow} data-reading-ranges="">{eyebrow}</p>
     {controls && <div className={styles.controls}>{controls}</div>}
     <div className={styles.name}>
       <h1 id={headingId} ref={titleRef} tabIndex={-1} className={styles.parashah}>

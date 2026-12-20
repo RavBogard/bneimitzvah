@@ -8,7 +8,8 @@ test("an empty offline shelf offers the reading and help when connected", async 
   const reading = main.getByRole("link", { name: "Open this week’s reading" });
   const help = main.getByRole("link", { name: "Installation help" });
   await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(reading).toHaveAttribute("href", "/read");
+  // `/` is this week's reading page (2026-12-20).
+  await expect(reading).toHaveAttribute("href", "/");
   await expect(help).toHaveAttribute("href", "/about#about-install");
   await context.setOffline(true);
   await expect(recovery).toContainText("Reconnect");

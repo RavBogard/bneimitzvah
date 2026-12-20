@@ -56,8 +56,8 @@ test("the title block is the band with the date, the name, the week arrows and C
   await expect(page.getByRole("heading", { level: 1, name: "Vayera", exact: true })).toBeVisible();
   // The band's eyebrow carries the date (another week's in full, 2026-12-20); with the Torah | Haftarah switch the line under the band is empty,
   // and the switch carries the verses of the passage showing.
-  await expect(header.locator("[data-testid=this-week] time")).toHaveText("Saturday, October 31, 2026");
-  await expect(header.locator("[data-reading-ranges]")).toHaveText("");
+  await expect(header.locator("[data-reading-ranges]")).toHaveText("Saturday, October 31, 2026");
+  await expect(header.locator("[data-band-line]")).toHaveText("");
   await expect(page.getByTestId("passage-switch").locator("[data-passage-range]")).toHaveText("Genesis 18:1–22:24");
   await expect(page.getByTestId("week-previous")).toBeVisible();
   await expect(header.getByRole("button", { name: "Change reading", exact: true })).toBeVisible();
