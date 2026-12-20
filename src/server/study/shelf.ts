@@ -13,7 +13,7 @@ import { absent, anchor, field, hasText, list, plain, row, SOURCE_METADATA_LIMIT
 const fail = (): never => { throw new SourceMetadataUnavailable(); };
 type Link = Readonly<{ ref: string; indexTitle: string; category: string; title: string; heTitle: string | null; dates: readonly [number, number] | null }>;
 /** Sefaria occasionally carries a harmless ASCII edge space in collective display labels. This projection only trims that display field before its usual bounded plain validation. */
-const displayLabel = (value: unknown): string | null => typeof value === "string" ? plain(value.replace(/^ +| +$/g, ""), SHELF_LIMITS.title) : null;
+const displayLabel = (value: unknown): string | null => typeof value === "string" && value.length <= SHELF_LIMITS.title ? plain(value.replace(/^ +| +$/g, ""), SHELF_LIMITS.title) : null;
 
 function datesOf(value: unknown): readonly [number, number] | null {
   const years = list(value, 2);

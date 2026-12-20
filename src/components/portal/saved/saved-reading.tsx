@@ -401,7 +401,7 @@ export function SavedReadingPage({ id, verse, learner = null, step }: { id: stri
         <Overview summary={summary} guide={guide.guide} rows={portionPlace.rows} sections={guide.sections} slug={portionPlace.slug} picks={guide.picks} allVerses={portionPlace.verses} onAliyah={toAliyah} />
       </TabPanel>}
       {portionPlace && <TabPanel which="sources" tab={tab} opened={opened}>
-        <Sources allVerses={portionPlace.verses} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse}
+        <Sources allVerses={portionPlace.verses} scopes={part ? undefined : guide.sections.map(({ label, start, end }) => ({ label, verses: portionPlace.verses.slice(start, end) }))} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse}
           part={part ? { name: portionPlace.name, href: portionAddress(portionPlace, "sources"), verses: inReading } : undefined} />
       </TabPanel>}
       <TabPanel which="read" tab={tab} opened={opened}>

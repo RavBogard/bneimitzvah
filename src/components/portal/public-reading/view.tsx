@@ -281,6 +281,11 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
   const tab = shownTab(asked, tabs, fallback), opened = useOpened(current ? tab : null);
   const division = triennialSource ? "triennial" : "full";
   // The passage Read shows chosen goes in the address only on a Shabbat's full Torah.
+  const studyRange = chosenPassage && division === "full" ? canonicalReadingRef(chosenPassage, "torah")?.verses : null;
+  const studyScopes = guide.sections.map(({ label, start, end }) => ({ label, verses: torahVerses.slice(start, end) }));
+  if (studyRange?.length && studyRange.every(ref => torahVerses.includes(ref))) {
+    studyScopes.unshift({ label: "Chosen passage", verses: [...studyRange] });
+  }
   const readPassage = tab === "read" && shown?.kind === "torah" && division === "full" ? chosenPassage : null;
   const stepNow = current ? tabInAddress(tab, fallback, linked !== null || addressPick !== "full" || Boolean(readPassage)) : asked;
   // One Shabbat at a time; its address is shareable (and this week on its first tab is plain /read). A tab or a week the reader chose is a new history entry, so Back returns to the last one.
@@ -371,7 +376,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
         {place && <TabPanel which="overview" tab={tab} opened={opened}>
           <Overview summary={summary} guide={guide.guide} rows={place.rows} sections={guide.sections} slug={place.slug} picks={guide.picks} allVerses={place.verses} onAliyah={toAliyah} />
         </TabPanel>}
-        {place && <TabPanel which="sources" tab={tab} opened={opened}><Sources allVerses={place.verses} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse} /></TabPanel>}
+        {place && <TabPanel which="sources" tab={tab} opened={opened}><Sources allVerses={place.verses} scopes={studyScopes} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse} /></TabPanel>}
         <TabPanel which="read" tab={tab} opened={opened}>
           {triennialNow?.error ? <LoadFailed status={triennialNow.error} onRetry={() => setRetry(value => value + 1)} />
             : !ready || !readSource ? <p role="status">Loading the reading…</p>
@@ -516,7 +521,7 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
           <Overview summary={summary} guide={guide.guide} rows={portionPlace.rows} sections={guide.sections} slug={portionPlace.slug} picks={guide.picks} allVerses={portionPlace.verses} onAliyah={toAliyah} />
         </TabPanel>}
         {portionPlace && <TabPanel which="sources" tab={tab} opened={opened}>
-          <Sources allVerses={portionPlace.verses} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse}
+          <Sources allVerses={portionPlace.verses} scopes={part ? undefined : guide.sections.map(({ label, start, end }) => ({ label, verses: portionPlace.verses.slice(start, end) }))} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse}
             part={part ? { name: portionPlace.name, href: portionAddress(portionPlace, "sources"), verses: new Set(shownVerses) } : undefined} />
         </TabPanel>}
         <TabPanel which="read" tab={tab} opened={opened}>
