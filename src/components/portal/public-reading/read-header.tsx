@@ -55,8 +55,9 @@ export function ReadHeader({ name, line, pills = [], note, loading, after, sheet
     {band ? <>
       <WeekBand eyebrow={band.eyebrow} hebrew={band.hebrew} hook={band.hook} hookState={band.hookState} compact={band.compact} loadingName={band.loadingName} before={band.before}
         name={name} state={loading ? "pending" : band.failed ? "failed" : "ready"} controls={controls} />
-      {/* Empty (no verses to say and not offline) it takes no room: see .titleLine[data-band-line]:empty. */}
-      <p className={styles.titleLine} data-reading-ranges="" data-band-line="">{line}</p>
+      {/* The verses where no Torah | Haftarah switch says them, and the offline pill; empty it takes no room (.titleLine[data-band-line]:empty). The
+          date is the band's eyebrow, which carries data-reading-ranges. */}
+      <p className={styles.titleLine} data-band-line="">{line}</p>
       {note}
     </> : <ReaderTitle name={name} line={line} pills={pills} loading={loading} note={note} after={controls} />}
     {switcher}

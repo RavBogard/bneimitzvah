@@ -339,7 +339,9 @@ it("revalidates an uninvited real session after logout in another tab", async ()
   const other = await tab.context().newPage(); await navigate(other, "/");
   expect((await api(other, "/api/auth/sign-out", {})).status).toBe(200);
   await safe(() => comeBack(tab));
-  await ui(tab.locator('[data-door="beit-mitzvah"]').getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  // Signed out again, the account's task card leaves the home's foot and its third link is Sign in (2026-12-20: `/` is the week, the foot under it).
+  await ui(tab.locator('[data-door="beit-mitzvah"]')).toHaveCount(0);
+  await ui(tab.getByTestId("home-foot").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   await clean(tab, ["ui-uninvited@example.test"]);
 });
 
@@ -350,9 +352,12 @@ it("handles mocked setup/provider failures with retry, fixed diagnostics and acc
       ? route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"PRIVATE_PROVIDER_SENTINEL"}' }) : route.fallback());
     await navigate(tab, "/"); await ui(entryTask(tab, "unavailable")).toBeVisible();
     expect(await tab.getByLabel("Email address").count()).toBe(0); await clean(tab, ["PRIVATE_PROVIDER_SENTINEL"]);
-    unavailable = false; await safe(() => tab.getByRole("button", { name: "Try again", exact: true }).click());
-    // The home's Beit Mitzvah door is a link to the sign-in page; the form and Google are on /sign-in.
-    await ui(tab.locator('[data-door="beit-mitzvah"]').getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+    // The task card in the home's foot holds the access check's own Try again (the week's reading, unconfigured here, may have its own).
+    await ui(tab.locator('[data-door="beit-mitzvah"][data-door-state="task"]').getByTestId("entry-task")).toBeVisible();
+    unavailable = false; await safe(() => entryTask(tab, "unavailable").getByRole("button", { name: "Try again", exact: true }).click());
+    // Signed out, the foot's third link is Sign in; the form and Google are on /sign-in.
+    await ui(tab.getByTestId("home-foot").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+    await ui(tab.locator('[data-door="beit-mitzvah"]')).toHaveCount(0);
     await clean(tab, ["PRIVATE_PROVIDER_SENTINEL"]);
   }
 });
