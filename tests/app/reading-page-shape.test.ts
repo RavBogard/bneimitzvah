@@ -23,12 +23,13 @@ test("the hook is optional: a string is the lede, anything else is none", () => 
   expect(guideHook(null)).toBeNull();
 });
 
-test("with a hook, the lede comes first under the guide's label, then the summary, then the threads under their own heading", () => {
+test("with a hook, the lede comes first with the guide's label beneath it, then the summary, then the threads under their own heading", () => {
   const markup = draw({ overview, aliyot, highlights: [], hook: "A synthetic hook sentence." });
   const label = markup.indexOf('data-guide-label="claude-draft"'), hook = markup.indexOf('data-testid="week-hook"'), first = markup.indexOf("A synthetic first paragraph"), threads = markup.indexOf('data-testid="week-threads"');
   expect(label).toBeGreaterThan(-1);
-  expect(hook).toBeGreaterThan(label);
-  expect(first).toBeGreaterThan(hook);
+  expect(hook).toBeGreaterThan(-1);
+  expect(label).toBeGreaterThan(hook);
+  expect(first).toBeGreaterThan(label);
   expect(threads).toBeGreaterThan(first);
   expect(markup).toContain(`>${HOME_STRINGS.threads}</h2>`);
   expect(markup.match(/data-guide-label=/g)).toHaveLength(1);
