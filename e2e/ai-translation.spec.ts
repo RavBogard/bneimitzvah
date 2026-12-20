@@ -21,7 +21,7 @@ test("translation is click-only, sends a citation, handles service responses, an
     return route.fulfill(reply({ ref, sefariaUrl: sourceSefariaUrl(ref), segments: [{ hebrew: [{ text: "אָב גַּד" }], english: null }], editions: [edition(ref)] }));
   });
   const requests: unknown[] = [];
-  let release = () => { throw new Error("translation request did not start"); };
+  let release: () => void = () => { throw new Error("translation request did not start"); };
   await page.route("**/api/study/translate", async route => {
     requests.push(route.request().postDataJSON());
     if (requests.length === 1) await new Promise<void>(resolve => { release = resolve; });
