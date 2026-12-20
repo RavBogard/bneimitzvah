@@ -10,10 +10,12 @@ export function publicMetadataBase(env: Readonly<Record<string, string | undefin
 }
 
 /** Only fixed public copy belongs in a preview. Next provides each route's own images. */
-export function shareMetadata(siteName: string, title: string, description: string) {
+export function shareMetadata(siteName: string, title: string, description: string, homeCard = false) {
+  // / and /about share the public home image. Keep file-based images out of the root layout and private routes.
+  const card = homeCard ? { images: [{ url: "/home/opengraph-image", width: 1200, height: 630, alt: siteName }] } : {};
   return {
     title, description, metadataBase: publicMetadataBase(),
-    openGraph: { siteName, title, description, type: "website" as const },
-    twitter: { card: "summary_large_image" as const, title, description },
+    openGraph: { ...card, siteName, title, description, type: "website" as const },
+    twitter: { ...card, card: "summary_large_image" as const, title, description },
   };
 }

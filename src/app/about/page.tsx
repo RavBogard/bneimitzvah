@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = pageTitle(siteName, "About");
   const description = "Meet the congregation and explore the people, texts and recordings behind the readings.";
   return {
-    ...shareMetadata(siteName, title, description), referrer: "no-referrer" as const,
+    ...shareMetadata(siteName, title, description, true), referrer: "no-referrer" as const,
     robots: publicRobots(),
   };
 }
