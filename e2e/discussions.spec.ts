@@ -55,6 +55,11 @@ test("the marker is on the anchor verses only; opening it shows the sources with
   await expect(row(page, "Genesis 1:1")).not.toHaveAttribute("data-has-notes", "true");
   const button = await marker(page, "Genesis 1:2");
   await button.scrollIntoViewIfNeeded();
+  // Re-center only when a fixed surface still covers the click point.
+  await button.evaluate(node => {
+    const rect = node.getBoundingClientRect(), top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    if (!node.contains(top)) node.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  });
   // Study v6: the desk (900px and wider) sets its text actions to 32px for a pointer; narrower, the 44px touch target holds.
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual((page.viewportSize()?.width ?? 0) >= 900 ? 32 : 44);
   const scrolled = await page.evaluate(() => scrollY);

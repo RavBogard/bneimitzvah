@@ -47,7 +47,7 @@ test("a learner opens the course, hears a phrase, misses one item and gets it ba
   const next = page.locator("[data-next]");
   await expect(next).toHaveAttribute("data-next", "torah-sof-pasuk");
   await expect(page.getByText(/Can hear:|lessons visited/)).toHaveCount(0); // Daniel 2026-10-24: the home shows no count
-  await expect(page.getByTestId("learn-saved-note")).toHaveText("Progress is saved on this device. Sign in with Google or an email code to return to Learn to lein.");
+  await expect(page.getByTestId("learn-saved-note")).toHaveText("Progress is saved on this device. Sign in with Google or an email code to return to your lessons on another device.");
   await expect(page.locator("main").getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in?return=%2Flearn");
   const headerSignIn = page.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "Sign in", exact: true });
   await headerSignIn.focus();
