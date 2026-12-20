@@ -1,5 +1,6 @@
 import type { Page } from "playwright";
 import { expect as ui } from "@playwright/test";
+import { clickSitePlace } from "./auth-navigation";
 
 // Readings for everyone E2/E3: where the signed-in pages went. A student's reading is /mine/reading, a child's is /mine/child/<id>, the tutor's list is
 // Your students on /mine, Service parts and Lessons follow the text on one page, and every staff action is in the Manage sheet. These helpers say each
@@ -83,7 +84,7 @@ export async function refreshReading(tab: Page) {
 /** Opens a child from the shelf's card and waits for the child's page, so a button pressed next is the page's own and not the card's. */
 export async function goChild(tab: Page, studentId: string) {
   // A child's page has no way to another child (the cards are on the shelf), so from one the shelf comes first.
-  if (new URL(tab.url()).pathname !== "/mine") await tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click();
+  if (new URL(tab.url()).pathname !== "/mine") await clickSitePlace(tab, "My Readings");
   await tab.locator(`a[href="/mine/child/${studentId}"]`).click();
   await tab.waitForURL(url => url.pathname === `/mine/child/${studentId}`);
   await openChildReading(tab);

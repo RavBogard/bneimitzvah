@@ -7,7 +7,7 @@ import { browserFixture } from "./fixture";
 import { BROWSER_ORIGIN, assertBrowserStartupAllowed, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
 import { closeVerseTools, openVerseTools, workPanel } from "./verse-tools";
-import { openAuthMail } from "./auth-navigation";
+import { openAuthMail, clickSitePlace } from "./auth-navigation";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
 import * as s from "../../src/server/db/index";
 import { manage } from "./reading-nav";
@@ -109,7 +109,7 @@ it("clears nested private dialogs on real session expiry and tutor revocation, l
     if (failure === "session") {
       await safe(() => tab.getByRole("link", { name: "Sign in", exact: true }).click()); await ui(tab).toHaveURL(`${BROWSER_ORIGIN}/sign-in`);
     } else {
-      await safe(() => (async () => { await tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click(); })());
+      await safe(() => (async () => { await clickSitePlace(tab, "My Readings"); })());
       await ui(tab.getByTestId("mine-children")).toBeVisible();
       expect(await tab.evaluate(value => !document.body.textContent?.includes(value) && document.querySelectorAll("dialog:modal").length === 0, draft)).toBe(true);
     }

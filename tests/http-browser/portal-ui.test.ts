@@ -65,7 +65,7 @@ async function signIn(tab: Page, email: string, invitation = false) {
   await openAuthMail(tab, link);
   // An invitation link lands on its review page; a plain sign-in link lands on the front door, now signed in (its header offers Account).
   if (invitation) await ui(entryTask(tab, "invitation")).toBeVisible();
-  else { await navigate(tab, "/"); await ui(tab.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible(); await ui(tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true })).toBeVisible(); }
+  else { await navigate(tab, "/"); await ui(tab.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible(); await ui(tab.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "My Readings", exact: true })).toBeVisible(); }
   await clean(tab, [email, token]);
 }
 async function api(tab: Page, path: string, body?: unknown) {
@@ -167,17 +167,19 @@ it("single-submits a real magic link, shows separate genuine roles without fake 
   const link = fixture.takeMail("pg-tutor@example.test"), token = new URLSearchParams(new URL(link).hash.slice(1)).get("token")!;
   await openAuthMail(tab, link); await navigate(tab, "/"); await ui(tab.locator('[data-door="beit-mitzvah"]:not([data-door-state="loading"])')).toBeVisible();
   // The front door is the highest role's door (a tutor who is also a parent); the roles themselves are on Account.
-  await ui(tab.locator('[data-door="beit-mitzvah"]').getByTestId("door-action")).toHaveAttribute("href", "/mine#your-students");
+  // One menu (2026-12-19): a tutor's door opens Program's Students.
+  await ui(tab.locator('[data-door="beit-mitzvah"]').getByTestId("door-action")).toHaveAttribute("href", "/workspace/tutor");
   await clean(tab, [token, "pg-tutor@example.test"]);
   await navigate(tab, "/account");
   const roles = tab.getByTestId("account-roles");
   // Two genuine roles, each a link to its own workspace and nothing else.
   await ui(roles.getByRole("link").first()).toBeVisible();
   expect(await roles.getByRole("link").count()).toBe(2);
-  // Both roles open My Readings (Area A); the role pages are reached from its rows.
-  await roles.getByRole("link").first().click(); await ui.poll(() => new URL(tab.url()).pathname).toBe("/mine");
-  // Readings for everyone E3: a parent's shelf has a card for each child, a tutor's has Your students; the role pages are not reached from rows any more.
-  await ui(tab.getByTestId("mine-children")).toBeVisible(); await ui(tab.getByTestId("mine-students")).toBeVisible();
+  // One menu (2026-12-19): the parent role opens My Readings and the tutor role Program's Students.
+  await ui(roles.locator('a[href="/workspace/tutor"]')).toHaveCount(1);
+  await roles.locator('a[href="/mine"]').click(); await ui.poll(() => new URL(tab.url()).pathname).toBe("/mine");
+  // Readings for everyone E3: a parent's shelf has a card for each child; a tutor's students are on Program's Students, not the shelf.
+  await ui(tab.getByTestId("mine-children")).toBeVisible(); await ui(tab.getByTestId("mine-students")).toHaveCount(0);
   // The old role pills are gone; the workspace brand is an actual controlled Next router link.
   await tab.evaluate(() => { (window as Window & { __r01SpaDocument?: boolean }).__r01SpaDocument = true; });
   await tab.getByTestId("site-brand").click();

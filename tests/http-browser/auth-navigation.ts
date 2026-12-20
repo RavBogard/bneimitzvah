@@ -20,13 +20,26 @@ export function entryTask(tab: Page, state: EntryState, step?: "address" | "code
 }
 
 /**
- * Roles are reached from My Readings (Readings for everyone E2, E3): open it from the header, then go the way the shelf goes. A student's pinned card opens
- * /mine/reading; a parent's card for a child opens /mine/child/<id>; a tutor's Your students row opens /workspace/tutor/<id>. With no `studentId` a parent or
+ * One menu (2026-12-19): a place in the site menu, in the site row from 1000px and the bottom bar below it. On a page with the reader's dock the bottom
+ * bar steps away while the reader scrolls down and returns on a scroll up, so a step up the page brings it back first, as a reader would.
+ */
+export async function clickSitePlace(tab: Page, name: "This week" | "Readings" | "Learn" | "My Readings" | "Program") {
+  if (await tab.locator('[data-testid="bottom-bar"][data-away]').count()) {
+    await tab.evaluate(() => scrollBy(0, -200));
+    await tab.locator('[data-testid="bottom-bar"]:not([data-away])').or(tab.locator('[data-site-places="top"]:visible')).first().waitFor({ timeout: 5_000 }).catch(() => undefined);
+  }
+  await tab.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name, exact: true }).click();
+}
+
+/**
+ * Roles are reached from the menu (Readings for everyone E2, E3; one menu 2026-12-19): My Readings for a student or parent, then the way the shelf goes, and
+ * Program's Students for a tutor. A student's pinned card opens /mine/reading; a parent's card for a child opens /mine/child/<id>; a tutor's Your students row opens /workspace/tutor/<id>. With no `studentId` a parent or
  * tutor stays on the shelf, where the cards and rows are.
  */
 export async function switchRole(tab: Page, role: "Parent" | "Tutor" | "Student", studentId?: string) {
-  await tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click();
-  if (role === "Tutor") { await tab.getByTestId("mine-students").waitFor(); if (studentId) await tab.locator(`a[href="/workspace/tutor/${studentId}"]`).click(); return; }
+  // One menu (2026-12-19): a tutor's students are on Program's Students (/workspace/tutor), the same Your students rows.
+  if (role === "Tutor") { await clickSitePlace(tab, "Program"); await tab.getByTestId("mine-students").waitFor(); if (studentId) await tab.locator(`a[href="/workspace/tutor/${studentId}"]`).click(); return; }
+  await clickSitePlace(tab, "My Readings");
   if (role === "Parent") { await tab.getByTestId("mine-children").waitFor(); if (studentId) await tab.locator(`a[href="/mine/child/${studentId}"]`).click(); return; }
   await tab.locator('a[href="/mine/reading"]').first().click();
 }

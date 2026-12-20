@@ -130,3 +130,15 @@ test("Account holds personal things only; Program pages are not linked from it",
   await expect(page.getByTestId("account-roles").getByRole("link")).toHaveCount(2);
   for (const href of ["/preview", "/workspace/admin/settings", "/workspace/claude", "/workspace/accounts"]) await expect(page.locator(`main a[href="${href}"]`)).toHaveCount(0);
 });
+
+test("no Program page scrolls sideways on a phone: each row of the sub-navigation scrolls inside itself", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "A phone-width check.");
+  await signedIn(page, ["admin", "tutor"]);
+  // A phone widens its layout viewport to fit overflow, so the device's own width is the measure, not innerWidth.
+  const screen = info.project.use.viewport!.width;
+  for (const path of ["/workspace/admin", "/workspace/admin/students", "/workspace/admin/invitations", "/workspace/admin/guides", "/workspace/admin/settings", "/workspace/claude", "/workspace/tutor"]) {
+    await page.goto(path);
+    await expect(page.getByTestId("program-nav")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(screen);
+  }
+});

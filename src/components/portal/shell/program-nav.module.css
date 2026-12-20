@@ -1,6 +1,8 @@
 /* Program's sub-navigation (2026-12-19): a row of links at the top of every Program page. It spends the design tokens only, so it holds in the dark
    scheme. Every target is at least 44px; on a narrow screen the row scrolls sideways instead of wrapping. */
-.nav { display: grid; gap: 0.5rem; margin: 0 0 1.5rem; }
+/* One column that never grows past the page: each row scrolls sideways inside it at phone width (the second row once pushed the page wider). */
+.nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0 0 1.5rem; min-width: 0; }
+.nav > * { min-width: 0; }
 .primary, .secondary { display: flex; gap: 0.25rem; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: thin; }
 .primary li, .secondary li { flex: none; margin: 0; }
 .primary { border-block-end: 1px solid var(--color-rule); }

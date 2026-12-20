@@ -8,7 +8,7 @@ import { browserFixture } from "./fixture";
 import { BROWSER_ORIGIN, assertBrowserStartupAllowed, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
 import { closeVerseTools, openVerseTools, workPanel } from "./verse-tools";
-import { openAuthMail, switchRole } from "./auth-navigation";
+import { openAuthMail, switchRole, clickSitePlace } from "./auth-navigation";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
 import * as s from "../../src/server/db/index";
 import { refreshReading, goChild } from "./reading-nav";
@@ -69,7 +69,7 @@ afterAll(async () => { await Promise.all(contexts.map(context => context.close()
 it("opens authorized card and copied direct routes, captures tutor home and phone reading, and guards canceled and confirmed card departure", async () => {
   const tab = await page(); await navigate(tab, "/workspace/tutor"); await ui(row(tab, fixture.student.id)).toBeVisible({ timeout: 30_000 }); await capture(tab, "desktop-home");
   await safe(() => tab.setViewportSize({ width: 390, height: 844 })); await capture(tab, "phone-home");
-  await safe(() => (async () => { await tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click(); })());
+  await safe(() => (async () => { await clickSitePlace(tab, "My Readings"); })());
   await ui(tab.getByTestId("mine-children")).toBeVisible(); await capture(tab, "phone-parent-home");
   await safe(() => (async () => { await switchRole(tab, "Tutor"); })());
   await safe(() => row(tab, fixture.student.id).focus()); await safe(() => tab.keyboard.press("Enter")); await loaded(tab, "Genesis 1:1");
@@ -121,7 +121,7 @@ it("does not substitute another reading for foreign or unknown routes and reject
     await safe(() => refreshReading(tab)); await refused;
   }
   await ui(gone).toBeVisible(); await ui(tab.locator(".study-verses, .verse-work")).toHaveCount(0);
-  await safe(() => (async () => { await tab.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click(); })());
+  await safe(() => (async () => { await clickSitePlace(tab, "My Readings"); })());
   await safe(() => goChild(tab, fixture.student.id)); await loaded(tab, "Genesis 1:1");
   // A parent's reading has no Manage sheet: the staff actions are not theirs.
   expect(await tab.getByRole("button", { name: "Manage reading", exact: true }).count()).toBe(0); expect(await tab.getByRole("button", { name: "Edit verses and aliyot", exact: true }).count()).toBe(0);
