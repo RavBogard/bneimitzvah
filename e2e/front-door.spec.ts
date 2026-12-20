@@ -40,7 +40,7 @@ test("the home is a front door to This week, Find a reading, Beit Mitzvah and Le
   await session(page, signedOut); await week(page);
   expect((await page.goto("/"))?.status()).toBe(200);
   await expect(page).toHaveTitle("CRC Torah");
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Lein, learn to lein, and study the weekly Torah and haftarah at Central Reform Congregation");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Study the weekly Torah portion, explore commentary, and learn to chant with Central Reform Congregation.");
   await expect(page.getByTestId("site-brand")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
   await expect(page.getByTestId("week-ranges")).toHaveText(/Torah Genesis 6:9–11:32 · Haftarah Isaiah 54:1–55:5$/);
