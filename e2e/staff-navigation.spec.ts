@@ -8,12 +8,12 @@ const reading = { id: "33333333-3333-4333-8333-333333333333", kind: "torah", sta
   source: { status: "unknown", fetchedAt: null, date: null, calendar: null, attribution: null } };
 const adminReading = `/workspace/admin/students/${student.id}/reading`;
 const tutorReading = `/workspace/tutor/${student.id}`;
-const nav = (page: Page) => page.getByRole("navigation", { name: "Staff navigation", exact: true });
-const bar = (page: Page) => page.getByRole("navigation", { name: "Workspace", exact: true });
-const tab = (page: Page, name: string) => bar(page).getByRole("link", { name, exact: true });
-const disclosure = (page: Page) => nav(page).getByText("My Students", { exact: true });
-const siteReadings = (page: Page) => page.getByRole("banner").getByRole("link", { name: "My Readings", exact: true });
-const skip = (page: Page) => page.getByRole("link", { name: "Skip to workspace tabs", exact: true });
+// One menu (2026-12-19): the site's places (in the row from 1000px, a bottom bar below it) and Program's one sub-navigation on Program pages.
+const program = (page: Page) => page.getByRole("navigation", { name: "Program", exact: true });
+const programLink = (page: Page, name: string) => program(page).getByRole("link", { name, exact: true });
+const site = (page: Page) => page.getByRole("navigation", { name: "Site", exact: true });
+const place = (page: Page, name: string) => site(page).getByRole("link", { name, exact: true });
+const bottom = (page: Page) => page.getByTestId("bottom-bar");
 
 async function setup(page: Page, roles: string[], needsReview = false) {
   const requests: string[] = [];
@@ -39,74 +39,59 @@ async function setup(page: Page, roles: string[], needsReview = false) {
   return requests;
 }
 
-test("an admin keeps the same navigation from My Readings to a student and back to the Students tab", async ({ page }, info) => {
+test("an admin moves between Program, My Readings and a student with the same menu on every page", async ({ page }, info) => {
   test.skip(info.project.name === "tablet", "Covered at phone and desktop widths.");
-  const requests = await setup(page, ["admin"]);
-  await page.goto("/workspace/admin/students");
-  await expect(tab(page, "This week")).toHaveAttribute("aria-current", "page");
-  await siteReadings(page).click();
+  await setup(page, ["admin"]);
+  await page.goto("/workspace/admin");
+  await expect(programLink(page, "Needs you")).toHaveAttribute("aria-current", "page");
+  await expect(place(page, "Program")).toHaveAttribute("aria-current", "page");
+  await place(page, "My Readings").click();
   await expect(page).toHaveURL(/\/mine$/);
-  await expect(siteReadings(page)).toHaveAttribute("aria-current", "page");
-  await expect(siteReadings(page).locator(".site-bar-mine-text")).toBeInViewport();
-  await expect(bar(page).locator('[aria-current="page"]')).toHaveCount(0);
-  await expect(bar(page).getByRole("link")).toHaveCount(4);
-  await expect(nav(page).getByRole("link", { name: "View as", exact: true })).toHaveAttribute("href", "/preview");
-  await bar(page).evaluate(node => node.setAttribute("data-continuity-probe", ""));
-  const opened = requests.length;
-  await disclosure(page).click();
-  const row = nav(page).getByRole("link", { name: "Noa Synthetic", exact: true });
+  await expect(place(page, "My Readings")).toHaveAttribute("aria-current", "page");
+  await expect(program(page)).toHaveCount(0);
+  await expect(site(page).getByRole("link")).toHaveCount(5);
+  await place(page, "Program").click();
+  await expect(page).toHaveURL(/\/workspace\/admin$/);
+  await programLink(page, "Students").click();
+  await expect(page).toHaveURL(/\/workspace\/admin\/students$/);
+  await expect(programLink(page, "Students")).toHaveAttribute("aria-current", "page");
+  const row = page.getByRole("link", { name: /Noa Synthetic/ }).first();
   await expect(row).toHaveAttribute("href", adminReading);
-  expect(requests.slice(opened).filter(url => /\/api\/(learners|students\?mode=tutor)/.test(url))).toEqual([]);
   await row.click();
   await expect(page).toHaveURL(adminReading);
-  await expect(bar(page)).toHaveAttribute("data-continuity-probe", "");
-  await expect(tab(page, "Students")).toHaveAttribute("aria-current", "page");
-  await expect(nav(page).locator("details")).not.toHaveAttribute("open", "");
-  await disclosure(page).click();
-  await expect(row).toHaveAttribute("aria-current", "page");
-  await expect(nav(page).getByRole("link", { name: "See all students", exact: true })).toHaveAttribute("href", "/workspace/admin/students?tab=students");
-  await row.focus();
-  await page.keyboard.press("Escape");
-  await expect(disclosure(page)).toBeFocused();
-  await expect(nav(page).locator("details")).not.toHaveAttribute("open", "");
+  await expect(programLink(page, "Students")).toHaveAttribute("aria-current", "page");
+  await expect(place(page, "Program")).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "All students", exact: true }).click();
-  await expect(page).toHaveURL(/\/workspace\/admin\/students\?tab=students$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Students", exact: true })).toBeVisible();
-  await expect(tab(page, "Students")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("button", { name: "Details for Noa Synthetic", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "People and access for Noa Synthetic", exact: true })).toBeVisible();
-
-  await page.route("**/preview", route => route.fulfill({ contentType: "text/html", body: "<h1>Sample preview</h1>" }));
-  const preview = page.waitForRequest(request => new URL(request.url()).pathname === "/preview");
-  await nav(page).getByRole("link", { name: "View as", exact: true }).click();
-  expect((await preview).resourceType()).toBe("document");
-  await expect(page.getByRole("heading", { name: "Sample preview" })).toBeVisible();
+  await expect(page).toHaveURL(/\/workspace\/admin\/students$/);
+  // The Settings row of Program holds View as.
+  await programLink(page, "People").click();
+  await expect(page).toHaveURL(/\/workspace\/admin\/invitations$/);
+  await expect(program(page).getByRole("group", { name: "People" }).getByRole("link", { name: "Accounts", exact: true })).toHaveAttribute("href", "/workspace/accounts");
 });
 
-test("a tutor still reaches assigned students and independently claimed learners without admin tabs", async ({ page }, info) => {
+test("a tutor reaches assigned students and claimed learners through Program's Students, not My Readings", async ({ page }, info) => {
   test.skip(info.project.name === "tablet", "Covered at phone and desktop widths.");
-  const requests = await setup(page, ["admin", "tutor", "parent", "student"]);
+  const requests = await setup(page, ["tutor", "parent", "student"]);
   await page.goto(tutorReading);
-  await expect(disclosure(page)).toBeVisible();
-  await expect(bar(page)).toHaveCount(0);
-  await expect(skip(page)).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "View as", exact: true })).toHaveCount(0);
-  await siteReadings(page).click();
+  await expect(programLink(page, "Students")).toHaveAttribute("aria-current", "page");
+  await expect(place(page, "Program")).toHaveAttribute("href", "/workspace/tutor");
+  await place(page, "My Readings").click();
   await expect(page).toHaveURL(/\/mine$/);
-  await expect(bar(page)).toHaveCount(0);
-  await expect(skip(page)).toHaveCount(0);
-  await disclosure(page).click();
-  await expect(nav(page).getByRole("link", { name: "Claimed Synthetic", exact: true })).toHaveAttribute("href", `/mine/learner/${claimed}`);
+  await expect(program(page)).toHaveCount(0);
+  await expect(page.getByTestId("mine-students")).toHaveCount(0);
+  await expect(page.getByTestId("mine-find")).toHaveCount(0);
+  await place(page, "Program").click();
+  await expect(page).toHaveURL(/\/workspace\/tutor$/);
+  await expect(page.getByTestId("mine-students").getByRole("link", { name: /Claimed Synthetic/ })).toHaveAttribute("href", `/mine/learner/${claimed}`);
+  await expect(page.getByTestId("mine-find")).toBeVisible();
   expect(requests.some(url => new URL(url).pathname === "/api/admin/students")).toBe(false);
-  await nav(page).getByRole("link", { name: "Noa Synthetic", exact: true }).click();
+  await page.getByTestId("mine-students").getByRole("link", { name: /Noa Synthetic/ }).click();
   await expect(page).toHaveURL(tutorReading);
 
   for (const path of [`/mine/child/${student.id}`, "/mine/reading", `/workspace/practice/${student.id}`]) {
     await page.goto(path);
     await expect(page.locator('[data-workspace-state="checking"]')).toHaveCount(0);
-    await expect(nav(page)).toHaveCount(0);
-    await expect(bar(page)).toHaveCount(0);
-    await expect(skip(page)).toHaveCount(0);
+    await expect(program(page)).toHaveCount(0);
   }
 });
 
@@ -140,7 +125,7 @@ test("a pending review keeps the native sheet and its focus in place", async ({ 
 });
 
 for (const width of [320, 390]) {
-  test(`the admin's reading dock clears the workspace tabs at ${width}px and Practice hides private navigation`, async ({ page }, info) => {
+  test(`the admin's reading dock sits above the bottom bar at ${width}px and Practice hides the menu`, async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "The test sets each phone width.");
     await page.setViewportSize({ width, height: 720 });
     await setup(page, ["admin"]);
@@ -150,26 +135,23 @@ for (const width of [320, 390]) {
     const trigger = page.getByRole("button", { name: "Manage reading", exact: true });
     await expect(dock).toBeVisible();
     await expect(trigger).toBeVisible();
-    await expect(siteReadings(page).locator(".site-bar-mine-text")).toBeInViewport();
+    await expect(bottom(page)).toBeVisible();
     await expect.poll(async () => {
-      const [dockBox, tabBox] = await Promise.all([dock.boundingBox(), bar(page).boundingBox()]);
-      return dockBox !== null && tabBox !== null && dockBox.y + dockBox.height <= tabBox.y;
+      const [dockBox, barBox] = await Promise.all([dock.boundingBox(), bottom(page).boundingBox()]);
+      return dockBox !== null && barBox !== null && dockBox.y + dockBox.height <= barBox.y + 0.5;
     }).toBe(true);
     const header = (await page.getByRole("banner").boundingBox())!;
     const dockBox = (await dock.boundingBox())!;
-    expect(dockBox.y - header.height).toBeGreaterThan(350);
+    expect(dockBox.y - header.height).toBeGreaterThan(300);
     const manageBox = (await trigger.boundingBox())!;
     expect(manageBox.x + manageBox.width).toBeLessThanOrEqual(width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await expect(page.getByTestId("study-verses").locator('[data-verse-ref="Genesis 1:1"]')).toBeVisible();
     await action.click();
     await expect(page.locator("[data-assigned-practice]")).toBeVisible();
-    await expect(nav(page)).toBeHidden();
-    await expect(bar(page)).toBeHidden();
-    await expect(skip(page)).toBeHidden();
+    await expect(bottom(page)).toBeHidden();
     await expect(page.getByRole("link", { name: "All students", exact: true })).toBeHidden();
     await page.getByTestId("close-assigned-practice").click();
-    await expect(bar(page)).toBeVisible();
-    await expect(disclosure(page)).toBeVisible();
+    await expect(bottom(page)).toBeVisible();
   });
 }

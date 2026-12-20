@@ -218,5 +218,5 @@ test("/sign-in and /trope-chart wear the same blue bar as /read, and the chart's
     expect(color, address).not.toBe("rgba(0, 0, 0, 0)");
   }
   await page.goto("/trope-chart");
-  await expect(page.locator("header.app-bar").getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
+  await expect(page.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
 });

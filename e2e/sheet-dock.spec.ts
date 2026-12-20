@@ -98,13 +98,14 @@ for (const width of [320, 390, 430]) {
   });
 }
 
-test("the dock is the only position: fixed element on /read at 390px, because Print, the trope chart and the blessings sit in a row after the last verse", async ({ page }, info) => {
+test("the dock and the menu's bottom bar are the only position: fixed elements on /read at 390px, because Print, the trope chart and the blessings sit in a row after the last verse", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "Widths are set by the test.");
   await listening(page, 390);
   const fixed = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("body *")].filter(node => getComputedStyle(node).position === "fixed" && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden")
     .filter(node => !node.classList.contains("skip-link")) // the skip link is fixed but sits off screen until it is focused
     .map(node => node.className.toString().split(" ")[0] || node.tagName));
-  expect(fixed, JSON.stringify(fixed)).toEqual(["reading-toolbar"]);
+  // One menu (2026-12-19): below 1000px the site's places sit in a bottom bar, with the dock directly above it.
+  expect([...fixed].sort(), JSON.stringify(fixed)).toEqual(["reading-toolbar", "site-places"]);
   const foot = page.getByRole("navigation", { name: "After the reading", exact: true });
   await expect(foot.getByRole("link", { name: "Print", exact: true })).toBeVisible();
   await expect(foot.getByRole("link", { name: "Trope chart", exact: true })).toBeVisible();

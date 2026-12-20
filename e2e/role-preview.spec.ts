@@ -45,7 +45,7 @@ test("an overlapping admin walks through all five sample views on the existing s
   await tutor.focus();
   await page.keyboard.press("Enter");
   await expect(tutor).toBeFocused();
-  await expect(page.getByRole("navigation", { name: "Staff" }).getByRole("button", { name: "My Students" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Site", exact: true }).locator('[data-place="program"] a')).toBeVisible();
   await preview.getByRole("button", { name: /Noa Example/ }).click();
   await expect(preview.getByRole("heading", { name: "Noa Example" })).toBeFocused();
   await preview.getByRole("button", { name: "Manage reading" }).click();
@@ -80,8 +80,8 @@ test("an overlapping admin walks through all five sample views on the existing s
     .toEqual({ local: [SEAM_KEY], session: [] });
 
   await page.getByRole("link", { name: "Return to admin workspace" }).click();
-  await expect(page).toHaveURL(/\/workspace\/admin\/students$/);
-  await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
+  await expect(page).toHaveURL(/\/workspace\/admin$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Needs you" })).toBeVisible();
   await expect(page.getByTestId("preview-screen")).toHaveCount(0);
 });
 

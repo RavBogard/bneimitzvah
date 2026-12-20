@@ -25,7 +25,7 @@ test("opening the student's reading reads the session once, and moving to My Rea
   test.info().annotations.push({ type: "requests: open the reading", description: JSON.stringify(seen) });
   expect(seen.session).toBe(1);
   // Client-side navigation through the site bar and back through the shelf's card.
-  await page.getByRole("banner").getByRole("link", { name: "My Readings", exact: true }).click();
+  await page.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "My Readings", exact: true }).click();
   await expect(page.locator("[data-pinned-card]")).toBeVisible();
   await page.locator("[data-pinned-card]").getByTestId("pinned-open").click();
   await expect(page).toHaveURL(/\/mine\/reading$/);

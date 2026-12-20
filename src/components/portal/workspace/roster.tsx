@@ -29,8 +29,10 @@ const slotNames = { morning: "Morning", havdalah: "Havdalah", unknown: null } as
 const fullName = (row: { firstName: string; lastName: string }) => `${row.firstName} ${row.lastName}`;
 const searchable = (value: string) => value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 const PAGE = 25;
-export function AdminWorkspace() { return <RequireRole role="admin"><Roster /></RequireRole>; }
-function Roster() {
+/** The admin's roster, as Program's Needs you (the first page) or Students (the plain list). Each has its own address; `?edit=` opens one student's details on either. */
+export type RosterView = "needs-you" | "students";
+export function AdminWorkspace({ view }: { view: RosterView }) { return <RequireRole role="admin"><Roster view={view} /></RequireRole>; }
+function Roster({ view }: { view: RosterView }) {
   const { registerReload, registerDeparture, refresh } = useWorkspace();
   const [rows, setRows] = useState<RosterStudent[]>([]), [loading, setLoading] = useState(true), [unavailable, setUnavailable] = useState(false);
   const [current, setCurrent] = useState<RosterStudent | null>(null), [form, setForm] = useState<StudentInput>(empty), [editing, setEditing] = useState(false);
@@ -40,8 +42,8 @@ function Roster() {
   // 1.9 N14: each active student's setup facts (Needs you and the row chips), and the student just added (its three next steps).
   const [neededInvites, setNeededInvites] = useState<ReadonlySet<string>>(new Set()), [linkRequests, setLinkRequests] = useState(0);
   const [statuses, setStatuses] = useState<Map<string, StudentStatus> | null>(null), [added, setAdded] = useState<{ id: string; firstName: string } | null>(null);
-  // This week (the admin's home) shows Needs you; Students (?tab=students) is the plain list. ?edit= opens one student's details.
-  const params = useSearchParams(), thisWeek = params.get("tab") !== "students", editTarget = params.get("edit"), editOpened = useRef<string | null>(null);
+  // Needs you (the admin's home) shows the week's cards; Students is the plain list. ?edit= opens one student's details.
+  const params = useSearchParams(), thisWeek = view === "needs-you", editTarget = params.get("edit"), editOpened = useRef<string | null>(null);
   // Closing a changed form asks Keep editing / Discard changes, like lesson notes and honors.
   const [discarding, setDiscarding] = useState(false), departure = useRef<((leave: boolean) => void) | null>(null), keepEditing = useRef<HTMLButtonElement>(null);
   const [honorsStudent, setHonorsStudent] = useState<RosterStudent | null>(null), honorsOrigin = useRef<HTMLButtonElement | null>(null);
@@ -211,8 +213,8 @@ function Roster() {
   return <section className="role-workspace admin-workspace">
     {setupTarget && <div className="admin-crumbs"><WorkspaceLink href={setupWorkspaceHref(setupTarget.id)}>Back to student setup</WorkspaceLink></div>}
     {!(thisWeek && statuses) && <AccountRequestsLine mode="admin" />}
-    {/* The screen is titled by the tab that opened it: This week (the default) or Students (?tab=students). */}
-    <PageHeader title={thisWeek ? "This week" : "Students"} actions={thisWeek ? undefined : <Button ref={addButton} variant="primary" disabled={pending || loading || unavailable || conflict} onClick={event => choose(null, event)}>Add student</Button>} />{!thisWeek && <DocumentTitle heading="Students" />}
+    {/* The screen is titled by the Program page that opened it: Needs you or Students. */}
+    <PageHeader title={thisWeek ? "Needs you" : "Students"} actions={thisWeek ? undefined : <Button ref={addButton} variant="primary" disabled={pending || loading || unavailable || conflict} onClick={event => choose(null, event)}>Add student</Button>} />{!thisWeek && <DocumentTitle heading="Students" />}
     {!sheetOpen && notice}{!sheetOpen && conflict && <button type="button" className="button-secondary admin-pill roster-reload-inline" onClick={() => void load().catch(() => undefined)}>Reload roster</button>}
     {loading ? <p role="status">Loading students…</p> : unavailable ? <div className="admin-state" role="alert"><h2>Students unavailable</h2><p>The full list couldn’t be loaded, so none of it is shown. Access may have changed, or the list may be too large to load at once.</p><button className="button-secondary admin-pill" onClick={() => void load().catch(() => undefined)}>Reload roster</button></div>
       : <>

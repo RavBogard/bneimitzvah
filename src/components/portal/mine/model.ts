@@ -8,7 +8,7 @@ export type OwnReadingsState = Readonly<{ status: "loading" } | { status: "ready
 export type PinnedState = Readonly<{ name: string; ceremony: string | null; done: number; total: number; href: string }>;
 /** The Learn row's second line: the next lesson, "Start the course", or nothing once the course is done. */
 export type LearnRowState = Readonly<{ meta: string | null }>;
-export type ShelfSection = "students" | "find" | "pinned" | "children" | "own" | "learn" | "account";
+export type ShelfSection = "pinned" | "children" | "own" | "learn" | "account";
 export type ShelfView = Readonly<{
   /** The sections to draw, in order. */
   sections: readonly ShelfSection[];
@@ -31,10 +31,8 @@ export function shelfModel(input: { summary: SessionSummary; own: OwnReadingsSta
   // A student's pinned card and a parent's children are there while they load, so the shelf is never "empty" for either.
   const empty = settled && !keeps && !pinned && !input.summary.roles.includes("student") && !input.summary.roles.includes("parent") ? { line: own.status === "ready" ? EMPTY_LINE : null } : null;
   const sections: ShelfSection[] = [];
-  // A tutor (decisions 17 and 25): Your students first, then Find a learner; an admin who is not a tutor gets Find a learner alone, to see and undo claims.
+  // A tutor's students and Find a learner are Program's Students now (2026-12-19, one menu); My Readings is the person's own readings for every role.
   const roles = input.summary.roles;
-  if (roles.includes("tutor")) sections.push("students");
-  if (roles.includes("tutor") || roles.includes("admin")) sections.push("find");
   // A student's pinned reading (E1), then a parent's card for each child (E3).
   if (pinned || roles.includes("student")) sections.push("pinned");
   if (roles.includes("parent")) sections.push("children");

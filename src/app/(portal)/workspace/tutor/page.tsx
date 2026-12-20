@@ -1,4 +1,8 @@
-import { redirect } from "next/navigation";
+import { TutorStudentsWorkspace } from "../../../../components/portal/workspace/tutor-students";
+import type { Metadata } from "next";
+import { signedInTitle } from "../../../../lib/site/signed-in-title";
 
-/** The tutor's list of students is Your students on the shelf now (Readings for everyone D7, E2). A student's own page, /workspace/tutor/<id>, stays. */
-export default function TutorRedirect() { redirect("/mine"); }
+export const metadata: Metadata = { title: signedInTitle("Students") };
+
+/** Program's Students for a tutor: the tutor's students and Find a learner, moved here from My Readings. A student's own page, /workspace/tutor/<id>, stays. */
+export default function TutorStudentsPage() { return <TutorStudentsWorkspace />; }

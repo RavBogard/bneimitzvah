@@ -43,7 +43,7 @@ export function SavedReadingState({ status, onRetry }: { status: "signed-out" | 
   return <div className="workspace-state" role="status" data-testid="saved-reading-state" data-saved-state={status}>
     {status === "signed-out" ? <><h2>Sign in to open this reading</h2><p>Saved readings belong to the account that saved them.</p><ReturnSignInLink className="button-secondary">Sign in</ReturnSignInLink></>
       : status === "not-eligible" ? <h2>Saving isn’t available for this account.</h2>
-        : status === "missing" ? <><h2>This reading isn’t in your saved readings</h2><p>It may have been removed. Everything else on this page is open to anyone.</p><a className="button-secondary" href="/read">Go to this week</a></>
+        : status === "missing" ? <><h2>This reading isn’t in My Readings</h2><p>It may have been removed. Everything else on this page is open to anyone.</p><a className="button-secondary" href="/read">Go to this week</a></>
           : <><h2>Your reading didn’t load</h2><p>Check your connection and try again.</p><button type="button" className="button-secondary" onClick={onRetry}>Try again</button></>}
   </div>;
 }

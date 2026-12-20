@@ -196,21 +196,21 @@ function SampleWorkspace() {
     </>;
   }
 
+  const programPath = role === "admin" ? "/workspace/admin" : "/workspace/tutor";
+  const previewPath = screen === "account" ? "/account" : screen === "learn" ? "/learn" : screen === "study" || screen === "practice" ? "/read" : screen === "find" ? "/readings"
+    : screen === "sign-in" ? "/sign-in" : screen === "shelf" ? "/mine" : role === "public" ? "/" : staff ? programPath : "/mine";
   return <>
     <div className={styles.selector} role="group" aria-label="View as">
       <span aria-hidden="true">View as</span>
       {Object.entries(ROLES).map(([key, name]) => <Button key={key} variant={role === key ? "primary" : "secondary"} aria-pressed={role === key} onClick={() => switchRole(key as Role)}>{name}</Button>)}
     </div>
     <div className={styles.chrome}>
-      <SiteBarView signedIn={role !== "public"} pathname={screen === "account" ? "/account" : screen === "learn" ? "/learn" : screen === "study" || screen === "practice" ? "/read" : screen === "shelf" || role !== "admin" && role !== "public" && screen === "home" ? "/mine" : "/"}
+      {/* The sample's menu is the live one (2026-12-19, one menu): its places move within the sample, and staff get Program. */}
+      <SiteBarView signedIn={role !== "public"} program={staff ? role : null} pathname={previewPath}
         previewLinks={{ href: "/preview", navigate: path => {
-          const destinations = { "/": "home", "/read": "practice", "/learn": "learn", "/mine": staff ? "shelf" : "home", "/sign-in": "sign-in", "/account": "account", "/workspace/admin/students": "home" } as const;
-          go(destinations[path]);
+          const destinations: Readonly<Record<string, Screen>> = { "/": "home", "/read": "study", "/readings": "find", "/learn": "learn", "/mine": staff ? "shelf" : "home", "/sign-in": "sign-in", "/account": "account", "/workspace/admin": "home", "/workspace/tutor": "home" };
+          go(destinations[path] ?? "home");
         } }} />
-      {staff && <nav className={styles.staff} aria-label="Staff">
-        {role === "admin" && <Button variant="quiet" onClick={() => go("home")}>This week</Button>}
-        <Button variant="quiet" onClick={() => go("home")}>My Students</Button>
-      </nav>}
     </div>
     <div className={styles.screen} data-testid="preview-screen" data-preview-role={role}>
       {content}

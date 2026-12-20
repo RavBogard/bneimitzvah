@@ -19,7 +19,7 @@ export function signedInHint(): boolean {
 }
 export function rememberSignedIn(on: boolean): void {
   try { if (on) window.localStorage.setItem(SIGNED_IN_HINT, "1"); else window.localStorage.removeItem(SIGNED_IN_HINT); } catch { /* Storage blocked: Save asks when pressed. */ }
-  if (!on) rememberAdmin(false);
+  if (!on) { rememberAdmin(false); rememberTutor(false); }
   announceIdentityHintChange();
   try { window.sessionStorage.removeItem(SIGN_IN_PENDING); } catch { /* Nothing pending here. */ }
 }
@@ -34,6 +34,19 @@ export function adminHint(): boolean {
 }
 export function rememberAdmin(on: boolean): void {
   try { if (on) window.localStorage.setItem(ADMIN_HINT, "1"); else window.localStorage.removeItem(ADMIN_HINT); } catch { /* Storage blocked: the workspace tabs are still on My Readings. */ }
+  announceIdentityHintChange();
+}
+
+/**
+ * Whether this browser was last seen signed in as a tutor, so the site bar on the public pages can show Program (the tutor's students).
+ * A hint only, like the two above: it is written only as "1" for a tutor and removed otherwise, and the workspace asks the server.
+ */
+export const TUTOR_HINT = "crc-torah:tutor/v1";
+export function tutorHint(): boolean {
+  try { return window.localStorage.getItem(TUTOR_HINT) === "1"; } catch { return false; }
+}
+export function rememberTutor(on: boolean): void {
+  try { if (on) window.localStorage.setItem(TUTOR_HINT, "1"); else window.localStorage.removeItem(TUTOR_HINT); } catch { /* Storage blocked: Program shows once the workspace has asked. */ }
   announceIdentityHintChange();
 }
 

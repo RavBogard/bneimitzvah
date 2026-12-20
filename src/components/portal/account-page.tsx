@@ -9,14 +9,13 @@ import { AccountRequest } from "./account-request";
 import { InstallHint } from "./offline/install-hint";
 import { ParentAccountDisclosure, PracticeDisclosure } from "./practice-visibility/disclosure";
 import { READINGS_DISCLOSURE } from "../../lib/readings/disclosure";
-import { rememberAdmin, rememberSignedIn } from "./signed-in-hint";
+import { rememberAdmin, rememberSignedIn, rememberTutor } from "./signed-in-hint";
 import { signOutOfPortal } from "./sign-out";
-import { homeRole, rolePaths } from "./shell/role-home";
+import { homeRole, roleWorkPaths } from "./shell/role-home";
 import { rememberedRole, rememberRole } from "./shell/role-memory";
-import { TabBar, TabSkipLink } from "./shell/tab-bar";
 import { workspaceApi } from "./workspace/api";
-import { emailApi } from "./workspace/email/api";
-import { SETTINGS_PATH } from "./workspace/settings/navigation";
+import { useEmailOffered } from "./workspace/email/offered";
+import { programRole } from "./shell/program";
 import { SiteBar } from "../site/site-bar";
 import { Chip, List, ListRow, PageHeader } from "../ui";
 
@@ -26,33 +25,33 @@ const GUIDE = "https://www.centralreform.org/beit-mitzvah/";
 
 type State = Readonly<{ kind: "loading" } | { kind: "signed-out" } | { kind: "ready"; summary: SessionSummary }>;
 
-/** The signed-in Account, as a list: who is signed in, the roles (the current one marked), the rows that belong to the account, Sign out. */
+/**
+ * The signed-in Account, as a list of personal things only (2026-12-19, one menu): the name, the roles (each opening its own place), email
+ * preferences while the congregation sends portal email, help, Sign out. Congregation settings, Claude connections, View as and link requests
+ * are Program's.
+ */
 export function AccountView({ summary, current, signingOut, problem, onRole, onSignOut, emailOffered = null }: { summary: SessionSummary; current: Role | null; signingOut: boolean; problem: string; onRole: (role: Role) => void; onSignOut: () => void;
-  /** Whether the congregation offers this account any portal email; null until known. A student sees Email settings only once one is offered (the page stays for a direct link). */
+  /** Whether the congregation offers this account any portal email; null until known. Email settings shows only once one is (while notifications are parked, neither the link nor an empty page). */
   emailOffered?: boolean | null }) {
-  const { roles } = summary, staff = roles.includes("admin") || roles.includes("tutor"), student = roles.includes("student");
+  const { roles } = summary, student = roles.includes("student");
   return <>
     <PageHeader title="Account" description="You’re signed in" />
     <AccountDisplayName key={summary.sessionBinding} sessionBinding={summary.sessionBinding} />
-    {/* An account with one role has nothing to choose between here (2026-11-16 walkthrough); My Readings is in the site bar. */}
+    {/* A one-role account has no Roles list (2026-11-16 walkthrough): the menu already leads to that role's home. */}
     {roles.length > 1 && <section className="account-section" aria-labelledby="account-roles">
       <h2 id="account-roles">Roles</h2>
-      <List label="Roles" testId="account-roles">{roles.map(role => <ListRow key={role} title={roleNames[role]} meta={roleTasks[role]} href={rolePaths[role]} onNavigate={() => onRole(role)} trailing={role === current ? <Chip tone="info">Current</Chip> : undefined} />)}</List>
+      <List label="Roles" testId="account-roles">{roles.map(role => <ListRow key={role} title={roleNames[role]} meta={roleTasks[role]} href={roleWorkPaths[role]} onNavigate={() => onRole(role)} trailing={role === current ? <Chip tone="info">Current</Chip> : undefined} />)}</List>
     </section>}
-    {roles.length > 0 && <section className="account-section">
+    {emailOffered === true && <section className="account-section">
       <List label="Your account">
-        {roles.includes("admin") && <ListRow title="View as" meta="Explore other roles with sample data" href="/preview" fullDocument />}
-        {(!student || emailOffered === true) && <ListRow title="Email settings" meta="choose which portal emails you get" href="/workspace/email" />}
-        {roles.includes("admin") && <ListRow title="Congregation settings" meta="the congregation’s name, dates and options" href={SETTINGS_PATH} fullDocument />}
-        {staff && <ListRow title="Claude connections" meta="see and end Claude’s access to the portal" href="/workspace/claude" />}
-        {summary.approver && <ListRow title="Account requests" meta="approve accounts for people who ask" href="/workspace/accounts" />}
+        <ListRow title="Email settings" meta="choose which portal emails you get" href="/workspace/email" />
       </List>
     </section>}
     <InstallHint place="account" />
     {student && <PracticeDisclosure place="account" />}
     <p className="field-help" role="note" data-readings-disclosure="account">{READINGS_DISCLOSURE}</p>
     {roles.includes("parent") && <ParentAccountDisclosure load={parentChildren} />}
-    {student && <section className="account-section"><List label="Help"><ListRow title="Need help?" href={GUIDE} external /></List></section>}
+    {roles.length > 0 && <section className="account-section"><List label="Help"><ListRow title="Need help?" href={GUIDE} external /></List></section>}
     {/* Never offered to a student, who already has an account (G20, 1.9 N20); an account with no role asks for one here. */}
     {roles.length === 0 && <section className="account-section" aria-labelledby="account-none"><h2 id="account-none">Your account</h2><AccountRequest level={3} />{!summary.saved && <p className="field-help">Received an invitation to a Beit Mitzvah? Open its email link while signed in.</p>}</section>}
     {roles.length > 0 && !summary.saved && !student && <section className="account-section"><AccountRequest level={3} /></section>}
@@ -71,20 +70,15 @@ export function AccountView({ summary, current, signingOut, problem, onRole, onS
 export function AccountPage() {
   const [state, setState] = useState<State>({ kind: "loading" }), [signingOut, setSigningOut] = useState(false), [problem, setProblem] = useState("");
   const [current, setCurrent] = useState<Role | null>(null), controller = useRef<AbortController | null>(null), gate = useRef(false);
-  const [emailOffered, setEmailOffered] = useState<boolean | null>(null), student = state.kind === "ready" && state.summary.roles.includes("student");
-  // A student's Email settings row waits for the congregation to offer an email, from the same preferences read the page itself makes; a failed read keeps it hidden.
-  useEffect(() => {
-    if (!student) return; const request = new AbortController();
-    emailApi.read(request.signal).then(options => { if (!request.signal.aborted) setEmailOffered(options.some(option => option.offered)); }, () => { if (!request.signal.aborted) setEmailOffered(false); });
-    return () => request.abort();
-  }, [student]);
+  // Email settings waits for the congregation to offer an email, from the same preferences read the page itself makes; a failed read keeps it hidden.
+  const emailOffered = useEmailOffered(state.kind === "ready" && state.summary.roles.length > 0);
   const check = useCallback(() => {
     controller.current?.abort();
     const request = new AbortController(); controller.current = request;
     void requestPortal("/api/session", undefined, request.signal).then(value => {
       if (request.signal.aborted) return;
       const summary = parseSession(value);
-      rememberSignedIn(true); rememberAdmin(summary.roles.includes("admin")); setCurrent(homeRole(summary.roles, rememberedRole())); setState({ kind: "ready", summary });
+      rememberSignedIn(true); rememberAdmin(summary.roles.includes("admin")); rememberTutor(summary.roles.includes("tutor")); setCurrent(homeRole(summary.roles, rememberedRole())); setState({ kind: "ready", summary });
     }).catch(error => {
       if (request.signal.aborted) return;
       if (error instanceof PortalRequestError && error.status === 401) rememberSignedIn(false);
@@ -114,13 +108,11 @@ export function AccountPage() {
   }
   return <div className="portal-shell">
     <a className="skip-link" href="#account-main">Skip to main content</a>
-    {state.kind === "ready" && <TabSkipLink roles={roles} />}
-    <SiteBar signedIn={state.kind === "ready" ? true : undefined} />
+    <SiteBar signedIn={state.kind === "ready" ? true : undefined} program={state.kind === "ready" ? programRole(roles) : undefined} />
     <main id="account-main" className="workspace-main account-main" aria-busy={state.kind === "loading"}>
       {state.kind === "loading" ? <><PageHeader title="Account" /><p role="status">One moment while we check your access.</p></>
         : <AccountView summary={state.summary} current={current} signingOut={signingOut} problem={problem} emailOffered={emailOffered} onRole={role => { rememberRole(role); setCurrent(role); }} onSignOut={() => void signOut()} />}
       {state.kind === "ready" && <OwnPronounsSettings key={state.summary.sessionBinding} student={state.summary.roles.includes("student")} />}
     </main>
-    {state.kind === "ready" && <TabBar roles={roles} />}
   </div>;
 }

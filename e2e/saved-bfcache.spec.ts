@@ -67,7 +67,7 @@ test("a saved reading restored with an ended session hides at once and says why"
   await expect(page.getByRole("heading", { level: 2, name: "Sign in to open this reading", exact: true })).toBeVisible();
   await expect(page.getByText("Private synthetic reading")).toHaveCount(0);
   await expect(page.locator(".study-verses")).toHaveCount(0);
-  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
 });
 
 test("Also working on, restored with an ended session, hides at once", async ({ page }) => {

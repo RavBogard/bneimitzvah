@@ -42,7 +42,7 @@ export function ExplorationContent({ state, group, retry, page, refresh, audio, 
       <button className="button-secondary" onClick={state.error === 409 ? refresh : retry}>{state.error === 409 ? "Refresh reading" : "Try again"}</button></div>
       : unresolved && unresolved.reason === "unknown-slot" && unresolved.mode === "admin" ? <div role="status" data-testid="admin-slot-line"><p>Choose a service for this student, then the reading can be shown</p>
         {/* 1.9 N14 (AD-02, tier A): the admin is the one who sets the service, so the line says so and opens the student's details. */}
-        <WorkspaceLink className="button-secondary" href={`/workspace/admin/students?tab=students&edit=${encodeURIComponent(unresolved.studentId)}`}>Edit details</WorkspaceLink></div>
+        <WorkspaceLink className="button-secondary" href={`/workspace/admin/students?edit=${encodeURIComponent(unresolved.studentId)}`}>Edit details</WorkspaceLink></div>
       : unresolved ? <div role="status" data-testid="exploration-state" data-exploration-state={`unresolved-${unresolved.reason}`}><p>{explorationReasons[unresolved.reason]}</p><button className="button-secondary" onClick={retry}>Try again</button></div>
       : !current || !prepared ? <p role="status">Loading the Torah portion…</p> : <>
         {study ? <>

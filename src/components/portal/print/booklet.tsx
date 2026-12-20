@@ -233,7 +233,7 @@ export function BookletPage({ studentId }: { studentId: string }) {
   }
   return <div className={`portal-shell ${styles.root}`}>
     <style>{PAGE_RULE}</style>
-    <SiteBar mode="minimal" productName={productName} className={styles.screenOnly} />
+    <SiteBar mode="minimal" productName={productName} className={styles.screenOnly} backLink="/workspace" />
     <main className="workspace-main">
       <header className={`reading-hero ${styles.screenOnly}`}>
         <h1 className="hero-reference">{title}</h1>

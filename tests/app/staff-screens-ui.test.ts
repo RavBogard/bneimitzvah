@@ -139,7 +139,7 @@ describe("Admin service line (N14, AD-02)", () => {
     const admin = render("admin");
     expect(admin).not.toMatch(/Your rabbi needs to/);
     expect(admin).toContain("Choose a service for this student, then the reading can be shown");
-    expect(admin).toContain(`href="/workspace/admin/students?tab=students&amp;edit=${context.studentId}"`);
+    expect(admin).toContain(`href="/workspace/admin/students?edit=${context.studentId}"`);
     expect(render("tutor")).toMatch(/Your rabbi needs to/);
   });
 });

@@ -13,7 +13,7 @@ const row = (index: number) => ({ id: `00000000-0000-4000-8000-${String(index).p
   createdAt: "2026-10-22T00:00:00.000Z", updatedAt: "2026-10-22T00:00:00.000Z" });
 const session = (page: Page, roles: string[], saved = true) => page.route("**/api/session", route => json(route, 200, { membershipAvailable: true, roles, saved, approver: false, sessionBinding: binding }));
 
-test("a member's shelf: the title, My Readings current in the bar, no tab bar, five readings and then all of them inline", async ({ page }, testInfo) => {
+test("a member's shelf: the title, My Readings current in the menu, no Program, five readings and then all of them inline", async ({ page }, testInfo) => {
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -21,15 +21,15 @@ test("a member's shelf: the title, My Readings current in the bar, no tab bar, f
     await page.route("**/api/saved/readings", route => json(route, 200, { ok: true, readings: Array.from({ length: 7 }, (_, i) => row(i + 1)) }));
     await page.goto("/mine");
     await expect(page.getByRole("heading", { level: 1, name: "My Readings", exact: true })).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("link", { name: "My Readings", exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("[data-shell-tabs]")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Site", exact: true }).locator('[data-place="mine"] a')).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("program-nav")).toHaveCount(0);
     const own = page.getByRole("region", { name: "Also working on" });
     await expect(own).toBeVisible();
     await expect(own.getByRole("listitem")).toHaveCount(5);
     await expect(own.getByRole("link", { name: /^Synthetic reading 1\b/ })).toHaveAttribute("href", `/read?saved=${row(1).id}`);
     await expect(own.getByRole("link", { name: "Run-through for Synthetic reading 1" })).toHaveAttribute("href", `/mine/rehearse/${row(1).id}`);
     for (const height of await own.getByRole("link").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
-    await own.getByRole("button", { name: "All my readings", exact: true }).click();
+    await own.getByRole("button", { name: "All of My Readings", exact: true }).click();
     await expect(own.getByRole("listitem")).toHaveCount(7);
     await expect(own.getByRole("button", { name: "Fewer readings", exact: true })).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("mine-account")).toHaveAttribute("href", "/account");
@@ -61,15 +61,17 @@ const LEARNER = "00000000-0000-4000-8000-000000000077";
 const learnerRow = (claimed: boolean) => ({ tutors: claimed ? [{ name: "Synthetic Tutor", claimed: true, mine: true, claimId: LEARNER }] : [], membershipId: LEARNER, name: "Synthetic Learner", readings: 2, nearest: { name: "Synthetic reading 1", date: "2026-10-24" },
   tutor: claimed ? { name: "Synthetic Tutor", claimed: true, mine: true } : null, student: null });
 
-test("a tutor never sees the first-reading prompt, even with nothing saved (re-walk 2026-10-28)", async ({ page }) => {
+// One menu (2026-12-19): a tutor's students moved to Program's Students, so My Readings is the tutor's own readings, empty state included.
+test("a tutor's My Readings holds the tutor's own readings only; the students are in Program", async ({ page }) => {
   await session(page, ["tutor"]);
   await page.route("**/api/saved/readings", route => json(route, 200, { ok: true, readings: [] }));
   await page.goto("/mine");
-  await expect(page.getByTestId("mine-students")).toBeVisible();
-  await expect(page.getByTestId("mine-empty")).toHaveCount(0);
+  await expect(page.getByTestId("mine-empty")).toBeVisible();
+  await expect(page.getByTestId("mine-students")).toHaveCount(0);
+  await expect(page.getByTestId("mine-find")).toHaveCount(0);
 });
 
-test("a tutor's shelf: Your students, then Find a learner by name, Add to my students in one tap, then the learner's shelf and its readings", async ({ page }) => {
+test("a tutor's Students: Your students, then Find a learner by name, Add to my students in one tap, then the learner's shelf and its readings", async ({ page }) => {
   let claimed = false; const posted: string[] = [];
   await session(page, ["tutor"]);
   await page.route("**/api/saved/readings", route => json(route, 200, { ok: true, readings: [] }));
@@ -82,7 +84,7 @@ test("a tutor's shelf: Your students, then Find a learner by name, Add to my stu
     return json(route, 200, { ok: true, learners: "synthetic learner".startsWith(q.toLowerCase()) ? [learnerRow(claimed)] : [] });
   });
   await page.route(`**/api/saved/learner/readings?learner=${LEARNER}`, route => json(route, 200, { ok: true, readings: [row(1), row(2)] }));
-  await page.goto("/mine");
+  await page.goto("/workspace/tutor");
   const students = page.getByRole("region", { name: "Your students" }), find = page.getByRole("region", { name: "Find a learner" });
   await expect(students).toBeVisible();
   await expect(students.getByRole("link", { name: /Synthetic Student/ })).toHaveAttribute("href", "/workspace/tutor/00000000-0000-4000-8000-000000000088");

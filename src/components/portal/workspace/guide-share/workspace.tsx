@@ -93,7 +93,7 @@ function GuideSharingPage() {
       {ok.imported && <p data-testid="guide-share-result">{ok.imported.guides} guide{ok.imported.guides === 1 ? "" : "s"} and {ok.imported.summaries} summar{ok.imported.summaries === 1 ? "y" : "ies"} imported.</p>}
       {!done && <div className="form-actions settings-actions">
         <Button variant="primary" disabled={pending || ready === 0} onClick={() => void confirm()} data-testid="guide-share-confirm">{pending ? "Working…" : "Import into this portal"}</Button></div>}
-      {done && <p><WorkspaceLink href="/workspace/more">Back to More</WorkspaceLink></p>}
+      {done && <p><WorkspaceLink href="/workspace/admin/guides">Back to Guides</WorkspaceLink></p>}
     </>}
   </section>;
 }

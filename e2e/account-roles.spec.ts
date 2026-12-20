@@ -22,13 +22,14 @@ test("Account lists the roles with the current one marked, and choosing a role o
   await expect(roles.getByRole("link", { name: /^Tutor/ })).toContainText("Current");
   await expect(roles.getByText("Current", { exact: true })).toHaveCount(1);
   await expect(roles.getByRole("link", { name: /^Parent/ })).toHaveAttribute("href", "/mine");
+  await expect(roles.getByRole("link", { name: /^Tutor/ })).toHaveAttribute("href", "/workspace/tutor");
   await roles.getByRole("link", { name: /^Parent/ }).click();
   await expect(page).toHaveURL(/\/mine$/);
   await expect(page.getByRole("navigation", { name: "Workspace", exact: true })).toHaveCount(0);
   // The workspace's brand link moves inside the app, so the remembered role leads on the front door.
   await page.getByRole("link", { name: "CRC Torah", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(door(page).getByRole("heading", { level: 2, name: "Your readings", exact: true })).toBeVisible();
+  await expect(door(page).getByRole("heading", { level: 2, name: "My Readings", exact: true })).toBeVisible();
   await expect(door(page).getByRole("link", { name: "Open My Readings", exact: true })).toHaveAttribute("href", "/mine");
 });
 
@@ -40,10 +41,10 @@ test("the old role pills and the chooser are gone from the workspace", async ({ 
   await expect(page.getByRole("heading", { name: "Choose your workspace", exact: true })).toHaveCount(0);
 });
 
-test("/workspace leads an admin to This week and everyone else, an account with no role too, to My Readings", async ({ page }) => {
+test("/workspace leads an admin to Needs you and everyone else, an account with no role too, to My Readings", async ({ page }) => {
   await session(page, ["student", "parent", "tutor", "admin"]);
   await page.goto("/workspace");
-  await expect(page).toHaveURL(/\/workspace\/admin\/students$/);
+  await expect(page).toHaveURL(/\/workspace\/admin$/);
   await page.unroute("**/api/session");
   await page.route("**/api/session", route => json(route, 200, { membershipAvailable: true, roles: ["student", "parent"], saved: true, approver: false, sessionBinding: binding }));
   await page.goto("/workspace");

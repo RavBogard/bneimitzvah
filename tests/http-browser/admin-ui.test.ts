@@ -51,11 +51,11 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await Promise.all(contexts.map(context => context.close().catch(() => undefined))); await browser?.close().catch(() => undefined); await cleanupBrowser?.(); await stop?.().catch(() => undefined); await fixture?.close().catch(() => undefined); restore?.(); }, 120_000);
 
-it("moves between the areas of the tab bar, finds a student, and adds one in a sheet that returns focus", async () => {
-  const tab = await page(); await navigate(tab, "/workspace/admin/students");
-  const nav = tab.getByRole("navigation", { name: "Workspace", exact: true });
-  await ui(nav.getByRole("link", { name: "This week", exact: true })).toHaveAttribute("aria-current", "page");
-  await ui(tab.getByRole("heading", { level: 1, name: "This week", exact: true })).toBeVisible();
+it("moves between the pages of Program, finds a student, and adds one in a sheet that returns focus", async () => {
+  const tab = await page(); await navigate(tab, "/workspace/admin");
+  const nav = tab.getByRole("navigation", { name: "Program", exact: true });
+  await ui(nav.getByRole("link", { name: "Needs you", exact: true })).toHaveAttribute("aria-current", "page");
+  await ui(tab.getByRole("heading", { level: 1, name: "Needs you", exact: true })).toBeVisible();
   // This week is one card per student (the old Ceremonies and Rehearsals lists are folded into the cards).
   await ui(tab.getByTestId("this-week-cards")).toBeVisible(); await ui(tab.getByRole("heading", { name: "Ceremonies this week", exact: true })).toHaveCount(0);
   await safe(() => nav.getByRole("link", { name: "Students", exact: true }).click());
@@ -120,8 +120,8 @@ it("moves between the areas of the tab bar, finds a student, and adds one in a s
   await safe(() => tab.getByRole("button", { name: "Reload roster", exact: true }).first().click());
   await ui(add).toBeEnabled(); await ui(tab.locator("#workspace-main").getByRole("alert")).toHaveCount(0);
   await ui(roster(tab).getByRole("listitem")).toHaveCount(4); // The save had landed; the reload shows it once.
-  // People holds Invitations and Tutors, one tap apart.
-  const people = tab.getByRole("navigation", { name: "People", exact: true });
+  // People holds Invitations, Tutors and Accounts, one tap apart.
+  const people = nav.getByRole("group", { name: "People", exact: true });
   await safe(() => nav.getByRole("link", { name: "People", exact: true }).click());
   await ui(tab.getByRole("heading", { name: "Invitations", level: 1, exact: true })).toBeVisible();
   await ui(nav.getByRole("link", { name: "People", exact: true })).toHaveAttribute("aria-current", "page");
@@ -136,7 +136,7 @@ it("opens a student's page with the staff tabs and verse sheet, and links to the
     await safe(() => roster(tab).getByRole("link", { name: /^Synthetic Learner/ }).click());
     await ui(tab.getByRole("heading", { name: "Synthetic Learner", level: 1, exact: true })).toBeVisible();
     // Staff navigation stays in place when an admin opens a student from the roster.
-    const tabs = tab.getByRole("navigation", { name: "Workspace", exact: true });
+    const tabs = tab.getByRole("navigation", { name: "Program", exact: true });
     await ui(tabs.getByRole("link", { name: "Students", exact: true })).toHaveAttribute("aria-current", "page");
     // Readings for everyone E2: no tabs; Service parts and Lessons follow the text, and every staff action is in Manage.
     expect(await tab.getByRole("tablist", { name: "Student page", exact: true }).count()).toBe(0);

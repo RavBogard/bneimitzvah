@@ -9,12 +9,12 @@ import type { Context } from "./api";
 import { createWorkspaceReads, statusOf, type WorkspaceReads } from "./workspace-reads";
 import { useHeldSession } from "./session";
 import { isParentPath, PRACTICE_ACCESS_CHANGED, usePracticeMode } from "./practice-mode";
-import { TabBar, TabSkipLink } from "../shell/tab-bar";
-import { adminArea } from "../shell/tabs";
 import { SiteBar } from "../../site/site-bar";
-import { rememberAdmin, rememberSignedIn } from "../signed-in-hint";
-import { rolePaths } from "../shell/role-home";
-import { StaffNav } from "../shell/staff-nav";
+import { rememberAdmin, rememberSignedIn, rememberTutor } from "../signed-in-hint";
+import { roleOfPath, rolePaths } from "../shell/role-home";
+import { rememberRole } from "../shell/role-memory";
+import { programRole } from "../shell/program";
+import { ProgramNav } from "../shell/program-nav";
 import { SETTINGS_PATH } from "./settings/navigation";
 
 export { rolePaths, statusOf };
@@ -106,9 +106,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const shellShown = Boolean(summary) && phase === "ready";
   // A held session is what the site bar on the public pages remembers (the same hint the reader's Save uses).
-  const isAdmin = Boolean(summary?.roles.includes("admin"));
-  useEffect(() => { if (shellShown) { rememberSignedIn(true); rememberAdmin(isAdmin); } }, [shellShown, isAdmin]);
-  // Every sign-in (email link, code, Google) ends on /mine. An admin whose tab opens there from outside the site, or from the sign-in page, starts on This week instead;
+  const isAdmin = Boolean(summary?.roles.includes("admin")), isTutor = Boolean(summary?.roles.includes("tutor"));
+  useEffect(() => { if (shellShown) { rememberSignedIn(true); rememberAdmin(isAdmin); rememberTutor(isTutor); } }, [shellShown, isAdmin, isTutor]);
+  // A page that is one role's own is remembered (in page memory only), for the pages that belong to no one role.
+  const pageRole = roleOfPath(pathname);
+  useEffect(() => { if (shellShown && pageRole && summary!.roles.includes(pageRole)) rememberRole(pageRole); }, [shellShown, pageRole, summary]);
+  // Every sign-in (email link, code, Google) ends on /mine. An admin whose tab opens there from outside the site, or from the sign-in page, starts on Needs you instead;
   // My Readings stays one click away in the site bar, and a client-side move to /mine never redirects (only the tab's first page is judged).
   const firstPath = useRef(pathname), landingJudged = useRef(false);
   useEffect(() => {
@@ -118,10 +121,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [shellShown, summary, router]);
   const visibleNotice = isParentPath(pathname) ? practiceMode.notice : "";
   const failure = phase === "signed-out" ? 401 : phase === "access-changed" ? 403 : phase === "unavailable" ? 503 : null;
-  return <div className="portal-shell workspace-shell" data-rail-pending={phase === "checking" && pathname !== "/mine" && adminArea(pathname) ? "" : undefined}>
+  return <div className="portal-shell workspace-shell">
     <a className="skip-link" href="#workspace-main">{pathname.startsWith("/mine") ? "Skip to main content" : "Skip to workspace"}</a>
-    {shellShown && <TabSkipLink roles={summary!.roles} />}
-    <SiteBar signedIn onNavigate={controlledLink} />
+    <SiteBar signedIn program={shellShown ? programRole(summary!.roles) : undefined} onNavigate={controlledLink} />
     <main id="workspace-main" className="workspace-main">
       {!shellShown && <section className="workspace-state" data-testid="workspace-state" data-workspace-state={phase} aria-live="polite"><h1>{failure === null ? "Checking your access" : failure === 401 ? "Sign in to continue" : failure === 403 ? "Access has changed" : "Workspace unavailable"}</h1>
         <p>{failure === null ? "Your student information is hidden until access has been checked." : failure === 401 ? "Sign in with the email address your invitation was sent to." : failure === 403 ? "The requested access is not available. Your previous student view has been cleared." : "We couldn’t load the workspace. Please try again shortly."}</p>
@@ -134,10 +136,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         selectChild: practiceMode.selectChild, exitPractice: practiceMode.exitPractice, refresh, serviceAuthorityFailed, registerWork, registerDeparture, guardDeparture, registerReload }}>
         {visibleNotice && <p className="workspace-notice" role="status" data-testid="workspace-notice" data-notice-kind={visibleNotice === PRACTICE_ACCESS_CHANGED ? "practice-access-changed" : undefined}>{visibleNotice}</p>}
         {workNotice && <p className="workspace-notice" role="status">{workNotice}</p>}
-        <StaffNav summary={summary!} epoch={epoch} Link={WorkspaceLink} />{children}
+        <ProgramNav summary={summary!} />{children}
       </WorkspaceContext.Provider>}
     </main>
-    {shellShown && <TabBar roles={summary!.roles} onNavigate={controlledLink} />}
   </div>;
 }
 

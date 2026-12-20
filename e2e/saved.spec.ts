@@ -43,8 +43,8 @@ test("Save on /read asks about the account only when pressed, and answers signed
   await expect(save).toBeVisible();
   // Visiting the reading never asks about a session; this browser was seen signed in, so the site bar shows the account control, not Sign in.
   expect(saved).toEqual([]);
-  await expect(page.getByRole("banner").getByRole("link", { name: "My Readings", exact: true })).toHaveAttribute("href", "/mine");
-  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "My Readings", exact: true })).toHaveAttribute("href", "/mine");
+  await expect(page.getByRole("navigation", { name: "Site", exact: true }).getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
   await save.click();
   // Signed out after all: Save becomes Sign in to save, which comes back to this reading and offers Save there.
   const signIn = page.getByRole("link", { name: "Sign in to save", exact: true });
@@ -219,7 +219,7 @@ test("a saved reading opens with its name and date, keeps Still working and Got 
 
 test("a saved reading that cannot be opened says why, and a malformed address is just unavailable", async ({ page }) => {
   await openRef(page);
-  for (const [status, heading] of [[401, "Sign in to open this reading"], [403, "Saving isn’t available for this account."], [404, "This reading isn’t in your saved readings"], [503, "Your reading didn’t load"]] as const) {
+  for (const [status, heading] of [[401, "Sign in to open this reading"], [403, "Saving isn’t available for this account."], [404, "This reading isn’t in My Readings"], [503, "Your reading didn’t load"]] as const) {
     await page.unroute("**/api/saved/reading?*");
     await page.route("**/api/saved/reading?*", route => json(route, status, { error: "x" }));
     await page.goto(`/read?saved=${savedRow.id}`);

@@ -1,6 +1,6 @@
 "use client";
 import { useId, useLayoutEffect, useRef } from "react";
-import { useKeyboardOpen } from "../shell/tab-bar";
+import { useKeyboardOpen } from "../../site/site-bar";
 import { textSizes, tikkunViews, useReadingPrefs, useSetReadingPrefs } from "./reading-prefs";
 import { MAX_INLINE_WORKS, STUDY_WORKS, useStudyLens } from "./study-lens";
 import { COMMENTARY_WORKS } from "../../../lib/readings/commentary";

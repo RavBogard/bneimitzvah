@@ -7,13 +7,10 @@ import { ButtonLink, List, ListRow, PageHeader } from "../../ui";
 import { useIdentity } from "../../site/identity-context";
 import { ChildrenSection } from "./children";
 import { AccountRequest } from "../account-request";
-import { AccountRequestsLine } from "../workspace/accounts/workspace";
 import { useWorkspace } from "../workspace/provider";
 import { PINNED_HREF, pinnedOf, PinnedReadingCard, useStudentToday, type TodaySlices } from "../workspace/today/today";
 import { shelfModel, type LearnRowState, type PinnedState, type ShelfSection } from "./model";
 import { OwnReadings, useOwnReadings } from "./own-readings";
-import { YourStudents } from "./your-students";
-import { FindALearner } from "./find-a-learner";
 import { MyTutorLine } from "./my-tutor";
 import styles from "./shelf.module.css";
 
@@ -27,7 +24,7 @@ export const SHELF_STRINGS = Object.freeze({
   records: "What the site records about you",
   recordsHref: "/about#accounts",
   emptyHeading: "Add your first reading",
-  thisShabbat: "This Shabbat",
+  thisShabbat: "This week",
   find: "Find a reading",
   linkTitle: (shortName: string) => `Preparing a Beit Mitzvah at ${shortName}?`,
   learnTitle: "Learn to lein",
@@ -88,21 +85,16 @@ export function Shelf() {
   const { summary } = useWorkspace(), { state: own, retry } = useOwnReadings(), learn = useLearnRow();
   const slices = useStudentToday(summary.roles.includes("student")), found = pinnedOf(slices);
   const pinned: PinnedState | null = found && { name: found.name, ceremony: found.ceremony, done: found.done, total: found.total, href: PINNED_HREF };
-  const student = summary.roles.includes("student"), tutor = summary.roles.includes("tutor");
-  // A claim or removal in Find a learner refreshes Your students (tutor walk 2026-10-28, finding 6).
-  const [studentsRound, setStudentsRound] = useState(0);
+  const student = summary.roles.includes("student");
   const view = shelfModel({ summary, own, pinned, learn });
-  const part = (section: ShelfSection) => section === "students" ? <YourStudents key={section} round={studentsRound} /> : section === "find" ? <FindALearner key={section} roles={summary.roles} onChange={() => setStudentsRound(value => value + 1)} />
-    : section === "pinned" ? <PinnedSection key={section} slices={slices} />
+  const part = (section: ShelfSection) => section === "pinned" ? <PinnedSection key={section} slices={slices} />
     : section === "children" ? <ChildrenSection key={section} />
     : section === "own" ? <OwnReadings key={section} state={own} onRetry={retry} />
       : section === "learn" ? <LearnSection key={section} learn={learn} /> : <AccountSection key={section} />;
   return <section className="role-workspace" data-testid="shelf" aria-busy={own.status === "loading"}>
     <PageHeader title={SHELF_STRINGS.title} actions={student ? undefined : <ButtonLink href="/readings?add=1">{SHELF_STRINGS.add}</ButtonLink>} />
-    {/* A tutor an admin chose to approve accounts sees waiting requests here (they were above the tutor's list, which is Your students now), as admins do on This week. */}
-    {summary.approver && summary.roles.includes("tutor") && !summary.roles.includes("admin") && <AccountRequestsLine mode="tutor" />}
-    {/* A tutor arrives to see students (finding 3): the first-reading prompt is for people with no roster, so staff (tutor or admin) never see it (re-walk 2026-10-28). */}
-    {view.empty && !tutor && !summary.roles.includes("admin") && <EmptyShelf line={view.empty.line} linkable={summary.roles.length === 0} />}
+    {/* Students live in Program now, so My Readings is the person's own for staff too: the first-reading prompt shows for anyone with nothing kept. */}
+    {view.empty && <EmptyShelf line={view.empty.line} linkable={summary.roles.length === 0} />}
     {view.sections.map(part)}
     <MyTutorLine />
     {student && <p className={styles.addQuiet}><a href="/readings?add=1" data-testid="mine-add-another">{SHELF_STRINGS.addAnother}</a></p>}

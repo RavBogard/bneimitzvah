@@ -26,7 +26,13 @@ test("signed out and in the minimal (print and shelf) bar there is no Account bu
   expect(bar({ signedIn: false })).not.toContain("account-button");
   expect(bar({ mode: "minimal", pathname: "/print" })).not.toContain("account-button");
 });
-test("only an admin sees the Congregation settings row, which goes to the admin settings", () => {
-  expect(account(["admin"])).toMatch(/href="\/workspace\/admin\/settings"[^>]*>.*Congregation settings/s);
-  for (const roles of [["tutor"], ["parent"], ["student"]] as Role[][]) expect(account(roles)).not.toContain("Congregation settings");
+test("Account holds personal things only: no Congregation settings, Claude connections, View as or link requests, for any role (they are Program's)", () => {
+  for (const roles of [["admin"], ["tutor"], ["parent"], ["student"], ["admin", "tutor"]] as Role[][]) {
+    const markup = account(roles);
+    for (const href of ["/workspace/admin/settings", "/workspace/claude", "/preview", "/workspace/accounts"]) expect(markup, `${roles} ${href}`).not.toContain(`href="${href}"`);
+  }
+});
+test("each role links to its own place: the tutor's to Program's Students, the admin's to Needs you", () => {
+  const markup = account(["parent", "tutor", "admin"]);
+  for (const href of ["/workspace/tutor", "/workspace/admin", "/mine"]) expect(markup).toContain(`href="${href}"`);
 });

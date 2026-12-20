@@ -13,10 +13,11 @@ async function students(page: Page, rows: { id: string; firstName: string; lastN
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 const SIGNED_IN = [
-  // /workspace/student, /workspace/parent and /workspace/tutor redirect to /mine (E2), so they are checked below, not here.
+  // /workspace/student and /workspace/parent redirect to /mine (E2), and the retired /workspace/more leads on to Settings, so they are checked below, not here.
+  // /workspace/tutor is the tutor's Students and /workspace/admin/students the admin's; this session is an admin, so the second stands for both.
   "/mine", "/mine/reading", `/mine/child/${ID_A}`, `/workspace/tutor/${ID_A}`,
-  "/workspace/accounts", "/workspace/claude", "/workspace/email", "/workspace/more", "/workspace/admin/invitations",
-  "/workspace/admin/settings", "/workspace/admin/guides", "/workspace/admin/students", `/workspace/admin/students/${ID_A}/reading`,
+  "/workspace/accounts", "/workspace/claude", "/workspace/email", "/workspace/admin/invitations",
+  "/workspace/admin/settings", "/workspace/admin/guides", "/workspace/admin", "/workspace/admin/students", `/workspace/admin/students/${ID_A}/reading`,
   `/workspace/admin/students/${ID_A}/access`, "/workspace/admin/tutors", "/account", "/connect", "/invitations/accept",
 ];
 
@@ -39,7 +40,9 @@ test("every signed-in page has its own tab title and exactly one contentinfo lan
 test("the old role home pages lead to My Readings, and an old reading tab to its place on the reading", async ({ page }) => {
   await session(page, ["student", "parent", "tutor"]);
   await students(page, [{ id: ID_A, firstName: "Noa", lastName: "Synthetic" }]);
-  for (const path of ["/workspace/student", "/workspace/parent", "/workspace/tutor"]) { await page.goto(path); await expect(page, path).toHaveURL(/\/mine$/); }
+  for (const path of ["/workspace/student", "/workspace/parent"]) { await page.goto(path); await expect(page, path).toHaveURL(/\/mine$/); }
+  // The tutor's list is Program's Students now (2026-12-19, one menu): the old address opens it.
+  await page.goto("/workspace/tutor"); await expect(page).toHaveURL(/\/workspace\/tutor$/); await expect(page.getByTestId("tutor-students")).toBeVisible();
   await page.goto("/workspace/student?tab=reading"); await expect(page).toHaveURL(/\/mine\/reading$/);
   await page.goto("/workspace/student?tab=lessons"); await expect(page).toHaveURL(/\/mine\/reading#lessons$/);
   await page.goto("/workspace/student?tab=service"); await expect(page).toHaveURL(/\/mine\/reading#service-parts$/);

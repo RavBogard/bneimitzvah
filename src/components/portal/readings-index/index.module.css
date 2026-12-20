@@ -23,3 +23,8 @@
 @media (max-width: 640px) {
   .main { padding-block: 1.25rem 3rem; }
 }
+/* The jump links at the top (2026-12-19): a wrapping row of plain links, each a 44px target. */
+.jumps ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.jumps a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.all { margin: 0.5rem 0 0; }
+.all a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }

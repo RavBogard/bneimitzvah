@@ -3,18 +3,44 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { currentSiteLink, SiteBarView } from "../../src/components/site/site-bar";
+import { SiteBarView } from "../../src/components/site/site-bar";
+import { currentPlace, placesFor, placesHidden, PLACE_LABELS } from "../../src/components/site/places";
 import { SiteFooter } from "../../src/components/site/site-footer";
 
+// One menu for everyone (2026-12-19). The bar draws the places twice: in the row (shown from 1000px) and in the bottom bar (below it).
 const bar = (props: Partial<Parameters<typeof SiteBarView>[0]> = {}) => renderToStaticMarkup(createElement(SiteBarView, { signedIn: false, pathname: "/", ...props }));
 const links = (markup: string) => [...markup.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map(match => [match[1], match[2].replace(/<[^>]+>/g, "")] as const);
+const nav = (markup: string, where: "top" | "bottom") => new RegExp(`<nav[^>]*data-site-places="${where}"[^>]*>(.*?)</nav>`, "s").exec(markup)?.[1] ?? "";
+const places = (markup: string, where: "top" | "bottom" = "top") => [...nav(markup, where).matchAll(/data-place="([^"]+)"/g)].map(match => match[1]);
+const TODAY = "2026-12-19";
 
-test("site mode: the brand, the Beta mark, Read, Learn and Sign in, with Sign in going to /sign-in", () => {
+test("signed out: the brand, Beta, then This week, Readings, Learn and Sign in, in the row and in the bottom bar alike", () => {
   const markup = bar();
   expect(markup.match(/data-beta-mark/g)).toHaveLength(1);
   expect(markup).toContain('data-site-bar="site"');
-  expect(links(markup)).toEqual([["/", "CRC Torah"], ["/read", "Read"], ["/learn", "Learn"], ["/sign-in", "Sign in"]]);
-  expect(markup).not.toContain("Account");
+  for (const where of ["top", "bottom"] as const) expect(places(markup, where), where).toEqual(["week", "readings", "learn", "sign-in"]);
+  expect(links(nav(markup, "top"))).toEqual([["/read", "This week"], ["/readings", "Readings"], ["/learn", "Learn"], ["/sign-in", "Sign in"]]);
+  expect(markup).not.toContain("account-button");
+});
+
+test("every role gets the same four places; Program is a fifth for the admin and the tutor only", () => {
+  expect(places(bar({ signedIn: true }))).toEqual(["week", "readings", "learn", "mine"]);
+  expect(places(bar({ signedIn: true, program: "admin" }))).toEqual(["week", "readings", "learn", "mine", "program"]);
+  expect(places(bar({ signedIn: true, program: "tutor" }))).toEqual(["week", "readings", "learn", "mine", "program"]);
+  expect(links(nav(bar({ signedIn: true, program: "admin" }), "top")).at(-1)).toEqual(["/workspace/admin", "Program"]);
+  expect(links(nav(bar({ signedIn: true, program: "tutor" }), "top")).at(-1)).toEqual(["/workspace/tutor", "Program"]);
+  // Program never shows signed out, whatever a hint says.
+  expect(places(bar({ signedIn: false, program: "admin" }))).toEqual(["week", "readings", "learn", "sign-in"]);
+});
+
+test("the bottom bar shows an icon and a label for every place, never an icon alone; the row shows labels", () => {
+  const bottom = nav(bar({ signedIn: true, program: "admin" }), "bottom");
+  const items = [...bottom.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(match => match[1]);
+  expect(items).toHaveLength(5);
+  for (const item of items) { expect(item).toMatch(/<svg[^>]*aria-hidden="true"/); expect(item).toMatch(/class="site-place-label">[^<]+</); }
+  expect(nav(bar({ signedIn: true }), "top")).not.toContain("<svg");
+  const css = readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8");
+  expect(css).toMatch(/@media \(min-width: 1000px\) \{[^}]*\.site-places-top \{ display: block; \}[^}]*\.site-places-bottom \{ display: none; \}/);
 });
 
 test("the brand link carries Siona Benjamin's disc at 28px with an empty alt, before the name, in both modes, and is still named CRC Torah", () => {
@@ -29,50 +55,62 @@ test("the brand link carries Siona Benjamin's disc at 28px with an empty alt, be
   }
 });
 
-test("minimal mode: the brand and Beta only, no links beside the brand", () => {
+test("minimal mode: the brand and Beta only, no places and no bottom bar; a print page adds Back", () => {
   const markup = bar({ mode: "minimal" });
   expect(markup).toContain('data-site-bar="minimal"');
   expect(markup).not.toContain("<nav");
   expect(links(markup)).toEqual([["/", "CRC Torah"]]);
   expect(markup.match(/data-beta-mark/g)).toHaveLength(1);
+  expect(bar({ mode: "minimal", backLink: "/read" })).toMatch(/<a [^>]*data-testid="site-back"[^>]*href="\/read"/);
 });
 
-test("signed in, the right side is the My Readings control, with a bookmark icon, in the same reserved slot Sign in uses", () => {
-  const slot = (markup: string) => /<span class="site-bar-end"[^>]*>(.*?)<\/span><\/nav>/s.exec(markup);
-  const signedIn = bar({ signedIn: true }), signedOut = bar();
-  expect(links(signedIn)).toEqual([["/", "CRC Torah"], ["/read", "Read"], ["/learn", "Learn"], ["/mine", "My Readings"], ["/account", ""]]); // the Account button is an icon named by aria-label (tests/app/account-button.test.ts)
-  expect(signedIn).not.toContain(">Account<");
-  expect(signedIn).toMatch(/<svg[^>]*aria-hidden="true"/);
-  expect(signedIn).not.toContain("Sign in");
-  // Both states live inside the one slot that holds the width; under 560px the label is visually hidden, never removed.
-  expect(slot(signedIn)?.[1]).toContain("site-bar-mine-text");
-  expect(slot(signedOut)?.[1]).toContain("/sign-in");
-  const css = readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8");
-  expect(css).toMatch(/\.site-bar-end \{[^}]*min-width: 9rem/);
-  expect(css).toMatch(/@media \(max-width: 559\.98px\)[^@]*\.site-bar-mine-text \{ position: absolute/);
-  // Beta hides below the width where disc, name, Beta, Read, Learn and the icon-only account fit on one line (368px measured; 375px set).
-  expect(css).toMatch(/@media \(max-width: 374\.98px\) \{ \.site-bar \.site-beta \{ display: none; \} \}/);
-  expect(css).not.toMatch(/\.site-bar \.portal-brand[^}]*display: none|\.site-bar-mark[^}]*display: none/);
-  // At enlarged text the site actions wrap below the brand before the page overflows.
-  expect(css).toMatch(/\.site-bar \{ flex-wrap: wrap/);
+test("signed in, the row ends with the Account icon; the bottom bar holds the places only", () => {
+  const markup = bar({ signedIn: true });
+  expect(markup).toMatch(/<a [^>]*data-testid="account-button"[^>]*href="\/account"[^>]*aria-label="Account"/);
+  expect(nav(markup, "bottom")).not.toContain("account-button");
+  expect(markup).not.toContain("Sign in");
 });
 
-test("the current link: Read on /read*, Learn on /learn* and the trope chart, My Readings on /mine*, nothing elsewhere (Account has no site link)", () => {
-  const cases: [string, string | null][] = [["/read", "read"], ["/read/print", "read"], ["/learn", "learn"], ["/learn/review", "learn"], ["/trope-chart", "learn"], ["/mine", "mine"], ["/mine/reading", "mine"], ["/account", null], ["/minefield", null],
-    ["/", null], ["/sign-in", null], ["/workspace/student", null], ["/reading-list", null], ["/learned", null]];
-  for (const [path, expected] of cases) expect(currentSiteLink(path), path).toBe(expected);
-  expect(currentSiteLink(null)).toBeNull();
+test("which place is current", () => {
+  const cases: [string, string | null, string | null][] = [
+    ["/read", null, "week"], ["/read", "step=chant", "week"], ["/read", `date=${TODAY}`, "week"], ["/read", "date=2027-01-02", "readings"], ["/read", "kind=haftarah", "readings"],
+    ["/read", "reading=rosh-hashanah-1", "readings"], ["/read", "ref=Genesis+1%3A1-5&kind=torah", "readings"], ["/read", "saved=00000000-0000-4000-8000-000000000000", "mine"],
+    ["/readings", null, "readings"], ["/recordings", null, "readings"], ["/learn", null, "learn"], ["/learn/review", null, "learn"], ["/trope-chart", null, "learn"],
+    ["/mine", null, "mine"], ["/mine/reading", null, "mine"], ["/mine/child/x", null, "mine"], ["/workspace/practice/x", null, "mine"],
+    ["/account", null, null], ["/", null, null], ["/minefield", null, null], ["/reading-list", null, null], ["/learned", null, null], ["/sign-in", null, "sign-in"],
+  ];
+  for (const [path, search, expected] of cases) expect(currentPlace(path, search, null, TODAY), `${path}?${search ?? ""}`).toBe(expected);
+  for (const path of ["/workspace/admin", "/workspace/admin/students", "/workspace/admin/students/x/reading", "/workspace/admin/invitations", "/workspace/accounts", "/workspace/admin/settings", "/workspace/claude", "/workspace/email", "/workspace/admin/guides"]) {
+    expect(currentPlace(path, null, "admin"), path).toBe("program");
+  }
+  for (const path of ["/workspace/tutor", "/workspace/tutor/x", "/mine/learner/x", "/workspace/claude"]) expect(currentPlace(path, null, "tutor"), path).toBe("program");
+  // Email settings is personal for everyone but the admin.
+  expect(currentPlace("/workspace/email", null, "tutor")).toBeNull();
+  expect(currentPlace("/workspace/email", null, null)).toBeNull();
+  // One place at most is current, in each bar.
+  for (const [pathname, search] of [["/learn/review", null], ["/workspace/admin", null], ["/read", "date=2027-01-02"]] as const) {
+    const items = placesFor({ signedIn: true, program: "admin", pathname, search, today: TODAY });
+    expect(items.filter(item => item.current), pathname).toHaveLength(1);
+  }
   const markup = bar({ signedIn: true, pathname: "/learn/review" });
-  expect(markup.match(/aria-current="page"/g)).toHaveLength(1);
-  expect(markup).toMatch(/aria-current="page"[^>]*>(?:<[^>]+>)*Learn</);
-  expect(bar({ pathname: "/" })).not.toContain("aria-current");
-  expect(readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8")).toMatch(/\[aria-current="page"\] \.site-bar-text \{ text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px/);
+  expect(nav(markup, "top").match(/aria-current="page"/g)).toHaveLength(1);
+  expect(nav(markup, "bottom").match(/aria-current="page"/g)).toHaveLength(1);
+  expect(nav(bar({ pathname: "/" }), "top")).not.toContain("aria-current");
 });
 
-test("the bar's wording is the approved wording and nothing else", () => {
-  expect(links(bar({ signedIn: true })).map(([, text]) => text)).toEqual(["CRC Torah", "Read", "Learn", "My Readings", ""]);
-  expect(links(bar()).map(([, text]) => text)).toEqual(["CRC Torah", "Read", "Learn", "Sign in"]);
+test("the menu's words are the approved words and nothing else", () => {
+  expect(Object.values(PLACE_LABELS)).toEqual(["This week", "Readings", "Learn", "My Readings", "Sign in", "Program"]);
   expect(renderToStaticMarkup(createElement(SiteFooter))).toBe('<footer class="site-footer"><p>Central Reform Congregation · <a href="/about">About</a> · Your account stays private.</p><p>A project of <a href="https://danielbogard.com" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Rabbi Daniel Bogard</a></p></footer>');
+});
+
+test("on a page with the reader's dock, the bottom bar steps away scrolling down and returns scrolling up, near the top or at the foot", () => {
+  expect(placesHidden({ hidden: false, delta: 40, scrollY: 400, atFoot: false })).toBe(true);
+  expect(placesHidden({ hidden: true, delta: -40, scrollY: 360, atFoot: false })).toBe(false);
+  expect(placesHidden({ hidden: true, delta: 40, scrollY: 30, atFoot: false })).toBe(false);
+  expect(placesHidden({ hidden: true, delta: 40, scrollY: 4000, atFoot: true })).toBe(false);
+  expect(placesHidden({ hidden: true, delta: 4, scrollY: 400, atFoot: false })).toBe(true);
+  // No slide under reduced motion.
+  expect(readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8")).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.site-places-bottom, \.site-places-bottom\[data-away\] \{ transition: none; \} \}/);
 });
 
 const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap(name => {
@@ -86,17 +124,4 @@ test("no page draws its own header row or footer: the site bar and the one site 
     const text = readFileSync(path, "utf8");
     expect(text, path).not.toMatch(/className="portal-brand"|className=\{?["`][^"`]*portal-header|portal-footer|site-credit|app-bar-account|app-bar-learn/);
   }
-});
-
-test("an admin gets an Admin link to This week from the public pages and My Readings; inside the admin console, signed out, or for anyone else it is absent", () => {
-  const admin = (pathname: string, props: Partial<Parameters<typeof SiteBarView>[0]> = {}) => bar({ signedIn: true, admin: true, pathname, ...props });
-  for (const pathname of ["/read", "/learn", "/mine", "/account", "/workspace/tutor"]) {
-    expect(admin(pathname), pathname).toMatch(/<a class="site-bar-link" data-testid="admin-link" href="\/workspace\/admin\/students"/);
-  }
-  // Before My Readings, inside the slot that holds the right side.
-  expect(links(admin("/read")).map(([href]) => href)).toEqual(["/", "/read", "/learn", "/workspace/admin/students", "/mine", "/account"]);
-  for (const pathname of ["/workspace/admin/students", "/workspace/admin/invitations", "/workspace/more", "/workspace/accounts"]) expect(admin(pathname), pathname).not.toContain("admin-link");
-  expect(admin("/read", { signedIn: false })).not.toContain("admin-link");
-  expect(bar({ signedIn: true, pathname: "/read" })).not.toContain("admin-link");
-  expect(admin("/read", { mode: "minimal" })).not.toContain("admin-link");
 });

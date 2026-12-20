@@ -71,7 +71,7 @@ describe("Also working on", () => {
     expect(some).toContain("No date");
     expect(some).toContain('aria-label="Run-through for Reading 2"');
     expect(some).not.toContain('aria-label="Run-through for Reading 1"');
-    expect(some).not.toContain("All my readings");
+    expect(some).not.toContain("All of My Readings");
   });
   it("shows five, and the rest inline on request", () => {
     const readings = Array.from({ length: 7 }, (_, i) => reading(i + 1));
@@ -137,14 +137,14 @@ describe("the shelf's sections", () => {
     expect(card(slices())).toContain('href="/mine/reading"');
     expect(renderToStaticMarkup(createElement(AccountSection))).toMatch(/<a href="\/account"[^>]*>Account<\/a>/);
   });
-  it("a student's row is the pinned card and a parent's is a card for each child; the tutor's row is gone, Your students and Find a learner take its place (plan D7)", () => {
+  it("a student's row is the pinned card and a parent's is a card for each child; a tutor's students and Find a learner are Program's now (2026-12-19, one menu)", () => {
     expect(card(slices({ phase: "off" }))).not.toContain("mine-interim");
     expect(model({ status: "ready", readings: [] }).sections).toEqual(["learn", "account"]);
     const sections = (roles: SessionSummary["roles"], own: OwnReadingsState = { status: "hidden" }) => shelfModel({ summary: { ...summary, roles }, own, pinned: null, learn }).sections;
-    // A tutor: Your students, then Find a learner, then the rest; an admin who is not a tutor: Find a learner alone; a parent or student: neither.
-    expect(sections(["tutor"])).toEqual(["students", "find", "learn", "account"]);
-    expect(sections(["tutor", "parent"], { status: "ready", readings: [reading(1)] })).toEqual(["students", "find", "children", "own", "learn", "account"]);
-    expect(sections(["admin"])).toEqual(["find", "learn", "account"]);
+    // My Readings is the person's own for every role: no students and no Find a learner on it.
+    expect(sections(["tutor"])).toEqual(["learn", "account"]);
+    expect(sections(["tutor", "parent"], { status: "ready", readings: [reading(1)] })).toEqual(["children", "own", "learn", "account"]);
+    expect(sections(["admin"])).toEqual(["learn", "account"]);
     expect(sections(["parent"])).toEqual(["children", "learn", "account"]);
     expect(sections(["student"])).toEqual(["pinned", "learn", "account"]);
     expect(sections(["student", "parent"])).toEqual(["pinned", "children", "learn", "account"]);

@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { statusOf, useWorkspace, WorkspaceLink } from "../provider";
-import { PeopleNav } from "../../shell/people-nav";
 import { Button, PageHeader } from "../../../ui";
 import { DocumentTitle } from "../document-title";
 import { accountsApi, type AccountRequest, type ApproverMode, type ApproversView, type Person, type PersonRole, type StudentOption } from "./api";
@@ -140,8 +139,8 @@ function AccountsPage({ mode }: { mode: ApproverMode }) {
 
   // The student chooser reads soonest ceremony first.
   const byDate = [...students].sort((a, b) => a.ceremonyDate.localeCompare(b.ceremonyDate) || studentLabel(a).localeCompare(studentLabel(b)) || a.id.localeCompare(b.id));
-  return <section className="role-workspace admin-workspace accounts-workspace">{admin && <PeopleNav />}
-    <PageHeader title={admin ? "People" : "Link requests"} />{!admin && <DocumentTitle heading="Link requests" />}
+  return <section className="role-workspace admin-workspace accounts-workspace">
+    <PageHeader title={admin ? "Accounts" : "Link requests"} />{!admin && <DocumentTitle heading="Link requests" />}
     {productName && <p className="people-note">An account keeps a person’s saved readings, place in Learn to lein, preferred commentaries and settings. Everything else on <bdi dir="auto">{productName}</bdi> is open without one.</p>}
     {message && <p className={message.tone === "alert" ? "request-error roster-message" : "workspace-notice roster-message"} role={message.tone}>{message.text}</p>}
     {message?.signIn && <p><WorkspaceLink href="/account">Check account and sign in again</WorkspaceLink></p>}

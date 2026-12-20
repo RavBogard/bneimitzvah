@@ -50,11 +50,12 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await Promise.all(contexts.map(context => context.close().catch(() => undefined))); await browser?.close().catch(() => undefined); await stop?.().catch(() => undefined); await fixture?.close().catch(() => undefined); restore?.(); }, 120_000);
 
-it("an admin opens Claude connections from More, sees every staff connection in plain words, and ends a tutor's", async () => {
+it("an admin opens Claude connections from Program's Settings, sees every staff connection in plain words, and ends a tutor's", async () => {
   const mine = await connect("admin", "portal:read portal:study portal:roster"), theirs = await connect("tutor", "portal:read");
   const tab = await page("admin"); await navigate(tab, "/workspace/admin/students?tab=students");
-  await safe(() => tab.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name: "More", exact: true }).click());
-  await safe(() => main(tab).getByRole("link", { name: /^Claude connections/ }).click());
+  const program = tab.getByRole("navigation", { name: "Program", exact: true });
+  await safe(() => program.getByRole("link", { name: "Settings", exact: true }).click());
+  await safe(() => program.getByRole("group", { name: "Settings", exact: true }).getByRole("link", { name: "Claude connections", exact: true }).click());
   await ui(tab.getByRole("heading", { name: "Claude connections", level: 1, exact: true })).toBeVisible();
   const own = main(tab).getByRole("region", { name: "Your connections", exact: true }), staff = main(tab).getByRole("region", { name: "Other staff", exact: true });
   await ui(own.getByRole("listitem")).toHaveCount(1);
@@ -81,19 +82,19 @@ it("an admin opens Claude connections from More, sees every staff connection in 
   await fixture.ownerDb.update(s.mcpConnection).set({ revokedAt: new Date() }).where(eq(s.mcpConnection.id, mine.id));
 });
 
-it("fits a phone, and a tutor finds the page from the account page and sees only their own connections", async () => {
+it("fits a phone, and a tutor finds the page in Program and sees only their own connections", async () => {
   const theirs = await connect("tutor", "portal:read"), mine = await connect("admin", "portal:read");
   const phone = await page("admin", true); await navigate(phone, "/workspace/claude");
   await ui(phone.getByRole("heading", { name: "Claude connections", level: 1, exact: true })).toBeVisible();
   await ui(main(phone).getByRole("region", { name: "Other staff", exact: true }).getByRole("listitem")).toHaveCount(1);
   await capture(phone, "claude-connections-mobile");
-  const tutor = await page("tutor", true); await navigate(tutor, "/account");
-  // A row on the Account list is named by its title and its one-line description.
-  await safe(() => tutor.getByRole("list", { name: "Your account", exact: true }).getByRole("link", { name: /^Claude connections/ }).click());
+  const tutor = await page("tutor", true); await navigate(tutor, "/workspace/tutor");
+  // One menu (2026-12-19): Account holds personal things only; a tutor's Claude connections are in Program.
+  await safe(() => tutor.getByRole("navigation", { name: "Program", exact: true }).getByRole("link", { name: "Claude connections", exact: true }).click());
   await ui(tutor.getByRole("heading", { name: "Claude connections", level: 1, exact: true })).toBeVisible();
   await ui(main(tutor).getByRole("region", { name: "Your connections", exact: true }).getByRole("listitem")).toHaveCount(1);
   expect(await main(tutor).getByRole("region", { name: "Other staff", exact: true }).count()).toBe(0);
-  expect(await tutor.getByRole("navigation", { name: "People", exact: true }).count()).toBe(0);
+  expect(await tutor.getByRole("navigation", { name: "Program", exact: true }).getByRole("link", { name: "People", exact: true }).count()).toBe(0);
   await capture(tutor, "claude-connections-tutor-mobile");
   // The tutor cannot end the admin's connection, even by asking the API directly.
   expect((await api(tutor, "/api/staff/claude-connections/revoke", { connectionId: mine.id })).status).toBe(404);

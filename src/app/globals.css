@@ -404,47 +404,71 @@ summary { cursor: pointer; min-height: 44px; padding-block: 0.5rem; text-decorat
 .app-bar .site-beta { color: rgb(255 255 255 / 0.85); }
 @media print { .site-beta { display: none; } }
 .app-bar :focus-visible { outline-color: var(--marigold); }
-/* ===== The site row (SiteBar): brand, Beta, Read, Learn, and Sign in or Account. One header on every page; the tab bar or rail is the role row beneath it. ===== */
+/* ===== The site row and the one menu (SiteBar, 2026-12-19): brand, Beta, the places (This week, Readings, Learn, My Readings or Sign in, Program) and the
+   account icon. From 1000px the places sit in this row; below it they sit in a bottom bar, an icon above each label, and the row keeps the brand, Beta and the
+   account icon. The bar spends the design tokens only, so it holds in the dark scheme. ===== */
 :root { --site-bar-h: calc(44px + 1.5rem); }
 .site-bar { flex-wrap: wrap; gap: 0.5rem; --site-bar-pad: 0.75rem; }
 .site-bar .portal-brand-group { max-width: 100%; }
 .site-bar .portal-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; overflow-wrap: anywhere; }
 .site-bar-mark { flex: none; width: 28px; height: 28px; border-radius: 50%; }
-.site-bar-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-inline-start: auto; flex: none; max-width: 100%; }
-.site-bar-link { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; min-width: 44px; padding-inline: var(--site-bar-pad); border-radius: 999px; text-decoration: none; font-size: var(--text-callout); font-weight: 600; white-space: nowrap; }
-.site-bar-link:hover { background: rgb(255 255 255 / 0.14); color: #fff; }
-/* The current page: a 2px underline under the word, 4px off it. */
-.site-bar-link[aria-current="page"] .site-bar-text { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.site-bar-end { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; margin-inline-start: auto; min-width: 0; }
+.site-places-list { display: flex; margin: 0; padding: 0; list-style: none; }
+.site-place-item { margin: 0; }
+.site-place { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; min-width: 44px; padding-inline: var(--site-bar-pad); border-radius: 999px; text-decoration: none; font-size: var(--text-callout); font-weight: 600; white-space: nowrap; }
+.site-place-icon { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* In the row: white on the lake, the current place underlined 2px, 4px off the word. */
+.site-places-top { display: none; }
+.site-places-top .site-place:hover { background: rgb(255 255 255 / 0.14); color: #fff; }
+.site-places-top .site-place[aria-current="page"] .site-place-label { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 /* The Account control: a 44px round button at the right end of the signed-in site row. Current page: a solid ring. */
-.site-bar-account { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-inline: 0.25rem var(--site-bar-pad); border-radius: 50%; background: rgb(255 255 255 / 0.14); color: #fff; text-decoration: none; }
+.site-bar-account { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-inline: 0.25rem 0; border-radius: 50%; background: rgb(255 255 255 / 0.14); color: #fff; text-decoration: none; }
 .site-bar-account:hover { background: rgb(255 255 255 / 0.26); }
 .site-bar-account[aria-current="page"] { background: rgb(255 255 255 / 0.28); box-shadow: inset 0 0 0 2px #fff; }
-/* Signed in, the name gives way to the disc below 440px so Read, Learn, My Readings and Account fit at 320 and 390px; the brand link keeps its name for screen readers. */
+/* A print page's way back: a plain link at the right of the small row. */
+.site-bar-back { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-inline-start: auto; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+/* Signed in, the name gives way to the disc below 440px; the brand link keeps its name for screen readers. */
 @media (max-width: 439.98px) { .site-bar-name { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-/* The right side holds one width whether it shows Sign in or the account control, so the swap moves nothing (CLS). Its last link's text meets the page gutter. */
-.site-bar-end { display: flex; justify-content: flex-end; min-width: 9rem; align-items: center; margin-inline-end: calc(-1 * var(--site-bar-pad)); }
-@media (max-width: 479.98px) {
-  .site-bar { --site-bar-pad: 0.4rem; }
-  .site-bar-nav { gap: 0; }
-  .site-bar-link { font-size: 0.875rem; }
-  .site-bar-end { min-width: 3.75rem; }
-}
-/* "My Readings" is wider than the old "Account": below 560px the control is the icon alone (its name stays "My Readings"), so the name, Read and Learn keep their gap. Measured by e2e/brand-mark.spec.ts. */
-@media (max-width: 559.98px) {
-  .site-bar-end { min-width: 3.75rem; }
-  .site-bar-mine-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-/* Staff use the named site link on narrow screens. Dropping its bookmark leaves room for all four controls. */
-@media (max-width: 559.98px) {
-  .workspace-shell:has([data-staff-nav]):not(:has([data-assigned-practice])) .site-bar-nav { flex-shrink: 1; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
-  .workspace-shell:has([data-staff-nav]):not(:has([data-assigned-practice])) .site-bar-mine { white-space: normal; text-align: center; }
-  .workspace-shell:has([data-staff-nav]):not(:has([data-assigned-practice])) .site-bar-mine-text { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; }
-  .workspace-shell:has([data-staff-nav]):not(:has([data-assigned-practice])) .site-bar-mine svg { display: none; }
-}
-/* Measured in Chromium (2026-10-26): disc, name, Beta, Read, Learn and the icon-only account control need 368px to share one line with 16px of side padding; Beta shows from 375px (an iPhone SE) up. The disc and the name never hide, and fit at 320px without Beta. */
 @media (max-width: 374.98px) { .site-bar .site-beta { display: none; } }
-@media print { .site-bar-nav { display: none; } }
-@media (forced-colors: active) { .site-bar-link[aria-current="page"] .site-bar-text { text-decoration-color: Highlight; } }
+
+/* The bottom bar, below 1000px: every place with an icon and a label (never an icon alone), each at least 44px. The page keeps the bar's measured
+   height (--site-places-h, larger text included) clear at its foot, so the bar covers nothing. */
+.site-places-bottom { position: fixed; inset: auto 0 0 0; z-index: 20; background: var(--color-surface); box-shadow: inset 0 1px 0 var(--color-rule); padding-bottom: env(safe-area-inset-bottom); transition: transform 200ms var(--ease-settle); }
+.site-places-bottom .site-places-list { justify-content: center; }
+.site-places-bottom .site-place-item { flex: 1 1 0; min-width: 0; max-width: 8rem; }
+.site-places-bottom .site-place { flex-direction: column; gap: 0.125rem; width: 100%; min-height: 3.5rem; padding: 0.375rem 0.125rem; border-radius: 0; color: var(--color-muted); font-size: var(--text-caption); line-height: 1.2; text-align: center; white-space: normal; }
+.site-places-bottom .site-place:hover { color: var(--color-ink); background: var(--color-hover); }
+.site-places-bottom .site-place-label { display: block; max-width: 100%; overflow-wrap: anywhere; }
+.site-places-bottom .site-place-icon { padding: 2px 14px; box-sizing: content-box; border-radius: var(--radius-pill); }
+.site-places-bottom .site-place[aria-current="page"] { color: var(--color-action); font-weight: var(--weight-strong); }
+.site-places-bottom .site-place[aria-current="page"] .site-place-icon { background: var(--lake-tint); }
+.site-places-bottom .site-place:focus-visible { outline: 3px solid var(--marigold); outline-offset: -3px; }
+/* Away while the reader scrolls down the text beside the dock, or while the keyboard is open: out of view and out of the tab order's way. */
+.site-places-bottom[data-away] { transform: translateY(110%); visibility: hidden; transition: transform 200ms var(--ease-settle), visibility 0s 200ms; }
+body:has(.site-places-bottom) { padding-bottom: var(--site-places-h, calc(3.5rem + env(safe-area-inset-bottom, 0px))); }
+/* The assigned practice overlay is a page of its own: no menu over it (as before). */
+body:has([data-assigned-practice]) .site-places-bottom { display: none; }
+body:has([data-assigned-practice]):has(.site-places-bottom) { padding-bottom: 0; }
+/* A recording that is open holds the foot of the page as its own player (the recordings library): the menu steps aside until it is closed, so the
+   player and the controls it opens keep the whole screen above it, at larger text and in a short landscape window too. */
+body:has([data-recording-player]) .site-places-bottom { display: none; }
+body:has([data-recording-player]):has(.site-places-bottom) { padding-bottom: 0; }
+body:has(.site-places-bottom) .skip-link { z-index: 30; }
+@media (prefers-reduced-motion: reduce) { .site-places-bottom, .site-places-bottom[data-away] { transition: none; } }
+
+@media (min-width: 1000px) {
+  .site-places-top { display: block; }
+  .site-places-bottom { display: none; }
+  body:has(.site-places-bottom) { padding-bottom: 0; }
+}
+@media (min-width: 1000px) and (max-width: 1179.98px) { .site-bar { --site-bar-pad: 0.5rem; } }
+@media print { .site-places, .site-bar-account, .site-bar-back { display: none; } body:has(.site-places-bottom) { padding-bottom: 0; } }
+@media (forced-colors: active) {
+  .site-places-top .site-place[aria-current="page"] .site-place-label { text-decoration-color: Highlight; }
+  .site-places-bottom { border-top: 1px solid CanvasText; }
+  .site-places-bottom .site-place[aria-current="page"] { forced-color-adjust: none; color: Highlight; border-top: 3px solid Highlight; }
+  .site-places-bottom .site-place[aria-current="page"] .site-place-icon { background: transparent; }
+}
 .workspace-notice { color: var(--color-ink); background: var(--color-surface); border-radius: var(--radius-control); padding: 0.75rem 1rem; box-shadow: inset 0 0 0 1px var(--color-rule); }
 .workspace-main h3, .workspace-main h4, .workspace-main h5 { margin: 0; }
 
@@ -713,9 +737,9 @@ body:has([data-section-tabs]) [data-verse-ref], body:has([data-section-tabs]) .r
   .toolbar-menu { position: fixed; inset: auto; top: 50%; left: 50%; bottom: auto; transform: translate(-50%, -50%); }
 }
 /* 1.9 N4: the tool dock. On a phone (and a tablet) the toolbar leaves the top of the passage for the thumb zone at the bottom of the screen: Colors, English, Size and Hear
-   in one rounded bar, above the signed-in tab bar where there is one (the bar's measured height is --shell-bar-h; a page with none keeps clear of the home indicator). The passage
+   in one rounded bar, above the site's bottom bar (the bar's measured height is --shell-bar-h; a page with none keeps clear of the home indicator). The passage
    keeps matching padding below it, so the dock covers no verse at the end of the scroll, a focused word is scrolled clear of it, and Choose verses' own bottom bar sits above it
-   (--dock-clear). At 1001px and wider the toolbar stays the sticky rail beside the text. From 1000px the tab bar is itself a rail at the left, so only below that does the dock sit
+   (--dock-clear). At 1001px and wider the toolbar stays the sticky rail beside the text. From 1000px the places are in the site row, so only below that does the dock sit
    above a bar. The dock's height is measured by the toolbar (--dock-h) so larger text is included. */
 @media (max-width: 1000px) {
   html:has(.reading-toolbar) { --dock-base: env(safe-area-inset-bottom, 0px); --dock-clear: calc(var(--dock-base) + var(--dock-h, 4.75rem) + 1rem); scroll-padding-bottom: var(--dock-clear); }
@@ -723,11 +747,17 @@ body:has([data-section-tabs]) [data-verse-ref], body:has([data-section-tabs]) .r
   .reading-passage-layout > .reading-toolbar[data-hidden] { display: none; }
   /* The dock's room is kept at the foot of the page, not after the passage, so what follows the text (the foot, the plan) has no empty band above it
      (parent walk 2026-10-28, finding 17) and the last line of the page still scrolls clear of the dock. --dock-clear already includes the tab bar. */
-  html body:has(.reading-passage-layout > .reading-toolbar:not([data-hidden])) { padding-bottom: var(--dock-clear); }
+  html body:has(.reading-passage-layout > .reading-toolbar:not([data-hidden])) { padding-bottom: var(--dock-room, var(--dock-clear)); }
   .toolbar-menu { bottom: calc(var(--dock-base) + var(--dock-h, 4.75rem) + 1rem); }
 }
+/* Below 1000px the site's bottom bar is there for everyone: the dock sits directly above it while it shows and drops to the foot while it steps away
+   (--shell-bar-h follows it). The room kept at the foot of the page is the bar's full height whichever it is doing (--site-places-h), so the page does
+   not change length as the bar comes and goes. */
 @media (max-width: 999.98px) {
-  html:has(.reading-toolbar) { --dock-base: var(--shell-bar-h, env(safe-area-inset-bottom, 0px)); }
+  html:has(.reading-toolbar) { --dock-base: var(--shell-bar-h, env(safe-area-inset-bottom, 0px)); --dock-room: calc(var(--site-places-h, env(safe-area-inset-bottom, 0px)) + var(--dock-h, 4.75rem) + 1rem); }
+}
+@media (max-width: 999.98px) and (prefers-reduced-motion: no-preference) {
+  .reading-passage-layout > .reading-toolbar { transition: bottom 200ms var(--ease-settle); }
 }
 @media print { .reading-toolbar { display: none; } }
 

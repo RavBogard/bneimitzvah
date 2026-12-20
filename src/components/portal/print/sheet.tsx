@@ -287,7 +287,7 @@ export function PrintSheetPage() {
   return <div className={`portal-shell ${styles.root}`}>
     <style>{pageRule(format)}</style>
     <a className={`skip-link ${styles.screenOnly}`} href="#print-sheet-paper">Skip to the reading</a>
-    <SiteBar mode="minimal" productName={productName} className={styles.screenOnly} />
+    <SiteBar mode="minimal" productName={productName} className={styles.screenOnly} backLink="/read" />
     <main className="workspace-main">
       <header className={`reading-hero ${styles.screenOnly}`}>
         <h1 className="hero-reference">{title}</h1>

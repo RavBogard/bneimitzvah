@@ -1,5 +1,5 @@
 "use client";
-import { useRef, type ReactNode } from "react";
+import { useRef, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { currentReturnAddress, signInAddress } from "../../lib/site/return-address";
 
 /**
@@ -8,12 +8,12 @@ import { currentReturnAddress, signInAddress } from "../../lib/site/return-addre
  * names it (the page's address with the reader's place), or else the address bar. Whatever it names is checked as a
  * return address; anything refused is a plain /sign-in.
  */
-export function ReturnSignInLink({ className, back, children }: { className?: string; back?: () => string | null; children: ReactNode }) {
+export function ReturnSignInLink({ className, back, children, ...rest }: { className?: string; back?: () => string | null; children: ReactNode } & Pick<AnchorHTMLAttributes<HTMLAnchorElement>, "aria-current" | "aria-label">) {
   const link = useRef<HTMLAnchorElement>(null);
   const update = () => {
     let address: string | null = null;
     try { address = back ? back() : currentReturnAddress(); } catch { address = null; }
     if (link.current) link.current.href = signInAddress(address);
   };
-  return <a ref={link} className={className} href="/sign-in" onPointerDown={update} onFocus={update} onMouseEnter={update} onClick={update}>{children}</a>;
+  return <a ref={link} {...rest} className={className} href="/sign-in" onPointerDown={update} onFocus={update} onMouseEnter={update} onClick={update}>{children}</a>;
 }

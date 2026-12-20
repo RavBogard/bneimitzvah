@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { congregationToday, shabbatOnOrAfter } from "../../../lib/readings/public-shabbat";
 import type { CalendarRow } from "../../../lib/readings/calendar";
 import { normalizeName, preparePassageHref } from "../../../lib/readings/find-reading";
@@ -9,6 +9,11 @@ import { customRef, OCCASIONS, parashotByBook } from "../../../lib/readings/name
 import { preparationHref } from "../../../lib/learn/passage-preparation";
 import { PageHeader } from "../../ui";
 import { SiteBar } from "../../site/site-bar";
+import { useIdentity } from "../../site/identity-context";
+import { signedInHint, subscribeToIdentityHint } from "../signed-in-hint";
+import { fetchSavedReadings, type SavedReading } from "../saved/api";
+import { savedReadingHref } from "../mine/own-readings";
+import { sortOwnReadings } from "../mine/model";
 import { FindReading, type FindCalendar } from "../find-reading/find-reading";
 import { fetchCalendar } from "../public-reading/calendar-api";
 import { goToReading } from "../public-reading/heading-focus";
@@ -18,8 +23,9 @@ import type { StudyKind } from "../workspace/study/api";
 import styles from "./index.module.css";
 
 /**
- * /readings, the index of every reading (Readings for everyone, Area B): the field, six Shabbatot coming up, every parashah in Torah
- * order with the Shabbat it is next read, the holidays and special Shabbatot, and any verses. Every row is a link to the reader.
+ * /readings, the one place to find anything (Readings for everyone, Area B; 2026-12-19, one menu): jump links, the person's My Readings when signed
+ * in, the field, six Shabbatot coming up, the holidays and special Shabbatot, every parashah in Torah order with the Shabbat it is next read, and any
+ * verses. Every row is a link to the reader.
  * `add` (from "Add a reading") carries the save offer to the reading opened; `prepare` (from Learn) opens the preparation page instead.
  */
 export type IndexMode = Readonly<{ add: boolean; prepare: boolean }>;
@@ -89,8 +95,32 @@ function Verses({ mode }: { mode: IndexMode }) {
   </form>;
 }
 
+/** The person's own readings at the top of the index: nothing signed out or while it loads, else the first few. */
+export type MineState = Readonly<{ status: "none" } | { status: "ready"; readings: readonly SavedReading[] }>;
+export const MINE_FIRST = 3;
+
+/** Signed in, the top of /readings shows the first few of the person's My Readings, with the way to all of them (2026-12-19, one menu). */
+export function MyReadingsTop({ mine }: { mine: MineState }) {
+  if (mine.status !== "ready" || mine.readings.length === 0) return null;
+  const shown = sortOwnReadings(mine.readings).slice(0, MINE_FIRST);
+  return <section className={styles.section} aria-labelledby="readings-mine" data-testid="readings-mine">
+    <h2 id="readings-mine">My Readings</h2>
+    <ul className={styles.list}>{shown.map(reading => <li key={reading.id}><a className={styles.row} href={savedReadingHref(reading.id)}><span className={styles.rowName}><bdi>{reading.name}</bdi></span>
+      {reading.date && <span className={styles.note}><time dateTime={reading.date}>{shortDate(reading.date)}</time></span>}</a></li>)}</ul>
+    <p className={styles.all}><a href="/mine" data-testid="readings-mine-all">All of My Readings</a></p>
+  </section>;
+}
+
+/** Short jump links to the index's own sections, and the door to the recordings where the congregation has them. */
+export function JumpLinks({ recordings }: { recordings: boolean }) {
+  const links: [string, string][] = [["#readings-coming-up", "Coming up"], ["#readings-torah", "The Torah, in order"], ["#readings-holidays", "Holidays and special Shabbatot"], ["#readings-verses", "Any verses"]];
+  if (recordings) links.push(["/recordings", "Recordings"]);
+  return <nav className={styles.jumps} aria-label="On this page" data-testid="readings-jumps"><ul>{links.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}</ul></nav>;
+}
+
 /** The index with its calendar and mode passed in; `ReadingsIndex` keeps both. */
-export function ReadingsIndexView({ calendar, mode }: { calendar: FindCalendar; mode: IndexMode }) {
+export function ReadingsIndexView({ calendar, mode, mine = { status: "none" } }: { calendar: FindCalendar; mode: IndexMode; mine?: MineState }) {
+  const recordings = useIdentity().cantorRecordings;
   const books = useMemo(parashotByBook, []);
   const rows = calendar.status === "ready" ? calendar.rows : [], today = calendar.status === "ready" ? calendar.today : null;
   const next = useMemo(() => today ? nextDates(rows, today) : new Map<string, string>(), [rows, today]);
@@ -104,6 +134,8 @@ export function ReadingsIndexView({ calendar, mode }: { calendar: FindCalendar; 
   }, [rows, today, books]);
   return <>
     <PageHeader title="Readings" />
+    <JumpLinks recordings={recordings && !mode.add && !mode.prepare} />
+    {!mode.add && !mode.prepare && <MyReadingsTop mine={mine} />}
     <FindReading place="index" add={mode.add} prepare={mode.prepare} />
     <section className={styles.section} aria-labelledby="readings-coming-up" data-testid="readings-coming-up">
       <h2 id="readings-coming-up">Coming up</h2>
@@ -117,16 +149,6 @@ export function ReadingsIndexView({ calendar, mode }: { calendar: FindCalendar; 
             </RowLink></li>)}
         </ul>}
     </section>
-    <section className={styles.section} aria-labelledby="readings-torah">
-      <h2 id="readings-torah">The Torah, in order</h2>
-      {books.map(group => <details key={group.book} className={styles.book} open={group.book === current ? true : undefined} data-book={group.book}>
-        <summary>{group.book}</summary>
-        <ul className={styles.list}>
-          {group.readings.map(reading => { const date = next.get(normalizeName(reading.name));
-            return <li key={reading.slug}><RowLink href={namedHref(reading, mode)}><span className={styles.rowName}>{reading.name}</span>{date ? <span className={styles.note}>next {shortDate(date)}</span> : calendar.status === "loading" ? <span className={`${styles.note} ${styles.pending}`} aria-hidden="true">next Nov 14</span> : null}</RowLink></li>; })}
-        </ul>
-      </details>)}
-    </section>
     <section className={styles.section} aria-labelledby="readings-holidays">
       <h2 id="readings-holidays">Holidays and special Shabbatot</h2>
       {OCCASIONS.map(occasion => <div key={occasion.group} className={styles.occasion}>
@@ -137,6 +159,16 @@ export function ReadingsIndexView({ calendar, mode }: { calendar: FindCalendar; 
         </ul>
       </div>)}
     </section>
+    <section className={styles.section} aria-labelledby="readings-torah">
+      <h2 id="readings-torah">The Torah, in order</h2>
+      {books.map(group => <details key={group.book} className={styles.book} open={group.book === current ? true : undefined} data-book={group.book}>
+        <summary>{group.book}</summary>
+        <ul className={styles.list}>
+          {group.readings.map(reading => { const date = next.get(normalizeName(reading.name));
+            return <li key={reading.slug}><RowLink href={namedHref(reading, mode)}><span className={styles.rowName}>{reading.name}</span>{date ? <span className={styles.note}>next {shortDate(date)}</span> : calendar.status === "loading" ? <span className={`${styles.note} ${styles.pending}`} aria-hidden="true">next Nov 14</span> : null}</RowLink></li>; })}
+        </ul>
+      </details>)}
+    </section>
     <section className={styles.section} aria-labelledby="readings-verses">
       <h2 id="readings-verses">Any verses</h2>
       <Verses mode={mode} />
@@ -145,9 +177,20 @@ export function ReadingsIndexView({ calendar, mode }: { calendar: FindCalendar; 
   </>;
 }
 
+const useSignedInHint = () => useSyncExternalStore(subscribeToIdentityHint, signedInHint, () => false);
+
 export function ReadingsIndex() {
   const [mode, setMode] = useState<IndexMode>({ add: false, prepare: false }), [calendar, setCalendar] = useState<FindCalendar>({ status: "loading" });
+  const [mine, setMine] = useState<MineState>({ status: "none" }), signedIn = useSignedInHint();
   useEffect(() => { setMode(parseIndexMode(window.location.search)); }, []);
+  // Only a browser last seen signed in asks for the person's readings; a refusal or a failure shows nothing.
+  useEffect(() => {
+    if (!signedIn) { setMine({ status: "none" }); return; }
+    const controller = new AbortController();
+    fetchSavedReadings(controller.signal).then(list => { if (!controller.signal.aborted) setMine(list.state === "ready" ? { status: "ready", readings: list.readings } : { status: "none" }); },
+      () => { if (!controller.signal.aborted) setMine({ status: "none" }); });
+    return () => controller.abort();
+  }, [signedIn]);
   useEffect(() => {
     const controller = new AbortController();
     fetchCalendar(controller.signal).then(rows => { if (!controller.signal.aborted) setCalendar({ status: "ready", rows, today: congregationToday() }); },
@@ -158,7 +201,7 @@ export function ReadingsIndex() {
     <a className="skip-link" href="#readings-main">Skip to main content</a>
     <SiteBar />
     <main id="readings-main" className={styles.main}>
-      <ReadingsIndexView calendar={calendar} mode={mode} />
+      <ReadingsIndexView calendar={calendar} mode={mode} mine={mine} />
     </main>
   </div>;
 }

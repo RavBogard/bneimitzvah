@@ -31,7 +31,7 @@ const SIGNED_IN = pages(APP).map(path => relative(APP, path).split(sep).join("/"
 test("every signed-in page sets its own title, ending with | CRC Torah", async () => {
   expect(SIGNED_IN.length).toBeGreaterThanOrEqual(20);
   const seen = new Map<string, string>();
-  const named: string[] = [];
+  const named: string[] = [], studentsPages: string[] = [];
   for (const file of SIGNED_IN) {
     const module = await import(/* @vite-ignore */ `../../src/app/${file.replace(/\.tsx$/, "")}`);
     const metadata = typeof module.generateMetadata === "function" ? await module.generateMetadata({ searchParams: Promise.resolve({}) }) : module.metadata;
@@ -40,11 +40,15 @@ test("every signed-in page sets its own title, ending with | CRC Torah", async (
     expect(title as string, file).toMatch(/^\S.* \| CRC Torah$/);
     // A student's own page is titled by the student's name in the browser; before that, tutor and admin share "Student".
     const shared = /^\(portal\)\/workspace\/(tutor\/\[studentId\]|admin\/students\/\[studentId\]\/reading)\/page\.tsx$/.test(file);
-    if (shared) named.push(title as string);
+    // One menu (2026-12-19): Program's Students is one label, the tutor's page and the admin's alike; one account sees one of them.
+    const students = /^\(portal\)\/workspace\/(tutor|admin\/students)\/page\.tsx$/.test(file);
+    if (students) studentsPages.push(title as string);
+    else if (shared) named.push(title as string);
     else expect(seen.get(title as string), `${file} repeats ${seen.get(title as string)}`).toBeUndefined();
     seen.set(title as string, file);
   }
   expect(named).toEqual(["Student | CRC Torah", "Student | CRC Torah"]);
+  expect(studentsPages).toEqual(["Students | CRC Torah", "Students | CRC Torah"]);
   expect(signedInTitle("Students")).toBe("Students | CRC Torah");
   expect(await signInMetadata({ searchParams: Promise.resolve({}) })).toMatchObject({ title: "Sign in | CRC Torah" });
 });
@@ -62,7 +66,8 @@ test("a page whose h1 is fixed is titled with that h1", () => {
     ["components/portal/workspace/invitations/workspace.tsx", "app/(portal)/workspace/admin/invitations/page.tsx"],
     ["components/portal/workspace/settings/workspace.tsx", "app/(portal)/workspace/admin/settings/page.tsx"],
     ["components/portal/workspace/guide-admin/workspace.tsx", "app/(portal)/workspace/admin/guides/page.tsx"],
-    ["components/portal/workspace/roster.tsx", "app/(portal)/workspace/admin/students/page.tsx"],
+    ["components/portal/workspace/roster.tsx", "app/(portal)/workspace/admin/page.tsx"],
+    ["components/portal/workspace/tutor-students.tsx", "app/(portal)/workspace/tutor/page.tsx"],
     ["components/portal/connect.tsx", "app/connect/page.tsx"],
   ] as const) expect(headings(component), page).toContain(titleOf(page));
 });

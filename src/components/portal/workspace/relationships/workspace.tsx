@@ -3,7 +3,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { RequireRole, statusOf, useWorkspace, useWorkspaceModal, WorkspaceLink } from "../provider";
 import { ceremonyCountdown } from "../reading";
 import { icons } from "../study/lift";
-import { PeopleNav } from "../../shell/people-nav";
 import { identityLabels, makeReview, relationshipApi, type Action, type Relationships, type Review, type Tutor } from "./api";
 import { AccessReview } from "./review";
 import { staffApi, type Teaching } from "../staff/api";
@@ -127,7 +126,7 @@ function Access({ studentId }: { studentId?: string }) {
     void load(true).catch(() => undefined);
   }
   const calm = message === "Saved. Access is up to date." || message === "Access reloaded." || messageKind === "name-saved";
-  return <section className="role-workspace access-workspace admin-workspace">{!studentId && <PeopleNav />}{studentId && <div className="admin-crumbs"><WorkspaceLink href={`/workspace/admin/students/${studentId}/reading`}>Student page</WorkspaceLink>
+  return <section className="role-workspace access-workspace admin-workspace">{studentId && <div className="admin-crumbs"><WorkspaceLink href={`/workspace/admin/students/${studentId}/reading`}>Student page</WorkspaceLink>
     {data && <WorkspaceLink href={setupWorkspaceHref(studentId)}>Back to student setup</WorkspaceLink>}</div>}
     <PageHeader title={studentId ? "People and access" : "Tutors"} titleRef={pageHeading}
       description={data ? <><bdi dir="auto">{data.student.firstName} {data.student.lastName}</bdi> · <time dateTime={data.student.ceremonyDate}>{ceremonyCountdown(data.student.ceremonyDate).label}</time>{data.student.disabled && <> <span className="roster-chip">Disabled</span></>}</>

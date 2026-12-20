@@ -60,7 +60,9 @@ test("More on this verse: kinds of texts as wrapping pills, curated works, a cit
   await mock(page);
   await openStudy(page);
   const button = await more(page, "Genesis 1:2");
-  await button.scrollIntoViewIfNeeded();
+  // Below 1000px it is centred, so neither the dock nor the menu's bottom bar below it covers the button (a reader taps what they can see).
+  if (page.viewportSize()!.width < 1000) await button.evaluate(node => node.scrollIntoView({ block: "center" }));
+  else await button.scrollIntoViewIfNeeded();
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const scrolled = await page.evaluate(() => scrollY);
   await button.click();

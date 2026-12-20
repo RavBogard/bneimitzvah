@@ -99,14 +99,14 @@ it(`starts with a closed tutor sidebar and returns from Practice and the editor 
   await ui(upcoming).toBeVisible();
   await ui(rail.locator(".lesson-log")).toHaveCount(1);
   if (viewport.width >= 1200) expect((await readingColumn.boundingBox())!.width).toBeLessThan(collapsedWidth);
-  await ui(tab.locator("[data-staff-nav]")).toBeVisible();
+  await ui(tab.getByTestId("program-nav")).toBeVisible();
   await ui(tab.getByTestId("private-pronouns")).toContainText("they/them");
   const enter = tab.locator(".reading-practice-action");
   await enter.click();
   await ui(surface(tab)).toBeVisible();
   await ui(tab.locator("dialog.lift")).toHaveCount(0);
   await ui(tab.getByTestId("lesson-rail")).toHaveCount(0);
-  await ui(tab.locator("[data-staff-nav]")).toBeHidden();
+  await ui(tab.getByTestId("program-nav")).toBeHidden();
   await ui(tab.getByTestId("private-pronouns")).toHaveCount(0);
   await ui(tab.getByTestId("pronouns-editor")).toHaveCount(0);
   await ui(tab.locator(".reading-other-assignments, .study-verse-bar, .guide-place")).toHaveCount(0);
@@ -154,9 +154,10 @@ it(`starts with a closed tutor sidebar and returns from Practice and the editor 
     await tab.keyboard.press("Escape");
     await ui(add).toBeHidden();
     await ui(note).toBeVisible();
-    const nav = tab.locator("[data-staff-nav]");
-    await nav.getByText("My Students", { exact: true }).click();
-    await nav.locator(`a[href="/workspace/tutor/${anotherStudentId}"]`).click();
+    // One menu (2026-12-19): another student is one tap away on Program's Students.
+    await tab.getByTestId("program-nav").getByRole("link", { name: "Students", exact: true }).click();
+    await tab.waitForURL(url => url.pathname === "/workspace/tutor");
+    await tab.getByTestId("tutor-students").locator(`a[href="/workspace/tutor/${anotherStudentId}"]`).first().click();
     await tab.waitForURL(url => url.pathname === `/workspace/tutor/${anotherStudentId}`);
     await ui(disclosure).toBeVisible();
     await ui(rail).not.toHaveAttribute("open", "");

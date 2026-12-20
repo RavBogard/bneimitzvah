@@ -23,17 +23,16 @@ const noHorizontalScroll = (page: Page) => page.evaluate(() => document.document
 // Every test but the Saturday one runs on a Wednesday, so the home's links do not depend on the day the suite runs.
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-10-21T15:00:00Z")); });
 
-test("on a Saturday the home leads with next Shabbat: its parashah and date, Lein and Study open it, and this Shabbat is one link away (N5)", async ({ page }) => {
+// One menu (2026-12-19): on Shabbat itself This week is that day's portion, the same rule the reading page and the menu's This week follow.
+test("on a Saturday the home shows that day's portion, and its two buttons open the plain this-week addresses", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-24T15:00:00Z"));
   await session(page, signedOut); await week(page);
   await page.goto("/");
-  await expect(page.getByTestId("this-week")).toHaveAttribute("data-week-which", "next");
-  await expect(page.getByTestId("this-shabbat-link")).toBeVisible(); // the link back to the day's own reading
-  await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
-  await expect(page.locator("time")).toHaveAttribute("datetime", "2026-10-31");
-  await expect(page.getByRole("link", { name: "Practice a reading", exact: true })).toHaveAttribute("href", "/read?date=2026-10-31&step=chant");
-  await expect(page.getByRole("link", { name: "Study Torah", exact: true })).toHaveAttribute("href", "/read?date=2026-10-31");
-  await expect(page.getByTestId("this-shabbat-link")).toHaveAttribute("href", "/read");
+  await expect(page.getByTestId("this-week")).toHaveAttribute("data-week-which", "this");
+  await expect(page.getByTestId("this-shabbat-link")).toHaveCount(0);
+  await expect(page.locator("[data-testid=this-week] time")).toHaveAttribute("datetime", "2026-10-24");
+  await expect(page.getByTestId("door-portion")).toHaveAttribute("href", "/read");
+  await expect(page.getByTestId("door-chant")).toHaveAttribute("href", "/read?step=chant");
 });
 
 // Deliberate wording test for the front door: approved copy, change only with the copy.
@@ -45,17 +44,17 @@ test("the home is a front door to This week, Find a reading, Beit Mitzvah and Le
   await expect(page.getByTestId("site-brand")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
   await expect(page.getByTestId("week-ranges")).toHaveText(/Torah Genesis 6:9–11:32 · Haftarah Isaiah 54:1–55:5$/);
-  await expect(page.getByRole("link", { name: "Practice a reading", exact: true })).toHaveAttribute("href", "/read?step=chant");
-  await expect(page.getByRole("link", { name: "Study Torah", exact: true })).toHaveAttribute("href", "/read");
+  await expect(page.getByRole("link", { name: "This week’s portion", exact: true })).toHaveAttribute("href", "/read");
+  await expect(page.getByRole("link", { name: "Chant this week’s reading", exact: true })).toHaveAttribute("href", "/read?step=chant");
   // Find a reading: the field, the date button, four Coming up chips and the link to every reading.
   await expect(page.getByRole("combobox", { name: "Find a reading" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pick a date", exact: true })).toBeVisible();
   await expect(page.locator("[data-chip-date]")).toHaveCount(4);
   await expect(page.getByRole("link", { name: "Every parashah, holiday and passage", exact: true })).toHaveAttribute("href", "/readings");
   await expect(page.locator('[data-door="beit-mitzvah"]')).toBeVisible();
-  // Signed out, the door is Your readings: Sign in and How accounts work; the form itself lives on /sign-in alone.
+  // Signed out, the door is My Readings: Sign in and How accounts work; the form itself lives on /sign-in alone.
   const beit = page.locator('[data-door="beit-mitzvah"]');
-  await expect(beit.getByRole("heading", { level: 2, name: "Your readings", exact: true })).toBeVisible();
+  await expect(beit.getByRole("heading", { level: 2, name: "My Readings", exact: true })).toBeVisible();
   await expect(beit.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
   await expect(beit.getByRole("link", { name: "How accounts work", exact: true })).toHaveAttribute("href", "/about#accounts");
   await expect(page.getByRole("link", { name: "Ask for an account", exact: true })).toHaveCount(0);
@@ -64,7 +63,7 @@ test("the home is a front door to This week, Find a reading, Beit Mitzvah and Le
   await expect(page.getByRole("link", { name: "Learn to lein", exact: true })).toHaveAttribute("href", "/learn");
   await expect(page.getByTestId("learn-door-line")).toHaveText("Hear the phrases, then lein a verse of this week's reading.");
   await expect(page.getByRole("link", { name: "Trope chart", exact: true })).toHaveAttribute("href", "/trope-chart");
-  for (const [name, scope] of [["Practice a reading", page], ["Study Torah", page], ["Learn to lein", page], ["Sign in", beit], ["How accounts work", beit]] as const) {
+  for (const [name, scope] of [["This week’s portion", page], ["Chant this week’s reading", page], ["Learn to lein", page], ["Sign in", beit], ["How accounts work", beit]] as const) {
     const box = await scope.getByRole("link", { name, exact: true }).boundingBox();
     expect(box && box.height >= 44 && box.width >= 44, `${name} is at least 44px`).toBe(true);
   }
@@ -103,7 +102,7 @@ test("a failed reading call still shows This week's reading with working Lein an
   await expect(page.locator('[data-door="beit-mitzvah"]').getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   // /read later tidies its own address, so check the navigation the link made rather than the final URL.
   const opened = page.waitForRequest(request => request.isNavigationRequest() && new URL(request.url()).pathname === "/read" && new URL(request.url()).search === "");
-  await page.getByRole("link", { name: "Study Torah", exact: true }).click();
+  await page.getByTestId("door-portion").click();
   await opened;
 });
 
@@ -114,7 +113,7 @@ test("a single-role student at the root sees the front door, not the workspace, 
   await expect(door).toHaveAttribute("data-door-role", "student");
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/mine");
-  await expect(page.getByRole("link", { name: "Practice a reading", exact: true })).toHaveAttribute("href", "/read?step=chant");
+  await expect(page.getByTestId("door-chant")).toHaveAttribute("href", "/read?step=chant");
   await door.getByTestId("door-action").click();
   await expect(page).toHaveURL(/\/mine$/);
 });
@@ -124,20 +123,22 @@ test("signed in, the site bar shows My Readings and the Beit Mitzvah door is the
   await page.goto("/");
   const door = page.locator('[data-door="beit-mitzvah"]');
   await expect(door).toHaveAttribute("data-door-role", "tutor");
-  await expect(page.getByRole("link", { name: "My Readings", exact: true })).toHaveAttribute("href", "/mine");
+  const site = page.getByRole("navigation", { name: "Site", exact: true });
+  await expect(site.locator('[data-place="mine"] a')).toHaveAttribute("href", "/mine");
+  await expect(site.locator('[data-place="program"] a')).toHaveAttribute("href", "/workspace/tutor");
   await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
-  await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/mine#your-students");
+  await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/workspace/tutor");
   await expect(page.getByTestId("account-roles")).toHaveCount(0);
   await page.unroute("**/api/session"); await session(page, roles(["student", "parent", "tutor", "admin"]));
   await page.reload();
   await expect(door).toHaveAttribute("data-door-role", "admin");
-  await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/workspace/admin/students");
+  await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/workspace/admin");
   await page.unroute("**/api/session"); await session(page, roles(["parent"]));
   await page.reload();
   await expect(door).toHaveAttribute("data-door-role", "parent");
   await expect(door.getByTestId("door-action")).toHaveAttribute("href", "/mine");
-  await expect(door.getByRole("heading", { level: 2, name: "Your readings", exact: true })).toBeVisible();
-  await expect(door.getByTestId("door-action")).toHaveText("Open My Readings");
+  await expect(door.getByRole("heading", { level: 2, name: "My Readings", exact: true })).toBeVisible();
+  await expect(site.locator('[data-place="program"]')).toHaveCount(0);
 });
 
 test("the Beit Mitzvah door holds its height from the access check to the signed-in door, so nothing below it moves", async ({ page }) => {
@@ -165,8 +166,8 @@ test("a signed-in account that is refused gets Sign out in the door, under the s
   await expect(page.locator('[data-testid="entry-task"][data-entry-state="forbidden"]')).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   const site = page.getByRole("navigation", { name: "Site", exact: true });
-  await expect(site.getByRole("link", { name: "Read", exact: true })).toHaveAttribute("href", "/read");
-  await expect(site.getByRole("link", { name: "Learn", exact: true })).toHaveAttribute("href", "/learn");
+  await expect(site.locator('[data-place="week"] a')).toHaveAttribute("href", "/read");
+  await expect(site.locator('[data-place="learn"] a')).toHaveAttribute("href", "/learn");
 });
 
 test("the invitation page stays a plain invitation page with no doors", async ({ page }) => {
@@ -175,7 +176,7 @@ test("the invitation page stays a plain invitation page with no doors", async ({
   await expect(page.getByTestId("entry-introduction")).toHaveAttribute("data-entry-mode", "invitation");
   await expect(page.locator('[data-testid="entry-task"][data-entry-state="invalid-invitation"]')).toBeVisible();
   await expect(page.locator("[data-door]")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Practice a reading", exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("door-chant")).toHaveCount(0);
 });
 
 // Daniel 2026-11-25: arriving at the torah host's root opens Study (src/lib/navigation/canonical.ts, unit and built-server tests; this

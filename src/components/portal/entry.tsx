@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { fetchDoor, fetchSession, parseAcceptance, parseAcknowledgement, parseCodeResult, parseInvitation, PortalRequestError, requestPortal, roleNames,
   type InvitationReview, type Role, type SessionDoor, type SessionSummary } from "./api";
 import { GoogleContinue } from "./google-sign-in";
-import { rememberAdmin, rememberSignedIn } from "./signed-in-hint";
+import { rememberAdmin, rememberSignedIn, rememberTutor } from "./signed-in-hint";
 import { returnAddress } from "../../lib/site/return-address";
 import type { GoogleIntent } from "./sign-in-boundary";
 import { FrontDoor, type FrontDoorAccount } from "./front-door/front-door";
@@ -90,7 +90,7 @@ export function PortalEntry({ invitation = false, authenticationError = false, i
     void (invitation ? requestPortal("/api/invitations/pending", undefined, request.signal).then(value => ({ kind: "invitation", review: parseInvitation(value) } as View))
       : fetchSession(requestPortal, request.signal).then(summary => ({ kind: "signed-in", summary, door: lastDoor.current } as View)))
       .then(next => {
-        if (next.kind === "signed-in") { rememberCodeRequest(false); rememberSignedIn(true); rememberAdmin(next.summary.roles.includes("admin")); }
+        if (next.kind === "signed-in") { rememberCodeRequest(false); rememberSignedIn(true); rememberAdmin(next.summary.roles.includes("admin")); rememberTutor(next.summary.roles.includes("tutor")); }
         // Signed in already, on the sign-in form: back to the page the person left (G16), or My Readings when none is named. The
         // front door itself never leaves: it shows the role's door.
         const away = next.kind === "signed-in" ? signedInDestination(doors, back, next.summary.roles) : null;
@@ -248,9 +248,11 @@ export function PortalEntry({ invitation = false, authenticationError = false, i
     <SiteBar signedIn={view.kind === "signed-in" ? true : view.kind === "sign-in" ? false : undefined} mode={invitation ? "minimal" : "site"} />
     <main id="portal-main" className="entry-layout">
       <div className="entry-introduction" data-testid="entry-introduction" data-entry-mode={invitation ? "invitation" : "sign-in"}>
-        <h1>{invitation ? "Join your congregation’s practice" : "Open your reading"}</h1>
-        <p>{invitation ? "Review the access you’ve been invited to use. You choose whether to accept it." : "Your assigned passage is the starting point. Sign in with the account on your invitation."}</p>
-        <div className="entry-notes"><p>For students, parents and the people who teach them.</p><p>Parents use their own account to reach a linked child’s practice.</p></div>
+        <h1>{invitation ? "Join your congregation’s practice" : "Sign in to keep your readings"}</h1>
+        <p>{invitation ? "Review the access you’ve been invited to use. You choose whether to accept it." : "Signing in keeps the readings you save in My Readings, with your marks and notes."}</p>
+        {/* Members and invited families both sign in here (2026-12-19, one menu): one line for each, and no change to how sign-in works. */}
+        <div className="entry-notes">{invitation ? <><p>For students, parents and the people who teach them.</p><p>Parents use their own account to reach a linked child’s practice.</p></>
+          : <><p>Invited to a Beit Mitzvah? Sign in with the account on your invitation.</p><p>Parents use their own account to reach a linked child’s practice.</p></>}</div>
       </div>
       {task}
     </main>

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { ADMIN_HREF } from "../../components/portal/shell/tabs";
+import { NEEDS_YOU_HREF } from "../../components/site/places";
 
-// A short address for the admin console (Daniel 2026-12-04): /admin opens This week. The workspace still asks the server who is signed in.
+// A short address for the admin console (Daniel 2026-12-04): /admin opens Program's Needs you. The workspace still asks the server who is signed in.
 export default function AdminShortAddress(): never {
-  redirect(ADMIN_HREF);
+  redirect(NEEDS_YOU_HREF);
 }

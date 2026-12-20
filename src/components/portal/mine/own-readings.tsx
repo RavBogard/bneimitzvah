@@ -20,7 +20,7 @@ export function OwnReadingsView({ state, expanded, listId, onExpand, onRetry }: 
   return <section className={styles.mine} aria-labelledby="own-readings-title" aria-busy={state.status === "loading"} data-my-readings data-testid="mine-own">
     <h2 id="own-readings-title" className={styles.mineTitle}>Also working on</h2>
     {state.status === "loading" && <p className={styles.mineLine}>Finding your readings.</p>}
-    {state.status === "failed" && <><p className={styles.mineLine} role="status">Your readings didn’t load.</p>
+    {state.status === "failed" && <><p className={styles.mineLine} role="status">My Readings didn’t load.</p>
       <button type="button" className={`button-secondary ${styles.more}`} onClick={onRetry}>Try again</button></>}
     {shown.length > 0 && <ul id={listId} className={styles.list}>
       {shown.map(reading => <li key={reading.id} className={styles.shelfReading}><a className={styles.item} href={savedReadingHref(reading.id)}>
@@ -29,7 +29,7 @@ export function OwnReadingsView({ state, expanded, listId, onExpand, onRetry }: 
       </a>{reading.date && <a className={styles.rehearsalLink} href={savedRehearsalHref(reading.id)} aria-label={`Run-through for ${reading.name}`}>Run-through</a>}</li>)}
     </ul>}
     {readings.length > OWN_READINGS_FIRST && <button type="button" className={`button-secondary ${styles.more}`} aria-expanded={expanded} aria-controls={listId} onClick={onExpand}>
-      {expanded ? "Fewer readings" : "All my readings"}</button>}
+      {expanded ? "Fewer readings" : "All of My Readings"}</button>}
     {readings.length > 0 && <p className={styles.mineLine}>Open a reading to rename it, change its date or verses, or remove it.</p>}
   </section>;
 }

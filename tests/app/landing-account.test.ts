@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { signedInDestination } from "../../src/components/portal/entry";
 import { FrontDoor, signedInDoor } from "../../src/components/portal/front-door/front-door";
 import { AccountView } from "../../src/components/portal/account-page";
-import { homeRole, rolePaths, workspaceDestination } from "../../src/components/portal/shell/role-home";
+import { homeRole, workspaceDestination } from "../../src/components/portal/shell/role-home";
 import { rememberedRole, rememberRole } from "../../src/components/portal/shell/role-memory";
 import type { Role, SessionSummary } from "../../src/components/portal/api";
 
@@ -33,11 +33,11 @@ describe("the landing role rule: the remembered role, else the highest of admin,
     expect(homeRole(["parent", "admin"], "student")).toBe("admin");
     expect(homeRole([], "admin")).toBeNull();
   });
-  test("/workspace leads to My Readings, and an admin to This week", () => {
+  test("/workspace leads to My Readings, and an admin to Needs you", () => {
     expect(workspaceDestination(["student", "tutor"])).toBe("/mine");
-    expect(workspaceDestination(["admin"])).toBe("/workspace/admin/students");
+    expect(workspaceDestination(["admin"])).toBe("/workspace/admin");
     expect(workspaceDestination([])).toBe("/mine");
-    expect(workspaceDestination(["admin", "tutor"])).toBe("/workspace/admin/students");
+    expect(workspaceDestination(["admin", "tutor"])).toBe("/workspace/admin");
   });
   test("the page memory is per page load: nothing is written to the device", () => {
     rememberRole("tutor");
@@ -53,8 +53,8 @@ describe("the root never leaves for the workspace", () => {
     expect(signedInDestination(false, "/read?date=2026-10-31")).toBe("/read?date=2026-10-31");
     expect(signedInDestination(false, "/account")).toBe("/account");
     expect(signedInDestination(false, null)).toBe("/mine");
-    // An admin has no shelf to land on: This week, unless a return address says otherwise.
-    expect(signedInDestination(false, null, ["admin"])).toBe("/workspace/admin/students");
+    // An admin has no shelf to land on: Needs you, unless a return address says otherwise.
+    expect(signedInDestination(false, null, ["admin"])).toBe("/workspace/admin");
     expect(signedInDestination(false, "/account", ["admin"])).toBe("/account");
     expect(signedInDestination(false, null, ["tutor", "parent"])).toBe("/mine");
     expect(signedInDestination(true, null, ["admin"])).toBeNull();
@@ -62,10 +62,10 @@ describe("the root never leaves for the workspace", () => {
 });
 
 describe("the signed-in door", () => {
-  test("every role but the admin has Your readings, opening My Readings; the admin keeps This week", () => {
-    for (const role of ["student", "parent"] as const) expect(signedInDoor(role)).toEqual({ title: "Your readings", line: null, action: "Open My Readings" });
-    expect(signedInDoor("tutor")).toEqual({ title: "My Students", line: null, action: "Open My Students" });
-    expect(signedInDoor("admin")).toEqual({ title: "This week", line: "Needs you, ceremonies and rehearsals.", action: "See this week" });
+  test("a student or parent has My Readings; the tutor's door is Program's Students and the admin's Needs you (2026-12-19, one menu)", () => {
+    for (const role of ["student", "parent"] as const) expect(signedInDoor(role)).toEqual({ title: "My Readings", line: null, action: "Open My Readings" });
+    expect(signedInDoor("tutor")).toEqual({ title: "Students", line: null, action: "Open Students" });
+    expect(signedInDoor("admin")).toEqual({ title: "Needs you", line: "Ceremonies, rehearsals and what is left to set up.", action: "Open Needs you" });
   });
   test("the line is the pinned reading when there is one, else how many are saved, else nothing", () => {
     expect(signedInDoor("student", { pinned: { name: "Noa", ceremony: "2027-05-01", done: 3, total: 12 } }).line).toBe("Noa · Beit Mitzvah, Sat, May 1, 2027 · 3 of 12 verses");
@@ -92,7 +92,7 @@ describe("the signed-in door", () => {
     expect(markup.match(/data-door="beit-mitzvah"/g)).toHaveLength(1);
     expect(markup).toMatch(/class="button-start[^"]*"[^>]*data-testid="door-next"[^>]*href="\/mine\/reading#up-close"/);
     expect(markup.match(/button-start/g)).toHaveLength(1);
-    expect(markup).toMatch(/class="button-hero-secondary" href="\/read">/);
+    expect(markup).toMatch(/data-testid="door-portion" href="\/read"/);
     const done = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: ["student"], count: 0, pinned: { ...pinned, done: 4 } }, children: null }));
     expect(done).toMatch(/data-testid="door-next"[^>]*data-step="run-through"[^>]*href="\/learn\/run-through"/);
     for (const account of [{ kind: "account", saved: true, roles: ["student"], count: 0, pinned: null }, { kind: "account", saved: true, roles: ["tutor"], count: 3, pinned: null }] as const) {
@@ -108,18 +108,18 @@ describe("the signed-in door", () => {
   test("it replaces the Beit Mitzvah door, leads with the role's home, and is not a second lake pill", () => {
     rememberRole("student");
     const student = door(["student"]);
-    expect(student).toContain(">Your readings</h2>");
+    expect(student).toContain(">My Readings</h2>");
     expect(student).toMatch(/href="\/mine"[^>]*>Open My Readings<\/a>/);
     expect(student).not.toContain(">Beit Mitzvah</h2>");
     expect(student).not.toContain("button-start");
     // No remembered role among these: the highest leads.
     const both = door(["parent", "admin"]);
-    expect(both).toContain(">This week</h2>");
-    expect(both).toMatch(/href="\/workspace\/admin\/students"[^>]*>See this week<\/a>/);
+    expect(both).toContain(">Needs you</h2>");
+    expect(both).toMatch(/data-testid="door-action" href="\/workspace\/admin"/);
     expect(both).not.toContain("Sign in");
     // The role last in leads: a parent who is also an admin, last in as a parent, gets the readings door.
     rememberRole("parent");
-    expect(door(["parent", "admin"])).toContain(">Your readings</h2>");
+    expect(door(["parent", "admin"])).toContain(">My Readings</h2>");
     expect(door(["parent", "admin"])).not.toContain("<p class=\"_doorLine");
     rememberRole("student");
   });
@@ -134,7 +134,7 @@ describe("the signed-in door", () => {
 describe("the signed-out door and the page's one lake pill", () => {
   test("Sign in goes to /sign-in, How accounts work to About, Ask for an account is gone, and the form is not here", () => {
     const out = door("signed-out");
-    expect(out).toContain(">Your readings</h2>");
+    expect(out).toContain(">My Readings</h2>");
     expect(out).toMatch(/href="\/sign-in"[^>]*>Sign in<\/a>/);
     expect(out).toContain('href="/about#accounts">How accounts work</a>');
     expect(out).not.toContain("Ask for an account");
@@ -149,7 +149,7 @@ describe("the signed-out door and the page's one lake pill", () => {
     for (const account of [null, { kind: "sign-in" } as const, { kind: "account", saved: true, roles: ["tutor"], count: null, pinned: null } as const]) {
       const markup = renderToStaticMarkup(createElement(FrontDoor, { account, children: null }));
       expect(markup.match(/button-start/g)).toHaveLength(1);
-      expect(markup).toContain('<a class="button-start" href="/read?step=chant">Practice a reading</a>');
+      expect(markup).toMatch(/<a class="button-start" data-testid="door-portion" href="\/read">/);
       expect(markup).toMatch(/class="button-hero-secondary[^"]*"[^>]*href="\/learn"[^>]*>Learn to lein<\/a>/);
     }
   });
@@ -157,36 +157,25 @@ describe("the signed-out door and the page's one lake pill", () => {
 
 describe("Account is a list: who is signed in, Roles with the current one marked, the account's rows, then Sign out", () => {
   const view = (roles: Role[], current: Role | null, extra: Partial<SessionSummary> = {}, emailOffered: boolean | null = true) => renderToStaticMarkup(createElement(AccountView, { summary: summary(roles, extra), current, signingOut: false, problem: "", onRole: () => undefined, onSignOut: () => undefined, emailOffered }));
-  // 2026-11-16 walkthrough: a one-role account has no Roles list, and a student sees Email settings only once the congregation offers an email.
-  test("Roles shows only with two or more roles; a student's Email settings row waits for an offered email, everyone else's is there", () => {
+  // One menu (2026-12-19): Account holds only personal things. A one-role account has no Roles list (2026-11-16 walkthrough); Email settings waits for an offered email, for every role.
+  test("Roles shows only with two or more roles; Email settings waits for an offered email, for every role", () => {
     for (const role of ["student", "parent", "tutor", "admin"] as const) expect(view([role], role)).not.toContain('data-testid="account-roles"');
     expect(view(["parent", "tutor"], "tutor")).toContain('data-testid="account-roles"');
-    for (const offered of [false, null]) expect(view(["student"], "student", {}, offered)).not.toContain(">Email settings<");
-    expect(view(["student"], "student", {}, true)).toContain(">Email settings<");
-    for (const role of ["parent", "tutor"] as const) expect(view([role], role, {}, false)).toContain(">Email settings<");
+    for (const role of ["student", "parent", "tutor", "admin"] as const) for (const offered of [false, null]) expect(view([role], role, {}, offered)).not.toContain('href="/workspace/email"');
+    for (const role of ["student", "parent", "tutor", "admin"] as const) expect(view([role], role, {}, true)).toContain('href="/workspace/email"');
   });
   test("one row per role, each to its home, the current one marked", () => {
-    const markup = view(["student", "tutor"], "tutor");
-    expect(markup).toContain(">Account</h1>");
-    for (const [name, path] of [["Student", "/mine"], ["Tutor", "/mine"]]) expect(markup).toContain(`href="${path}"`), expect(markup).toContain(`>${name}</span>`);
-    expect(markup.match(/>Current</g)).toHaveLength(1);
-    expect(markup.indexOf(">Current<")).toBeGreaterThan(markup.indexOf(">Tutor</span>"));
-    expect(markup.indexOf(">Roles</h2>")).toBeLessThan(markup.indexOf(">Email settings<"));
-    expect(markup.indexOf(">Email settings<")).toBeLessThan(markup.indexOf(">Sign out</button>"));
+    const markup = view(["student", "tutor", "admin"], "tutor");
+    for (const path of ["/mine", "/workspace/tutor", "/workspace/admin"]) expect(markup).toContain(`href="${path}"`);
+    expect(markup.match(/data-tone="info"/g)).toHaveLength(1);
+    expect(markup.indexOf('data-testid="account-roles"')).toBeLessThan(markup.indexOf('href="/workspace/email"'));
   });
-  test("Claude connections are for staff and Account requests for approvers; a student gets the help link, a parent neither", () => {
-    expect(view(["tutor"], "tutor")).toContain(">Claude connections<");
-    expect(view(["admin"], "admin", { approver: true })).toContain(">Account requests<");
-    const student = view(["student"], "student");
-    expect(student).not.toContain(">Claude connections<");
-    expect(student).not.toContain(">Account requests<");
-    expect(student).toMatch(/href="https:\/\/www\.centralreform\.org\/beit-mitzvah\/"[^>]*target="_blank"[^>]*>.*Need help\?/);
-    expect(view(["parent"], "parent")).not.toContain("Need help?");
-  });
-  test("only an admin account can open the sample-role preview, even if another role is current", () => {
-    expect(view(["admin", "tutor"], "tutor")).toContain('href="/preview"');
-    expect(view(["admin"], "admin")).toContain('href="/preview"');
-    expect(view(["tutor", "parent", "student"], "tutor")).not.toContain('href="/preview"');
+  test("Account carries no Program pages: no View as, settings, Claude connections or account requests, for any role", () => {
+    for (const roles of [["admin"], ["admin", "tutor"], ["tutor"], ["student"], ["parent"]] as Role[][]) {
+      const markup = view(roles, roles[0], { approver: true });
+      for (const href of ["/preview", "/workspace/settings", "/workspace/claude", "/workspace/accounts", "/workspace/more"]) expect(markup).not.toContain(`href="${href}`);
+      expect(markup).toContain('href="https://www.centralreform.org/beit-mitzvah/"');
+    }
   });
   test("an account with no role asks for one here; a role's account does not unless it has no saved layer", () => {
     expect(view([], null)).toContain("account-request");
@@ -199,26 +188,25 @@ const words = (markup: string) => markup.replace(/<svg[\s\S]*?<\/svg>/g, "").rep
 describe("wording", () => {
   test("the landing doors", () => {
     const out = "Save the readings you’re working on, mark verses, keep notes. Beit Mitzvah students and families find their assigned reading and tutor here too.";
-    expect(words(door("signed-out"))).toEqual(["Your readings", out, "Sign in", "How accounts work"]);
-    expect(words(door("loading"))).toEqual(["Your readings", out, "One moment while we check your access."]);
+    expect(words(door("signed-out"))).toEqual(["My Readings", out, "Sign in", "How accounts work"]);
+    expect(words(door("loading"))).toEqual(["My Readings", out, "One moment while we check your access."]);
     rememberRole("tutor");
-    expect(words(door(["tutor", "student"]))).toEqual(["My Students", "Open My Students"]);
-    expect(words(door(["tutor"], 3))).toEqual(["My Students", "Open My Students"]);
+    expect(words(door(["tutor", "student"]))).toEqual(["Students", "Open Students"]);
+    expect(words(door(["tutor"], 3))).toEqual(["Students", "Open Students"]);
     rememberRole("student");
-    expect(words(door(["student"], null, { name: "Noa", ceremony: "2027-05-01", done: 3, total: 12 }))).toEqual(["Your readings", "Noa · Beit Mitzvah, Sat, May 1, 2027 · 3 of 12 verses", "Practice", "Open My Readings"]);
-    expect(words(door(["parent"]))).toEqual(["Your readings", "Open My Readings"]);
+    expect(words(door(["student"], null, { name: "Noa", ceremony: "2027-05-01", done: 3, total: 12 }))).toEqual(["My Readings", "Noa · Beit Mitzvah, Sat, May 1, 2027 · 3 of 12 verses", "Practice", "Open My Readings"]);
+    expect(words(door(["parent"]))).toEqual(["My Readings", "Open My Readings"]);
     rememberRole("admin");
-    expect(words(door(["admin"]))).toEqual(["This week", "Needs you, ceremonies and rehearsals.", "See this week"]);
+    expect(words(door(["admin"]))).toEqual(["Needs you", "Ceremonies, rehearsals and what is left to set up.", "Open Needs you"]);
     rememberRole("student");
     const learn = renderToStaticMarkup(createElement(FrontDoor, { account: null, children: null }));
     expect(words(learn.slice(learn.indexOf('<h2 id="learn-title"')))).toEqual(["Learn to lein", "Hear the phrases, then lein a verse of this week's reading.", "Learn to lein", "Trope chart"]);
   });
   test("Account", () => {
     const markup = renderToStaticMarkup(createElement(AccountView, { summary: summary(["tutor"], { approver: true }), current: "tutor", signingOut: false, problem: "", onRole: () => undefined, onSignOut: () => undefined }));
-    expect(words(markup)).toEqual(["Account", "You’re signed in", "Display name", "Loading name…", "Email settings", "choose which portal emails you get",
-      "Claude connections", "see and end Claude’s access to the portal", "Account requests", "approve accounts for people who ask",
+    expect(words(markup)).toEqual(["Account", "You’re signed in", "Display name", "Loading name…",
       // Readings for everyone, decision 16 (plan D8): the one sentence under the N23 line.
-      "Readings you keep, with their marks and notes, can be seen by tutors and the rabbi.",
+      "Readings you keep, with their marks and notes, can be seen by tutors and the rabbi.", "Need help?",
       "Signing out removes your private reading and notes from this device’s screen. Use it on a shared phone or computer.", "Sign out"]);
   });
 });

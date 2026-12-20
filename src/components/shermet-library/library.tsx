@@ -167,7 +167,7 @@ export function ShermetLibraryPlayer({ item, sha256, compact }: { item: ShermetL
     {!speedSupported && <p>This browser cannot preserve pitch at different speeds. Playing at the original recorded tempo.</p>}
   </>;
   const errorMessage = error && <p role="alert">This recording couldn’t be loaded. Choose another recording or try again.</p>;
-  if (compact) return <section ref={compact.player} className={styles.compactPlayer} aria-label="Selected recording">
+  if (compact) return <section ref={compact.player} className={styles.compactPlayer} aria-label="Selected recording" data-recording-player="">
     <p className={styles.compactTitle}>{shermetLibraryTitle(item)}</p>
     <div className={styles.compactActions}>
       {playControl}

@@ -45,10 +45,9 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await Promise.all(contexts.map(context => context.close().catch(() => undefined))); await browser?.close().catch(() => undefined); await stop?.().catch(() => undefined); await fixture?.close().catch(() => undefined); restore?.(); }, 120_000);
 
-it("an admin opens Congregation settings from More, fixes a refused link, saves, and is told when someone else saved first", async () => {
+it("an admin opens Congregation settings from Program's Settings, fixes a refused link, saves, and is told when someone else saved first", async () => {
   const tab = await page("admin"); await navigate(tab, "/workspace/admin/students?tab=students");
-  await safe(() => tab.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name: "More", exact: true }).click());
-  await safe(() => main(tab).getByRole("link", { name: "Settings", exact: true }).click());
+  await safe(() => tab.getByRole("navigation", { name: "Program", exact: true }).getByRole("link", { name: "Settings", exact: true }).click());
   await ui(tab.getByRole("heading", { name: "Congregation settings", level: 1, exact: true })).toBeVisible();
   await ui(tab.getByLabel("Name on study guides", { exact: true })).toHaveValue("");
   await ui(main(tab).getByText("Left blank, guides use “the rabbi”.", { exact: false })).toBeVisible();
@@ -102,10 +101,7 @@ it("an admin opens Congregation settings from More, fixes a refused link, saves,
 it("guards workspace links and reload while keeping the current draft on cancel", async () => {
   const tab = await page("admin");
   await navigate(tab, "/workspace/admin/students?tab=students");
-  const more = tab.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name: "More", exact: true });
-  await safe(() => more.click());
-  await ui(main(tab).getByRole("heading", { name: "More", exact: true })).toBeVisible();
-  await safe(() => main(tab).getByRole("link", { name: "Settings", exact: true }).click());
+  await safe(() => tab.getByRole("navigation", { name: "Program", exact: true }).getByRole("link", { name: "Settings", exact: true }).click());
   const name = tab.getByLabel("Name on study guides", { exact: true });
   const digest = tab.getByRole("checkbox", { name: "Weekly updates for parents" });
   const dirty = tab.getByTestId("settings-dirty");
@@ -118,7 +114,7 @@ it("guards workspace links and reload while keeping the current draft on cancel"
   expect(await warns()).toBe(true);
   const keep = tab.getByRole("button", { name: "Keep editing" });
   const discard = tab.getByRole("button", { name: "Discard changes" });
-  const students = tab.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name: "Students", exact: true });
+  const students = tab.getByRole("navigation", { name: "Program", exact: true }).getByRole("link", { name: "Students", exact: true });
   await safe(() => students.click());
   await ui(keep, "workspace link opens the guard").toBeFocused();
   await safe(() => keep.click());
@@ -132,9 +128,9 @@ it("guards workspace links and reload while keeping the current draft on cancel"
 
 it("Back keeps the draft on cancel and discards it before returning to the previous page", async () => {
   const tab = await page("admin");
-  await navigate(tab, "/workspace/more");
+  await navigate(tab, "/workspace/admin");
   const origin = new URL(tab.url()).pathname;
-  await safe(() => main(tab).getByRole("link", { name: "Settings", exact: true }).click());
+  await safe(() => tab.getByRole("navigation", { name: "Program", exact: true }).getByRole("link", { name: "Settings", exact: true }).click());
   const name = tab.getByLabel("Name on study guides", { exact: true });
   await safe(() => name.click());
   const savedName = await name.inputValue();

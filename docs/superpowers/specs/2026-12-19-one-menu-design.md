@@ -67,6 +67,19 @@ The Learn pages and their components. The reading page's tabs and body (step 1).
 
 Update the specs that assert the site bar, the tab bar, the staff strip, More and Account. New assertions use roles and test ids: the same places render for a signed-out visitor, a student, a parent, a tutor and an admin, with Program only for tutor and admin; each place is marked current on its pages; below 1000px every place has a visible label; nothing overlaps the reader's dock at 390 and 820 wide; old addresses still open.
 
+## Decided here (build, 2026-12-19)
+
+- Addresses: Needs you is `/workspace/admin`, the admin's Students `/workspace/admin/students` (its old `?tab=students` form still opens Students), the tutor's Students `/workspace/tutor` (it was a redirect to /mine). `/admin` opens Needs you; `/workspace/more` opens Settings for an admin and My Readings for anyone else.
+- The tutor's Program row is Students, Link requests (approvers only; the label matches its page) and Claude connections, since Account no longer holds them.
+- The admin's Students page also holds Find a learner, and the admin's own students when the admin is also a tutor (moved from the shelf with the tutor's).
+- Account lists the roles, each linking to its home (the tutor's to Program's Students, the admin's to Needs you), only when there are two or more (the 2026-11-16 walkthrough rule stands). Need help? shows for anyone with a role.
+- /recordings marks Readings current; Email settings counts as Program only for an admin.
+- The front door's lake pill is "This week’s portion", then "Chant this week’s reading". A tutor's door is "Students" and opens Program's Students; an admin's is "Needs you".
+- Sign-in heading "Sign in to keep your readings"; the two lines are "Signing in keeps the readings you save in My Readings, with your marks and notes." and "Invited to a Beit Mitzvah? Sign in with the account on your invitation."
+- The View as preview's sample bodies keep their old words (step 3); only its menu is the live one.
+- While a recording is open in the recordings library, the bottom bar steps aside (as it does for assigned practice), so the player and its controls keep the screen; the players sit above the bar otherwise.
+- A tutor hint (`crc-torah:tutor/v1`, "1" or absent) joins the signed-in and admin hints so the menu shows Program before the session answers; signing out clears it.
+
 ## Open items that wait on Daniel
 
 None.
