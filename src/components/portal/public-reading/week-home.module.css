@@ -193,3 +193,56 @@
 .menuActions[data-first] { padding-top: 0; border-top: 0; }
 .menuLink { display: flex; align-items: center; min-height: 52px; padding: 0 0.75rem; border-radius: 14px; color: var(--color-ink); font-weight: 600; text-decoration: none; }
 .menuLink:hover { background: var(--color-hover); }
+
+/* The one-line header on a phone (2026-12-20 B): past the tabs, portion · tab · aliyah, fixed at the top; a tap goes back to the top. No motion. */
+.line { position: fixed; inset: 0 0 auto 0; z-index: 25; display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; margin: 0; padding: max(0.5rem, env(safe-area-inset-top)) 1rem 0.5rem; border: 0; border-radius: 0; background: var(--lake); color: #fff; font: inherit; font-size: var(--text-callout); font-weight: var(--weight-semibold); text-align: start; cursor: pointer; }
+.lineText { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lineIcon { flex: none; }
+.line:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+@media (min-width: 700px) { .line { display: none; } }
+
+/* Overview's shape (2026-12-20 B): the hook as a lede, the summary with room between paragraphs, the threads in their own tinted block. */
+.overviewMain, .overviewAliyot, .overviewMore { min-width: 0; }
+.ledeBlock { max-inline-size: 40rem; margin-block-end: 0.75rem; }
+.ledeBlock > .label { margin: 0 0 0.375rem; }
+.lede { margin: 0; color: var(--color-ink); font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem); font-weight: var(--weight-semibold); line-height: 1.4; letter-spacing: -0.01em; text-wrap: pretty; }
+.prose p + p { margin-block-start: 0.5rem; }
+.threads { margin-block: 1.25rem 0.5rem; padding: 1rem 1.125rem 0.25rem; border-radius: var(--radius-object); background: var(--lake-tint); }
+.threadsHeading { margin: 0 0 0.5rem; font-size: var(--text-heading); font-weight: var(--weight-strong); line-height: 1.3; }
+/* From 1000px the aliyot are a right-hand column that stays in view while the summary scrolls. */
+@media (min-width: 1000px) {
+  .overview[data-has-aliyot] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); grid-template-areas: "main aliyot" "more aliyot"; column-gap: 2.5rem; align-items: start; }
+  .overview[data-has-aliyot] > .overviewMain { grid-area: main; }
+  .overview[data-has-aliyot] > .overviewMore { grid-area: more; }
+  .overview[data-has-aliyot] > .overviewAliyot { grid-area: aliyot; position: sticky; top: 1rem; max-height: calc(100svh - 2rem); overflow: hidden auto; overscroll-behavior: contain; padding: 0.25rem; }
+  .overview[data-has-aliyot] > .overviewAliyot > .sectionHeading { margin-top: 0; }
+  .overview[data-has-aliyot] .aliyah { min-height: 0; }
+  /* Sources keep one centered column of comfortable measure rather than leave the right third empty. */
+  [data-reading-panel="sources"] > .sourcePaths, [data-reading-panel="sources"] > .sources { max-inline-size: 48rem; margin-inline: auto; }
+}
+
+/* Read, chosen: one row of controls, the aliyah stepper and Options; Options opens a sheet. */
+.controlRow { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.controlRow > .moreButton:only-child { margin-inline-start: -0.875rem; }
+.options { display: grid; gap: 0.75rem; min-width: 0; }
+.optionsCommentaries, .optionsRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.optionsPrint { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.options .sizes button, .options .menuActions button { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 52px; padding: 0 0.75rem; border: 0; border-radius: 14px; background: transparent; color: var(--color-ink); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.options .sizes button { flex-direction: column; justify-content: flex-end; gap: 0.25rem; min-height: 72px; padding: 0.375rem 0.25rem; font-size: var(--text-caption); text-align: center; }
+.options .sizes button:hover, .options .menuActions button:hover { background: var(--color-hover); }
+.options .sizes button[aria-pressed="true"], .options .menuActions button[aria-pressed="true"] { background: var(--lake-tint); }
+.options [data-size] :global(.toolbar-menu-sample) { font-family: "CRC Taamey Frank", "Taamey Frank CLM", "CRC Noto Hebrew Fallback", serif; line-height: 1; }
+.options [data-size="small"] :global(.toolbar-menu-sample) { font-size: 1.25rem; }
+.options [data-size="standard"] :global(.toolbar-menu-sample) { font-size: 1.5rem; }
+.options [data-size="large"] :global(.toolbar-menu-sample) { font-size: 1.875rem; }
+.options [data-size="huge"] :global(.toolbar-menu-sample) { font-size: 2.25rem; }
+.options .menuLabel { margin: 0; }
+/* On a phone the orientation line and the passage's head sit close, so the first Hebrew line starts high (spec: above y 420 at 390 by 844). */
+@media (max-width: 640px) {
+  .tabs { margin-block-end: 0.5rem; }
+  .tabHelp { margin: 0 0 0.5rem; line-height: 1.35; }
+  .chosenHead { margin-bottom: 0.5rem; }
+  .controlRow { margin-block: -0.125rem; }
+}
+@media (min-width: 1000px) { .overview[data-has-aliyot] .aliyah .chevron { display: none; } .overview[data-has-aliyot] .aliyah { padding-inline-end: 0.625rem; } }
+@media (min-width: 700px) { .controlRow { justify-content: flex-start; } }

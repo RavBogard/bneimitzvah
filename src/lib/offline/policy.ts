@@ -10,8 +10,6 @@ import { SHERMET_SERVICE_ITEMS } from "../reference-audio/shermet-library";
  * (static pages and their build files), the three public reading routes, the public manifest, and
  * PocketTorah's content-addressed short clips. No private API, no recording, no generated chant.
  */
-/** Where the torah origin's root sends everyone (Daniel 2026-11-25): this week's reading in Study. canonical.ts adds its fixed fragment. */
-export const STUDY_LANDING = "/read?lens=study";
 /** The intended main address (§3.1). */
 export const TORAH_ORIGIN = "https://torah.centralreform.org";
 /** The live address (Daniel's decision 14, 1.9 N24, 2026-10-24: "Work on both"). */
@@ -55,9 +53,10 @@ export const MANIFEST_PATH = "/api/public/manifest";
 export const SEAM_KEY = "crc.offline.force-installed";
 export const HINT_DISMISSED_KEY = "crc.offline.install-dismissed";
 
-/** Static pages the worker keeps as the app shell; a navigation that fails offline falls back to one of them.
- * The Learn to lein lesson pages join them (shell.ts adds one per lesson). */
-export const SHELL_BASE_PAGES: readonly string[] = Object.freeze(["/read", "/offline", "/recordings", "/learn", "/learn/chant", "/learn/about", "/learn/review",
+/** Pages the worker keeps as the app shell; a navigation that fails offline falls back to one of them. The home at / (2026-12-20: one home
+ * on every address, and offline the worker serves it there) is kept as a signed-out visitor sees it. The Learn to chant lesson pages join
+ * them (shell.ts adds one per lesson). */
+export const SHELL_BASE_PAGES: readonly string[] = Object.freeze(["/", "/read", "/offline", "/recordings", "/learn", "/learn/chant", "/learn/about", "/learn/review",
   // 2.0 SC6 (A4 10): the service course's home, About, Review and Quick ten; shell.ts adds one page per open lesson.
   "/learn/service", "/learn/service/about", "/learn/service/review", "/learn/service/practice/quick-ten"]);
 /** App code: cache-first into the shell cache. */
@@ -232,8 +231,6 @@ export function workerPolicy(input: { build: string; enabled: boolean; shellPage
     shermetAudioPath: "^/api/shermet-audio$", shermetDataPath: "^/api/shermet-audio/(?:catalog|timing)$",
     shermetLibraryIds: Object.values(SHERMET_SERVICE_ITEMS),
     shermetLibraryLessons: Object.keys(SHERMET_SERVICE_ITEMS),
-    // Offline, a navigation to the torah origin's root opens Study, as the server's redirect does online (canonical.ts STUDY_LANDING).
-    studyRootOrigins: Object.freeze([TORAH_ORIGIN]), studyLanding: STUDY_LANDING,
   });
 }
 export type WorkerPolicy = ReturnType<typeof workerPolicy>;

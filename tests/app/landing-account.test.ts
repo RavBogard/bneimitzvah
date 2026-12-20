@@ -73,17 +73,22 @@ describe("the signed-in door", () => {
     expect(signedInDoor("tutor", { count: 0 }).line).toBeNull();
     expect(signedInDoor("parent", { count: null }).line).toBeNull();
   });
-  test("it leads the home, under the hero, once a reading is kept or pinned, and otherwise sits beside Learn", () => {
-    const place = (account: Parameters<typeof FrontDoor>[0]["account"]) => /data-door-place="(\w+)"/.exec(renderToStaticMarkup(createElement(FrontDoor, { account, children: null })))![1];
-    expect(place({ kind: "account", saved: true, roles: ["tutor"], count: 3, pinned: null })).toBe("hero");
-    expect(place({ kind: "account", saved: true, roles: ["tutor"], count: 0, pinned: null })).toBe("doors");
-    expect(place({ kind: "sign-in" })).toBe("doors");
+  test("a role's own card leads the home inside the band, above this Shabbat; a member with kept readings gets My Readings there and keeps the task below", () => {
     const markup = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: ["tutor"], count: 3, pinned: null }, children: null }));
-    expect(markup.indexOf('id="this-week-title"')).toBeLessThan(markup.indexOf('data-door="beit-mitzvah"'));
-    expect(markup.indexOf('data-door="beit-mitzvah"')).toBeLessThan(markup.indexOf('data-door="learn"'));
+    expect(/data-door-place="(\w+)"/.exec(markup)![1]).toBe("first");
+    expect(markup.indexOf('data-testid="home-yours"')).toBeLessThan(markup.indexOf('id="this-week-title"'));
+    expect(markup.match(/data-door="beit-mitzvah"/g)).toHaveLength(1);
+    expect(/data-door-place="(\w+)"/.exec(renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "sign-in" }, children: null })))![1]).toBe("mine");
+    const member = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: [], count: 2, pinned: null }, children: createElement("p", null, "Synthetic task") }));
+    expect(member).toContain('data-yours-role="member"');
+    expect(member).toContain("2 readings kept");
+    expect(member).toContain('data-door-state="task"');
+    expect(member.match(/id="beit-mitzvah-title"/g)).toHaveLength(1);
+    const none = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: [], count: 0, pinned: null }, children: null }));
+    expect(none).not.toContain('data-testid="home-yours"');
   });
-  // Student gaps A4 (2026-11-16): a signed-in student with an assigned reading sees it first, with its next step as the page's one lake pill, then this Shabbat.
-  test("a student's own reading comes first, above this Shabbat, with the next step; a student with none, and every other role, keep the page as it was", () => {
+  // Student gaps A4 (2026-11-16): a signed-in student with an assigned reading sees it first, with its next step, then this Shabbat.
+  test("a student's own reading comes first, above this Shabbat, with the next step; a student with none, and every other role, get no next step", () => {
     rememberRole("student");
     const pinned = { name: "Noa", ceremony: "2027-05-01", done: 0, total: 4 };
     const markup = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: ["student"], count: 0, pinned }, children: null }));
@@ -91,27 +96,25 @@ describe("the signed-in door", () => {
     expect(markup.indexOf('data-door="beit-mitzvah"')).toBeLessThan(markup.indexOf('id="this-week-title"'));
     expect(markup.match(/data-door="beit-mitzvah"/g)).toHaveLength(1);
     expect(markup).toMatch(/class="button-start[^"]*"[^>]*data-testid="door-next"[^>]*href="\/mine\/reading#up-close"/);
-    expect(markup.match(/button-start/g)).toHaveLength(1);
-    expect(markup).toMatch(/data-testid="door-portion" href="\/read"/);
+    expect(markup).toContain('data-testid="yours-progress"');
     const done = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: ["student"], count: 0, pinned: { ...pinned, done: 4 } }, children: null }));
     expect(done).toMatch(/data-testid="door-next"[^>]*data-step="run-through"[^>]*href="\/learn\/run-through"/);
     for (const account of [{ kind: "account", saved: true, roles: ["student"], count: 0, pinned: null }, { kind: "account", saved: true, roles: ["tutor"], count: 3, pinned: null }] as const) {
       const other = renderToStaticMarkup(createElement(FrontDoor, { account, children: null }));
       expect(other).not.toContain("door-next");
-      expect(other.indexOf('id="this-week-title"')).toBeLessThan(other.indexOf('data-door="beit-mitzvah"'));
+      expect(other.indexOf('data-door="beit-mitzvah"')).toBeLessThan(other.indexOf('id="this-week-title"'));
     }
     rememberRole("tutor");
     const tutorStudent = renderToStaticMarkup(createElement(FrontDoor, { account: { kind: "account", saved: true, roles: ["tutor", "student"], count: 0, pinned }, children: null }));
     expect(tutorStudent).not.toContain("door-next");
     rememberRole("student");
   });
-  test("it replaces the Beit Mitzvah door, leads with the role's home, and is not a second lake pill", () => {
+  test("it replaces the Beit Mitzvah door and leads with the role's home", () => {
     rememberRole("student");
     const student = door(["student"]);
     expect(student).toContain(">My Readings</h2>");
     expect(student).toMatch(/href="\/mine"[^>]*>Open My Readings<\/a>/);
     expect(student).not.toContain(">Beit Mitzvah</h2>");
-    expect(student).not.toContain("button-start");
     // No remembered role among these: the highest leads.
     const both = door(["parent", "admin"]);
     expect(both).toContain(">Needs you</h2>");
@@ -120,7 +123,6 @@ describe("the signed-in door", () => {
     // The role last in leads: a parent who is also an admin, last in as a parent, gets the readings door.
     rememberRole("parent");
     expect(door(["parent", "admin"])).toContain(">My Readings</h2>");
-    expect(door(["parent", "admin"])).not.toContain("<p class=\"_doorLine");
     rememberRole("student");
   });
   test("an account with no role keeps the request and Sign out in the door", () => {
@@ -132,11 +134,10 @@ describe("the signed-in door", () => {
 });
 
 describe("the signed-out door and the page's one lake pill", () => {
-  test("Sign in goes to /sign-in, How accounts work to About, Ask for an account is gone, and the form is not here", () => {
+  test("Sign in goes to /sign-in, Ask for an account is gone, and the form is not here", () => {
     const out = door("signed-out");
     expect(out).toContain(">My Readings</h2>");
     expect(out).toMatch(/href="\/sign-in"[^>]*>Sign in<\/a>/);
-    expect(out).toContain('href="/about#accounts">How accounts work</a>');
     expect(out).not.toContain("Ask for an account");
     for (const form of ["<form", "Continue with Google", "name=\"email\"", "Synthetic task"]) expect(out).not.toContain(form);
   });
@@ -145,13 +146,13 @@ describe("the signed-out door and the page's one lake pill", () => {
     expect(wait).toContain('data-door-state="loading"');
     expect(wait).toContain('aria-busy="true"');
   });
-  test("Lein is the only lake pill on the page; the Learn door's Start is the white secondary pill", () => {
-    for (const account of [null, { kind: "sign-in" } as const, { kind: "account", saved: true, roles: ["tutor"], count: null, pinned: null } as const]) {
+  test("signed out, Chant your first verse is the page's one lake pill; Sign in is the white secondary pill", () => {
+    for (const account of [null, { kind: "sign-in" } as const]) {
       const markup = renderToStaticMarkup(createElement(FrontDoor, { account, children: null }));
       expect(markup.match(/button-start/g)).toHaveLength(1);
-      expect(markup).toMatch(/<a class="button-start" data-testid="door-portion" href="\/read">/);
-      expect(markup).toMatch(/class="button-hero-secondary[^"]*"[^>]*href="\/learn"[^>]*>Learn to lein<\/a>/);
+      expect(markup).toMatch(/<a class="button-start[^"]*" href="\/learn\/chant\?lesson=torah-sof-pasuk" data-testid="learn-first-verse">/);
     }
+    expect(door("signed-out")).toMatch(/class="button-hero-secondary[^"]*" href="\/sign-in"/);
   });
 });
 
@@ -170,12 +171,15 @@ describe("Account is a list: who is signed in, Roles with the current one marked
     expect(markup.match(/data-tone="info"/g)).toHaveLength(1);
     expect(markup.indexOf('data-testid="account-roles"')).toBeLessThan(markup.indexOf('href="/workspace/email"'));
   });
-  test("Account carries no Program pages: no View as, settings, Claude connections or account requests, for any role", () => {
+  test("Account carries no Program pages: no View as, settings or account requests, for any role; Claude connections only for a tutor who is not the admin", () => {
     for (const roles of [["admin"], ["admin", "tutor"], ["tutor"], ["student"], ["parent"]] as Role[][]) {
       const markup = view(roles, roles[0], { approver: true });
-      for (const href of ["/preview", "/workspace/settings", "/workspace/claude", "/workspace/accounts", "/workspace/more"]) expect(markup).not.toContain(`href="${href}`);
+      for (const href of ["/preview", "/workspace/settings", "/workspace/accounts", "/workspace/more"]) expect(markup).not.toContain(`href="${href}`);
       expect(markup).toContain('href="https://www.centralreform.org/beit-mitzvah/"');
+      // A tutor's Claude connections is a personal setting (2026-12-20 review, item 11); the admin's stays under Program's Settings.
+      expect(markup.includes('href="/workspace/claude"'), roles.join("+")).toBe(roles.length === 1 && roles[0] === "tutor");
     }
+    expect(view(["tutor"], "tutor", {}, false)).toContain('href="/workspace/claude"');
   });
   test("an account with no role asks for one here; a role's account does not unless it has no saved layer", () => {
     expect(view([], null)).toContain("account-request");
@@ -187,25 +191,27 @@ describe("Account is a list: who is signed in, Roles with the current one marked
 const words = (markup: string) => markup.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "|").split("|").map(part => part.replace(/&#x27;/g, "'").trim()).filter(Boolean);
 describe("wording", () => {
   test("the landing doors", () => {
-    const out = "Save the readings you’re working on, mark verses, keep notes. Beit Mitzvah students and families find their assigned reading and tutor here too.";
-    expect(words(door("signed-out"))).toEqual(["My Readings", out, "Sign in", "How accounts work"]);
+    const out = "Sign in to save readings and keep your marks. Beit Mitzvah students and families find their assigned reading here.";
+    expect(words(door("signed-out"))).toEqual(["My Readings", out, "Sign in"]);
     expect(words(door("loading"))).toEqual(["My Readings", out, "One moment while we check your access."]);
     rememberRole("tutor");
     expect(words(door(["tutor", "student"]))).toEqual(["Students", "Open Students"]);
     expect(words(door(["tutor"], 3))).toEqual(["Students", "Open Students"]);
     rememberRole("student");
-    expect(words(door(["student"], null, { name: "Noa", ceremony: "2027-05-01", done: 3, total: 12 }))).toEqual(["My Readings", "Noa · Beit Mitzvah, Sat, May 1, 2027 · 3 of 12 verses", "Practice", "Open My Readings"]);
+    expect(words(door(["student"], null, { name: "Noa", ceremony: "2027-05-01", done: 3, total: 12 }))).toEqual(["Your reading", "Noa", "Beit Mitzvah, Sat, May 1, 2027", "Practice", "Open My Readings", "3 of 12 verses"]);
     expect(words(door(["parent"]))).toEqual(["My Readings", "Open My Readings"]);
     rememberRole("admin");
     expect(words(door(["admin"]))).toEqual(["Needs you", "Ceremonies, rehearsals and what is left to set up.", "Open Needs you"]);
     rememberRole("student");
     const learn = renderToStaticMarkup(createElement(FrontDoor, { account: null, children: null }));
-    expect(words(learn.slice(learn.indexOf('<h2 id="learn-title"')))).toEqual(["Learn to lein", "Hear the phrases, then lein a verse of this week's reading.", "Learn to lein", "Trope chart"]);
+    const learnCard = learn.slice(learn.indexOf('<h2 id="learn-title"'), learn.indexOf("</section>", learn.indexOf('<h2 id="learn-title"')));
+    expect(words(learnCard.replace(/<p[^>]*data-testid="home-verse"[\s\S]*?<\/p>/, ""))).toEqual(["Learn to chant", "Start with one real verse. Hear each phrase, sing it back, put it together.", "Chant your first verse", "The course", "Learn the service", "Trope chart", "Recordings"]);
   });
   test("Account", () => {
     const markup = renderToStaticMarkup(createElement(AccountView, { summary: summary(["tutor"], { approver: true }), current: "tutor", signingOut: false, problem: "", onRole: () => undefined, onSignOut: () => undefined }));
     expect(words(markup)).toEqual(["Account", "You’re signed in", "Display name", "Loading name…",
       // Readings for everyone, decision 16 (plan D8): the one sentence under the N23 line.
+      "Claude connections", "the Claude apps connected as you",
       "Readings you keep, with their marks and notes, can be seen by tutors and the rabbi.", "Need help?",
       "Signing out removes your private reading and notes from this device’s screen. Use it on a shared phone or computer.", "Sign out"]);
   });

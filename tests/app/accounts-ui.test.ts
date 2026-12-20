@@ -37,7 +37,7 @@ describe("asking to be linked, on screen", () => {
   });
   it("the staff accounts page names the same things an account keeps", () => {
     const source = readFileSync("src/components/portal/workspace/accounts/workspace.tsx", "utf8");
-    expect(source).toContain('An account keeps a person’s saved readings, place in Learn to lein, preferred commentaries and settings. Everything else on <bdi dir="auto">{productName}</bdi> is open without one.');
+    expect(source).toContain('An account keeps a person’s saved readings, place in Learn to chant, preferred commentaries and settings. Everything else on <bdi dir="auto">{productName}</bdi> is open without one.');
     expect(source).not.toMatch(/translation and notes/);
   });
   it("reads the server's answers strictly", () => {

@@ -99,8 +99,10 @@ export function SiteBarView({ mode = "site", signedIn = false, program = null, b
   });
   const places = mode === "site" ? placesFor({ signedIn, program, pathname, search }) : [];
   const place = (item: PlaceItem, where: "top" | "bottom") => {
-    const inner = <>{where === "bottom" && PLACE_ICONS[item.key]}<span className="site-place-label">{item.label}</span></>;
-    const common = { className: "site-place", "aria-current": item.current ? "page" as const : undefined };
+    // The bottom bar's short label (Mine) keeps the place's full name for assistive technology.
+    const short = where === "bottom" && item.short ? item.short : null;
+    const inner = <>{where === "bottom" && PLACE_ICONS[item.key]}<span className="site-place-label" aria-hidden={short ? true : undefined}>{short ?? item.label}</span></>;
+    const common = { className: "site-place", "aria-current": item.current ? "page" as const : undefined, ...short ? { "aria-label": item.label } : {} };
     return <li key={item.key} className="site-place-item" data-place={item.key}>
       {item.key === "sign-in" && !previewLinks ? <ReturnSignInLink {...common} back={back}>{inner}</ReturnSignInLink> : <a {...common} {...destination(item.href)}>{inner}</a>}
     </li>;
@@ -135,7 +137,7 @@ export function useKeyboardOpen(): boolean {
 }
 
 /** A page with the reader's docked tools (the passage toolbar), which the bottom bar makes room for. */
-const dockShown = () => document.querySelector(".reading-passage-layout > .reading-toolbar:not([data-hidden])") !== null;
+const dockShown = () => document.querySelector(".reading-passage-layout > .reading-toolbar:not([data-hidden]), [data-testid='reading-tabs']") !== null;
 
 /**
  * The bottom bar below 1000px. It measures itself: `--site-places-h` is the room the page keeps at its foot, and `--shell-bar-h` is where the

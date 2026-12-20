@@ -12,6 +12,7 @@ import { reconcileSelectedStudent, selectAuthorizedStudent, sortStudentsByCeremo
 import { HonorsCardLine, HonorsEntry, HonorsNote } from "./honors/sheet";
 import { DocumentTitle } from "./document-title";
 import { UNLINKED_LINE } from "./today/model";
+import { partFromLocation } from "./student-hub";
 
 /**
  * A student's reading page: /mine/reading (mode student, the signed-in student's own), /mine/child/<id> (mode parent) and /workspace/tutor/<id> (mode tutor).
@@ -23,7 +24,26 @@ export function StudentWorkspace({ mode, studentId }: { mode: "student" | "paren
   if (mode === "student" && !summary.roles.includes("student") && summary.roles.includes("admin")) return <RedirectTo href={rolePaths.admin} />;
   // An admin who is not a tutor opening a student's tutor address lands on the admin's own page for that student (re-walk 2026-10-28); routing only, the admin page keeps its own checks.
   if (mode === "tutor" && studentId && !summary.roles.includes("tutor") && summary.roles.includes("admin")) return <RedirectTo href={`/workspace/admin/students/${encodeURIComponent(studentId)}/reading`} />;
+  if (mode === "student" && summary.roles.includes("student")) return <OwnReading />;
   return <RequireRole role={mode}><StudentSelection key={studentId ?? ""} mode={mode} routeStudentId={studentId} /></RequireRole>;
+}
+
+/**
+ * The student's own reading (2026-12-20 review, item 8): the student's home is the pinned card on /mine, which opens each part directly, so
+ * /mine/reading with no part to open goes on to /mine by a client navigation. Any address that names a part, an old `?tab=` or an anchor the hub
+ * reads (#up-close…, #practice, #service-parts…) stays and opens that part. Routing only: nothing is read here.
+ */
+function OwnReading() {
+  const [home, setHome] = useState(false);
+  useEffect(() => {
+    // Passive, so the router has already written the address of a client navigation into the window.
+    const check = () => { if (!partFromLocation(window.location.search, window.location.hash).part) setHome(true); };
+    check();
+    window.addEventListener("popstate", check);
+    return () => window.removeEventListener("popstate", check);
+  }, []);
+  if (home) return <RedirectTo href="/mine" />;
+  return <RequireRole role="student"><StudentSelection mode="student" /></RequireRole>;
 }
 
 /** A student as a card: name first, then the date and how far away it is. */
@@ -142,7 +162,7 @@ export function PracticeWorkspace({ studentId }: { studentId: string }) {
   return <RequireRole role="parent"><section className="role-workspace">
     <StudentSelection mode="parent" switching />
     <nav className="reading-foot" aria-label="Practice activities">
-      <WorkspaceLink href={childLearnHref("/learn")}>Learn to lein</WorkspaceLink>
+      <WorkspaceLink href={childLearnHref("/learn")}>Learn to chant</WorkspaceLink>
       <WorkspaceLink href={childLearnHref("/learn/run-through")}>Run-through</WorkspaceLink>
       <WorkspaceLink href={childLearnHref("/learn/review")}>Review</WorkspaceLink>
       <WorkspaceLink href={childLearnHref("/learn/service")}>Learn the service</WorkspaceLink>

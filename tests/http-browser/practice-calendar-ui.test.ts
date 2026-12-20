@@ -115,17 +115,19 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await Promise.all(contexts.map(context => context.close().catch(() => undefined))); await browser?.close().catch(() => undefined); await stop?.().catch(() => undefined); await fixture?.close().catch(() => undefined); restore?.(); await isolation?.cleanup(); }, 120_000);
 
-it("shows the student's week on the pinned card, reports explicit inline verse visits on the server's day, and retains dates through unchanged quiet checks", async () => {
+it("shows the student's week in Lessons, reports explicit inline verse visits on the server's day, and retains dates through unchanged quiet checks", async () => {
   for (const mobile of [false, true]) {
     const tab = await page("student", mobile), seen = traffic(tab);
-    // Readings for everyone E1, E2: the week's dots and the month are on the pinned card on /mine; the reading page keeps only the visits.
+    // The 2026-12-20 review (items 8, 9): the week's dots and the month are in the Lessons part, opened from the pinned card on /mine; the pinned card
+    // has none of them. The reading keeps only the visits.
     const day = await serverDay(tab, () => safe(() => tab.goto("/mine", { waitUntil: "domcontentloaded" })));
+    await ui(tab.getByTestId("pinned-reading")).toBeVisible(); expect(await tab.getByTestId("pinned-reading").locator(".practice-week").count()).toBe(0);
+    await safe(() => openPart(tab, "lessons"));
     await ui(week(tab).getByRole("listitem")).toHaveCount(7);
-    // Loading the shelf and its calendar is not practice.
+    // Loading the shelf, the Lessons part and its calendar is not practice.
     expect(seen.posts).toHaveLength(0);
     const before = await rows();
-    await safe(() => tab.getByTestId("pinned-reading").getByTestId("pinned-open").click());
-    await ui(tab.getByTestId("student-hub")).toBeVisible(); await safe(() => openPart(tab, "reading"));
+    await safe(() => openPart(tab, "reading"));
     await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
     // Loading the reading page and its text is not practice either; there is no Start reading button, a verse opens on a word.
     expect(seen.posts).toHaveLength(0); expect(await tab.getByRole("button", { name: "Start reading", exact: true }).count()).toBe(0);
@@ -140,8 +142,8 @@ it("shows the student's week on the pinned card, reports explicit inline verse v
     expect(seen.posts).toHaveLength(2);
     await ui.poll(() => seen.acks).toEqual([200, 200]);
     await ui.poll(async () => (await rows()).events - before.events).toBe(2); const after = await rows(); expect(after.days).toBe(1); expect(after.events - before.events).toBe(2);
-    // Back on the shelf the card's day has filled.
-    await safe(() => tab.goto("/mine", { waitUntil: "domcontentloaded" }));
+    // Back in Lessons the day has filled.
+    await safe(() => tab.goto("/mine/reading?part=lessons", { waitUntil: "domcontentloaded" }));
     await ui(week(tab).getByRole("listitem")).toHaveCount(7); await todayMarked(tab, true);
     await ui(week(tab).locator(".practice-day-today .sr-only")).toContainText("today: practiced");
     // Same-authority quiet verification retains the calendar and sends no visit.
@@ -166,7 +168,7 @@ it("shows the student's week on the pinned card, reports explicit inline verse v
     await safe(() => summary.focus()); await safe(() => tab.keyboard.press("Enter"));
     const grid = tab.locator("table.practice-grid"); await ui(grid).toBeVisible();
     await ui(grid.locator("td.practice-cell-today")).toHaveClass(/practice-cell-done/);
-    // The card's months run to the ceremony month, so Next month is still there from this month.
+    // The student's months run to the ceremony month, so Next month is still there from this month.
     await ui(tab.getByRole("button", { name: "Next month", exact: true })).toBeEnabled();
     await safe(() => tab.getByRole("button", { name: "Previous month", exact: true }).focus()); await safe(() => tab.keyboard.press("Enter"));
     await ui(grid.locator("td.practice-cell-today")).toHaveCount(0);

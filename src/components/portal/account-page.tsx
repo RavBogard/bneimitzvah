@@ -41,13 +41,13 @@ type State = Readonly<{ kind: "loading" } | { kind: "signed-out" } | { kind: "re
 
 /**
  * The signed-in Account, as a list of personal things only (2026-12-19, one menu): the name, the roles (each opening its own place), email
- * preferences while the congregation sends portal email, help, Sign out. Congregation settings, Claude connections, View as and link requests
- * are Program's.
+ * preferences while the congregation sends portal email, a tutor's Claude connections, help, Sign out. Congregation settings, the admin's Claude
+ * connections, View as and link requests are Program's.
  */
 export function AccountView({ summary, current, signingOut, problem, onRole, onSignOut, emailOffered = null }: { summary: SessionSummary; current: Role | null; signingOut: boolean; problem: string; onRole: (role: Role) => void; onSignOut: () => void;
   /** Whether the congregation offers this account any portal email; null until known. Email settings shows only once one is (while notifications are parked, neither the link nor an empty page). */
   emailOffered?: boolean | null }) {
-  const { roles } = summary, student = roles.includes("student");
+  const { roles } = summary, student = roles.includes("student"), tutorOnly = programRole(roles) === "tutor";
   return <>
     <PageHeader title="Account" description="You’re signed in" />
     <AccountDisplayName key={summary.sessionBinding} sessionBinding={summary.sessionBinding} />
@@ -56,9 +56,11 @@ export function AccountView({ summary, current, signingOut, problem, onRole, onS
       <h2 id="account-roles">Roles</h2>
       <List label="Roles" testId="account-roles">{roles.map(role => <ListRow key={role} title={roleNames[role]} meta={roleTasks[role]} href={roleWorkPaths[role]} onNavigate={() => onRole(role)} trailing={role === current ? <Chip tone="info">Current</Chip> : undefined} />)}</List>
     </section>}
-    {emailOffered === true && <section className="account-section">
+    {/* A tutor's Claude connections is a personal setting (2026-12-20 review, item 11); the admin's is under Program's Settings. */}
+    {(emailOffered === true || tutorOnly) && <section className="account-section">
       <List label="Your account">
-        <ListRow title="Email settings" meta="choose which portal emails you get" href="/workspace/email" />
+        {emailOffered === true && <ListRow title="Email settings" meta="choose which portal emails you get" href="/workspace/email" />}
+        {tutorOnly && <ListRow title="Claude connections" meta="the Claude apps connected as you" href="/workspace/claude" />}
       </List>
     </section>}
     <InstallHint place="account" />

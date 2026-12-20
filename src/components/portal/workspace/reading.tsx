@@ -64,7 +64,8 @@ import hubStyles from "./student-hub.module.css";
 import { AssignedReadingTabs, type PublicPassage } from "./assigned-tabs";
 import { HonorsSheet } from "./honors/sheet";
 import { bookletHref } from "../print/booklet-href";
-import { NEXT_STEP, parashahName } from "./today/model";
+import { calendarMarks, NEXT_STEP, parashahName, PRACTICE_DAYS_CAPTION } from "./today/model";
+import { dayOrdinal } from "./practice-calendar/api";
 import { setupDetailsHref } from "./staff/student-setup-address";
 
 const dayMs = 86_400_000;
@@ -548,7 +549,8 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
   // The Lessons part (signed-in homes): the notes first, so a tutor's or an admin's "Add lesson note" is the first control, then the lesson card and the
   // practice record; a student's own practice days follow the notes. Every part is one already mounted, so nothing here asks for anything new.
   const lessonsPart = tabPanel("lessons", staff ? <>{lessonLog}{card}{student && authorizedReading && <TutorPracticeDays />}{student && authorizedReading && <StaffPracticeDays calendar={calendar} firstName={student.firstName} />}</>
-    : mode === "student" ? <>{lessonLog}{student && authorizedReading && <PracticeDays calendar={calendar} />}</> : lessonLog);
+    // The student's practice days and calendar live here (2026-12-20 review, item 9), with the rehearsals and the ceremony marked as the pinned card marked them.
+    : mode === "student" ? <>{lessonLog}{student && authorizedReading && <PracticeDays calendar={calendar} marks={calendarMarks(student)} lastDay={dayOrdinal(student.ceremonyDate)} caption={PRACTICE_DAYS_CAPTION} />}</> : lessonLog);
   const leaveTo = (href: string) => { void guardDeparture().then(leave => { if (leave) window.location.assign(href); }); };
   // Overview, Sources and Read are given the passage's canonical reference and kind only (never the student): the same public reads a visitor's page makes.
   const publicPassage: PublicPassage | null = hubbed && student && authorizedReading && !exploring && selectedReading && printSheetRef ? { kind: selectedReading.kind, ref: printSheetRef } : null;
@@ -631,7 +633,8 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
   const hubTitle = !student ? "" : ownPage ? readingName ?? HUB_STRINGS.ownReading : titleName(student);
   const hubLine = student && countdown ? <>{staffChip}Beit Mitzvah · <time dateTime={student.ceremonyDate}>{countdown.label}</time>{countdown.phrase && ` · ${countdown.phrase}`}{!ownPage && readingName && ` · ${readingName}`}{slotLine && ` · ${slotLine}`}</> : null;
   const showHonors = mode === "parent" || mode === "admin" || (mode === "student" && Boolean(honors));
-  const hubView = hubbed && <div className={hubStyles.hub} hidden={shown !== "hub"} data-hub-view="hub" data-testid="student-hub" data-hub-role={mode}>
+  // A student's own page has no hub (2026-12-20 review, item 8): the pinned card on /mine is the student's home and opens each part directly.
+  const hubView = hubbed && !ownPage && <div className={hubStyles.hub} hidden={shown !== "hub"} data-hub-view="hub" data-testid="student-hub" data-hub-role={mode}>
     {!student ? stateBlock : <>
       <HubHeader title={<bdi dir="auto">{hubTitle}</bdi>} line={hubLine}>
         {mode !== "parent" && <RehearsalDates student={student} />}
@@ -656,7 +659,7 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
         {showHonors && <HubCard part="honors" title={HUB_STRINGS.honors} onOpen={openPart}><p>{HUB_STRINGS.honorsLine}</p></HubCard>}
         {staff && <HubCard part="setup" title={HUB_STRINGS.setup} onOpen={openPart}><p>{mode === "admin" ? HUB_STRINGS.setupAdmin : HUB_STRINGS.setupTutor}</p></HubCard>}
       </HubCards>
-      <HubLinks><a href={bookletHref(student.id)} data-testid="print-booklet">{HUB_STRINGS.booklet}</a>{ownPage && identity.crc && <a href="https://www.centralreform.org/beit-mitzvah/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">CRC preparation guide</a>}</HubLinks>
+      <HubLinks><a className="chip-link" href={bookletHref(student.id)} data-testid="print-booklet">{HUB_STRINGS.booklet}</a></HubLinks>
       {mode === "parent" && <ChildDevices key={student.id} mode="parent" studentId={student.id} name={student.firstName} />}
       {/* "About {Name}" (the pronouns form) ends a parent's hub, never second. */}
       {mode === "parent" && <section className={hubStyles.about} aria-label={HUB_STRINGS.about(childName)} data-testid="hub-about">
@@ -664,7 +667,7 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
     </>}
   </div>;
   const partView = (part: HubPart, children: ReactNode, label?: string) => <div className={hubStyles.part} hidden={shown !== part} data-hub-view={part} data-testid={`part-${part}`}>
-    {hubbed && !(part === "reading" && practiceOpen) && <PartBar back={backLabel} label={label} onOpen={openPart} />}{children}</div>;
+    {hubbed && !(part === "reading" && practiceOpen) && <PartBar back={backLabel} label={label} onOpen={openPart} home={ownPage ? "/mine" : undefined} />}{children}</div>;
   // A new part is drawn from the top, with focus on its heading (and back on the hub, on the card it came from); the overlay keeps its own focus.
   const hubRoot = useRef<HTMLDivElement>(null), shownBefore = useRef(shown);
   useEffect(() => {

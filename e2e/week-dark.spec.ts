@@ -103,6 +103,7 @@ test("Sources in dark mode: card text, Hebrew, muted lines, links, chips and the
 
 test("Reading in dark mode: the Hebrew is at least 7:1 while choosing, on the chosen verse and once chosen; verse numbers and English stay readable", async ({ page }) => {
   await open(page, "read");
+  await page.getByTestId("week-options").click();
   await page.getByTestId("week-change-verses").click();
   const row = (ref: string) => page.locator(`[data-week-choose] [data-verse-ref="${ref}"]`).first();
   await atLeast(row("Genesis 18:2").locator("[data-hebrew-ref], [lang='he']").first(), 7, "Hebrew while choosing");
@@ -118,7 +119,7 @@ test("Reading in dark mode: the Hebrew is at least 7:1 while choosing, on the ch
   await atLeast(verse.locator("[lang='he'], [data-hebrew-ref]").first(), 7, "Hebrew once chosen");
   await atLeast(verse.locator("span").first(), 4.5, "the verse number");
   await atLeast(verse.locator("p[lang='en']"), 4.5, "the English");
-  await atLeast(page.getByTestId("week-more"), 4.5, "More");
+  await atLeast(page.getByTestId("week-options"), 4.5, "Options");
 });
 
 test("printing in dark mode prints the light page: dark ink at least 7:1 on white, the same inks as a light print", async ({ page }) => {

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import styles from "./student-hub.module.css";
+import { WorkspaceLink } from "./provider";
 
 export type HubPart = "reading" | "lessons" | "service" | "honors" | "setup";
 export const HUB_PARTS: readonly HubPart[] = Object.freeze(["reading", "lessons", "service", "honors", "setup"]);
@@ -23,7 +24,8 @@ export const HUB_STRINGS = Object.freeze({
   ownReading: "Your reading",
   readingOf: (name: string) => `${name}’s reading`,
   back: (name: string) => (name ? `Back to ${name}` : "Back"),
-  backOwn: "Back to your reading",
+  /** A student's own part goes back to the student's home, My Readings (2026-12-20 review, item 8). */
+  backOwn: "Back to My Readings",
   about: (name: string) => `About ${name}`,
   noReading: "No reading has been assigned yet.",
   exploring: "The full Torah portion, while the verses are chosen.",
@@ -149,14 +151,16 @@ export function HubCard({ part, onOpen, title, children, actions }: { part: HubP
 }
 
 /** The slim bar over a part: the way back to the hub, and on the reading the name of whose reading it is. */
-export function PartBar({ back, label, onOpen }: { back: string; label?: ReactNode; onOpen(part: HubPart | null): void }) {
+/** `home`: a page with no hub of its own (the student's) goes back to that address instead, by the guarded client link. */
+export function PartBar({ back, label, onOpen, home }: { back: string; label?: ReactNode; onOpen(part: HubPart | null): void; home?: string }) {
   return <nav className={styles.bar} aria-label={typeof label === "string" ? label : back} data-testid="part-bar">
-    <PartLink part={null} onOpen={onOpen} className={styles.back} testId="part-back"><Chevron back />{back}</PartLink>
+    {home ? <WorkspaceLink href={home} className={styles.back} data-testid="part-back"><Chevron back />{back}</WorkspaceLink>
+      : <PartLink part={null} onOpen={onOpen} className={styles.back} testId="part-back"><Chevron back />{back}</PartLink>}
     {label && <span className={styles.barLabel}>{label}</span>}
   </nav>;
 }
 
-/** A plain line with an action link under the cards (Print booklet, the preparation guide). */
+/** The places under the cards (Print booklet), as chips (2026-12-20 review, item 18). */
 export function HubLinks({ children }: { children: ReactNode }) {
-  return <p className={styles.links}>{children}</p>;
+  return <div className={`chip-links ${styles.links}`}>{children}</div>;
 }

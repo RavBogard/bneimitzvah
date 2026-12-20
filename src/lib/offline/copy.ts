@@ -30,7 +30,7 @@ export const APPROVED = Object.freeze({
   /** /offline: the label of the This week pack in the saved list (the reader's own page title). */
   weekLabel: "This week’s reading",
   /** /offline: the label of the course pack (the front door's own door title). */
-  courseLabel: "Learn to lein",
+  courseLabel: "Learn to chant",
   /** /offline: shown when nothing is saved on this device. */
   nothingSaved: "Nothing is saved on this device yet.",
   /** /offline: the line after Remove has run. */

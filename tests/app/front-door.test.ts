@@ -33,37 +33,46 @@ test("the front door is also at /home with matching metadata apart from that rou
   }
 });
 
-test("the home is CRC Torah's front door: This week, then the Beit Mitzvah door, then Learn to lein", async () => {
+test("the home is CRC Torah's home: This Shabbat on the band, the four doors, then Learn to chant beside Find any reading and My Readings", async () => {
   const markup = await home();
   expect(markup).toContain('>CRC Torah</a>');
   expect(markup).not.toContain("CRC Beit Mitzvah");
-  const week = markup.indexOf('id="this-week-title"'), beit = markup.indexOf('data-door="beit-mitzvah"'), learn = markup.indexOf('data-door="learn"');
-  expect(week).toBeGreaterThan(-1);
-  expect(beit).toBeGreaterThan(week);
-  expect(learn).toBeGreaterThan(beit);
-  expect(markup).toContain(">This Shabbat</p>");
-  // The portion opens on its Overview, chanting on its Chant tab (2026-12-19, one menu).
-  expect(markup).toMatch(/<a class="button-start" data-testid="door-portion" href="\/read">/);
-  expect(markup).toMatch(/data-testid="door-chant" href="\/read\?step=chant"/);
-  expect(markup).toContain('id="beit-mitzvah-title"');
-  expect(markup).toContain(">My Readings</h2>");
-  expect(markup).toContain(">Save the readings you’re working on, mark verses, keep notes. Beit Mitzvah students and families find their assigned reading and tutor here too.</p>");
-  expect(markup).toContain('id="learn-title"');
-  expect(markup).toContain(">Learn to lein</h2>");
-  expect(markup).toContain("Hear the phrases, then lein a verse of this week&#x27;s reading.");
-  expect(markup).toMatch(/href="\/learn"[^>]*>Learn to lein<\/a>/);
+  const band = markup.indexOf('data-testid="home-band"'), week = markup.indexOf('id="this-week-title"'), doors = markup.indexOf('data-testid="home-doors"');
+  const learn = markup.indexOf('data-door="learn"'), find = markup.indexOf('data-testid="home-find"'), mine = markup.indexOf('data-door="beit-mitzvah"'), closing = markup.indexOf('data-testid="home-closing"');
+  expect(band).toBeGreaterThan(-1);
+  expect(week).toBeGreaterThan(band);
+  expect(doors).toBeGreaterThan(week);
+  expect(learn).toBeGreaterThan(doors);
+  expect(find).toBeGreaterThan(learn);
+  expect(mine).toBeGreaterThan(find);
+  expect(closing).toBeGreaterThan(mine);
+  // The four doors open the reading page on their own tabs for this Shabbat.
+  for (const [id, tab] of [["door-overview", "overview"], ["door-sources", "sources"], ["door-read", "read"], ["door-chant", "chant"]]) {
+    expect(markup).toMatch(new RegExp(`data-testid="${id}" href="/read\\?step=${tab}"`));
+  }
+  expect(markup).toMatch(/href="\/learn\/chant\?lesson=torah-sof-pasuk" data-testid="learn-first-verse"/);
   expect(markup).toContain('href="/trope-chart">Trope chart</a>');
-  // While access is checked the Beit Mitzvah door says so and holds its height; the sign-in form is not on the home at all.
+  expect(markup).toContain('data-testid="home-verse"');
+  // While access is checked My Readings says so and holds its height; the sign-in form is not on the home at all.
   expect(markup).toContain('data-door-state="loading"');
-  expect(markup).toContain("One moment while we check your access.");
+  expect(markup).not.toContain('data-testid="home-yours"');
   expect(markup).not.toContain('id="entry-title"');
   expect(markup).not.toContain('name="email"');
   // The footer is the layout's one footer, not the home's (signed-in-shell.test.ts); the home draws none of its own.
   expect(markup).not.toMatch(/<footer\b/);
-  // The earlier single-purpose entry copy is gone from the home, and no pep talk arrived with the doors.
-  expect(markup).not.toContain("Open your reading");
   expect(markup).not.toMatch(/!<|!\s/);
   expect(markup.match(/<h1\b/g)).toHaveLength(1);
+});
+
+test("wording: the home's doors, Learn to chant and the closing line", async () => {
+  const markup = await home();
+  expect(markup).toContain(">What it&#x27;s about</span>");
+  expect(markup).toContain(">Rashi, midrash and modern voices</span>");
+  expect(markup).toContain(">Learn to chant</h2>");
+  expect(markup).toContain(">Start with one real verse. Hear each phrase, sing it back, put it together.</p>");
+  expect(markup).toContain(">Chant your first verse</a>");
+  expect(markup).toContain(">Find any reading</h2>");
+  expect(markup).toContain("CRC Torah is Central Reform Congregation&#x27;s place to study the weekly portion and learn to chant it. Everything here is open to anyone.");
 });
 
 test("the home's metadata names CRC Torah and describes the three doors; every page stays noindex", async () => {
@@ -76,50 +85,49 @@ test("the home's metadata names CRC Torah and describes the three doors; every p
   expect(rootMetadata.robots).toEqual({ index: false, follow: false });
 });
 
-test("while This week loads it shows one quiet skeleton line, and Lein and Study already work", () => {
+test("while This week loads it shows one quiet skeleton line", () => {
   const markup = renderToStaticMarkup(createElement(ThisWeekView, { state: { date: "2026-10-24", status: "loading" } }));
   expect(markup.match(/data-skeleton/g)).toHaveLength(1);
   expect(markup).toContain('<span class="sr-only">This week’s reading</span>');
-  expect(markup).toMatch(/data-testid="door-chant" href="\/read\?step=chant"/);
-  expect(markup).toMatch(/data-testid="door-portion" href="\/read"/);
+  expect(markup).toContain('data-week-state="pending"');
+  expect(markup).toContain('data-testid="week-all"');
   expect(markup).not.toMatch(/spinner|Loading/i);
 });
 
-test("when the reading call fails, This week says so plainly and Lein and Study still link to the reading", () => {
+test("when the reading call fails, the band says so plainly and keeps the date it knows", () => {
   for (const date of ["2026-10-24", null]) {
     const markup = renderToStaticMarkup(createElement(ThisWeekView, { state: { date, status: "failed" } }));
-    expect(markup).toContain('id="this-week-title"');
     expect(markup).toMatch(/<h1 [^>]*id="this-week-title"[^>]*>This week’s reading<\/h1>/);
     expect(markup).not.toContain("data-skeleton");
-    expect(markup).toMatch(/data-testid="door-chant" href="\/read\?step=chant"/);
-    expect(markup).toMatch(/data-testid="door-portion" href="\/read"/);
-    expect(markup.includes("Saturday, October 24, 2026")).toBe(date !== null);
+    expect(markup).not.toContain('data-testid="week-hebrew"');
+    expect(markup.includes('<time dateTime="2026-10-24">')).toBe(date !== null);
   }
 });
 
-test("a loaded week shows the parashah at display scale with its date and both ranges", () => {
-  const markup = renderToStaticMarkup(createElement(ThisWeekView, { state: { date: "2026-10-24", status: "ready", week: week("2026-10-24") } }));
+test("a loaded week shows the portion with its Hebrew name, the hook with its label, both ranges and next week", () => {
+  const markup = renderToStaticMarkup(createElement(ThisWeekView, { state: { date: "2026-10-24", status: "ready", week: week("2026-10-24") },
+    hook: { text: "A synthetic hook line.", rabbiName: "Rabbi Synthetic" }, next: { name: "Lech-Lecha", date: "2026-10-31" } }));
   expect(markup).toMatch(/<h1 [^>]*id="this-week-title"[^>]*>Noach<\/h1>/);
-  expect(markup).toContain('<time dateTime="2026-10-24">Saturday, October 24, 2026</time>');
+  expect(markup).toContain('<time dateTime="2026-10-24">October 24</time>');
+  expect(markup).toMatch(/data-testid="week-hebrew"[^>]*>[\u0590-\u05FF]+</);
+  expect(markup).toContain('data-testid="week-hook">A synthetic hook line.</p>');
+  expect(markup).toContain('data-guide-label="claude-draft"');
   expect(markup).toContain('Torah <bdi dir="ltr">Genesis 6:9–11:32</bdi>');
   expect(markup).toContain('Haftarah <bdi dir="ltr">Isaiah 54:1–55:5</bdi>');
+  expect(markup).toMatch(/href="\/read\?date=2026-10-31" data-testid="week-next">Next week: Lech-Lecha</);
+  expect(markup).toContain('href="/readings#readings-torah" data-testid="week-all"');
   const holiday = renderToStaticMarkup(createElement(ThisWeekView, { state: { date: "2026-10-24", status: "ready", week: { ...week("2026-10-24"), parashah: null } } }));
   expect(holiday).toMatch(/>This week’s reading<\/h1>/);
+  expect(holiday).not.toContain('data-testid="week-hook"');
 });
 
-test("the preview's sample can still name a next Shabbat with its own addresses (the live home now shows the day's portion on Shabbat, 2026-12-19)", () => {
+test("the preview's sample can still name a next Shabbat", () => {
   const markup = renderToStaticMarkup(createElement(ThisWeekView, { state: { date: "2026-10-31", status: "ready", week: week("2026-10-31"), next: true } }));
-  expect(markup).toContain(">Next Shabbat</p>");
-  expect(markup).not.toContain(">This Shabbat</p>");
-  expect(markup).toContain('<time dateTime="2026-10-31">Saturday, October 31, 2026</time>');
-  expect(markup).toMatch(/data-testid="door-chant" href="\/read\?date=2026-10-31&amp;step=chant"/);
-  expect(markup).toMatch(/data-testid="door-portion" href="\/read\?date=2026-10-31"/);
-  expect(markup).toContain('href="/read">This Shabbat</a>');
-  // Any other day: as before, and no second link.
+  expect(markup).toContain('data-week-which="next"');
+  expect(markup).toContain("Next Shabbat");
   const plain = renderToStaticMarkup(createElement(ThisWeekView, { state: { date: "2026-10-24", status: "ready", week: week("2026-10-24") } }));
-  expect(plain).toContain(">This Shabbat</p>");
+  expect(plain).toContain('data-week-which="this"');
   expect(plain).not.toContain("Next Shabbat");
-  expect(plain).not.toContain('>This Shabbat</a>');
 });
 
 test("invitation and sign-in entry stay plain pages with no doors, even if asked for them; Account is its own list page", async () => {
@@ -130,7 +138,7 @@ test("invitation and sign-in entry stay plain pages with no doors, even if asked
   ];
   for (const markup of pages) {
     expect(markup).not.toContain("data-door");
-    expect(markup).not.toContain("Learn to lein");
+    expect(markup).not.toContain("Learn to chant");
     expect(markup).not.toContain("this-week-title");
     expect(markup).not.toContain('lens=');
     expect(markup).toContain('<h2 id="entry-title"');
@@ -164,25 +172,32 @@ test("a signed-in account that is refused still gets the same site bar; the door
   expect(bar({ kind: "account", saved: false, roles: [], count: null, pinned: null })).toContain('href="/mine"');
 });
 
-test("Find a reading sits under the hero and above the doors, with the Coming up row holding its place while the calendar loads", async () => {
+test("Find any reading sits beside Learn to chant, with its chips holding their place while the calendar loads", async () => {
   const markup = await home();
-  const week = markup.indexOf('id="this-week-title"'), find = markup.indexOf('data-testid="find-reading"'), beit = markup.indexOf('data-door="beit-mitzvah"');
-  expect(find).toBeGreaterThan(week);
-  expect(beit).toBeGreaterThan(find);
+  const doors = markup.indexOf('data-testid="home-doors"'), find = markup.indexOf('data-testid="find-reading"');
+  expect(find).toBeGreaterThan(doors);
   expect(markup).toContain('data-place="home"');
-  expect(markup).toMatch(/<label[^>]*>Find a reading<\/label>/);
-  // The hero's Lein and Study stay, and the chips are placeholders until the calendar arrives.
-  expect(markup).toMatch(/data-testid="door-chant" href="\/read\?step=chant"/);
   expect(markup).toContain('data-state="loading"');
 });
 
-test("the door names the pinned reading, a parent's first child and a tutor's nearest student from the door's facts (Readings for everyone E3)", () => {
+test("the own card names the student's reading, a parent's first child and a tutor's nearest student from the door's facts (Readings for everyone E3)", () => {
   const summary = (roles: ("student" | "parent" | "tutor")[]) => ({ membershipAvailable: true, roles, saved: true, approver: false, sessionBinding: "A".repeat(43) });
   const door = { pinned: { name: "Synthetic Learner", date: "2027-05-01", got: 9, total: 14 }, child: { name: "Synthetic Child", date: "2027-06-05" }, nearest: { name: "Synthetic Student", date: "2027-04-03" }, count: 3 };
   // The server gives a pinned reading only to a student; a tutor's door has no pinned reading, so it names the nearest student.
   const markup = (roles: ("student" | "parent" | "tutor")[]) => renderToStaticMarkup(createElement(FrontDoor, { account: frontDoorAccount({ kind: "signed-in", summary: summary(roles), door: roles.includes("student") ? door : { ...door, pinned: null } }), children: null }));
-  expect(markup(["student"])).toContain("Synthetic Learner · Beit Mitzvah, Sat, May 1, 2027 · 9 of 14 verses");
+  const student = markup(["student"]);
+  expect(student).toContain('data-yours-role="student"');
+  expect(student).toContain("Synthetic Learner");
+  expect(student).toContain("Beit Mitzvah, Sat, May 1, 2027");
+  expect(student).toContain("9 of 14 verses");
+  // The own card comes first in the band, above the week; My Readings is not repeated below.
+  expect(student.indexOf('data-testid="home-yours"')).toBeLessThan(student.indexOf('id="this-week-title"'));
+  expect(student).not.toContain('data-door-place="mine"');
   expect(frontDoorAccount({ kind: "signed-in", summary: summary(["parent"]), door })).toMatchObject({ child: { name: "Synthetic Child", ceremony: "2027-06-05" }, nearest: { name: "Synthetic Student" }, count: 3 });
+  const parent = markup(["parent"]);
+  expect(parent).toContain('data-yours-role="parent"');
+  expect(parent).toContain("Beit Mitzvah, Sat, Jun 5, 2027");
+  expect(parent).toMatch(/data-testid="door-action" href="\/mine"/);
   expect(signedInDoor("parent", { child: { name: "Synthetic Child", ceremony: "2027-06-05" }, count: 3 }).line).toBe("Synthetic Child · Beit Mitzvah, Sat, Jun 5, 2027");
   expect(signedInDoor("tutor", { nearest: { name: "Synthetic Student", ceremony: "2027-04-03" }, count: 3 }).line).toBe("Next: Synthetic Student · Beit Mitzvah, Sat, Apr 3, 2027");
   expect(signedInDoor("tutor", { count: 3 }).line).toBeNull();

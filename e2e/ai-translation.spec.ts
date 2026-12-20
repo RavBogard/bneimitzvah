@@ -32,7 +32,7 @@ test("translation is click-only, sends a citation, handles service responses, an
   });
   await page.addInitScript(() => localStorage.setItem("crc-torah:signed-in/v1", "1"));
   await page.goto(`/read?date=${VAYERA_DATE}&step=sources`);
-  await page.getByRole("button", { name: "Explore all" }).click();
+  await page.getByRole("button", { name: "Everything linked" }).click();
   await page.getByRole("button", { name: /Synthetic Rashi/ }).click();
   const translate = page.getByRole("button", { name: "Translate with AI" });
   await expect(translate).toBeVisible();
@@ -47,7 +47,7 @@ test("translation is click-only, sends a citation, handles service responses, an
 
   for (const [message] of [["Sign in"], ["already in progress"], ["limit reached"], ["unavailable right now"]]) {
     await page.goto(`/read?date=${VAYERA_DATE}&step=sources`);
-    await page.getByRole("button", { name: "Explore all" }).click();
+    await page.getByRole("button", { name: "Everything linked" }).click();
     await page.getByRole("button", { name: /Synthetic Rashi/ }).click();
     await page.getByRole("button", { name: "Translate with AI" }).click();
     await expect(page.getByRole("status")).toContainText(message);

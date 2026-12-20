@@ -24,7 +24,7 @@ test("About is a reading page in site mode with its sections in order", () => {
 test("it says what the site is in three sentences and links the three doors", () => {
   const section = page.slice(page.indexOf('aria-labelledby="about-what"'), page.indexOf('aria-labelledby="about-who"')).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'");
   expect(section.match(/[.!?](\s|$)/g)).toHaveLength(3);
-  for (const [href, name] of [["/read", "This week's reading"], ["/learn", "Learn to lein"], ["/sign-in", "Beit Mitzvah"]]) expect(page).toContain(`<a href="${href}">${name.replace(/'/g, "&#x27;")}</a>`);
+  for (const [href, name] of [["/read", "This week's reading"], ["/learn", "Learn to chant"], ["/sign-in", "Beit Mitzvah"]]) expect(page).toContain(`<a href="${href}">${name.replace(/'/g, "&#x27;")}</a>`);
 });
 
 test("every credit is one the repository already records, and the privacy and install lines are the existing words", () => {

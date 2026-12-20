@@ -82,15 +82,15 @@ it("an admin opens Claude connections from Program's Settings, sees every staff 
   await fixture.ownerDb.update(s.mcpConnection).set({ revokedAt: new Date() }).where(eq(s.mcpConnection.id, mine.id));
 });
 
-it("fits a phone, and a tutor finds the page in Program and sees only their own connections", async () => {
+it("fits a phone, and a tutor finds the page on Account and sees only their own connections", async () => {
   const theirs = await connect("tutor", "portal:read"), mine = await connect("admin", "portal:read");
   const phone = await page("admin", true); await navigate(phone, "/workspace/claude");
   await ui(phone.getByRole("heading", { name: "Claude connections", level: 1, exact: true })).toBeVisible();
   await ui(main(phone).getByRole("region", { name: "Other staff", exact: true }).getByRole("listitem")).toHaveCount(1);
   await capture(phone, "claude-connections-mobile");
-  const tutor = await page("tutor", true); await navigate(tutor, "/workspace/tutor");
-  // One menu (2026-12-19): Account holds personal things only; a tutor's Claude connections are in Program.
-  await safe(() => tutor.getByRole("navigation", { name: "Program", exact: true }).getByRole("link", { name: "Claude connections", exact: true }).click());
+  const tutor = await page("tutor", true); await navigate(tutor, "/account");
+  // A tutor's Claude connections is a personal setting on Account (2026-12-20 review, item 11); the admin's is under Program's Settings.
+  await safe(() => tutor.locator("#account-main").getByRole("link", { name: /^Claude connections/ }).click());
   await ui(tutor.getByRole("heading", { name: "Claude connections", level: 1, exact: true })).toBeVisible();
   await ui(main(tutor).getByRole("region", { name: "Your connections", exact: true }).getByRole("listitem")).toHaveCount(1);
   expect(await main(tutor).getByRole("region", { name: "Other staff", exact: true }).count()).toBe(0);

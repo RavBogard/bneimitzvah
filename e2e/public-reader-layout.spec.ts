@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { expandReadingRanges } from "../src/lib/readings/ranges";
 import { TANAKH_VERSE_COUNTS } from "../src/lib/readings/catalog";
@@ -20,7 +21,9 @@ const week = { torah: ["Genesis 1:1-6:8"], haftarah: ["Isaiah 42:5-43:10"] };
 const LATENCY = 120;
 // The week's calendar divisions, for the pages that show the chips (the Torah's aliyot, 1.9 N3): inside the synthetic week, with the maftir repeating the seventh.
 const ALIYOT = [["1", "Genesis 1:1-2:3"], ["2", "Genesis 2:4-19"], ["3", "Genesis 2:20-3:21"], ["4", "Genesis 3:22-4:18"], ["5", "Genesis 4:19-5:24"], ["6", "Genesis 5:25-6:4"], ["7", "Genesis 6:5-8"], ["M", "Genesis 6:5-8"]];
-async function mock(page: Page, latency = LATENCY, aliyot = false) {
+// The home's normal week: a portion with a guide and so a hook (the portion's own guide file from the repository).
+const NOACH_GUIDE = JSON.parse(readFileSync("src/server/guide-admin/weekly/noach.json", "utf8"));
+async function mock(page: Page, latency = LATENCY, aliyot = false, parashah = "Synthetic") {
   // Layout and keyboard tests use synthetic text without source audio. Keep
   // live Shermet metadata out; first-tap voice discovery is tested separately.
   await page.route("**/api/shermet-audio/catalog", route => route.fulfill({ json: { refs: [] } }));
@@ -31,7 +34,7 @@ async function mock(page: Page, latency = LATENCY, aliyot = false) {
     if (url.pathname === "/api/public/aliyot") return aliyot ? json({ date: q.get("date"), parashah: "Synthetic", full: ALIYOT.map(([n, ref]) => ({ n, ref })), triennial: null }) : json({ error: "unavailable" }, 503);
     const kind = q.get("kind") as "torah" | "haftarah", ranges = q.has("ref") ? q.get("ref")!.split("; ") : week[kind];
     if (url.pathname === "/api/public/reading") {
-      if (q.has("date")) return json({ date: q.get("date"), parashah: "Synthetic", fetchedAt: 0, listening: { pocketTorah: false }, torah: passageOf(week.torah, "torah"), haftarah: passageOf(week.haftarah, "haftarah") });
+      if (q.has("date")) return json({ date: q.get("date"), parashah, fetchedAt: 0, listening: { pocketTorah: false }, torah: passageOf(week.torah, "torah"), haftarah: passageOf(week.haftarah, "haftarah") });
       return json({ ref: q.get("ref"), kind, passage: passageOf(ranges, kind), listening: { pocketTorah: false } });
     }
     if (url.pathname === "/api/public/text") {
@@ -39,6 +42,7 @@ async function mock(page: Page, latency = LATENCY, aliyot = false) {
       return json({ kind, ...(q.has("ref") ? { ref: q.get("ref") } : { date: q.get("date") }), offset, nextOffset: plan.nextOffset, totalVerses: total, translation: { key: "jps2023", status: "available" },
         verses: plan.refs.map(verseOf), chapters: plan.chapters.map(chapter => ({ ref: chapter.ref, sefariaUrl: chapter.url, fetchedAt: 0, hash: "c".repeat(64), editions: [studyEditions.mam, studyEditions.jps2023] })) });
     }
+    if (url.pathname === "/api/public/weekly-guide" && parashah === "Noach") return json({ reading: "noach", rabbiName: "Rabbi Synthetic", guide: NOACH_GUIDE });
     return json({ error: "unavailable" }, 503);
   });
 }
@@ -87,7 +91,8 @@ test("/ (the home) does not jump while the week and the calendar arrive (CLS at 
   const client = await page.context().newCDPSession(page);
   await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await watchShifts(page);
-  await mock(page);
+  // The normal week, with a hook: a week with no hook lets the band shrink once it has answered (2026-12-20 spec, front-door.spec), on purpose.
+  await mock(page, LATENCY, false, "Noach");
   await page.route("**/api/session", route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "unauthenticated" }) }));
   await page.route("**/api/public/calendar", async route => {
     await new Promise(resolve => setTimeout(resolve, LATENCY));
@@ -96,6 +101,7 @@ test("/ (the home) does not jump while the week and the calendar arrive (CLS at 
   });
   await page.goto("/");
   await expect(page.locator("[data-chip-date]").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("week-hook")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(2000);
   const shifts = await page.evaluate(() => (window as unknown as { __shifts: Shift[] }).__shifts);
   await client.send("Emulation.setCPUThrottlingRate", { rate: 1 });
@@ -137,6 +143,7 @@ test("at a 200% root font on a Pixel 7 the reading, its Find a reading field and
     expect(control && control.x >= 0 && control.x + control.width <= size.view, `${name} is inside the screen`).toBe(true);
   }
   await page.getByTestId("reading-tab-read").click();
+  await page.getByTestId("week-options").click();
   await page.getByTestId("week-change-verses").click();
   await expect(page.locator("[data-week-choose] [data-verse-ref]").first()).toBeVisible();
   size = await fits(); expect(size.scroll, "Read").toBeLessThanOrEqual(size.view);

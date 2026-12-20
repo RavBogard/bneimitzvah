@@ -19,22 +19,24 @@ afterEach(() => { forgetPublicProductName(); vi.doUnmock("../../src/server/publi
 const ORIGIN = CANONICAL_ORIGINS[1];
 // The four public routes of 2026-10-26, and /readings (Readings for everyone, Area B), the index of every reading.
 const THE_THREE = ["/read", "/learn", "/trope-chart", "/about", "/readings"];
-const TORAH_ROBOTS = [...THE_THREE, "/$", "/home$", "/recordings$", "/_next/static/", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"];
+const TORAH_ROBOTS = [...THE_THREE, "/$", "/recordings$", "/_next/static/", "/home/opengraph-image", "/home/twitter-image", "/recordings/opengraph-image", "/recordings/twitter-image"];
 
 test("the indexing switch ships on (Daniel, 2026-10-26) and names exactly the public routes", () => {
   expect(PUBLIC_INDEXING).toBe(true);
   expect([...INDEXABLE_PATHS]).toEqual(THE_THREE);
 });
 
-test("CRC Torah alone adds its public home and recordings library without changing fork defaults", () => {
+test("CRC Torah alone adds its public home at / and recordings library without changing fork defaults; /home answers but is not indexed", () => {
   const torahRule = noindexHeaderRule(true, true);
-  expect(torahRule.source).toContain("home|recordings");
+  expect(torahRule.source).toContain("recordings");
   const torahMatch = pathToRegexp(torahRule.source);
   expect(torahMatch.test("/")).toBe(false);
-  expect(torahMatch.test("/home")).toBe(false);
-  expect(noindexHeaderRule(true, false).source).not.toContain("home|recordings");
-  expect(sitemapPaths(ORIGIN)).toEqual(expect.arrayContaining(["/home", "/recordings"]));
-  expect(sitemapPaths("https://torah.example.test")).not.toEqual(expect.arrayContaining(["/home", "/recordings"]));
+  expect(torahMatch.test("/recordings")).toBe(false);
+  expect(torahMatch.test("/home")).toBe(true);
+  expect(noindexHeaderRule(true, false).source).not.toContain("recordings");
+  expect(sitemapPaths(ORIGIN)).toEqual(expect.arrayContaining(["/", "/recordings"]));
+  expect(sitemapPaths(ORIGIN)).not.toContain("/home");
+  expect(sitemapPaths("https://torah.example.test")).not.toEqual(expect.arrayContaining(["/recordings"]));
 });
 
 test("the shipped state is on: the header rule skips the three routes, the public meta is indexable and robots.txt allows them", async () => {
@@ -77,10 +79,12 @@ test("with the switch on, only /read, /learn and /trope-chart are indexable; lea
   expect((await import("../../src/app/connect/page")).metadata.robots).toEqual({ index: false, follow: false });
 });
 
-test("canonical Torah indexes only the queryless public home while preserving its share metadata", async () => {
+test("canonical Torah indexes only the queryless public home at /, and /home answers with noindex", async () => {
   vi.stubEnv("PORTAL_ENVIRONMENT", "production"); vi.stubEnv("PORTAL_DEPLOYMENT", "production"); vi.stubEnv("BETTER_AUTH_URL", ORIGIN);
-  const home = await import("../../src/app/home/page");
-  expect((await home.generateMetadata({ searchParams: Promise.resolve({}) })).robots).toEqual({ index: true, follow: true });
+  const root = await import("../../src/app/page"), home = await import("../../src/app/home/page");
+  expect((await root.generateMetadata({ searchParams: Promise.resolve({}) })).robots).toEqual({ index: true, follow: true });
+  expect((await root.generateMetadata({ searchParams: Promise.resolve({ return: "private" }) })).robots).toBeUndefined();
+  expect((await home.generateMetadata({ searchParams: Promise.resolve({}) })).robots).toEqual(NOINDEX_META);
   expect((await home.generateMetadata({ searchParams: Promise.resolve({ return: "private" }) })).robots).toEqual(NOINDEX_META);
 });
 
@@ -94,11 +98,11 @@ test("every public page title ends with the product name read through the reader
     (await (await import("../../src/app/learn/about/page")).generateMetadata()).title,
     (await (await import("../../src/app/learn/review/page")).generateMetadata()).title,
   ];
-  expect(titles).toEqual(["This week’s reading | Test Torah", "Learn to lein | Test Torah", "Trope chart | Test Torah", "About | Learn to lein | Test Torah", "Review | Learn to lein | Test Torah"]);
+  expect(titles).toEqual(["This week’s reading | Test Torah", "Learn to chant | Test Torah", "Trope chart | Test Torah", "About | Learn to chant | Test Torah", "Review | Learn to chant | Test Torah"]);
   const { COURSE } = await import("../../src/lib/learn/course");
   const lesson = COURSE.lessons[0];
   const meta = await (await import("../../src/app/learn/[lesson]/page")).generateMetadata({ params: Promise.resolve({ lesson: lesson.id }) });
-  expect(meta.title).toBe(`${lesson.title} | Learn to lein | Test Torah`);
+  expect(meta.title).toBe(`${lesson.title} | Learn to chant | Test Torah`);
   expect(pageTitle("P", "A", "B")).toBe("A | B | P");
 });
 

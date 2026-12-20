@@ -49,7 +49,7 @@ export default function AboutPage() {
         <h2 id="about-who">Who it is for</h2>
         <ul className={styles.doors}>
           <li><a href="/read">This week's reading</a><span>Open to everyone, no sign-in needed.</span></li>
-          <li><a href="/learn">Learn to lein</a><span>Hear the phrases, then lein a verse of this week's reading.</span></li>
+          <li><a href="/learn">Learn to chant</a><span>Hear the phrases, then chant a verse of this week's reading.</span></li>
           <li><a href="/sign-in">Beit Mitzvah</a><span>For students, families and tutors preparing a Beit Mitzvah.</span></li>
         </ul>
       </section>
