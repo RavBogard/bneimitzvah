@@ -8,6 +8,7 @@ import { useStudyLens } from "../workspace/study-lens";
 import { COMMENTARY_WORKS } from "../../../lib/readings/commentary";
 import { attentionCount } from "../../../lib/readings/attention";
 import { matchesWork } from "../../../lib/readings/work-search";
+import { canTranslateSegment } from "../../../lib/readings/ai-translation";
 import type { ShelfWork } from "../../../lib/readings/shelf";
 import styles from "./read-commentaries.module.css";
 
@@ -18,6 +19,10 @@ const commentaryWorks = (shelf: ShelfView | undefined) => shelf?.groups.find(gro
 const canonicalTitle = (title: string) => title === "The Torah; A Women's Commentary" ? COMMENTARY_WORKS.womens!.title : title;
 const registryKeyForTitle = (title: string) => Object.values(COMMENTARY_WORKS).find(work => work.title === canonicalTitle(title))?.key;
 const titleForRegistryKey = (key: string) => COMMENTARY_WORKS[key]?.title ?? key;
+function translationFor(work: string, verse: string, index: number, comment: Parameters<typeof CommentaryEntry>[0]["comment"], editions: readonly { language: "he" | "en"; title: string; license: string }[]) {
+  const edition = editions.find(item => item.language === "he");
+  return edition ? { request: { work, verse, index, edition: edition.title }, eligible: canTranslateSegment(comment.hebrew, comment.english, edition.license) } : undefined;
+}
 
 function workAt(shelf: ShelfView | undefined, title: string): ShelfWork | undefined { return commentaryWorks(shelf).find(work => canonicalTitle(work.title) === canonicalTitle(title)); }
 function AdditionalSources({ work }: { work: ShelfWork }) {
@@ -32,7 +37,7 @@ function AdditionalSources({ work }: { work: ShelfWork }) {
 function PreviewSource({ work, ref, onClose }: { work: ShelfWork; ref: string; onClose(): void }) {
   const key = registryKeyForTitle(work.title), registered = useWorkCommentary(key ?? "rashi", [ref], Boolean(key)), verse = registered.lookup.forVerse(ref);
   return <section className={styles.preview} aria-label={`Preview ${work.title}`}><header><b>Preview: {work.title}</b><button type="button" onClick={onClose}>Close preview</button></header>
-    {verse.status === "ready" && verse.comments.length ? <><p className={styles.previewRef}><bdi dir="ltr">{ref}</bdi></p>{verse.comments.slice(0, 1).map((comment, index) => <CommentaryEntry key={index} comment={comment} words={[]} verseRef={ref} />)}<CommentaryCredits works={[registered]} refs={[ref]} /></>
+    {verse.status === "ready" && verse.comments.length ? <><p className={styles.previewRef}><bdi dir="ltr">{ref}</bdi></p>{verse.comments.slice(0, 1).map((comment, index) => <CommentaryEntry key={index} comment={comment} words={[]} verseRef={ref} aiTranslation={key ? translationFor(key, ref, index, comment, verse.editions) : undefined} />)}<CommentaryCredits works={[registered]} refs={[ref]} /></>
       : key && verse.status === "loading" ? <p role="status">Loading {work.title}…</p>
       : work.items[0] ? <><p className={styles.previewRef}><bdi dir="ltr">{work.items[0].ref}</bdi></p><SourceText reference={work.items[0].ref} language="he" /></> : <p>This commentary has no citation here.</p>}
   </section>;
@@ -42,7 +47,7 @@ function PreviewSource({ work, ref, onClose }: { work: ShelfWork; ref: string; o
 function SelectedWorkRow({ title, ref, fallback, initial }: { title: string; ref: string; fallback: ShelfWork; initial: boolean }) {
   const key = registryKeyForTitle(title), [expanded, setExpanded] = useState(initial), registered = useWorkCommentary(key ?? "rashi", [ref], Boolean(key) && expanded), verse = registered.lookup.forVerse(ref);
   return <section className={styles.selectedWork}><button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}><span aria-hidden="true">{expanded ? "−" : "+"}</span><b>{title}</b>{fallback.heTitle && <bdi dir="rtl">{fallback.heTitle}</bdi>}</button>
-    {expanded && <div>{key && verse.status === "ready" && verse.comments.length ? <>{verse.comments.map((comment, index) => <CommentaryEntry key={index} comment={comment} words={[]} verseRef={ref} />)}<CommentaryCredits works={[registered]} refs={[ref]} /></>
+    {expanded && <div>{key && verse.status === "ready" && verse.comments.length ? <>{verse.comments.map((comment, index) => <CommentaryEntry key={index} comment={comment} words={[]} verseRef={ref} aiTranslation={translationFor(key, ref, index, comment, verse.editions)} />)}<CommentaryCredits works={[registered]} refs={[ref]} /></>
       : key && verse.status === "loading" ? <p role="status">Loading {title}…</p>
         : <><SourceText reference={fallback.items[0]!.ref} language="he" /><AdditionalSources work={fallback} /></>}</div>}
   </section>;
@@ -52,7 +57,7 @@ function SelectedWorkRow({ title, ref, fallback, initial }: { title: string; ref
 function RegisteredSource({ work, ref, refs, fallback, browseCount, onBrowse }: { work: string; ref: string; refs: readonly string[]; fallback?: ShelfWork; browseCount: number; onBrowse(): void }) {
   const source = useWorkCommentary(work, refs, true), verse = source.lookup.forVerse(ref);
   if (verse.status === "ready" && verse.comments.length) return <section className={styles.source}><h3>{COMMENTARY_WORKS[work]?.title ?? work}</h3>
-    {verse.comments.map((comment, index) => <CommentaryEntry key={index} comment={comment} words={[]} verseRef={ref} />)}
+    {verse.comments.map((comment, index) => <CommentaryEntry key={index} comment={comment} words={[]} verseRef={ref} aiTranslation={translationFor(work, ref, index, comment, verse.editions)} />)}
     <CommentaryCredits works={[source]} refs={[ref]} />
   </section>;
   if (verse.status === "loading") return <p role="status">Loading {COMMENTARY_WORKS[work]?.title ?? work}…</p>;

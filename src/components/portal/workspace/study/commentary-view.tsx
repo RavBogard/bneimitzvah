@@ -14,6 +14,9 @@ import { useOfflineWording } from "../../offline/status";
 import { PLAN as OFFLINE } from "../../../../lib/offline/copy";
 import { Chip } from "../../../ui";
 import styles from "./commentary.module.css";
+import { AiTranslation } from "./ai-translation";
+import type { AiTranslationRequest } from "../../../../lib/readings/ai-translation";
+import { canTranslateSegment } from "../../../../lib/readings/ai-translation";
 
 /** Hebrew quoted inside English text: its own language and face, so a screen reader says it in Hebrew and the English face never has to draw it. */
 const inEnglish = (text: string): ReactNode => hebrewRuns(text).map((run, index) => run.hebrew ? <span key={index} lang="he" dir="rtl" className={styles.hebrewInEnglish}>{run.text}</span> : run.text);
@@ -46,6 +49,10 @@ export function useCommentLink() {
   return { marked: marked ? { first: marked.first, last: marked.last } : null, markedKey: marked?.key ?? null, pinned: state.pin?.key ?? null, point, clear: useCallback(() => setState({}), []) };
 }
 export type CommentLink = ReturnType<typeof useCommentLink>;
+function registryTranslation(work: string, verse: string, index: number, comment: CommentaryComment, editions: readonly CommentaryEdition[]) {
+  const edition = editions.find(item => item.language === "he");
+  return edition ? { request: { work, verse, index, edition: edition.title }, eligible: canTranslateSegment(comment.hebrew, comment.english, edition.license) } : undefined;
+}
 /** Lein's passage underlines words in one verse: the verse (page index) whose comment is pointed at. Keys start "<verse ref>|". */
 export function linkedVerse(link: CommentLink, verses: readonly StudyVerse[]): (DibburMatch & { verse: number }) | null {
   if (!link.marked || !link.markedKey) return null;
@@ -60,7 +67,7 @@ const CLAMP_SLACK = 2;
  * When the quoted words are found once in the verse, pointing at the comment
  * underlines them there; tapping the quoted words keeps them underlined.
  */
-export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, language = "he", star, englishTag = false, bilingual = false }: {
+export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, language = "he", star, englishTag = false, bilingual = false, aiTranslation }: {
   comment: CommentaryComment; words: readonly string[]; verseRef: string; onLink?: LinkHandler; pinned?: boolean;
   /** A member's star on this comment (their own saved reading only), first in the comment's controls. */
   star?: ReactNode;
@@ -70,6 +77,8 @@ export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, lang
   englishTag?: boolean;
   /** Both languages at once (the weekly Sources step, Daniel 2026-12-19): the Hebrew or Aramaic above, the English under it, with no Hebrew button. */
   bilingual?: boolean;
+  /** An explicit, citation-only request for an eligible Hebrew-only registered comment. */
+  aiTranslation?: Readonly<{ request: AiTranslationRequest; eligible: boolean }>;
 }) {
   const id = useId(), parts = useMemo(() => commentaryParts(comment), [comment]);
   const linkable = Boolean(onLink), match = useMemo(() => linkable ? matchDibbur(parts.dibbur, words) : null, [linkable, parts.dibbur, words]);
@@ -112,6 +121,7 @@ export function CommentaryEntry({ comment, words, verseRef, onLink, pinned, lang
       {(overflows || expanded) && <button type="button" aria-expanded={expanded} aria-controls={`${id}-text`} onClick={() => setExpanded(value => !value)}>{expanded ? "Less" : "More"}</button>}
       {hasHebrew && <button type="button" aria-expanded={hebrew} aria-controls={`${id}-hebrew`} lang="en" onClick={() => setHebrew(value => !value)}>Hebrew</button>}
     </div>}
+    {aiTranslation && <AiTranslation {...aiTranslation} />}
   </div>;
 }
 
@@ -239,7 +249,7 @@ export function VerseRashi({ verse, state, link, retry, children }: { verse: Stu
       {state.status === "ready" && <div className={styles.inline}>
           <h4 className={styles.panelHeading}>Rashi on <bdi dir="ltr">{verse.ref}</bdi></h4>
           {state.comments.map((comment, index) => <CommentaryEntry key={`${verse.ref}:${index}`} comment={comment} words={words} verseRef={verse.ref}
-            onLink={link ? link.point(key(index)) : undefined} pinned={link?.pinned === key(index)} />)}
+            onLink={link ? link.point(key(index)) : undefined} pinned={link?.pinned === key(index)} aiTranslation={registryTranslation("rashi", verse.ref, index, comment, state.editions)} />)}
           <p className={styles.credits}><EditionCredits editions={state.editions} /><a className={styles.creditLine} href={state.sefariaUrl} target="_blank" rel="noopener noreferrer">Rashi on <bdi dir="ltr">{verse.ref}</bdi> on Sefaria</a></p>
         </div>}
       {children}

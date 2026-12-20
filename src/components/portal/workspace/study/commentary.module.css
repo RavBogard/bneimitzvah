@@ -141,3 +141,11 @@
 
 /* The "English" tag above an English comment in More on this verse (1.9 N5). */
 .languageTag { margin-block: 0.25rem 0.125rem; }
+.aiTranslation { margin-block: 0.5rem 0; color: var(--color-muted); font-size: 0.875rem; line-height: 1.55; }
+.aiTranslation > p { margin: 0.25rem 0 0; }
+.aiTranslationLabel { color: var(--color-muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.aiTranslationButton { min-height: 36px; margin: 0; padding: 0.35rem 0; border: 0; background: transparent; color: var(--color-action); font: 650 0.875rem/1.35 "Bricolage Grotesque", system-ui, sans-serif; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.2em; cursor: pointer; }
+.aiTranslationButton:hover:not(:disabled) { color: var(--color-action-hover); }
+.aiTranslationButton:focus-visible, .aiTranslationStatus button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.aiTranslationButton:disabled { cursor: progress; opacity: 0.72; }
+.aiTranslationStatus button { min-height: 36px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-action); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
