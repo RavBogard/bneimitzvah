@@ -3,7 +3,8 @@
 // student's own workspace reads (the same ones the reading page uses): the student list and assigned reading, the verse marks, the practice
 // calendar's dates and the lesson notes. It reads nobody else. It records nothing: showing the card is not practice.
 import { bookletHref } from "../../print/booklet-href";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
 import { PortalRequestError } from "../../api";
 import { workspaceApi, type Assigned, type Reading, type Student } from "../api";
 import { statusOf, useWorkspace } from "../provider";
@@ -11,8 +12,6 @@ import { ButtonLink, Chip } from "../../../ui";
 import { ceremonyCountdown } from "../reading";
 import { reconcileSelectedStudent, sortStudentsByCeremony } from "../student-label";
 import { PracticeCalendar } from "../practice-calendar/store";
-import { PracticeMonths } from "../practice-calendar/view";
-import { dayOrdinal, dayString } from "../practice-calendar/api";
 import { BeforeNext } from "../lessons/panel";
 import { HonorsEntry } from "../honors/sheet";
 import { useCongregation } from "../settings/links";
@@ -21,14 +20,17 @@ import type { ProgressRows } from "../progress/api";
 import type { LessonLogEntry } from "../../../../lib/lesson-log/types";
 import type { ProgressVerse } from "../../../../lib/progress/types";
 import { COPY as SERVICE_COURSE } from "../../../../lib/service-course/copy";
-import { calendarMarks, deviceDate, lastSevenDays, NEXT_STEP, nextDateLine, nextStep, refSegments, UNLINKED_LINE, UP_CLOSE_HREF } from "./model";
+import { deviceDate, NEXT_STEP, nextDateLine, nextStep, refSegments, UNLINKED_LINE, UP_CLOSE_HREF } from "./model";
 import styles from "./today.module.css";
 
 export type Slice<T> = { status: "loading" } | { status: "unavailable" } | { status: "ready"; value: T };
 export type MarkSlice = Slice<ReadonlyMap<Reading["kind"], readonly ProgressVerse[]>>;
-export const PINNED_HREF = "/mine/reading";
-const weekdayLetters = ["S", "M", "T", "W", "T", "F", "S"];
-const weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** The student's reading, opened on its Reading part (the Chant tab): the student's home is the pinned card on /mine (2026-12-20 review, item 8). */
+export const PINNED_HREF = "/mine/reading?part=reading";
+/** A part of the student's reading, opened directly from the pinned card. */
+export const PINNED_PART_HREF = (part: "lessons" | "service") => `/mine/reading?part=${part}`;
+/** Each card's one line on the pinned card (house voice; the lead's call). */
+export const PINNED_LINES = Object.freeze({ lessons: "Lesson notes and the days you practiced", service: "Your parts of the service", booklet: "Your reading, ready to print" });
 export const noteDay = (date: string) => { const [year, month, day] = date.split("-").map(Number); return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(Date.UTC(year, month - 1, day)); };
 
 /** Every page of the student's marks for one reading (at most a thousand verses, a hundred to a page). */
@@ -131,13 +133,12 @@ export function PinnedReadingCard({ slices }: { slices: TodaySlices }) {
 }
 
 function PinnedReady({ slices, assigned, headingId }: { slices: TodaySlices; assigned: Assigned; headingId: string }) {
-  const { student, readings } = assigned, { marks, lesson, dates } = slices, congregation = useCongregation(true);
-  const today = deviceDate(), countdown = ceremonyCountdown(student.ceremonyDate), rehearsal = nextDateLine(student, today), caption = useId();
+  const { student, readings } = assigned, { marks, lesson } = slices, congregation = useCongregation(true);
+  const today = deviceDate(), countdown = ceremonyCountdown(student.ceremonyDate), rehearsal = nextDateLine(student, today);
   const own = slices.rows.find(row => row.id === student.id), slot = congregation.ready ? serviceSlotName(student.serviceSlot, congregation.services) : null;
   const count = gotCount(readings, marks), note = lesson.status === "ready" ? lesson.value : null;
   // The card names the work (student gaps A3): Up close at the first verse not marked Got it, or the Run-through once every verse is; until the marks are read, Up close at the first.
   const step = marks.status === "ready" ? nextStep(readings, marks.value) : null;
-  const dayMarks = calendarMarks(student), calendarDay = dates.status === "ready" ? dayOrdinal(dates.serverDay) : dayOrdinal(today);
   return <section className={styles.pinned} aria-labelledby={headingId} data-pinned-card data-testid="pinned-reading">
     <div className={styles.head}>
       <Chip tone="attention">{`Beit Mitzvah · ${countdown.label}`}</Chip>
@@ -161,27 +162,26 @@ function PinnedReady({ slices, assigned, headingId }: { slices: TodaySlices; ass
     {readings.length > 0 && lesson.status === "loading" && <div className={styles.holdNote} aria-hidden="true" />}
     {note && <section className={styles.note} data-testid="today-note" aria-labelledby={`${headingId}-note`}>
       <p id={`${headingId}-note`} className={styles.noteLabel}>Latest from <bdi dir="auto">{note.displayName}</bdi> · <time dateTime={note.lessonDate}>{noteDay(note.lessonDate)}</time>:</p>
-      <p className={styles.noteText} dir="auto">{note.summary}</p>
-      {note.beforeNext && <BeforeNext text={note.beforeNext} own />}
+      {/* The card keeps what to do before the next lesson; the whole note is in Lessons. A note with no such line shows its summary. */}
+      {note.beforeNext ? <BeforeNext text={note.beforeNext} own /> : <p className={styles.noteText} dir="auto">{note.summary}</p>}
     </section>}
-    {readings.length > 0 && dates.status === "loading" && <div className={styles.holdDots} aria-hidden="true" />}
-    {readings.length > 0 && dates.status === "ready" && <div className={styles.dots}>
-      <ol className="practice-week" data-testid="practice-week" aria-label="Practice this week" aria-describedby={caption}>{lastSevenDays(dates.serverDay, dates.dates).map(day =>
-        <li key={day.date} data-testid="practice-day" className={`practice-day${day.practiced ? " practice-day-done" : ""}${day.today ? " practice-day-today" : ""}`}>
-          <span aria-hidden="true" className="practice-day-letter">{weekdayLetters[day.weekday]}</span>
-          <span className="practice-day-dot" aria-hidden="true" />
-          <span className="sr-only">{weekdayNames[day.weekday]}{day.today ? ", today" : ""}: {day.practiced ? "practiced" : "not practiced"}</span>
-        </li>)}</ol>
-      <p id={caption} className={styles.caption}>Days you practiced · Open Practice or finish a lesson, review, Run-through or service activity.</p>
-    </div>}
-    {readings.length > 0 && dates.status === "unavailable" && <p className={styles.caption}>Practice days couldn’t be loaded.</p>}
-    {dates.status === "loading" && <div className={styles.holdCalendar} aria-hidden="true" />}
-    {dates.status !== "loading" && <div className={styles.calendar}><PracticeMonths today={calendarDay} first={dates.status === "ready" ? dayOrdinal(dates.fromDate) : calendarDay - 364}
-      practiced={ordinal => dates.status === "ready" && dates.dates.has(dayString(ordinal))} marks={dayMarks} lastDay={dayOrdinal(student.ceremonyDate)} /></div>}
-    {readings.length > 0 && <div className={styles.actions}>
-      {readings.length > 0 && <ul className={styles.links} aria-label="In your reading"><li><a href={`${PINNED_HREF}?part=service`}>Service parts</a></li><li><a href={`${PINNED_HREF}?part=lessons`}>Lessons</a></li><li><a href={bookletHref(student.id)} data-testid="print-booklet">Print booklet</a></li>
-        <li><a href="/learn/service" data-testid="service-course-link">{SERVICE_COURSE.home.title}</a></li></ul>}
-    </div>}
+    {/* The places inside the reading, as cards (2026-12-20 review, items 8, 9 and 18): the practice days and the calendar are in Lessons now. */}
+    <ul className={styles.parts} aria-label="In your reading" data-testid="pinned-parts">
+      <PartCard href={PINNED_PART_HREF("lessons")} title="Lessons" line={PINNED_LINES.lessons} testId="pinned-part-lessons" />
+      <PartCard href={PINNED_PART_HREF("service")} title="Service" line={PINNED_LINES.service} testId="pinned-part-service"
+        action={<Link href="/learn/service" className="chip-link" data-testid="service-course-link">{SERVICE_COURSE.home.title}</Link>} />
+      <PartCard href={bookletHref(student.id)} title="Print booklet" line={PINNED_LINES.booklet} testId="print-booklet" document />
+    </ul>
     {own?.ownAdultHonors === true && <HonorsEntry key={student.id} mode="student" studentId={student.id} name={`${student.firstName} ${student.lastName}`} />}
   </section>;
+}
+
+/** One place inside the reading on the pinned card: the whole card opens it; an action of its own sits above that. */
+function PartCard({ href, title, line, testId, action, document = false }: { href: string; title: string; line: string; testId: string; action?: ReactNode; document?: boolean }) {
+  const inner = <><span className={styles.partTitle}>{title}</span><span className={styles.partLine}>{line}</span></>;
+  return <li className={styles.part}>
+    {/* The booklet is a print page of its own, opened as a whole document. */}
+    {document ? <a href={href} className={styles.partLink} data-testid={testId}>{inner}</a> : <Link href={href} className={styles.partLink} data-testid={testId}>{inner}</Link>}
+    {action && <span className={styles.partAction}>{action}</span>}
+  </li>;
 }

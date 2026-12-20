@@ -16,12 +16,13 @@ const check = <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"
  * The last seven days ending today (the window every practice surface uses: lib/practice-calendar/seven-days), with practiced days
  * filled. Dates only; the month view sits behind a disclosure.
  */
-export function PracticeDays({ calendar }: { calendar: PracticeCalendar }) {
+/** `marks` and `lastDay` mark the rehearsals and the ceremony and carry the month view forward to it (the student's own Lessons part); `caption` says what a day means. */
+export function PracticeDays({ calendar, marks, lastDay, caption }: { calendar: PracticeCalendar; marks?: ReadonlyMap<string, CalendarMark>; lastDay?: number; caption?: string }) {
   const state = useSyncExternalStore(calendar.subscribe, calendar.snapshot, calendar.snapshot);
   if (state.status === "off" || state.status === "ended") return null;
   if (state.status !== "ready") return <div className="practice-days" aria-busy={state.status === "loading"}>{state.status === "unavailable" && <p className="practice-days-note">Practice days couldn’t be loaded.</p>}</div>;
   const today = dayOrdinal(state.serverDay), practiced = (ordinal: number) => state.dates.has(dayString(ordinal));
-  return <div className="practice-days">
+  return <div className="practice-days" data-testid="practice-days">
     <ol className="practice-week" data-testid="practice-week" aria-label="Practice this week">{lastSevenDays(state.serverDay, state.dates).map(day => {
       const ordinal = dayOrdinal(day.date), done = day.practiced;
       return <li key={day.date} data-testid="practice-day" className={`practice-day${done ? " practice-day-done" : ""}${day.today ? " practice-day-today" : ""}`}>
@@ -30,7 +31,8 @@ export function PracticeDays({ calendar }: { calendar: PracticeCalendar }) {
         <span className="sr-only">{spoken(ordinal)}{day.today ? ", today" : ""}: {done ? "practiced" : "not practiced"}</span>
       </li>;
     })}</ol>
-    <PracticeMonths today={today} first={dayOrdinal(state.fromDate)} practiced={practiced} />
+    {caption && <p className="practice-days-note">{caption}</p>}
+    <PracticeMonths today={today} first={dayOrdinal(state.fromDate)} practiced={practiced} marks={marks} lastDay={lastDay} />
   </div>;
 }
 

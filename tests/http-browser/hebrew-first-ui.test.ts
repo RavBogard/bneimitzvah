@@ -58,7 +58,7 @@ async function studentReading(width: number, height: number) {
 const firstWord = (tab: Page) => tab.locator('[data-testid="study-verses"] [data-word-index]').first();
 const dock = (tab: Page) => tab.getByRole("navigation", { name: "Reading tools", exact: true });
 
-it("opens a student's reading on a phone with the first Hebrew line in the first screen, the rehearsals on the hub", async () => {
+it("opens a student's reading on a phone with the first Hebrew line in the first screen, and goes back to the pinned card", async () => {
   const { tab } = await studentReading(390, 844);
   const bottom = await firstWord(tab).evaluate(node => node.getBoundingClientRect().bottom);
   expect(await tab.evaluate(() => scrollY)).toBe(0);
@@ -68,7 +68,8 @@ it("opens a student's reading on a phone with the first Hebrew line in the first
   await ui(tab.getByRole("button", { name: "Torah text", exact: true })).toHaveAttribute("aria-pressed", "true");
   await ui(tab.locator(".hero-reading-summaries")).toHaveCount(0); await ui(tab.getByTestId("hero-rehearsals")).toBeHidden();
   await ui(tab.getByTestId("reading-plan")).toHaveCount(0);
-  await toHub(tab); await ui(tab.getByTestId("student-hub").getByTestId("hero-rehearsals")).toBeVisible();
+  // The student's home is the pinned card on My Readings (2026-12-20 review, item 8), which names the next date: the way back leads there.
+  await toHub(tab); await ui(tab.getByTestId("pinned-reading")).toBeVisible();
   expect(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

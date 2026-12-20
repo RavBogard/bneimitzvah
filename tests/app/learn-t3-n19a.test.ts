@@ -46,15 +46,15 @@ describe("N19a: the Torah first-verse lesson is fixed on Genesis 1:1, with Exodu
   it("carries the approved lesson wording word for word (N19a-2 to N19a-6, N19a-9)", () => {
     const lesson = lessonById("torah-first-verse")!, unit = COURSE.units.find(row => row.id === "u4-your-first-verse")!;
     expect(lesson.title).toBe("Your first verse");
-    expect(lesson.summary).toBe("Lein the Torah's first verse, Genesis 1:1");
-    expect(lesson.goal).toBe("After this you have leined Genesis 1:1, one part at a time and then whole.");
+    expect(lesson.summary).toBe("Chant the Torah's first verse, Genesis 1:1");
+    expect(lesson.goal).toBe("After this you have chanted Genesis 1:1, one part at a time and then whole.");
     expect(lesson.body).toEqual([
       // The guided path reaches this verse before the full reference catalog.
       "Now put two familiar phrases together on one verse: Genesis 1:1, the first verse of the Torah. It has a rest and an ending.",
       "Learn it one part at a time. Hear the first part, chant it back, then try it without the recording. Do the same with the second part, then connect the two and chant the whole verse. Breathe at the rest and at the end.",
       "The reader's version is one good version. If your cantor or tutor sings a phrase differently, theirs wins. For another verse after this one, try Exodus 25:8. It is shorter.",
     ]);
-    expect(unit.summary).toBe("Lein Genesis 1:1, one part at a time.");
+    expect(unit.summary).toBe("Chant Genesis 1:1, one part at a time.");
     for (const line of [lesson.summary, lesson.goal, ...lesson.body]) expect(toneProblems(line), line).toEqual([]);
   });
   it("prefers the course verse and never asks for this week's reading (the student's own reading still comes first)", () => {

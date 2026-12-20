@@ -59,10 +59,10 @@ describe("the ways back from Learn's dead ends (student walk finding 10)", () =>
   const link = (html: string, id: string) => html.match(new RegExp(`<a [^>]*data-testid="${id}"[^>]*>`))?.[0] ?? null;
   it("links a signed-in student's course home and failure screen to their reading, and anyone else's failure screen only back to Learn", () => {
     const ready = { status: "ready", torah: reading("torah", ["Genesis 23:1"]), haftarah: null };
-    expect(link(render(ready), "learn-open-reading")).toContain('href="/mine/reading"');
+    expect(link(render(ready), "learn-open-reading")).toContain('href="/mine/reading?part=reading"');
     expect(link(render({ status: "none" }), "learn-open-reading")).toBeNull();
     own.value = ready; const failed = renderToStaticMarkup(createElement(LoadFailure, { onRetry: () => undefined }));
-    expect(link(failed, "learn-back")).toContain('href="/learn"'); expect(link(failed, "learn-open-reading")).toContain('href="/mine/reading"');
+    expect(link(failed, "learn-back")).toContain('href="/learn"'); expect(link(failed, "learn-open-reading")).toContain('href="/mine/reading?part=reading"');
     own.value = { status: "none" }; const plain = renderToStaticMarkup(createElement(LoadFailure, { onRetry: () => undefined }));
     expect(link(plain, "learn-back")).toContain('href="/learn"'); expect(link(plain, "learn-open-reading")).toBeNull();
   });
@@ -90,6 +90,6 @@ describe("Learn's front page is four cards (review item 16, Daniel 2026-12-20)",
     const visitor = destinations(render({ status: "none" }));
     for (const href of ["/learn/prepare", "/learn/prepare?kind=haftarah", "/learn/service", "/trope-chart", "/learn/about", "/learn/chant"]) expect(visitor.has(href) || [...visitor].some(link => link.startsWith(href)), href).toBe(true);
     const student = destinations(render({ status: "ready", torah: reading("torah", ["Genesis 23:1"]), haftarah: null }));
-    for (const href of ["/mine/reading", "/mine", "/learn/run-through", "/learn/prepare?ref=Genesis+23:1&kind=torah"]) expect([...student].some(link => decodeURIComponent(link) === href || link === href), href).toBe(true);
+    for (const href of ["/mine/reading?part=reading", "/mine", "/learn/run-through", "/learn/prepare?ref=Genesis+23:1&kind=torah"]) expect([...student].some(link => decodeURIComponent(link) === href || link === href), href).toBe(true);
   });
 });

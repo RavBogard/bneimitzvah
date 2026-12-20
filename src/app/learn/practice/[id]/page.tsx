@@ -12,7 +12,7 @@ export const revalidate = 3600;
 export function generateStaticParams() { return COURSE.practice.map(practice => ({ id: practice.id })); }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const practice = practiceById((await params).id);
-  return { title: practice ? pageTitle(await readPublicProductName(), practice.title, "Learn to lein") : "Learn to lein", referrer: "no-referrer",
+  return { title: practice ? pageTitle(await readPublicProductName(), practice.title, "Learn to chant") : "Learn to chant", referrer: "no-referrer",
     robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } } };
 }
 export default async function PracticePage({ params }: Props) {

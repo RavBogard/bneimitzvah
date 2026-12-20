@@ -15,7 +15,7 @@ const fits = (page: Page) => page.evaluate(() => document.documentElement.scroll
 const SIGNED_IN = [
   // /workspace/student and /workspace/parent redirect to /mine (E2), and the retired /workspace/more leads on to Settings, so they are checked below, not here.
   // /workspace/tutor is the tutor's Students and /workspace/admin/students the admin's; this session is an admin, so the second stands for both.
-  "/mine", "/mine/reading", `/mine/child/${ID_A}`, `/workspace/tutor/${ID_A}`,
+  "/mine", "/mine/reading?part=reading", `/mine/child/${ID_A}`, `/workspace/tutor/${ID_A}`,
   "/workspace/accounts", "/workspace/claude", "/workspace/email", "/workspace/admin/invitations",
   "/workspace/admin/settings", "/workspace/admin/guides", "/workspace/admin", "/workspace/admin/students", `/workspace/admin/students/${ID_A}/reading`,
   `/workspace/admin/students/${ID_A}/access`, "/workspace/admin/tutors", "/account", "/connect", "/invitations/accept",

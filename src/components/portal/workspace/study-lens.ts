@@ -12,7 +12,7 @@ import { notePreferencesChanged, onPreferencesApplied, startAccountPreferences }
  * Display choices only: nothing about a person is stored.
  */
 export type Lens = "lein" | "study";
-export const LENSES: readonly { id: Lens; label: string }[] = Object.freeze([{ id: "lein", label: "Lein" }, { id: "study", label: "Study" }]);
+export const LENSES: readonly { id: Lens; label: string }[] = Object.freeze([{ id: "lein", label: "Chant" }, { id: "study", label: "Study" }]);
 /** Registry order; at most three works appear inline under a verse (§3.2). */
 export const STUDY_WORKS = Object.freeze(Object.keys(COMMENTARY_WORKS));
 export const MAX_INLINE_WORKS = 3;

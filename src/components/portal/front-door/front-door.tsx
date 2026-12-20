@@ -86,10 +86,12 @@ export type NextWeek = Readonly<{ name: string | null; date: string }>;
  * the Torah and haftarah references, and the way to next week and every portion. The section keeps one minimum height with the references and links
  * at its foot, so the name, the Hebrew and the hook arriving (or a week with no hook) do not move them or the doors below.
  */
-export function ThisWeekView({ state, label, titleRef, actions, hook = null, next = null, before }: { state: ThisWeekState;
+export function ThisWeekView({ state, label, titleRef, actions, hook = null, hookSettled = false, next = null, before }: { state: ThisWeekState;
   /** The role preview supplies its own label and navigation within the sample. */
   label?: string; titleRef?: Ref<HTMLHeadingElement>; actions?: ReactNode;
   hook?: WeekHook | null; next?: NextWeek | null;
+  /** True once the week has answered and its guide has said whether there is a hook: with none, the band lets go of the room it held for one. */
+  hookSettled?: boolean;
   /** The signed-in person's own card, above the week inside the band. */
   before?: ReactNode }) {
   const identity = useIdentity();
@@ -97,7 +99,7 @@ export function ThisWeekView({ state, label, titleRef, actions, hook = null, nex
   const hebrew = parashahHebrew(parashahSlug(week?.parashah ?? null));
   return <div className={styles.band} data-testid="home-band">
     {before}
-    <section className={styles.week} data-testid="this-week" data-week-state={loading ? "pending" : state.status} data-week-which={state.next ? "next" : "this"} aria-labelledby="this-week-title" aria-busy={loading}>
+    <section className={styles.week} data-testid="this-week" data-week-state={loading ? "pending" : state.status} data-week-which={state.next ? "next" : "this"} aria-labelledby="this-week-title" aria-busy={loading} data-hook={hook ? "shown" : hookSettled && !loading ? "none" : "pending"}>
       <p className={styles.eyebrow}>{label ?? <>{state.next ? "Next Shabbat" : "This Shabbat"}{state.date && <> · <time dateTime={state.date}>{monthDay(state.date)}</time></>}</>}</p>
       <div className={styles.name}>
         <h1 id="this-week-title" ref={titleRef} tabIndex={titleRef ? -1 : undefined} className={styles.parashah}>
@@ -126,24 +128,25 @@ function useThisWeek() {
   const [state, setState] = useState<ThisWeekState>({ date: null, status: "loading" });
   const [hook, setHook] = useState<WeekHook | null>(null);
   const [next, setNext] = useState<NextWeek | null>(null);
+  const [hookSettled, setHookSettled] = useState(false);
   useEffect(() => {
     const controller = new AbortController(), signal = controller.signal;
     let date: string;
-    try { date = thisShabbat(); } catch { setState({ date: null, status: "failed" }); setHook(null); return; }
+    try { date = thisShabbat(); } catch { setState({ date: null, status: "failed" }); setHook(null); setHookSettled(true); return; }
     setState({ date, status: "loading" });
     fetchPublicWeek(date, signal).then(week => {
       if (signal.aborted) return;
       setState({ date, status: "ready", week });
       const slug = parashahSlug(week.parashah);
       // No hook, no line: a festival week, a portion with no guide or a failed guide leaves the band without one.
-      if (!slug) { setHook(null); return; }
-      fetchWeeklyGuide(slug, signal).then(answer => { if (!signal.aborted) setHook(answer?.guide.hook ? { text: answer.guide.hook, rabbiName: answer.rabbiName } : null); },
-        () => { if (!signal.aborted) setHook(null); });
-    }, () => { if (!signal.aborted) { setState({ date, status: "failed" }); setHook(null); } });
+      if (!slug) { setHook(null); setHookSettled(true); return; }
+      fetchWeeklyGuide(slug, signal).then(answer => { if (!signal.aborted) { setHook(answer?.guide.hook ? { text: answer.guide.hook, rabbiName: answer.rabbiName } : null); setHookSettled(true); } },
+        () => { if (!signal.aborted) { setHook(null); setHookSettled(true); } });
+    }, () => { if (!signal.aborted) { setState({ date, status: "failed" }); setHook(null); setHookSettled(true); } });
     fetchCalendar(signal).then((rows: CalendarRow[]) => { if (signal.aborted) return; const row = rows.find(item => item.date > date); setNext(row ? { name: row.name, date: row.date } : null); }, () => undefined);
     return () => controller.abort();
   }, []);
-  return { state, hook, next };
+  return { state, hook, hookSettled, next };
 }
 
 /** The four tabs of the reading page as doors (2026-12-20): each opens /read on that tab for this Shabbat. */
@@ -295,7 +298,7 @@ function YoursCard({ account }: { account: Extract<FrontDoorAccount, { kind: "ac
  */
 export function FrontDoor({ account, children }: { account: FrontDoorAccount; children: ReactNode }) {
   const identity = useIdentity();
-  const { state, hook, next } = useThisWeek();
+  const { state, hook, hookSettled, next } = useThisWeek();
   const keeps = account?.kind === "account" && account.saved;
   const role = account?.kind === "account" ? homeRole(account.roles, rememberedRole()) : null;
   // An account that keeps saved readings keeps this browser's preferred commentaries and reading settings too (release 1.7 M3b).
@@ -304,7 +307,7 @@ export function FrontDoor({ account, children }: { account: FrontDoorAccount; ch
     <a className="skip-link" href="#front-door-main">Skip to main content</a>
     <SiteBar signedIn={account === null ? undefined : account.kind === "task" ? account.signedIn : account.kind === "account"} />
     <main id="front-door-main" className={styles.main}>
-      <ThisWeekView state={state} hook={hook} next={next} before={account?.kind === "account" ? <YoursCard account={account} /> : null} />
+      <ThisWeekView state={state} hook={hook} hookSettled={hookSettled} next={next} before={account?.kind === "account" ? <YoursCard account={account} /> : null} />
       <HomeDoors />
       <SavedLine />
       <div className={styles.columns}>

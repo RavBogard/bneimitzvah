@@ -158,11 +158,9 @@ test("/mine for a student does not jump while the pinned card arrives (CLS at mo
   const shifts = await shiftsOf(page);
   await client.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   expect(cls(shifts), JSON.stringify(shifts)).toBeLessThanOrEqual(0.07);
-  // Interaction to Next Paint: the card's disclosure and the keyboard, the two things a person does on it.
+  // Interaction to Next Paint: the keyboard through the card (its calendar is in Lessons now, 2026-12-20 review, item 9).
   const { longest, entries } = await longestEvent(page, 4, async () => {
-    await page.getByText("Practice calendar", { exact: true }).click();
-    await page.getByRole("button", { name: "Next month", exact: true }).first().click().catch(() => undefined);
-    for (let step = 0; step < 6; step++) await page.keyboard.press("Tab");
+    for (let step = 0; step < 8; step++) await page.keyboard.press("Tab");
   });
   console.log("MINE longest event (ms) at 4x CPU", Math.round(longest), JSON.stringify(entries.slice(0, 4)));
   expect(longest).toBeLessThanOrEqual(80);

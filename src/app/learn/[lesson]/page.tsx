@@ -15,7 +15,7 @@ export function generateStaticParams() { return COURSE.lessons.map(lesson => ({ 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lesson = lessonById((await params).lesson);
   const productName = await readPublicProductName();
-  return { title: lesson ? pageTitle(productName, lesson.title, "Learn to lein") : pageTitle(productName, "Learn to lein"), metadataBase: publicMetadataBase(), referrer: "no-referrer", robots: NOINDEX_META };
+  return { title: lesson ? pageTitle(productName, lesson.title, "Learn to chant") : pageTitle(productName, "Learn to chant"), metadataBase: publicMetadataBase(), referrer: "no-referrer", robots: NOINDEX_META };
 }
 export default async function LessonPage({ params }: Props) {
   const id = (await params).lesson;

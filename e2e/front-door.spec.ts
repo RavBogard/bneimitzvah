@@ -102,6 +102,23 @@ test("the four doors sit two by two below 1000px and four across from 1000px, an
   }
 });
 
+test("a week with no hook lets the band go of the room it held for one, once the guide has answered", async ({ page }) => {
+  await session(page, signedOut); await week(page);
+  await page.unroute("**/api/public/weekly-guide?*");
+  let answer!: () => void; const held = new Promise<void>(resolve => { answer = resolve; });
+  await page.route("**/api/public/weekly-guide?*", async route => { await held; await route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not-found"}' }); });
+  await page.goto("/");
+  const band = page.getByTestId("this-week");
+  await expect(page.getByRole("heading", { level: 1, name: "Noach", exact: true })).toBeVisible();
+  // While the guide is out the band keeps its room, so nothing below moves if a hook arrives.
+  await expect(band).toHaveAttribute("data-hook", "pending");
+  const holding = (await band.boundingBox())!.height;
+  answer();
+  await expect(band).toHaveAttribute("data-hook", "none");
+  await expect(page.getByTestId("week-hook")).toHaveCount(0);
+  expect((await band.boundingBox())!.height).toBeLessThan(holding);
+});
+
 test("a failed reading call still shows This week's reading, and the doors still open the reading page", async ({ page }) => {
   await session(page, signedOut);
   await page.route("**/api/public/reading?*", route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"unavailable"}' }));

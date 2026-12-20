@@ -59,9 +59,11 @@ test("the title block is the name, one muted line of date and ranges, the week a
   await expect(page.getByTestId("passage-switch").locator("[data-passage-range]")).toHaveText("Genesis 18:1–22:24");
   await expect(page.getByTestId("week-previous")).toBeVisible();
   await expect(header.getByRole("button", { name: "Change reading", exact: true })).toBeVisible();
-  // Signed out (never signed in here), Save is the way to sign in and come back, at the foot of the tab rather than in the title block (2026-12-20 B).
+  // Signed out (never signed in here), Save is not in the title block (2026-12-20 B), and the foot has the one "Save this reading" card with its Sign in,
+  // not a second Sign in to save beside it.
   await expect(header.getByRole("link", { name: "Sign in to save", exact: true })).toHaveCount(0);
-  await expect(page.getByTestId("reading-save").getByRole("link", { name: "Sign in to save", exact: true })).toBeVisible();
+  await expect(page.getByTestId("reading-save")).toHaveCount(0);
+  await expect(page.getByTestId("public-sign-in").getByRole("link")).toBeVisible();
   // What is in this reading sits with Chant: the Portion control, Choose verses and Go to verse (on a phone, in the Verses sheet).
   const tools = await chantTools(page);
   await expect(tools.getByLabel("Portion", { exact: true })).toBeVisible();

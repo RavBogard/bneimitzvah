@@ -77,7 +77,7 @@ export function createSavedTools<Q extends PgQueryResultHKT>(): readonly Tool<Q>
     },
     {
       ...base, name: "open_saved_reading", annotations: readOnly,
-      description: "One of your own saved readings by id: its name, date, kind, ranges, verse count and revision, with the link that opens it in Study (Lein and the whole portion are a tap away there) and the print sheet link. It never returns verse text, notes or translations; the page loads the text when the person opens the link signed in.",
+      description: "One of your own saved readings by id: its name, date, kind, ranges, verse count and revision, with the link that opens it in Study (Chant and the whole portion are a tap away there) and the print sheet link. It never returns verse text, notes or translations; the page loads the text when the person opens the link signed in.",
       inputSchema: closed({ id }, ["id"]),
       handler: async (input, ctx) => ctx.actor.unattended ? ROUTINE : answer(ctx.actor.origin, await own(ctx).open(ctx.actor, ctx.signal, input.id)),
     },

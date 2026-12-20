@@ -5,7 +5,8 @@ import { binding, mock } from "./student-fixture";
 // back; the Reading part wears Overview · Sources · Read · Chant and opens on Chant. The built, unconfigured production server; synthetic answers only.
 const ID = "11111111-1111-4111-8111-111111111111"; // the fixture student
 const ADDRESSES = {
-  student: { path: "/mine/reading", roles: ["student"], cards: ["reading", "lessons", "service"] },
+  // The student has no hub (2026-12-20 review, item 8): the pinned card on /mine opens each part, tested below.
+  student: { path: "/mine/reading", roles: ["student"], cards: [] },
   parent: { path: `/mine/child/${ID}`, roles: ["parent"], cards: ["reading", "lessons", "service", "honors"] },
   tutor: { path: `/workspace/tutor/${ID}`, roles: ["tutor"], cards: ["reading", "lessons", "service", "setup"] },
   admin: { path: `/workspace/admin/students/${ID}/reading`, roles: ["admin"], cards: ["reading", "lessons", "service", "honors", "setup"] },
@@ -20,7 +21,7 @@ async function as(page: Page, role: Role) {
 }
 const hub = (page: Page) => page.getByTestId("student-hub");
 
-for (const role of Object.keys(ADDRESSES) as Role[]) {
+for (const role of (Object.keys(ADDRESSES) as Role[]).filter(role => role !== "student")) {
   test(`the ${role}'s student page opens on a short hub whose cards open each part and come back`, async ({ page }, info) => {
     await as(page, role);
     const publicReads: string[] = [];
@@ -72,6 +73,43 @@ for (const role of Object.keys(ADDRESSES) as Role[]) {
     for (const read of publicReads) expect(read, read).not.toMatch(new RegExp(`${ID}|Noa|Synthetic|student`, "i"));
   });
 }
+
+test("the student's home is the pinned card on My Readings: /mine/reading goes there, and the card's links open each part directly and come back", async ({ page }, info) => {
+  await as(page, "student");
+  await page.goto("/mine/reading");
+  await expect(page).toHaveURL(/\/mine$/);
+  const card = page.locator("[data-pinned-card]");
+  await expect(card.getByTestId("pinned-open")).toBeVisible();
+  await expect(page.getByTestId("student-hub")).toHaveCount(0);
+  // The card's places are cards, not a row of text links.
+  await expect(card.getByTestId("pinned-parts").locator(":scope > li")).toHaveCount(3);
+  await expect(card.getByTestId("print-booklet")).toHaveAttribute("href", `/print/booklet/${ID}`);
+  if (info.project.name === "phone") expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  for (const [link, part] of [["pinned-open", "reading"], ["pinned-part-lessons", "lessons"], ["pinned-part-service", "service"]] as const) {
+    await card.getByTestId(link).click();
+    await expect(page).toHaveURL(new RegExp(`/mine/reading\\?part=${part}$`));
+    const view = page.getByTestId(`part-${part}`);
+    await expect(view).toBeVisible();
+    if (part === "reading") await expect(view.getByTestId("reading-tabs").getByRole("tab", { selected: true })).toHaveAttribute("id", "reading-tab-chant");
+    // The practice days and the calendar are in Lessons (item 9).
+    if (part === "lessons") await expect(view.getByTestId("practice-days")).toBeVisible();
+    await view.getByTestId("part-back").click();
+    await expect(page).toHaveURL(/\/mine$/);
+    await expect(card.getByTestId("pinned-open")).toBeVisible();
+  }
+  // The browser's Back from a part returns to My Readings as well.
+  await card.getByTestId("pinned-part-lessons").click();
+  await expect(page.getByTestId("part-lessons")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/mine$/);
+  // Addresses that name a part, an old tab or an old anchor still open it.
+  for (const [from, part] of [["?part=service", "service"], ["?tab=lessons", "lessons"], ["#lessons", "lessons"]] as const) {
+    await page.goto(`/mine/reading${from}`);
+    await expect(page.getByTestId(`part-${part}`), from).toBeVisible();
+    await expect(page, from).toHaveURL(new RegExp(`/mine/reading\\?part=${part}$`));
+  }
+});
 
 test("old deep links land on their part", async ({ page }) => {
   await as(page, "tutor");

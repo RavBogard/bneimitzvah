@@ -115,6 +115,9 @@ export function lastSevenDays(serverDay: string, dates: ReadonlySet<string>) {
   return sevenDays(serverDay, dates);
 }
 
+/** What a filled day means, under the student's seven days (in Lessons since 2026-12-20; was under the pinned card). */
+export const PRACTICE_DAYS_CAPTION = "Days you practiced · Open Practice or finish a lesson, review, Run-through or service activity.";
+
 export type DayMark = "rehearsal" | "ceremony";
 /** The days the calendar marks: the ceremony, and a rehearsal (the ceremony wins if one falls on it). */
 export function calendarMarks(student: Pick<Student, "ceremonyDate" | "rehearsal1" | "rehearsal2">): ReadonlyMap<string, DayMark> {
