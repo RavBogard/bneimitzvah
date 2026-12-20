@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { sourceSefariaUrl } from "../src/lib/readings/shelf";
+import { shelfSefariaUrl, sourceSefariaUrl } from "../src/lib/readings/shelf";
 import { creditLine, licenseLabel } from "../src/lib/readings/edition-credit";
 const edition = (ref: string, language: "he" | "en", title: string, license: string) => ({ language, title, license, licenseLabel: licenseLabel(license), credit: creditLine(title, license), url: sourceSefariaUrl(ref, { language, title }) });
 import { mockVayera, VAYERA_DATE } from "./aliyot-fixture";
@@ -284,48 +284,30 @@ test("a person this browser saw signed in is never shown the Sign in card", asyn
   }
 });
 
-// The five additions of 2026-12-19 (Daniel approved, after the Chabad.org comparison).
-const marker = (page: Page, ref: string) => page.locator(`[data-testid="week-verse-sources-marker"][data-verse="${ref}"]`).first();
+const related = (verse: string) => ({ verse, sefariaUrl: shelfSefariaUrl(verse), productName: "Synthetic Portal", groups: [{ key: "commentary", label: "Commentary", count: 4, works: ["Rashi", "Ramban", "Ibn Ezra", "Sforno"].map((title, index) => ({ title, heTitle: ["רש״י", "רמב״ן", "אבן עזרא", "ספורנו"][index], dates: null, category: "Commentary", curated: index < 2, items: [{ ref: `${title} on ${verse}:1`, segments: 1 }], more: 0 })) }] });
 
-test("sources at their verses: a marker per verse with sources opens them in place, one verse at a time, without choosing the verse; the overview counts them per aliyah", async ({ page }) => {
+test("Read commentary choices are independent of the guide and follow the selected range", async ({ page }) => {
   await mock(page, fullerGuide);
+  // This later route overrides the fixture's generic public 503 and keeps the whole test synthetic.
+  await page.route("**/api/public/related?*", route => route.fulfill(reply(related(new URL(route.request().url()).searchParams.get("verse")!))));
   await page.goto(week);
-  const counts = page.getByTestId("week-aliyah-sources");
-  await expect(page.locator('[data-testid="week-aliyah"][data-aliyah="1"] [data-testid="week-aliyah-sources"]')).toHaveAttribute("data-count", "3");
-  await expect(page.locator('[data-testid="week-aliyah"][data-aliyah="2"] [data-testid="week-aliyah-sources"]')).toHaveAttribute("data-count", "1");
-  await expect(page.locator('[data-testid="week-aliyah"][data-aliyah="6"] [data-testid="week-aliyah-sources"]')).toHaveCount(0);
-  expect(await counts.count()).toBeGreaterThan(0);
-  // Choosing: the marker is not a first-verse tap.
   await step(page, "read").click();
-  await expect(marker(page, "Genesis 18:1")).toHaveAttribute("aria-expanded", "false");
-  await expect(marker(page, "Genesis 18:3")).toHaveCount(0);
-  expect((await marker(page, "Genesis 18:1").boundingBox())!.height).toBeGreaterThanOrEqual(36);
-  await marker(page, "Genesis 18:1").click();
-  await expect(marker(page, "Genesis 18:1")).toHaveAttribute("aria-expanded", "true");
-  const open = page.getByTestId("week-verse-sources");
-  await expect(open).toHaveCount(1);
-  await expect(open.getByTestId("week-starred-source")).toHaveCount(1);
-  await expect(page.getByTestId("week-just-this")).toHaveCount(0);
-  await expect(row(page, "Genesis 18:1").getByRole("button", { name: "Select Genesis 18:1" })).toHaveAttribute("aria-pressed", "false");
-  // A tap inside the open sources chooses nothing either.
-  await open.locator("[data-source-verse]").first().click({ position: { x: 8, y: 8 } });
-  await expect(page.getByTestId("week-just-this")).toHaveCount(0);
-  // Another verse's sources close the first.
-  await marker(page, "Genesis 18:2").click();
-  await expect(open).toHaveCount(1);
-  await expect(open).toHaveAttribute("data-week-verse-sources", "Genesis 18:2");
-  await expect(marker(page, "Genesis 18:1")).toHaveAttribute("aria-expanded", "false");
-  // Chosen: the same markers beside the chosen verses; Close gives focus back to the marker.
-  await page.getByTestId("week-use-aliyah").click();
-  await expect(page.getByTestId("week-passage-title")).toBeVisible();
-  const chosen = (ref: string) => page.locator(`[data-week-verses] [data-testid="week-verse-sources-marker"][data-verse="${ref}"]`);
-  await expect(chosen("Genesis 18:14")).toBeVisible();
-  await chosen("Genesis 18:14").click();
-  await expect(page.locator("[data-week-verses]").getByTestId("week-verse-sources")).toBeVisible();
-  await expect(page.locator('[data-week-verses] [data-testid="week-verse-sources"] [data-source-translated]')).toHaveCount(1);
-  await page.getByTestId("week-verse-sources-close").click();
+  await expect(page.getByTestId("read-commentaries")).toBeVisible();
   await expect(page.getByTestId("week-verse-sources")).toHaveCount(0);
-  await expect(chosen("Genesis 18:14")).toBeFocused();
+  await page.getByTestId("read-commentaries").click();
+  for (const name of ["Rashi", "Ramban", "Ibn Ezra", "Sforno"]) await expect(page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
+  for (const name of ["Ramban", "Ibn Ezra", "Sforno"]) await page.getByRole("button", { name: new RegExp(name) }).first().click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  const book = page.getByRole("button", { name: "Open commentaries on Genesis 18:1" });
+  await book.click();
+  await expect(page.locator('[data-read-commentary-panel="Genesis 18:1"]')).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(book).toBeFocused();
+  // Range selection remains the number's job, and the same choices arrive with the chosen passage.
+  await row(page, "Genesis 18:1").getByRole("button", { name: "Select Genesis 18:1" }).click();
+  await row(page, "Genesis 18:2").getByRole("button", { name: "Select Genesis 18:2" }).click();
+  await expect(page.getByTestId("week-passage-title")).toBeVisible();
+  await expect(page.getByTestId("read-commentaries")).toContainText("Rashi + 3");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
