@@ -84,7 +84,7 @@ export function loadRuntimeConfig(env: Readonly<Record<string, string | undefine
       databaseUrl: env.DATABASE_URL, authSecret: env.BETTER_AUTH_SECRET, google, referenceAudio, tutorSpoken, serviceMusic, serviceCronSecret:env.CRON_SECRET, mcpEnabled: env.PORTAL_MCP_ENABLED === "true",
       musicDetailsEnabled: env.PORTAL_MUSIC_DETAILS_ENABLED === "true",
       notificationsEnabled: env.PORTAL_NOTIFICATIONS_ENABLED === "true",
-      translationEnabled: environment === "production" && env.PORTAL_AI_TRANSLATION_ENABLED === "true",
+      translationEnabled: environment === "production" && PRODUCTION_ORIGINS.includes(origin.origin) && env.PORTAL_AI_TRANSLATION_ENABLED === "true",
       mail: Object.freeze({ apiKey: env.RESEND_API_KEY, from: env.RESEND_FROM }) });
   } catch (error) {
     // The cause names which check failed by a static reason ("config/database-url-shape"), never a value; a

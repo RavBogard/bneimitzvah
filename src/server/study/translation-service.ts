@@ -63,12 +63,16 @@ function digest(edition: string, text: string): string { return createHash("sha2
 
 type Execute = Readonly<{ execute(query: unknown): Promise<unknown> }>;
 function returnedCount(result: unknown): number {
-  const row = (result as { rows?: unknown[] }).rows?.[0] ?? (Array.isArray(result) ? result[0] : undefined);
-  return typeof row === "object" && row !== null && typeof (row as { count?: unknown }).count === "number" ? (row as { count: number }).count : Number((row as { count?: unknown })?.count ?? NaN);
+  const rows = Array.isArray(result) ? result : (result as { rows?: unknown[] })?.rows;
+  if (!Array.isArray(rows) || rows.length > 1) throw new Error("Quota read failed");
+  if (!rows.length) return 0;
+  const count = rows[0]?.count;
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid quota");
+  return count;
 }
 async function quotaCount(tx: Execute, tenantId: string, subject: string, period: QuotaPeriod, bucket: string): Promise<number> {
   const result = await tx.execute(sql`select count from ai_translation_quota where tenant_id=${tenantId} and subject=${subject} and period=${period} and bucket=date_trunc(${bucket}, now() at time zone 'UTC')`);
-  return returnedCount(result) || 0;
+  return returnedCount(result);
 }
 async function incrementQuota(tx: Execute, tenantId: string, subject: string, period: QuotaPeriod, bucket: string): Promise<void> {
   await tx.execute(sql`insert into ai_translation_quota (tenant_id,subject,period,bucket,count) values (${tenantId},${subject},${period},date_trunc(${bucket},now() at time zone 'UTC'),1) on conflict (tenant_id,subject,period,bucket) do update set count=ai_translation_quota.count+1`);
@@ -112,6 +116,8 @@ export function createTranslationService<Q extends PgQueryResultHKT>(input: Read
     if (reservation.kind === "cached") return { ok: true, text: reservation.text };
     if (reservation.kind === "busy") return { ok: false, error: "in-progress" };
     if (reservation.kind !== "go") return { ok: false, error: reservation.kind === "cap" ? "exhausted" : "unavailable" };
+    // A timeout or disconnect can still be billed. Keep its reservation charged and
+    // let the short lease expire, so repeated retries cannot create unlimited calls.
     let translated: string;
     try { translated = await input.gateway(hebrew, request.signal); } catch { return { ok: false, error: "unavailable" }; }
     if (!plainText(translated)) return { ok: false, error: "unavailable" };

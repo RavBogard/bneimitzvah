@@ -37,7 +37,10 @@ test("0068 adds only the weekly guide correction table and two audit actions, fo
     const capture = async () => Object.fromEntries(await Promise.all(tables.map(async t => [t, (await client.query(`select * from ${t} order by 1`)).rows])));
     const policies = async () => (await client.query("select tablename, policyname, cmd, roles::text[] as roles, qual, with_check from pg_policies where tablename <> $1 order by 1, 2", [TABLE])).rows;
     const before = { rows: await capture(), policies: await policies() };
-    await migrate(db, { migrationsFolder: folder }); await migrate(db, { migrationsFolder: folder });
+    // Test the exact 0067 -> 0068 transition. Later migrations add their own tables and policies.
+    await copyFile(join(folder, TAG + ".sql"), join(prior, TAG + ".sql"));
+    await writeFile(join(prior, "meta/_journal.json"), JSON.stringify({ ...journal, entries: journal.entries.slice(0, own + 1) }));
+    await migrate(db, { migrationsFolder: prior }); await migrate(db, { migrationsFolder: prior });
     const after = await capture();
     for (const table of tables) expect(priorColumns(after[table], before.rows[table])).toEqual(before.rows[table]);
     expect(await policies()).toEqual(before.policies);
