@@ -8,7 +8,7 @@
 /* One minimum height, with the references and links at its foot (margin-top: auto), so the name, its Hebrew and the hook arriving, or a week
    with no hook, do not move them or the doors below; it holds the Hebrew on its own line and a three-line hook at 360px. */
 .week { display: flex; flex-direction: column; min-width: 0; min-block-size: 19.5rem; }
-/* Once the week has answered with no hook (a festival week, a portion with no guide, a failed guide), the room held for one goes, at once. */
+/* Once the week has answered with no hook (a festival week, a portion with no guide), the room held for one goes, at once; a failure keeps it. */
 .week[data-hook="none"] { min-block-size: 0; }
 .eyebrow { margin: 0; min-block-size: 1lh; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(255 255 255 / 0.88); }
 .name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-top: 0.375rem; }

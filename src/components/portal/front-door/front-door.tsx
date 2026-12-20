@@ -132,17 +132,18 @@ function useThisWeek() {
   useEffect(() => {
     const controller = new AbortController(), signal = controller.signal;
     let date: string;
-    try { date = thisShabbat(); } catch { setState({ date: null, status: "failed" }); setHook(null); setHookSettled(true); return; }
+    try { date = thisShabbat(); } catch { setState({ date: null, status: "failed" }); setHook(null); return; }
     setState({ date, status: "loading" });
     fetchPublicWeek(date, signal).then(week => {
       if (signal.aborted) return;
       setState({ date, status: "ready", week });
       const slug = parashahSlug(week.parashah);
-      // No hook, no line: a festival week, a portion with no guide or a failed guide leaves the band without one.
+      // No hook, no line: a festival week, a portion with no guide or a failed guide leaves the band without one. Only a week that has answered
+      // with no hook (no portion, or a guide with none) lets go of the room; a failure keeps it, as before.
       if (!slug) { setHook(null); setHookSettled(true); return; }
       fetchWeeklyGuide(slug, signal).then(answer => { if (!signal.aborted) { setHook(answer?.guide.hook ? { text: answer.guide.hook, rabbiName: answer.rabbiName } : null); setHookSettled(true); } },
-        () => { if (!signal.aborted) { setHook(null); setHookSettled(true); } });
-    }, () => { if (!signal.aborted) { setState({ date, status: "failed" }); setHook(null); setHookSettled(true); } });
+        () => { if (!signal.aborted) setHook(null); });
+    }, () => { if (!signal.aborted) { setState({ date, status: "failed" }); setHook(null); } });
     fetchCalendar(signal).then((rows: CalendarRow[]) => { if (signal.aborted) return; const row = rows.find(item => item.date > date); setNext(row ? { name: row.name, date: row.date } : null); }, () => undefined);
     return () => controller.abort();
   }, []);

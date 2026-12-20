@@ -29,7 +29,12 @@ test("signed out and in the minimal (print and shelf) bar there is no Account bu
 test("Account holds personal things only: no Congregation settings, Claude connections, View as or link requests, for any role (they are Program's)", () => {
   for (const roles of [["admin"], ["tutor"], ["parent"], ["student"], ["admin", "tutor"]] as Role[][]) {
     const markup = account(roles);
-    for (const href of ["/workspace/admin/settings", "/workspace/claude", "/preview", "/workspace/accounts"]) expect(markup, `${roles} ${href}`).not.toContain(`href="${href}"`);
+    for (const href of ["/workspace/admin/settings", "/preview", "/workspace/accounts"]) expect(markup, `${roles} ${href}`).not.toContain(`href="${href}"`);
+    // A tutor alone has Claude connections on Account, since the tutor's Program is Students and Link requests only
+    // (docs/superpowers/specs/2026-12-20-home-and-review-design.md, C). Every other role keeps it in Program.
+    const tutorOnly = roles.length === 1 && roles[0] === "tutor";
+    if (tutorOnly) expect(markup, `${roles} /workspace/claude`).toContain(`href="/workspace/claude"`);
+    else expect(markup, `${roles} /workspace/claude`).not.toContain(`href="/workspace/claude"`);
   }
 });
 test("each role links to its own place: the tutor's to Program's Students, the admin's to Needs you", () => {
