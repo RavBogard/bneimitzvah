@@ -371,7 +371,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
         {place && <TabPanel which="overview" tab={tab} opened={opened}>
           <Overview summary={summary} guide={guide.guide} rows={place.rows} sections={guide.sections} slug={place.slug} picks={guide.picks} allVerses={place.verses} onAliyah={toAliyah} />
         </TabPanel>}
-        {place && <TabPanel which="sources" tab={tab} opened={opened}><Sources guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse} /></TabPanel>}
+        {place && <TabPanel which="sources" tab={tab} opened={opened}><Sources allVerses={place.verses} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse} /></TabPanel>}
         <TabPanel which="read" tab={tab} opened={opened}>
           {triennialNow?.error ? <LoadFailed status={triennialNow.error} onRetry={() => setRetry(value => value + 1)} />
             : !ready || !readSource ? <p role="status">Loading the reading…</p>
@@ -516,7 +516,7 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
           <Overview summary={summary} guide={guide.guide} rows={portionPlace.rows} sections={guide.sections} slug={portionPlace.slug} picks={guide.picks} allVerses={portionPlace.verses} onAliyah={toAliyah} />
         </TabPanel>}
         {portionPlace && <TabPanel which="sources" tab={tab} opened={opened}>
-          <Sources guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse}
+          <Sources allVerses={portionPlace.verses} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse}
             part={part ? { name: portionPlace.name, href: portionAddress(portionPlace, "sources"), verses: new Set(shownVerses) } : undefined} />
         </TabPanel>}
         <TabPanel which="read" tab={tab} opened={opened}>

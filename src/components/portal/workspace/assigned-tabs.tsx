@@ -74,7 +74,7 @@ export function AssignedReadingTabs({ passage, chantOnly, leave, children }: { p
       <Overview summary={summary} guide={guide.guide} rows={place.rows} sections={guide.sections} slug={place.slug} picks={guide.picks} allVerses={place.verses} onAliyah={toAliyah} />
     </TabPanel></TabLens>}
     {showTabs && place && <TabLens chant={false}><TabPanel which="sources" tab={tab} opened={opened}>
-      <Sources guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse} part={part ? { name: place.name, href: portionAddress(place, "sources"), verses: new Set(verses) } : undefined} />
+      <Sources allVerses={place.verses} guide={guide.guide} picks={guide.picks} stars={guide.stars} onVerse={toVerse} part={part ? { name: place.name, href: portionAddress(place, "sources"), verses: new Set(verses) } : undefined} />
     </TabPanel></TabLens>}
     {showTabs && ref && <TabLens chant={false}><TabPanel which="read" tab={tab} opened={opened}>
       {failed !== undefined ? <LoadFailed status={failed} onRetry={() => setRetry(value => value + 1)} />
