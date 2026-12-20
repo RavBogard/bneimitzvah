@@ -259,7 +259,7 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
       <h2 id={`${id}-passage`} className={styles.passageTitle} tabIndex={-1} data-testid="week-passage-title"><bdi dir="ltr">{line}</bdi></h2>
       <p className={styles.passageCount}>{verses.length === 1 ? "1 verse" : `${verses.length} verses`}</p>
       <div className={styles.actions}>
-        {read.toolbar}
+        {!notes && read.toolbar}
         {starredRefs.length ? <button type="button" className="button-secondary" popoverTarget={printMenu} data-testid="week-print" aria-haspopup="true">{READING_STRINGS.print}</button>
           : <a className="button-secondary" href={printAddress(printTarget)} data-testid="week-print">{READING_STRINGS.print}</a>}
         <button type="button" className="button-secondary" data-testid="week-change-verses" onClick={onChange}>{READING_STRINGS.change}</button>
