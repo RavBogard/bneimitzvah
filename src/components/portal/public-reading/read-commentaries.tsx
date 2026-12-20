@@ -37,6 +37,16 @@ function PreviewSource({ work, ref, onClose }: { work: ShelfWork; ref: string; o
   </section>;
 }
 
+/** Multiple chosen works stay quiet until opened. This is deliberately one work at a time. */
+function SelectedWorkRow({ title, ref, fallback, initial }: { title: string; ref: string; fallback: ShelfWork; initial: boolean }) {
+  const key = registryKeyForTitle(title), [expanded, setExpanded] = useState(initial), registered = useWorkCommentary(key ?? "rashi", [ref], Boolean(key) && expanded), verse = registered.lookup.forVerse(ref);
+  return <section className={styles.selectedWork}><button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}><b>{title}</b>{fallback.heTitle && <bdi dir="rtl">{fallback.heTitle}</bdi>}</button>
+    {expanded && <div>{key && verse.status === "ready" && verse.comments.length ? <>{verse.comments.slice(0, 1).map((comment, index) => <CommentaryEntry key={index} comment={comment} words={[]} verseRef={ref} />)}<CommentaryCredits works={[registered]} refs={[ref]} /></>
+      : key && verse.status === "loading" ? <p role="status">Loading {title}…</p>
+        : <><SourceText reference={fallback.items[0]!.ref} language="he" /><AdditionalSources work={fallback} /></>}</div>}
+  </section>;
+}
+
 /** Registered works use our pinned, licensed editions. The public shelf remains the fallback for every other work. */
 function RegisteredSource({ work, ref, refs, fallback, browseCount, onBrowse }: { work: string; ref: string; refs: readonly string[]; fallback?: ShelfWork; browseCount: number; onBrowse(): void }) {
   const source = useWorkCommentary(work, refs, true), verse = source.lookup.forVerse(ref);
@@ -102,6 +112,7 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
   const retry = (ref: string) => { setFailed(value => { const next = new Set(value); next.delete(ref); return next; }); };
   const finishChooser = () => {
     const returnTo = state.open ?? refs[0];
+    setPreview(null);
     setState(value => ({ ...value, chooser: false, ...value.selected.length === 0 ? { open: null } : {} }));
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${returnTo}"]`)?.focus());
   };
@@ -110,26 +121,28 @@ export function ReadCommentariesProvider({ refs, children }: { refs: readonly st
   useEffect(() => { if (previewWork) requestAnimationFrame(() => document.querySelector<HTMLElement>(`.${styles.preview}`)?.scrollIntoView({ block: "nearest" })); }, [previewWork]);
   const chooser = <section ref={chooserRef} className={styles.chooser} aria-label="Choose commentaries" tabIndex={-1}>
     <div className={styles.choiceActions}><button type="button" onClick={() => { choicesTouched.current = true; setState(value => ({ ...value, selected: ["Rashi"] })); }}>Just Rashi</button><button type="button" onClick={() => { choicesTouched.current = true; setState(value => ({ ...value, selected: [] })); }}>Text only</button><button type="button" onClick={finishChooser}>Done</button></div>
-    <label className="sr-only" htmlFor="read-commentary-search">Search commentaries</label><input id="read-commentary-search" className={styles.search} placeholder="Search English or Hebrew" value={query} onChange={event => setQuery(event.currentTarget.value)} />
+    <label className="sr-only" htmlFor="read-commentary-search">Search commentaries</label><input id="read-commentary-search" className={styles.search} placeholder="Search English or Hebrew" value={query} onChange={event => { setQuery(event.currentTarget.value); setPreview(null); }} />
     <p className={styles.progress}>{refs.some(ref => state.shelves.has(ref)) ? `${refs.filter(ref => state.shelves.has(ref)).length} of ${refs.length} verses checked` : "Finding commentaries…"}{refs.filter(ref => failed.has(ref)).length ? <> · {refs.filter(ref => failed.has(ref)).length} unavailable <button type="button" onClick={() => refs.filter(ref => failed.has(ref)).forEach(retry)}>Try again</button></> : ""}</p>
     <ul className={styles.workList}>{filteredWorks.map(({ work, count }) => <li key={work.title}><div><button type="button" aria-pressed={state.selected.includes(work.title)} onClick={() => toggle(work.title)}><span aria-hidden="true">{state.selected.includes(work.title) ? "✓" : ""}</span><b>{work.title}</b>{work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}<small>{count} of {refs.length} verses</small></button><button type="button" className={styles.previewButton} data-preview-title={work.title} onClick={() => { const ref = state.open && workAt(state.shelves.get(state.open), work.title) ? state.open : refs.find(candidate => workAt(state.shelves.get(candidate), work.title)); if (ref) setPreview({ title: work.title, ref }); }}>Preview</button></div></li>)}</ul>
     {!filteredWorks.length && !state.loading.size && <p>{query ? "No commentaries match this search." : "No matching commentaries in this passage."}</p>}
-    {previewWork && preview && <PreviewSource work={previewWork} ref={preview.ref} onClose={() => { const title = preview.title; setPreview(null); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-preview-title="${CSS.escape(title)}"]`)?.focus()); }} />}
+    {previewWork && preview && <PreviewSource key={`${preview.ref}|${preview.title}`} work={previewWork} ref={preview.ref} onClose={() => { const title = preview.title; setPreview(null); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-preview-title="${CSS.escape(title)}"]`)?.focus()); }} />}
     {works.length > 0 && <ShelfLinksCredit productName={state.shelves.values().next().value!.productName} label="Commentaries" />}
   </section>;
   const api: ReadCommentaries = {
-    toolbar: <div className={styles.toolbar}><button type="button" className="button-secondary" data-testid="read-commentaries" aria-expanded={state.chooser} onClick={() => setState(value => ({ ...value, chooser: !value.chooser }))}>Commentaries{state.selected.length === 1 ? ` · ${state.selected[0]}` : state.selected.length ? ` · ${state.selected[0]} + ${state.selected.length - 1}` : ""}</button>{state.chooser && chooser}</div>,
+    toolbar: <div className={styles.toolbar}><button type="button" className="button-secondary" data-testid="read-commentaries" aria-expanded={state.chooser} onClick={() => { setPreview(null); setState(value => ({ ...value, chooser: !value.chooser })); }}>Commentaries{state.selected.length === 1 ? ` · ${state.selected[0]}` : state.selected.length ? ` · ${state.selected[0]} + ${state.selected.length - 1}` : ""}</button>{state.chooser && chooser}</div>,
     book: ref => <button type="button" className={styles.book} aria-label={`Open commentaries on ${ref}`} aria-expanded={state.open === ref} onClick={() => setOpen(ref)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c4-1.8 7-.8 8 1.1 1-1.9 4-2.9 8-1.1v13c-4-1.8-7-.8-8 1.1-1-1.9-4-2.9-8-1.1zM12 6.6v13" /></svg></button>,
     panel: ref => {
       if (state.open !== ref) return null;
       const shelf = state.shelves.get(ref), available = state.selected.map(title => workAt(shelf, title)).filter((value): value is ShelfWork => Boolean(value));
       const nextRashi = state.selected.includes("Rashi") ? refs.slice(Math.max(0, refs.indexOf(ref) + 1)).find(next => state.shelves.has(next) ? workAt(state.shelves.get(next), "Rashi") : (attentionCount(next, "Rashi") ?? 0) > 0) : undefined;
-      return <section className={styles.panel} data-read-commentary-panel={ref}><header><b>Commentaries on <bdi dir="ltr">{ref}</bdi></b><span><button type="button" onClick={() => setState(value => ({ ...value, chooser: true }))}>Change</button><button type="button" onClick={() => { close(); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${ref}"]`)?.focus()); }}>Close</button></span></header>
+      const multi = state.selected.length > 1, mixed = state.selected.map(title => ({ title, work: workAt(shelf, title) })).filter((row): row is { title: string; work: ShelfWork } => Boolean(row.work));
+      return <section className={styles.panel} data-read-commentary-panel={ref}><header><b>Commentaries on <bdi dir="ltr">{ref}</bdi></b><span><button type="button" onClick={() => { setPreview(null); setState(value => ({ ...value, chooser: true })); }}>Change</button><button type="button" onClick={() => { close(); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${ref}"]`)?.focus()); }}>Close</button></span></header>
         {state.loading.has(ref) && <p role="status">Loading commentaries…</p>}
         {failed.has(ref) && <p role="status">Commentaries could not load. <button type="button" onClick={() => retry(ref)}>Try again</button></p>}
         {shelf && !state.loading.has(ref) && !failed.has(ref) && state.selected.length > 0 && available.length === 0 && !state.selected.some(registryKeyForTitle) && <p>No selected commentary on this verse. <button type="button" onClick={() => setState(value => ({ ...value, chooser: true }))}>Browse {commentaryWorks(shelf).length || "all"} commentaries</button></p>}
-        {state.selected.map(title => { const key = registryKeyForTitle(title); return key ? <RegisteredSource key={key} work={key} ref={ref} refs={[ref]} fallback={workAt(shelf, title)} browseCount={commentaryWorks(shelf).length} onBrowse={() => setState(value => ({ ...value, chooser: true }))} /> : null; })}
-        {available.filter(work => !registryKeyForTitle(work.title)).map(work => <section key={work.title} className={styles.source}><h3>{work.title} {work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}</h3><SourceText reference={work.items[0]!.ref} language="he" /><AdditionalSources work={work} /></section>)}
+        {!multi && state.selected.map(title => { const key = registryKeyForTitle(title); return key ? <RegisteredSource key={key} work={key} ref={ref} refs={[ref]} fallback={workAt(shelf, title)} browseCount={commentaryWorks(shelf).length} onBrowse={() => setState(value => ({ ...value, chooser: true }))} /> : null; })}
+        {!multi && available.filter(work => !registryKeyForTitle(work.title)).map(work => <section key={work.title} className={styles.source}><h3>{work.title} {work.heTitle && <bdi dir="rtl">{work.heTitle}</bdi>}</h3><SourceText reference={work.items[0]!.ref} language="he" /><AdditionalSources work={work} /></section>)}
+        {multi && mixed.map(({ title, work }, index) => <SelectedWorkRow key={title} title={title} ref={ref} fallback={work} initial={index === 0} />)}
         {nextRashi && <p><button type="button" onClick={() => { setOpen(nextRashi); requestAnimationFrame(() => { const book = document.querySelector<HTMLElement>(`[aria-label="Open commentaries on ${nextRashi}"]`); book?.scrollIntoView({ block: "center" }); book?.focus(); }); }}>Next Rashi · {nextRashi.split(" ").at(-1)}</button></p>}
         {shelf && <ShelfLinksCredit productName={shelf.productName} label="Commentaries" />}
       </section>;
