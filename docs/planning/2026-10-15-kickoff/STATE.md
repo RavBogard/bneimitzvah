@@ -48,7 +48,15 @@ The same release fixes three browser-test failures that came from the reading pa
 
 Production runs [1194ae03](https://github.com/RavBogard/bneimitzvah/commit/1194ae033e7a110ca12f99ec7aed2af2020f8895). All [15 CI jobs](https://github.com/RavBogard/bneimitzvah/actions/runs/46285197772) passed. Checked live: a call with no sign-in is refused, and `server/discover` answers with the four supported revisions. No migration. Not started: structured results, two-call confirmation on outward-facing tools, and sign-in registration by URL.
 
-## The main address, November 25
+## CRC Torah and translation, December 20
+
+[75a57a58](https://github.com/RavBogard/bneimitzvah/actions/runs/50630177698) passed 15 checks. Verified the long source list, preview, Rashi navigation, separate portion divisions and Recordings in production. Applied 0068 with forced tenant isolation and checked the ledger. Weekly guide corrections are available to authorized admins. A family trial remains open.
+
+The public card renderer and site metadata use the congregation identity and selected origin. The [switch checklist](../../archive/planning/2026-10-22-crc-torah-cutover/RUNBOOK.md) still applies with the November routing below and the current five-route search allowlist. Vercel production domains, DNS, TLS and both tenant mappings passed. Google rejected the new origin and callback on December 20. Keep the old origin until both pass. Recheck outstanding links and deliveries before changing BETTER_AUTH_URL and rebuilding.
+
+The Vercel AI Gateway project budget is $1 per month, verified December 20. No new API key, subscription or credit purchase. The gateway check used a synthetic sentence. The translation action uses eligible source segments only. Existing translation credits stay with the guide.
+
+### Entry behavior, November 25
 
 Daniel ruled that arriving at torah.centralreform.org opens this week's parashah in the Study view, for everyone, and that beitmitzvah.centralreform.org keeps the front door (`RULINGS.md`, section 1). The rule is in `src/lib/navigation/canonical.ts` and follows the host a request arrived on: the torah host's `/` redirects to `/read?lens=study`, now (torah is an alias) and after the cutover (torah canonical). The front door is also served at `/home`; once torah is canonical, an arrival at beitmitzvah or another alias lands there. Offline, the worker sends the torah origin's `/` to Study. Other congregations' copies are unchanged.
 

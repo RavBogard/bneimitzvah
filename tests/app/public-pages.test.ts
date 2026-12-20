@@ -136,3 +136,26 @@ test("the share card is a 1200 by 630 png for each public page, with and without
     expect(bytes.length, title).toBeGreaterThan(150_000);
   }
 });
+
+test("social previews use the selected origin and public site name on every shared entry point", async () => {
+  vi.resetModules();
+  vi.doMock("../../src/server/public-site/names", () => ({ readPublicProductName: async () => "Example Torah" }));
+  vi.stubEnv("PORTAL_ENVIRONMENT", "production");
+  vi.stubEnv("PORTAL_DEPLOYMENT", "production");
+  vi.stubEnv("BETTER_AUTH_URL", ORIGIN);
+  try {
+    const entries = [await import("../../src/app/read/page"), await import("../../src/app/learn/page"),
+      await import("../../src/app/readings/page"), await import("../../src/app/recordings/page"),
+      await import("../../src/app/about/page"), await import("../../src/app/trope-chart/page")];
+    for (const page of entries) {
+      const meta = await page.generateMetadata();
+      expect(meta.metadataBase?.origin).toBe(ORIGIN);
+      expect(meta.openGraph).toMatchObject({ siteName: "Example Torah", title: meta.title, description: meta.description });
+      expect(meta.twitter).toMatchObject({ card: "summary_large_image", title: meta.title });
+    }
+    const home = await import("../../src/app/home/page");
+    const meta = await home.generateMetadata({ searchParams: Promise.resolve({}) });
+    expect(meta.openGraph).toMatchObject({ images: [{ url: "/home/opengraph-image" }] });
+    expect((await (await import("../../src/app/recordings/page")).generateMetadata()).robots).toEqual(NOINDEX_META);
+  } finally { vi.unstubAllEnvs(); }
+});

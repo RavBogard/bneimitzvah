@@ -58,6 +58,11 @@ export default function AboutPage() {
         {identity.crc && <p>The CRC Torah mark is Siona Benjamin's floor at Central Reform Congregation, used with the congregation's permission.</p>}
         <p>Hebrew: Miqra according to the Masorah. English: JPS 2023. No other edition is substituted.</p>
         <p>Text is provided through Sefaria. These editions retain their own terms; the application’s code license does not replace them.</p>
+        {identity.crc && process.env.NEXT_PUBLIC_AI_TRANSLATION_ENABLED === "true" && <p>
+          When a commentary has no English, signed-in readers can choose <strong>Translate with AI</strong> on short public-domain and CC0 passages.
+          Only the original passage goes to the translation model. We save the English so others can read it.
+          AI translations are unreviewed and may miss a nuance or make a mistake. Compare them with the original.
+        </p>}
         <ul className={styles.credits}>{editions.map(edition => <li key={edition.key}>
           <strong>{edition.versionTitle}</strong>
           <span>{edition.creator}</span>
