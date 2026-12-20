@@ -4,7 +4,8 @@
 // part view on the same address (`?part=reading|lessons|service|honors|setup`) with a visible way back. The part only chooses which of the page's
 // already-loaded sections is shown: it never chooses whose data loads, and nothing here reads or writes anything. Old deep links (#service-parts,
 // #lessons, ?tab=honors, #student-setup) land on the matching part.
-import { useCallback, useEffect, useLayoutEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import styles from "./student-hub.module.css";
 
 export type HubPart = "reading" | "lessons" | "service" | "honors" | "setup";
@@ -56,6 +57,8 @@ export function partFromLocation(search: string, hash: string): { part: HubPart 
   const tab = params.get("tab"); if (tab && Object.hasOwn(TAB_PARTS, tab)) return { part: TAB_PARTS[tab], keepHash: false };
   let anchor = hash.replace(/^#/, ""); try { anchor = decodeURIComponent(anchor); } catch { /* the raw anchor */ }
   if (anchor === "up-close" || anchor.startsWith("up-close:")) return { part: "reading", keepHash: true };
+  // A service lesson's "My assigned parts" comes back to #service-parts?source=…&part=… (service-course/assigned-parts.ts): the anchor stays for the part's focus.
+  if (anchor.startsWith("service-parts?")) return { part: "service", keepHash: true };
   if (Object.hasOwn(ANCHOR_PARTS, anchor)) return { part: ANCHOR_PARTS[anchor], keepHash: anchor === "practice" || anchor === "edit-verses" };
   return { part: null, keepHash: true };
 }
@@ -78,9 +81,16 @@ function setAddress(address: string, push: boolean) {
  * the visible Back link does the same in the other direction. Display state only: nothing is read when it changes.
  */
 export function useHubPart(enabled: boolean) {
-  const [part, setPart] = useState<HubPart | null>(() => enabled && typeof window !== "undefined" ? partFromLocation(window.location.search, window.location.hash).part : null);
-  // An old address (an anchor or ?tab=) is rewritten once to the part it named, so a reload or a shared link says the same.
-  useLayoutEffect(() => {
+  // The router's address, not the window's: arriving by an in-app link (Back to student setup), the page is drawn before the address bar
+  // changes. An anchor is read from the window only when the window is already at this page.
+  const pathname = usePathname(), params = useSearchParams(), query = params?.toString() ?? "";
+  const [part, setPart] = useState<HubPart | null>(() => {
+    if (!enabled || typeof window === "undefined") return null;
+    return partFromLocation(query ? `?${query}` : "", window.location.pathname === pathname ? window.location.hash : "").part;
+  });
+  // An old address (an anchor or ?tab=) is rewritten once to the part it named, so a reload or a shared link says the same. After the
+  // router has written its own address (a passive effect runs after it).
+  useEffect(() => {
     if (!enabled) return;
     const { pathname, search, hash } = window.location, asked = partFromLocation(search, hash);
     if (asked.part && parsePart(new URLSearchParams(search).get("part")) !== asked.part) setAddress(partAddress(pathname, search, asked.part, asked.keepHash ? hash : ""), false);

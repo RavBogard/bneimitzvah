@@ -19,6 +19,7 @@ describe("the student hub's parts", () => {
       ["?part=lessons", "", "lessons", true],
       ["?part=setup", "#up-close:Genesis%201%3A1", "setup", true],
       ["", "#service-parts", "service", false],
+      ["", "#service-parts?source=music&part=synthetic-closing", "service", true],
       ["", "#lessons", "lessons", false],
       ["", "#tutor-lesson-and-practice", "lessons", false],
       ["", "#student-setup", "setup", false],

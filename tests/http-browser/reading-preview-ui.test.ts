@@ -12,7 +12,7 @@ import { installLoopbackFetchGuard } from "./egress";
 import { closeVerseTools, openVerseTools } from "./verse-tools";
 import { openAuthMail } from "./auth-navigation";
 import * as s from "../../src/server/db/index";
-import { openVerseEditor, refreshReading, goChild, manage } from "./reading-nav";
+import { openVerseEditor, openReadingPart, refreshReading, goChild, manage } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 
@@ -55,7 +55,7 @@ async function page(role: "admin" | "tutor" | "student" = "admin") {
 }
 async function reading(tab: Page, role = "admin") {
   await safe(() => tab.goto(role === "admin" ? `/workspace/admin/students/${fixture.student.id}/reading?part=reading` : "/workspace/tutor", { waitUntil: "domcontentloaded" }));
-  if (role === "tutor") await safe(() => tab.locator(`a[href="/workspace/tutor/${fixture.student.id}"]`).click());
+  if (role === "tutor") { await safe(() => tab.locator(`a[href="/workspace/tutor/${fixture.student.id}"]`).click()); await safe(() => openReadingPart(tab)); }
   // Staff change verses in a sheet over the reading.
   await openSheet(tab);
 }

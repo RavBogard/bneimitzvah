@@ -10,7 +10,7 @@ import { BROWSER_ORIGIN, assertBrowserStartupAllowed, startBrowserServer } from 
 import { installLoopbackFetchGuard } from "./egress";
 import { eq } from "drizzle-orm";
 import * as s from "../../src/server/db/index";
-import { goChild } from "./reading-nav";
+import { goChild, toHub } from "./reading-nav";
 vi.mock("server-only", () => ({}));
 
 let fixture: Awaited<ReturnType<typeof browserFixture>>, browser: Browser, stop: (() => Promise<void>) | undefined, restore: (() => void) | undefined;
@@ -214,6 +214,8 @@ it("a parent sees the congregation's service name in the reading header, its tim
     // shows beside it on a wide screen only.
     const slot = parent.getByTestId("hero-slot");
     await ui(slot).toHaveText(mobile ? "Synthetic gathering" : "Synthetic gathering · 9:30 AM", { useInnerText: true });
+    // Signed-in homes: the preparation summary is on the child's hub, one step back from the reading.
+    await safe(() => toHub(parent));
     await ui(parent.getByRole("region", { name: "Preparation summary", exact: true }).getByText("Synthetic consent notice for families.", { exact: true })).toBeVisible();
     await capture(parent, mobile ? "settings-parent-mobile" : "settings-parent-desktop");
   }

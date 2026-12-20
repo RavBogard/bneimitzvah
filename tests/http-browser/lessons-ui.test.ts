@@ -4,7 +4,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { isolatedEnv } from "../helpers/isolatedEnv.mjs";
-import { toSection } from "./reading-nav";
+import { openReadingPart, toSection } from "./reading-nav";
 import { browserFixture } from "./fixture";
 import { BROWSER_ORIGIN, assertBrowserStartupAllowed, startBrowserServer } from "./server";
 import { installLoopbackFetchGuard } from "./egress";
@@ -36,6 +36,8 @@ async function page(role: "tutor" | "student", mobile = false) {
 async function workspace(tab: Page, role: "tutor" | "student" | "parent") {
   await safe(() => tab.goto(`/workspace/${role}${role === "student" ? "?tab=reading" : ""}`, { waitUntil: "domcontentloaded" }));
   if (role !== "student") await safe(() => tab.locator(`a[href="${role === "parent" ? "/mine/child/" : "/workspace/tutor/"}${fixture.student.id}"]`).click());
+  // Signed-in homes (2026-12-19): a student page opens on its hub; the Reading card opens the reading.
+  await safe(() => openReadingPart(tab));
   await ui(tab.locator(".reading-hero")).toBeVisible();
 }
 const lessons = (tab: Page) => tab.locator(".lesson-log");

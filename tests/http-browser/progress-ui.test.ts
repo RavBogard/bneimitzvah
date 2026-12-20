@@ -12,7 +12,7 @@ import { openAuthMail } from "./auth-navigation";
 import { markOf, upClose } from "./verse-tools";
 import { syntheticUiStudyPage } from "../helpers/study-ui";
 import * as s from "../../src/server/db/index";
-import { refreshReading } from "./reading-nav";
+import { openReadingPart, refreshReading } from "./reading-nav";
 vi.mock("server-only", () => ({}));
 
 let fixture: Awaited<ReturnType<typeof browserFixture>>, browser: Browser, stop: (() => Promise<void>) | undefined, restore: (() => void) | undefined;
@@ -36,7 +36,7 @@ async function page(role: "tutor" | "student", mobile = false) {
 }
 async function workspace(tab: Page, role: "tutor" | "student") {
   await safe(() => tab.goto(`/workspace/${role}${role === "student" ? "?tab=reading" : ""}`, { waitUntil: "domcontentloaded" }));
-  if (role === "tutor") await safe(() => tab.locator(`a[href="/workspace/tutor/${fixture.student.id}"]`).click());
+  if (role === "tutor") { await safe(() => tab.locator(`a[href="/workspace/tutor/${fixture.student.id}"]`).click()); await safe(() => openReadingPart(tab)); }
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", level: 4, exact: true })).toBeVisible();
 }
 async function openPractice(tab: Page) { await safe(() => upClose(tab, "Genesis 1:1")); }

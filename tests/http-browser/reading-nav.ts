@@ -98,8 +98,17 @@ export async function openReadingPart(tab: Page) {
   if (ready === "hub") await openPart(tab, "reading");
 }
 
+/** Staff tools live with the reading: a page still on its hub (a roster row or a card just opened it) opens the Reading part first, as a reader would. */
+async function readingTools(tab: Page) {
+  const manageButton = tab.getByRole("button", { name: "Manage reading", exact: true }), assign = tab.getByRole("button", { name: "Assign verses", exact: true });
+  const open = tab.locator('[data-testid="student-hub"]:not([hidden]) [data-testid="hub-open-reading"]');
+  await ui(manageButton.or(assign).or(open).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await manageButton.count()) && !(await assign.count()) && await open.isVisible()) await openPart(tab, "reading");
+}
+
 /** Opens the Manage sheet (staff) and returns the row with this name. */
 export async function manageRow(tab: Page, name: string) {
+  await readingTools(tab);
   await tab.getByRole("button", { name: "Manage reading", exact: true }).click();
   return tab.getByRole("dialog", { name: "Manage reading", exact: true }).getByRole("button", { name, exact: true });
 }
@@ -111,6 +120,7 @@ export async function manage(tab: Page, name: string) {
 
 /** The verse editor: through Manage reading's "Edit verses and aliyot", or the "Assign verses" button a reading with nothing assigned keeps. */
 export async function openVerseEditor(tab: Page) {
+  await readingTools(tab);
   const assign = tab.getByRole("button", { name: "Assign verses", exact: true });
   if (await assign.count()) await assign.click(); else await manage(tab, "Edit verses and aliyot");
 }

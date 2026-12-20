@@ -73,7 +73,7 @@ it("opens authorized card and copied direct routes, captures tutor home and phon
   await ui(tab.getByTestId("mine-children")).toBeVisible(); await capture(tab, "phone-parent-home");
   await safe(() => (async () => { await switchRole(tab, "Tutor"); })());
   await safe(() => row(tab, fixture.student.id).focus()); await safe(() => tab.keyboard.press("Enter")); await loaded(tab, "Genesis 1:1");
-  await ui(tab).toHaveURL(`${BROWSER_ORIGIN}/workspace/tutor/${fixture.student.id}`);
+  await ui(tab).toHaveURL(new RegExp(`^${BROWSER_ORIGIN}/workspace/tutor/${fixture.student.id}(?:\\?part=reading)?$`));
   await capture(tab, "phone-reading");
   await safe(() => tab.setViewportSize({ width: 1440, height: 1000 })); await capture(tab, "desktop-reading");
   const copied = await tab.context().newPage(); await navigate(copied, `/workspace/tutor/${fixture.student.id}`); await loaded(copied, "Genesis 1:1");
@@ -83,9 +83,9 @@ it("opens authorized card and copied direct routes, captures tutor home and phon
   await closeVerseTools(tab); // the student cards are behind the sheet; closing it loses no text
   await safe(() => card(tab, sibling.id).click()); await ui(tab.getByRole("dialog", { name: "Review work before leaving", exact: true })).toBeVisible();
   await safe(() => tab.getByRole("button", { name: "Keep working", exact: true }).click()); await openVerseTools(tab, "Genesis 1:1"); await ui(field).toHaveValue(draft); await closeVerseTools(tab);
-  await ui(tab).toHaveURL(`${BROWSER_ORIGIN}/workspace/tutor/${fixture.student.id}`);
+  await ui(tab).toHaveURL(new RegExp(`^${BROWSER_ORIGIN}/workspace/tutor/${fixture.student.id}(?:\\?part=reading)?$`));
   await safe(() => card(tab, sibling.id).click()); await safe(() => tab.getByRole("button", { name: "Discard unsent edits and continue", exact: true }).click()); await loaded(tab, "Genesis 2:1");
-  await ui(tab).toHaveURL(`${BROWSER_ORIGIN}/workspace/tutor/${sibling.id}`); expect(writes).toBe(0);
+  await ui(tab).toHaveURL(new RegExp(`^${BROWSER_ORIGIN}/workspace/tutor/${sibling.id}(?:\\?part=reading)?$`)); expect(writes).toBe(0);
   expect(await tab.evaluate(value => !document.body.textContent?.includes(value) && !JSON.stringify({ local: { ...localStorage }, tab: { ...sessionStorage } }).includes(value), draft)).toBe(true);
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toHaveCount(0);
 });
@@ -137,7 +137,7 @@ it("opens a later-page authorized student by direct URL and waits for exhausted 
   await fixture.ownerDb.insert(s.tutorStudent).values([...rows.map(row => row.id), target].map(studentId => ({ tenantId: "crc", studentId, tutorGrantId: fixture.tutorGrant.id })));
   await assignment(target, "Genesis 3:1");
   const tab = await page(); await navigate(tab, "/workspace/tutor"); await ui(tab.getByTestId("mine-students-list").getByRole("listitem")).toHaveCount(100);
-  await navigate(tab, `/workspace/tutor/${target}`); await loaded(tab, "Genesis 3:1"); await ui(tab).toHaveURL(`${BROWSER_ORIGIN}/workspace/tutor/${target}`);
+  await navigate(tab, `/workspace/tutor/${target}`); await loaded(tab, "Genesis 3:1"); await ui(tab).toHaveURL(new RegExp(`^${BROWSER_ORIGIN}/workspace/tutor/${target}(?:\\?part=reading)?$`));
   const direct = await tab.context().newPage(); await navigate(direct, `/workspace/tutor/${target}`); await loaded(direct, "Genesis 3:1");
   let release!: () => void, held = false; const gate = new Promise<void>(resolve => { release = resolve; });
   await direct.route("**/api/students?mode=tutor&limit=100&afterId=*", async route => { const response = await route.fetch(); held = true; await gate; await route.fulfill({ response }).catch(() => undefined); });

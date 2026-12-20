@@ -43,7 +43,7 @@ async function page(role: "admin" | "tutor" = "admin") {
   return tab;
 }
 async function navigate(tab: Page, role = "admin") {
-  await safe(() => tab.goto(`/workspace/${role === "admin" ? "admin/students" : "tutor"}/${fixture.student.id}${role === "admin" ? "/reading" : ""}`, { waitUntil: "domcontentloaded" }));
+  await safe(() => tab.goto(`/workspace/${role === "admin" ? "admin/students" : "tutor"}/${fixture.student.id}${role === "admin" ? "/reading" : ""}?part=reading`, { waitUntil: "domcontentloaded" }));
   await ui(tab.getByRole("button", { name: "Manage reading", exact: true })).toBeEnabled();
 }
 async function open(tab: Page) { await safe(() => openVerseEditor(tab)); await ui(sheet(tab)).toBeVisible(); }

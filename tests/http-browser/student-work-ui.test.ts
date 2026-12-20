@@ -261,7 +261,7 @@ it("guards controlled leave and quiet retained reading, discards on request, and
   // One menu (2026-12-19): Program's Students is the guarded way back to the roster.
   const rosterLink = tab.getByRole("navigation", { name: "Program", exact: true }).getByRole("link", { name: "Students", exact: true });
   await safe(() => rosterLink.click()); await ui(tab.getByRole("dialog")).toBeVisible(); await ui(tab.getByRole("dialog").getByRole("button", { name: "Keep working", exact: true })).toBeFocused();
-  await click(tab, "Keep working"); await ui(rosterLink).toBeFocused(); await ui(tab).toHaveURL(`${BROWSER_ORIGIN}/workspace/admin/students/${fixture.student.id}/reading`);
+  await click(tab, "Keep working"); await ui(rosterLink).toBeFocused(); await ui(tab).toHaveURL(new RegExp(`^${BROWSER_ORIGIN}/workspace/admin/students/${fixture.student.id}/reading(?:\\?part=reading)?$`));
   await tools(tab, "Genesis 1:4"); await ui(panel.getByRole("textbox")).toHaveValue("Synthetic departure edit");
   const staged = await tools(tab, "Genesis 1:4"); await safe(() => staged.getByRole("textbox").fill("Synthetic queued behind metadata barrier"));
   phase = "quiet-session-retention";

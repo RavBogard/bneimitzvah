@@ -113,6 +113,8 @@ it("keeps selected-parent saved notes and server-day dates read-only, quiet, and
     if (/\/(lesson-log|progress|practice-events)(?:\/|$)/.test(path) && request.method() !== "GET") requests.writes++;
     if (path.endsWith("/practice-events")) requests.raw++;
   });
+  // Signing in lands on My Readings, whose cards may already have read before the count began: the count starts with this visit.
+  await tab.waitForLoadState("networkidle").catch(() => undefined); Object.assign(requests, { lessons: 0, dates: 0, writes: 0, raw: 0 });
   await safe(() => tab.goto("/workspace/parent", { waitUntil: "domcontentloaded" })); await ui(tab.getByTestId("mine-children")).toBeVisible();
   // E3: each child's card reads that child's latest lesson note (and nothing else of the lessons); the page's own counts start after them.
   await ui.poll(() => requests.lessons).toBe(2); requests.lessons = 0;

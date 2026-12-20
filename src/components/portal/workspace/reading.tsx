@@ -596,7 +596,7 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
           {!practicing && mode !== "parent" && !staff && readings.length > 1 && <AssignedReadingSummaries readings={readings} selectedKind={selectedReading.kind} />}
           {!practicing && practiceAction && <div className="hero-actions">{practiceAction}</div>}</>}
         {/* A parent reading the text can start practicing together from here too, as from the hub's Reading card. */}
-        {!practicing && practiceWith && readings.length > 0 && <div className="hero-actions">{practiceWith}</div>}
+        {!practicing && practiceWith && <div className="hero-actions">{practiceWith}</div>}
       </header>
       {!practiceOpen && !learner && readings.length > 0 && <AssignmentContext row={selectedReading} current staff={staff} />}
       </> : <>

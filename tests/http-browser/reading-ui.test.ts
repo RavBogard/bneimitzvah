@@ -11,7 +11,7 @@ import { BROWSER_ORIGIN, assertBrowserStartupAllowed, startBrowserServer } from 
 import { installLoopbackFetchGuard } from "./egress";
 import * as s from "../../src/server/db/index";
 import { installReadingRouteGuard, readingRouteCleanupError, routePageStep } from "./reading-route-guard";
-import { openVerseEditor, goChild, openPlan } from "./reading-nav";
+import { openVerseEditor, goChild, openPlan, openReadingPart } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 
@@ -120,7 +120,7 @@ it("lets an admin review actual calendar choices, confirm once and replace only 
 
 it("retains a tutor draft during visible access revalidation, invalidates edited/stale reviews and never retries an uncertain confirmation", async () => {
   const tab = await page("tutor", true); await navigate(tab, "/workspace/tutor");
-  await safe(() => tab.locator(`a[href="/workspace/tutor/${fixture.student.id}"]`).click()); await openEditor(tab); await custom(tab, "Genesis 1:1-3");
+  await safe(() => tab.locator(`a[href="/workspace/tutor/${fixture.student.id}"]`).click()); await safe(() => openReadingPart(tab)); await openEditor(tab); await custom(tab, "Genesis 1:1-3");
   let release!: () => void, held = false; const gate = new Promise<void>(resolve => { release = resolve; });
   // Coming back reads the session once and re-reads nothing else (session.ts); the draft stays as typed.
   let finalSessions = 0, readingReads = 0;
@@ -178,7 +178,7 @@ it("retains a tutor draft during visible access revalidation, invalidates edited
 });
 
 it("keeps the tutor sheet visible through prepare, confirm and local reload waits, rejecting immediate Escape and close until the outcome is visible", async () => {
-  const tab = await page("tutor", true); await navigate(tab, `/workspace/tutor/${fixture.student.id}`); await openEditor(tab);
+  const tab = await page("tutor", true); await navigate(tab, `/workspace/tutor/${fixture.student.id}?part=reading`); await openEditor(tab);
   await custom(tab, "Genesis 1:8-9");
   const sheet = tab.getByRole("dialog", { name: "Set the assigned reading", exact: true });
   const close = tab.getByRole("button", { name: "Close verse editor", exact: true });
@@ -245,7 +245,7 @@ it("handles an empty calendar without invention and exposes no editor in parent 
   const tab = await page("admin");
   const created = await api(tab, "/api/admin/students", { student: { firstName: "Synthetic", lastName: "Empty Calendar", ceremonyDate: "2027-01-09", parentEmail: "empty-calendar@example.test" } });
   expect(created.status === 201 || created.status === 200).toBe(true);
-  await navigate(tab, `/workspace/admin/students/${created.data.id}/reading`); await ui(tab.locator(".hero-date")).toBeVisible(); await ui(tab.locator(".hero-slot")).toHaveCount(0); await openEditor(tab);
+  await navigate(tab, `/workspace/admin/students/${created.data.id}/reading?part=reading`); await ui(tab.locator(".hero-date")).toBeVisible(); await ui(tab.locator(".hero-slot")).toHaveCount(0); await openEditor(tab);
   await ui(tab.getByLabel("Passage",{exact:true})).toHaveValue("custom");
   await ui(tab.getByText(/^The service slot is not yet set\./)).toBeVisible();
   await ui(tab.getByText("No calendar selections are available. Choose your own verses.", { exact: true })).toBeVisible();

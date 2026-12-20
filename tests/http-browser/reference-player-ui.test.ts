@@ -24,7 +24,7 @@ import { createShortReferenceAudioService } from "../../src/server/reference-aud
 
 
 import * as s from "../../src/server/db/index";
-import { goChild, toSection } from "./reading-nav";
+import { goChild, openPart, toSection } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 // A cold CI runner compiles routes on first use and runs several browsers at once. Every wait below is for the real
@@ -96,7 +96,7 @@ async function page(mobile = false, who: "admin" | "tutor" = "admin", authentica
   const tab = await context.newPage();
   await tab.goto("/", { waitUntil: "domcontentloaded" });
   if (!storageState) { const email = `pg-${who}@example.test`; expect(await api(tab, "/api/auth/sign-in/magic-link", { email })).toBe(200); await openAuthMail(tab, fixture.takeMail(email)); authenticatedStates.set(who, await context.storageState()); }
-  await tab.goto(options.destination ?? `/workspace/${who === "admin" ? "admin/students" : "tutor"}/${fixture.student.id}${who === "admin" ? "/reading" : ""}`, { waitUntil: "domcontentloaded" });
+  await tab.goto(options.destination ?? `/workspace/${who === "admin" ? "admin/students" : "tutor"}/${fixture.student.id}${who === "admin" ? "/reading" : ""}?part=reading`, { waitUntil: "domcontentloaded" });
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
   const owner = options.held ? { count: 0, ordinal: 0 } : await settledOwner(tab);
   return { tab, state, owner, hold() { state.held = { release, started }; return state.held; },
@@ -221,7 +221,7 @@ it("held student and child practice read directly, keep word tools and open opti
   const captures: { name: string; width: number; height: number; sha256: string }[] = []; let authenticated: BrowserContext | undefined;
   try {
     for (const [mobile, scheme] of [[false, "light"], [false, "dark"], [true, "light"], [true, "dark"]] as const) {
-      const { tab, state } = await page(mobile, "tutor", authenticated, { held: true, colorScheme: scheme, destination: "/mine/reading" }); authenticated ??= tab.context();
+      const { tab, state } = await page(mobile, "tutor", authenticated, { held: true, colorScheme: scheme, destination: "/mine/reading?part=reading" }); authenticated ??= tab.context();
       const reading = tab.locator(".study-verses"); await ui(player(tab)).toHaveCount(0); await ui(tab.getByRole("dialog")).toHaveCount(0);
       await ui(tab.getByRole("button", { name: /^Hear/ })).toHaveCount(0); expect(await described(word(tab, 1, 1))).toBe("Select word for tools");
       // Readings for everyone E2: the header's Start reading button is gone; the text takes focus where a reader puts it.
@@ -264,7 +264,7 @@ it("held tutor text takes focus after the Service parts section and practice sta
   setListeningRelease(false);
   try {
     const { tab, state, idle } = await page(false, "tutor", undefined, { held: true });
-    await idle(); await toSection(tab, "service"); await idle();
+    await idle(); await toSection(tab, "service"); await idle(); await openPart(tab, "reading"); // Signed-in homes: Service parts is its own part; the text waits, mounted, in Reading.
     // Service parts and the text share one page, so there is no tab to return from and no Start reading button.
     await ui(tab.getByRole("button", { name: "Start reading", exact: true })).toHaveCount(0);
     await tab.locator(".study-verses").focus(); await ui(tab.locator(".study-verses")).toBeFocused();
@@ -411,7 +411,7 @@ it("clears playback on real session denial while quiet unchanged checks retain t
 });
 it("Hear plays the main verse and never requires or reopens the optional close-up", async () => {
   const { tab, state, owner, idle } = await page(false, "admin", contexts[0]);
-  await idle(); await toSection(tab, "service"); await idle();
+  await idle(); await toSection(tab, "service"); await idle(); await openPart(tab, "reading"); // Signed-in homes: Service parts is its own part; the text waits, mounted, in Reading.
   // E2: Service parts follow the text on one page, so moving to them does not stop a verse, and there is no Start reading button.
   await ui(tab.getByRole("button", { name: "Start reading", exact: true })).toHaveCount(0);
   expect(await native(tab)).toMatchObject({ ...owner, paused: true, src: null, retiredClean: true });

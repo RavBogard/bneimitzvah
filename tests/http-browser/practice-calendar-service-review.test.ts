@@ -25,7 +25,8 @@ const week = (tab: Page) => tab.getByRole("list", { name: "Practice this week", 
 const click = (tab: Page, name: string) => safe(() => tab.getByRole("button", { name, exact: true }).click());
 const ready = (tab: Page) => ui(week(tab).getByRole("listitem")).toHaveCount(7);
 /** A student's reading is ready when its text is: the week's dots are on the pinned card (E1), a parent's practice page keeps its own. */
-const readyStudent = (tab: Page) => ui(tab.locator('[data-testid="study-verses"]')).toBeVisible();
+// Loaded: the text is on the page (signed-in homes: drawn in the Reading part, mounted while Service parts is shown).
+const readyStudent = (tab: Page) => ui(tab.locator('[data-testid="study-verses"]')).toBeAttached();
 const marked = (tab: Page, yes: boolean) => ui(week(tab).locator(".practice-day-today")).toHaveClass(yes ? /practice-day-done/ : /^(?!.*practice-day-done).*$/);
 function traffic(tab: Page) {
   const posts: { body: Record<string, unknown>; context: string | null }[] = [], rawReads: string[] = [];

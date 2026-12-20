@@ -82,7 +82,8 @@ it("resumes a student's setup from the reading, slot editor and prepared invitat
     const url = new URL(request.url());
     if (request.method() === "POST" && url.pathname.startsWith("/api/admin/invitations")) writes.push(url.pathname);
   });
-  await navigate(tab, path);
+  // Signed-in homes: the setup checklist is the page's Setup part.
+  await navigate(tab, `${path}?part=setup`);
   const checklist = tab.getByRole("region", { name: "Student setup" });
   const row = (name: string) => checklist.getByRole("listitem").filter({ has: tab.getByRole("heading", { name, exact: true }) });
   await ui(row("Ceremony date and service")).toHaveAttribute("data-setup-state", "Pending");
@@ -109,7 +110,7 @@ it("resumes a student's setup from the reading, slot editor and prepared invitat
   expect(writes).toEqual([]);
   await capture(tab, "student-setup-390");
   const tutorTab = await page("tutor");
-  await navigate(tutorTab, `/workspace/tutor/${studentId}`);
+  await navigate(tutorTab, `/workspace/tutor/${studentId}?part=setup`);
   const tutorChecklist = tutorTab.getByRole("region", { name: "Student setup" });
   await ui(tutorChecklist.getByRole("heading", { name: "Tutor", exact: true })).toBeVisible();
   await ui(tutorChecklist.getByRole("button", { name: "Open reading editor" })).toBeVisible();
@@ -242,14 +243,15 @@ it("sets rehearsal dates in order on or before the ceremony, shows them in the r
   await click(tab, "Save student"); await ui(tab.getByTestId("roster-message")).toHaveAttribute("data-message-kind", "saved");
   expect(await stored()).toMatchObject({ rehearsal1: "2026-12-12", rehearsal2: "2026-12-26", revision: before.revision + 1 });
   await navigate(tab, `/workspace/admin/students/${fixture.student.id}/reading`);
-  await ui(tab.getByTestId("hero-rehearsals")).toBeVisible();
-  expect(await tab.getByTestId("hero-rehearsals").locator("time").evaluateAll(nodes => nodes.map(node => node.getAttribute("datetime")))).toEqual(["2026-12-12", "2026-12-26"]);
+  // Signed-in homes: the student page opens on its hub, whose header carries the dates (the Reading part's copy waits hidden).
+  await ui(tab.getByTestId("student-hub").getByTestId("hero-rehearsals")).toBeVisible();
+  expect(await tab.getByTestId("student-hub").getByTestId("hero-rehearsals").locator("time").evaluateAll(nodes => nodes.map(node => node.getAttribute("datetime")))).toEqual(["2026-12-12", "2026-12-26"]);
   await navigate(tab, "/workspace/admin/students?tab=students"); await editDetails(tab, name);
   await ui(first()).toHaveValue("2026-12-12"); await safe(() => first().fill("")); await safe(() => second().fill(""));
   await click(tab, "Save student"); await ui(tab.getByTestId("roster-message")).toHaveAttribute("data-message-kind", "saved");
   expect(await stored()).toMatchObject({ rehearsal1: null, rehearsal2: null, revision: before.revision + 2 });
   await navigate(tab, `/workspace/admin/students/${fixture.student.id}/reading`);
-  await ui(tab.getByTestId("hero-date")).toBeVisible(); await ui(tab.getByTestId("hero-rehearsals")).toHaveCount(0);
+  await ui(tab.getByTestId("student-hub").getByTestId("hub-header")).toBeVisible(); await ui(tab.getByTestId("hero-rehearsals")).toHaveCount(0);
 });
 
 // 1.9 N21: "Ceremony done" (decision 13).
