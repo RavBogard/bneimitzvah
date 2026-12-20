@@ -9,6 +9,7 @@ import { wholePortionFor } from "../../../lib/readings/verse-selection";
 import { weeklyReadingSlug } from "../../../lib/readings/weekly-sources";
 import { readingChapters } from "../workspace/study/reading-place-model";
 import type { Section, SectionRow } from "../../../lib/readings/sections";
+import { standalonePortionAliyot } from "../../../lib/readings/standalone-portion-aliyot";
 import { fetchPublicAliyot } from "../print/api";
 import { fetchCalendar } from "./calendar-api";
 import { readAddress, type ReadTab } from "./urls";
@@ -91,7 +92,7 @@ export function usePortionPlace(portion: { slug: string; name: string; ref: stri
     fetchCalendar(controller.signal).then(rows => {
       const date = rows.find(row => row.date >= today && row.name !== null && normalizeName(row.name) === name)?.date ?? null;
       if (controller.signal.aborted) return;
-      if (!date) { setFound({ slug, date: null, rows: null }); return; }
+      if (!date) { setFound({ slug, date: null, rows: standalonePortionAliyot(slug) }); return; }
       return fetchPublicAliyot(date, controller.signal).then(value => { if (!controller.signal.aborted) setFound({ slug, date, rows: value?.full ?? null }); });
     }).catch(() => { if (!controller.signal.aborted) setFound({ slug, date: null, rows: null }); });
     return () => controller.abort();
