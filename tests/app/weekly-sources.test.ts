@@ -161,3 +161,18 @@ describe("the week's stars on this device", () => {
     expect(Object.keys(JSON.parse(store.get(WEEK_STARS_KEY)!)).sort()).toEqual(["2026-10-24", "2026-10-31"]);
   }));
 });
+
+// The home's one line under the portion's name (2026-12-20): every weekly guide file has a plain hook of at most 30 words, and every portion has its Hebrew name.
+it("every weekly guide carries a plain hook of at most 30 words, and every portion has a pointed Hebrew name", async () => {
+  const { PARASHAH_HEBREW } = await import("../../src/lib/readings/parashah-hebrew");
+  const dir = new URL("../../src/server/guide-admin/weekly/", import.meta.url);
+  const files = readdirSync(dir).filter(name => name.endsWith(".json"));
+  expect(files).toHaveLength(60);
+  for (const name of files) {
+    const guide = JSON.parse(readFileSync(new URL(name, dir), "utf8"));
+    expect(typeof guide.hook, name).toBe("string");
+    expect(guide.hook.trim().split(/\s+/).length, name).toBeLessThanOrEqual(30);
+    expect(guide.hook, name).not.toMatch(/[!?]|\bwe\b/i);
+    expect(PARASHAH_HEBREW[name.replace(/\.json$/, "")], name).toMatch(/^[\u0590-\u05FF\s]+$/);
+  }
+});

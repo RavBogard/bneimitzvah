@@ -1,66 +1,105 @@
-/* CRC Torah front door, inside the Song session world: lake app bar, lake-tinted canvas,
-   white objects with hairlines, no shadows, gradients or new motion. Existing tokens only. */
-.main { flex: 1; min-width: 0; padding-block: 2.5rem 4rem; }
+/* The CRC Torah home (2026-12-20), inside the Song session world: the lake band continues the app bar, the doors sit across its lower edge, white
+   objects with hairlines on the lake-tinted canvas below. Flat print: no drop shadows, blur or gradients. Existing tokens only. */
+.main { flex: 1; min-width: 0; padding-block: 0 3rem; }
 
-/* This week: the focal moment, at display scale. */
-.week { min-width: 0; margin-bottom: 2.5rem; }
-.weekHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; min-height: 44px; }
-.currentShabbat { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.9375rem; font-weight: 650; }
-.eyebrow { margin: 0; color: var(--color-action); font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
-.parashah { display: flow-root; margin-top: 0.75rem; max-width: 16ch; font-size: clamp(2.5rem, 7.5vw, 4.25rem); font-weight: 800; line-height: 1; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+/* The band: lake from edge to edge (the app bar's own bleed), this Shabbat at display scale. The bottom padding is the room the doors overlap. */
+.band { position: relative; padding-block: 1.25rem 5.5rem; background: var(--lake); color: #fff; box-shadow: 0 0 0 100vmax var(--lake); clip-path: inset(0 -100vmax); }
+.band :focus-visible { outline-color: var(--marigold); }
+/* One minimum height, with the references and links at its foot (margin-top: auto), so the name, its Hebrew and the hook arriving, or a week
+   with no hook, do not move them or the doors below; it holds the Hebrew on its own line and a three-line hook at 360px. */
+.week { display: flex; flex-direction: column; min-width: 0; min-block-size: 19.5rem; }
+.eyebrow { margin: 0; min-block-size: 1lh; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(255 255 255 / 0.88); }
+.name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-top: 0.375rem; }
+.parashah { display: flow-root; min-width: 0; margin: 0; font-size: clamp(2.75rem, 13vw, 3.25rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.hebrew { font-family: "CRC Taamey Frank", "Taamey Frank CLM", "CRC Noto Hebrew Fallback", "Noto Serif Hebrew", serif; font-size: clamp(2.75rem, 13.5vw, 3.5rem); font-feature-settings: "mark", "mkmk"; line-height: 1.1; }
 /* A quiet, static placeholder the height of one display line; no shimmer. */
-.skeleton { display: block; width: min(100%, 6em); height: 0.7em; margin-block: 0.15em; border-radius: var(--radius-control); background: var(--color-rule); }
-/* The date and reading ranges share reserved space from the first paint. */
-.meta { min-block-size: 1lh; margin-top: 0.625rem; color: var(--color-muted); font-size: 1.0625rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1.5rem; }
-.actions > :global(.button-start) { display: inline-flex; align-items: center; justify-content: center; color: #fff; text-decoration: none; }
-.actions > :global(.button-start):hover { color: #fff; }
-.actions > :global(.button-hero-secondary) { justify-content: center; min-width: 7rem; }
-.actions > :global(.button-start), .actions > :global(.button-hero-secondary) { text-align: center; }
+.skeleton { display: block; width: min(100%, 5em); height: 0.7em; margin-block: 0.15em; border-radius: var(--radius-control); background: rgb(255 255 255 / 0.22); }
+.hookBlock { margin-top: 0.875rem; max-width: 36em; }
+.hook { margin: 0; font-size: 1.1875rem; line-height: 1.45; }
+.hookLabel { margin: 0.25rem 0 0; font-size: var(--text-caption); color: rgb(255 255 255 / 0.8); }
+.meta { min-block-size: 1lh; margin: auto 0 0; padding-top: 0.625rem; font-size: 0.9375rem; color: rgb(255 255 255 / 0.88); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.weekNav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0.25rem 0 0; min-block-size: 44px; }
+.weekNav a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-size: 0.9375rem; font-weight: 650; text-decoration: underline; text-underline-offset: 0.2em; }
+.weekNav a:hover { color: #fff; text-decoration-thickness: 2px; }
 
-/* Find a reading sits under the hero's buttons; its chips hold their row while the calendar arrives. */
-.find { margin-bottom: 2.5rem; }
+/* The signed-in person's own card, inside the band above the week, with a marigold edge. */
+.yours { margin-bottom: 1.5rem; color: var(--color-ink); box-shadow: inset 6px 0 0 var(--marigold), inset 0 0 0 1px var(--color-rule); padding-inline-start: 1.5rem; }
+.yoursEyebrow { margin: 0; color: var(--color-muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.yoursTitle { margin: 0.125rem 0 0; font-size: 1.375rem; font-weight: 750; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.yoursLine { margin: 0.125rem 0 0; color: var(--color-muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
+.yoursActions { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin-top: 1rem; }
+.yoursAction { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 14rem; text-align: center; text-decoration: none; }
+.yoursActions > :global(.button-start) { color: #fff; padding-block: 0.5rem; }
+.yoursActions > :global(.button-start):hover { color: #fff; }
+.progress { margin-top: 1rem; }
+.bar { height: 8px; border-radius: var(--radius-pill); background: var(--lake-tint); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--marigold); }
+.progressLine { margin: 0.375rem 0 0; color: var(--color-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.ask { margin-top: 0.5rem; font-size: 0.9375rem; }
+.ask :global(.lesson-before-next) { margin: 0; }
 
-/* The two doors: white objects on the canvas. */
-.doors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.door { min-width: 0; padding: 1.5rem 1.5rem 1.75rem; border-radius: var(--radius-object); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); overflow-wrap: anywhere; }
-.doorTitle { font-size: 1.5rem; }
-.doorLine { margin-top: 0.5rem; color: var(--color-muted); }
-.doorAction { margin-top: 1.25rem; justify-content: center; min-height: 48px; }
-.doorWait { margin-top: 1.25rem; min-height: 48px; color: var(--color-muted); }
-.doorMore { margin-top: 0.75rem; }
-.doorMore a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+/* The four doors across the band's lower edge: 2 by 2 on a phone and a tablet, four across from 1000px. Chant it is the dark tile. */
+.doors { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; margin-top: -4rem; }
+.door { display: flex; flex-direction: column; min-width: 0; min-height: 7rem; padding: 0.875rem 0.875rem 1rem; border-radius: var(--radius-object); background: var(--color-surface); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-rule); text-decoration: none; overflow-wrap: anywhere; }
+.door:hover { color: var(--color-ink); box-shadow: inset 0 0 0 2px var(--lake); }
+.doorIcon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-bottom: 0.625rem; border-radius: 10px; background: var(--lake-tint); color: var(--color-action); }
+.doorTitle { font-size: 1.1875rem; font-weight: 750; line-height: 1.2; letter-spacing: -0.01em; }
+.doorLine { margin-top: 0.125rem; color: var(--color-muted); font-size: 0.875rem; line-height: 1.35; }
+.door[data-door-tab="chant"] { background: var(--on-ink); color: #fff; box-shadow: inset 0 0 0 1px var(--on-ink); }
+.door[data-door-tab="chant"]:hover { color: #fff; box-shadow: inset 0 0 0 2px var(--marigold); }
+.door[data-door-tab="chant"] .doorIcon { background: rgb(255 255 255 / 0.14); color: #fff; }
+.door[data-door-tab="chant"] .doorLine { color: #c9d6e6; }
 
-/* The existing sign-in task sits inside the Beit Mitzvah door under a hairline. */
-.task { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--color-rule); }
+/* Below the doors: Learn to chant beside Find any reading and My Readings from 1000px, one column before. */
+.columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; margin-top: 2rem; align-items: start; }
+.side { display: grid; gap: 1.75rem; min-width: 0; }
+.sectionTitle { margin: 0 0 0.625rem; font-size: 1.375rem; font-weight: 750; letter-spacing: -0.015em; }
+.find { min-width: 0; }
+.card { min-width: 0; padding: 1.25rem 1.125rem 1.375rem; border-radius: var(--radius-object); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); overflow-wrap: anywhere; }
+.cardTitle { margin: 0; font-size: 1.375rem; font-weight: 750; letter-spacing: -0.015em; }
+.cardLine { margin: 0.625rem 0 0; color: var(--color-muted); }
+.cardAction { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 1rem; text-align: center; text-decoration: none; }
+.card > :global(.button-start) { color: #fff; padding-block: 0.5rem; }
+.card > :global(.button-start):hover { color: #fff; }
+.card > :global(.button-hero-secondary) { justify-content: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.chips > li { display: flex; }
+.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); font-weight: 650; text-decoration: none; }
+.chip:hover { box-shadow: inset 0 0 0 2px var(--lake); }
+
+/* The course's first verse in the engine's phrase colors; it keeps its height while its words load. Every fill carries the dark ink. */
+.verse { display: flex; flex-wrap: wrap; gap: 0.375rem; min-block-size: 4.5rem; margin: 0.875rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--radius-control); background: var(--color-canvas);
+  font-family: "CRC Taamey Frank", "Taamey Frank CLM", "CRC Noto Hebrew Fallback", "Noto Serif Hebrew", serif; font-size: 1.875rem; line-height: 1.7; font-feature-settings: "mark", "mkmk"; }
+.verseWord { padding: 0 0.25rem; border-radius: 5px; background: var(--phrase-color); color: var(--on-ink); }
+
+/* My Readings while signed out (or the entry task), holding its height while access is checked so nothing below jumps. */
+.mine[data-door-state="loading"], .mine[data-door-state="sign-in"] { min-height: 12.5rem; }
+.wait { min-height: 48px; margin: 1rem 0 0; color: var(--color-muted); }
+.task { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--color-rule); }
 .task > :global(.entry-task) { padding-top: 0; border-top: 0; }
 .task h3 { margin: 0; font-size: 1.125rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
 .task > :global(.entry-task) > h3 + p { margin-top: 0.75rem; }
-/* While access is being checked the Beit Mitzvah door holds the height of the signed-out door it usually becomes (its two-sentence line, Sign in and
-   How accounts work; set to 19.5rem to clear four lines of the line at 320px, not yet measured), and a signed-in door holds the same, so the Learn door and everything below do not jump (D3). */
-.door[data-door-state="loading"], .door[data-door-state="sign-in"], .door[data-door-state="role"] { min-height: 19.5rem; }
-/* A student's own reading first (student gaps A4): it appears once the session has answered, above this Shabbat, so it holds no reserved room. Its next step
-   is the page's one lake pill, a full-width block like the door's other action. */
-.door[data-door-place="first"] { min-height: 0; margin-bottom: 2rem; }
-.door > :global(.button-start) { display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; text-decoration: none; padding-block: 0.5rem; }
-.door > :global(.button-start):hover { color: #fff; }
 
-@media (min-width: 1001px) {
-  .main { padding-top: 3rem; }
-  .week { margin-bottom: 3rem; }
-  .find { margin-bottom: 3rem; }
-  .doors { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem; }
+.closing { margin: 2rem 0 0; padding-top: 1.125rem; border-top: 1px solid var(--color-rule); color: var(--color-muted); font-size: 0.9375rem; }
+.closing a { font-weight: 600; }
+
+@media (min-width: 700px) {
+  .card { padding: 1.5rem; }
+  .yours { padding-inline-start: 1.75rem; }
 }
-@media (max-width: 640px) {
-  .main { padding-block: 1.5rem 3rem; }
-  .week { margin-bottom: 2rem; }
-  .find { margin-bottom: 2rem; }
-  .parashah { font-size: clamp(2.5rem, 12vw, 3.25rem); }
-  .meta { min-block-size: 2lh; }
-  .actions { margin-top: 1.25rem; }
-  /* Keep both labels on one line when they fit side by side; wrap the actions as units on narrower screens. */
-  .actions > :global(.button-start), .actions > :global(.button-hero-secondary) { flex: 1 1 auto; min-width: 0; max-width: 100%; padding-inline: 1rem; }
-  .doors { gap: 1rem; }
-  .door { padding: 1.25rem 1rem 1.5rem; }
-  .doorAction { width: 100%; }
+@media (min-width: 1000px) {
+  .band { padding-block: 2.25rem 6rem; }
+  .parashah { font-size: 5.5rem; }
+  .hebrew { font-size: 5.75rem; }
+  .hook { font-size: 1.375rem; }
+  .week { min-block-size: 18.5rem; }
+  .doors { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: -4.5rem; }
+  .door { min-height: 9.5rem; padding: 1.25rem; }
+  .doorTitle { font-size: 1.375rem; }
+  .doorLine { font-size: 0.9375rem; }
+  .columns { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; margin-top: 2.5rem; }
+  .yours { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, auto); column-gap: 2rem; align-items: center; }
+  .yours > * { grid-column: 1; }
+  .yours > .yoursActions { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; flex-direction: column; }
+  .yours > .progress, .yours > .ask { grid-column: 1 / -1; }
 }

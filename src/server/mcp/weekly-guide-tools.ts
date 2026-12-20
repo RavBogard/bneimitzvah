@@ -3,7 +3,7 @@ import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { AccessDenied } from "../access/errors";
 import type { AccessTransaction } from "../access/types";
 import { clearWeeklyGuideCorrection, readWeeklyGuideCorrection, saveWeeklyGuideCorrection, type CorrectionWriter } from "../data/weekly-guide-correction";
-import { weeklyGuideServed } from "../public-reading/weekly-guide";
+import { weeklyGuideFor, weeklyGuideServed, withHook } from "../public-reading/weekly-guide";
 import { lockRabbi } from "../study-guides/authority";
 import { weeklyReadingSlug, weeklyStudyDraft, weeklyStudyFullGuide, weeklyStudyGuide, type WeeklyStudyGuide } from "../../lib/readings/weekly-sources";
 import { parseSourceRef } from "../../lib/readings/shelf";
@@ -47,7 +47,7 @@ function refusal(ctx: { actor: ToolContext<PgQueryResultHKT>["actor"] }, write: 
 /** A plain reason a guide fails the files' validator (weeklyStudyFullGuide decides; this only explains). */
 function problem(slug: string, value: unknown): string {
   const shape = weeklyStudyGuide(value);
-  if (!shape) return "The guide is { overview, aliyot, highlights } and nothing else: overview is plain text (paragraphs allowed) of at most 20000 characters; aliyot is exactly seven plain lines; each highlight has only verse, ref, kind (Commentary, Midrash, Talmud, Hasidic or Modern), title, note and, where Sefaria has no English, translation, each plain text within its limit.";
+  if (!shape) return "The guide is { hook, overview, aliyot, highlights } and nothing else (hook may be left out): hook is one plain line of at most 300 characters; overview is plain text (paragraphs allowed) of at most 20000 characters; aliyot is exactly seven plain lines; each highlight has only verse, ref, kind (Commentary, Midrash, Talmud, Hasidic or Modern), title, note and, where Sefaria has no English, translation, each plain text within its limit.";
   if (shape.highlights.length < 10 || shape.highlights.length > 15) return `A weekly guide has ten to fifteen highlights; this one has ${shape.highlights.length}.`;
   for (const [index, highlight] of shape.highlights.entries()) {
     const n = index + 1;
@@ -64,7 +64,7 @@ export function createWeeklyGuideTools<Q extends PgQueryResultHKT>(): readonly T
   return Object.freeze([
     {
       name: "get_weekly_guide", roles: ["admin"], scope: SCOPES.read, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-      description: "The guide the weekly home (This week) shows for one regular Torah portion: { overview, aliyot (seven lines), highlights (ten to fifteen sources, each { verse, ref, kind, title, note, translation? }) }, and source: \"repository\" for the portal's own file or \"correction\" for a correction saved here with save_weekly_guide (with savedAt). A saved correction that no longer passes the checks is not shown; the file is, and source says so.",
+      description: "The guide the weekly home (This week) shows for one regular Torah portion: { hook (one sentence under the portion's name on the home), overview, aliyot (seven lines), highlights (ten to fifteen sources, each { verse, ref, kind, title, note, translation? }) }, and source: \"repository\" for the portal's own file or \"correction\" for a correction saved here with save_weekly_guide (with savedAt). A saved correction that no longer passes the checks is not shown; the file is, and source says so.",
       inputSchema: closed({ reading }, ["reading"]),
       handler: async (input, ctx) => {
         const denied = refusal(ctx, false); if (denied) return denied;
@@ -79,14 +79,16 @@ export function createWeeklyGuideTools<Q extends PgQueryResultHKT>(): readonly T
     {
       name: "save_weekly_guide", roles: ["admin"], scope: SCOPES.study, attendedOnly: true, deadlineMs: 30_000,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-      description: "Correct one portion's weekly guide: guide is the whole guide (start from get_weekly_guide and change only what is wrong: a note, a title, a source or its verse). It replaces the portal's file for this congregation on the weekly home for everyone, within about ten minutes, still labeled as written by Claude and not yet reviewed. Checked exactly as the portal's files are: an overview, exactly seven aliyah lines, ten to fifteen highlights in verse order, each with a note, a ref that is a real source reference and a verse in this portion; anything else is refused with the reason and nothing is saved. Never store licensed text: no English verse translation (it is licensed), and translation only for Claude's own English of a source where Sefaria has none, as in the files. Only when the rabbi asks for the correction in this conversation; show the rabbi what changes first. Never from a scheduled routine.",
-      inputSchema: closed({ reading, guide: { type: "object", description: "The whole guide: { overview, aliyot, highlights }." } }, ["reading", "guide"]),
+      description: "Correct one portion's weekly guide: guide is the whole guide (start from get_weekly_guide and change only what is wrong: the hook, a note, a title, a source or its verse; a guide sent without a hook keeps the portal file's hook). It replaces the portal's file for this congregation on the weekly home for everyone, within about ten minutes, still labeled as written by Claude and not yet reviewed. Checked exactly as the portal's files are: an optional hook of one plain line, an overview, exactly seven aliyah lines, ten to fifteen highlights in verse order, each with a note, a ref that is a real source reference and a verse in this portion; anything else is refused with the reason and nothing is saved. Never store licensed text: no English verse translation (it is licensed), and translation only for Claude's own English of a source where Sefaria has none, as in the files. Only when the rabbi asks for the correction in this conversation; show the rabbi what changes first. Never from a scheduled routine.",
+      inputSchema: closed({ reading, guide: { type: "object", description: "The whole guide: { hook, overview, aliyot, highlights }." } }, ["reading", "guide"]),
       handler: async (input, ctx) => {
         const denied = refusal(ctx, true); if (denied) return denied;
         const slug = input.reading;
         if (!weeklyReadingSlug(slug)) return notWeekly;
-        const guide = weeklyStudyFullGuide(slug, input.guide);
-        if (!guide) return { ok: false, code: "invalid", hint: `${problem(slug, input.guide)} Nothing was saved.` };
+        const checked = weeklyStudyFullGuide(slug, input.guide);
+        if (!checked) return { ok: false, code: "invalid", hint: `${problem(slug, input.guide)} Nothing was saved.` };
+        // A guide sent without a hook keeps the portal file's hook, so a correction of a note never drops the line under the portion's name on the home.
+        const guide = withHook(checked, weeklyGuideFor(slug));
         // Well under the table's 256 KiB check and the reader's 256 KiB answer limit, so a saved guide always stores and always loads.
         if (Buffer.byteLength(JSON.stringify(guide)) > MAX_GUIDE_BYTES) return { ok: false, code: "too-large", hint: `The guide is longer than ${MAX_GUIDE_BYTES / 1024} KiB; shorten the overview or the notes. Nothing was saved.` };
         const savedAt = await asRabbi(ctx, "data-write", (writer, tx, alive) => { alive(); return saveWeeklyGuideCorrection(tx, writer, slug, guide); });

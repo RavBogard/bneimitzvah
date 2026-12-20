@@ -10,7 +10,13 @@ export type WeeklySourceKind = (typeof WEEKLY_SOURCE_KINDS)[number];
  * only where Sefaria has no English: Claude's own English of the segment, shown labeled as not yet reviewed.
  */
 export type WeeklyStudyHighlight = Readonly<{ verse: string; ref: string; kind: WeeklySourceKind; title: string; note?: string; translation?: string }>;
-export type WeeklyStudyGuide = Readonly<{ overview: string; aliyot: readonly string[]; highlights: readonly WeeklyStudyHighlight[] }>;
+/**
+ * `hook` (2026-12-20, the home): one plain sentence saying what happens in the portion, shown under the portion's name on the home. The fuller
+ * files carry one; the thin drafts and a correction saved before hooks existed have none, and no hook means no line.
+ */
+export type WeeklyStudyGuide = Readonly<{ hook?: string; overview: string; aliyot: readonly string[]; highlights: readonly WeeklyStudyHighlight[] }>;
+/** A hook is one line of plain text of at most this many characters (thirty words of the guide's plain voice fit well within it). */
+export const WEEKLY_HOOK_MAX = 300;
 
 const regularReadings = new Set(NAMED_READINGS.filter(reading => reading.group === "parashah" && reading.slug !== "vezot-haberakhah").map(reading => reading.slug));
 /** Plain text with no control characters; `paragraphs` also allows the line breaks between paragraphs. */
@@ -25,7 +31,7 @@ export const weeklyReadingSlug = (value: unknown): value is string => typeof val
 /** Reject malformed catalog entries and untrusted HTTP responses before either reaches the Study UI. */
 export function weeklyStudyGuide(value: unknown): WeeklyStudyGuide | null {
   const guide = record(value);
-  if (!guide || Object.keys(guide).length !== 3 || !text(guide.overview, 20_000, true) || !Array.isArray(guide.aliyot) || guide.aliyot.length !== 7
+  if (!guide || Object.keys(guide).length !== ("hook" in guide ? 4 : 3) || "hook" in guide && !text(guide.hook, WEEKLY_HOOK_MAX) || !text(guide.overview, 20_000, true) || !Array.isArray(guide.aliyot) || guide.aliyot.length !== 7
     || !guide.aliyot.every(line => text(line, 4_000)) || !Array.isArray(guide.highlights) || guide.highlights.length > 24) return null;
   const highlights: WeeklyStudyHighlight[] = [];
   for (const raw of guide.highlights) {
@@ -36,7 +42,7 @@ export function weeklyStudyGuide(value: unknown): WeeklyStudyGuide | null {
     highlights.push(Object.freeze({ verse: highlight.verse as string, ref: highlight.ref as string, kind: highlight.kind as WeeklySourceKind, title: highlight.title as string,
       ...typeof highlight.note === "string" ? { note: highlight.note } : {}, ...typeof highlight.translation === "string" ? { translation: highlight.translation } : {} }));
   }
-  return Object.freeze({ overview: guide.overview as string, aliyot: Object.freeze((guide.aliyot as unknown[]).map(line => line as string)), highlights: Object.freeze(highlights) });
+  return Object.freeze({ ...typeof guide.hook === "string" ? { hook: guide.hook } : {}, overview: guide.overview as string, aliyot: Object.freeze((guide.aliyot as unknown[]).map(line => line as string)), highlights: Object.freeze(highlights) });
 }
 
 /** Every verse of a regular portion's Torah reading, in order. */

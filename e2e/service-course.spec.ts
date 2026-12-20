@@ -77,7 +77,7 @@ test("the course home opens at 360 px: the next lesson, the links, every unit, a
   await expect(page.getByText("Saturday evening and Havdalah come next.")).toHaveCount(0);
   for (const title of ["Saturday evening: the Sh’ma and its blessings", "Havdalah"]) await expect(page.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Course" });
-  await expect(nav.getByRole("link", { name: "Learn to lein" })).toHaveAttribute("href", "/learn");
+  await expect(nav.getByRole("link", { name: "Learn to chant" })).toHaveAttribute("href", "/learn");
   await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("href", "/learn/service/about");
   for (const title of ["The parts every student leads", "Morning blessings", "The Sh’ma and its blessings", "The Amidah", "The Torah service", "Closing the service"]) await expect(page.getByRole("heading", { level: 3, name: title, exact: true })).toBeVisible();
   // Reading Hebrew sits at the top, optional: its unit, its six lessons and the quiet row that points to it until f1 is done (2.0 SC3).
@@ -94,7 +94,8 @@ test("the course home opens at 360 px: the next lesson, the links, every unit, a
 
 // December 19 navigation decision: Learn links the service course for everyone.
 test("signed out, Learn links the service course and the sitemap leaves it out", async ({ page, request }) => {
-  for (const path of ["/", "/read", "/learn/about", "/trope-chart", "/offline", "/sign-in"]) {
+  // The home links it too, among Learn to chant's chips (2026-12-20); these pages do not.
+  for (const path of ["/read", "/learn/about", "/trope-chart", "/offline", "/sign-in"]) {
     const response = await request.get(path);
     if (response.status() !== 200) continue;
     expect(await response.text(), path).not.toContain("/learn/service");

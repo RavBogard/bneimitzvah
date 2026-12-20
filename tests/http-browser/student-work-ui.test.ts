@@ -407,7 +407,7 @@ it("keeps the selected child's Learn, Run-through and service navigation in one 
       throw new Error(`Opening ${path} did not show its heading. Current route ${current}. ${accessState}. Responses ${recent.join(", ") || "none"}.`);
     }
   }
-  await activities.getByRole("link", { name: "Learn to lein" }).click();
+  await activities.getByRole("link", { name: "Learn to chant" }).click();
   await reached("/learn", "Learn to chant Torah");
   await tab.locator("[data-run-through]").click();
   await reached("/learn/run-through", "Run-through");
