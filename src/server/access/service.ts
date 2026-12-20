@@ -12,7 +12,7 @@ import { AccessDenied } from "./errors";
 import type { AccessDatabase, AccessRequest, AccessTransaction, ActiveMode, Actor, DeploymentScope, LockIntent, StudentActor } from "./types";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-type StudentCapability = "read" | "set-reading" | "set-service-plan" | "practice-write" | "note-write" | "source-write" | "honors-read" | "honors-write" | "honoree-link-write";
+type StudentCapability = "read" | "set-reading" | "set-service-plan" | "practice-write" | "note-write" | "source-write" | "honors-read" | "honors-write" | "honoree-link-write" | "device-read" | "device-write";
 type AdminCapability = "read-relationships" | "read-invites" | "manage-students" | "issue-invites" | "manage-invites" | "assign-tutor" | "manage-relationships" | "manage-defaults" | "read-defaults" | "read-guides";
 /**
  * `fresh: true` is a sign-in from the last 15 minutes (identity.ts). Daniel, 2026-11-16 (A2): assigning an existing tutor to a
@@ -84,8 +84,11 @@ export function createAccessService<Q extends PgQueryResultHKT>(input: {
   }
 
   async function withStudentCapability<T>(request: AccessRequest, selection: { mode: ActiveMode; studentId: string; capability: StudentCapability }, action: (tx: AccessTransaction<Q>, actor: StudentActor, student: StudentView) => Promise<T>) {
-    if (!["read", "set-reading", "set-service-plan", "practice-write", "note-write", "source-write", "honors-read", "honors-write", "honoree-link-write"].includes(selection.capability)) throw new AccessDenied(403);
-    const intent: LockIntent = selection.capability === "honoree-link-write" ? "honoree-link-write" : selection.capability === "read" || selection.capability === "honors-read" ? "read" : "data-write";
+    if (!["read", "set-reading", "set-service-plan", "practice-write", "note-write", "source-write", "honors-read", "honors-write", "honoree-link-write", "device-read", "device-write"].includes(selection.capability)) throw new AccessDenied(403);
+    // A child's device sign-in (2026-12-20): issuing a code may create the child's account, grant and identity, and removing a device ends a
+    // session, so a device write takes the authority locks (tenant, user, session, membership, grant and student FOR UPDATE).
+    const intent: LockIntent = selection.capability === "honoree-link-write" ? "honoree-link-write" : selection.capability === "device-write" ? "authority-write"
+      : selection.capability === "read" || selection.capability === "honors-read" || selection.capability === "device-read" ? "read" : "data-write";
     return withActor(request, selection.mode, intent, false, async (tx, actor) => {
       if (!uuid.test(selection.studentId)) throw new AccessDenied(404);
       const student = await lockStudent(tx, actor.tenantId, selection.studentId, intent);
@@ -108,6 +111,12 @@ export function createAccessService<Q extends PgQueryResultHKT>(input: {
       if ((selection.capability === "note-write" || selection.capability === "source-write")) {
         if (actor.mode !== "admin" && actor.mode !== "tutor") throw new AccessDenied(403);
         requireCookieMutation(request, actor.origin);
+      }
+      // A child's devices (2026-12-20): an admin, the child's linked parent and the child's assigned tutor (whose link passed A1 above) list,
+      // issue and remove them; never the student, whose own device it is. Writes are same-origin cookie mutations.
+      if (selection.capability === "device-read" || selection.capability === "device-write") {
+        if (actor.mode !== "admin" && actor.mode !== "parent" && actor.mode !== "tutor") throw new AccessDenied(403);
+        if (selection.capability === "device-write") requireCookieMutation(request, actor.origin);
       }
       if (selection.capability === "practice-write") {
         if (actor.mode !== "student") throw new AccessDenied(403);

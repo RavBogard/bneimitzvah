@@ -3,6 +3,7 @@ import { randomUUID, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { AccessDenied, AccessUnavailable } from "../access/errors";
+import { isReservedAddress } from "../auth/device-address";
 import type { createAccessService } from "../access/service";
 import type { AccessDatabase, AccessRequest, AccessTransaction, ActiveMode } from "../access/types";
 import { lockRoleGrant, lockStudent, lockStudentRelationship } from "../data/authority";
@@ -290,7 +291,8 @@ export function createNotificationPreferences<Q extends PgQueryResultHKT>(input:
   return Object.freeze({
     async view(request: AccessRequest): Promise<PreferencesView> {
       return input.access.withVerifiedIdentity(request, { intent: "read" }, async (tx, identity) => {
-        if (!identity.membership) throw new AccessDenied(403);
+        // Email settings: a child's device account has no address (2026-12-20).
+        if (!identity.membership || isReservedAddress(identity.email)) throw new AccessDenied(403);
         return project(tx, identity.tenantId, identity.membership.id);
       });
     },
@@ -299,7 +301,8 @@ export function createNotificationPreferences<Q extends PgQueryResultHKT>(input:
       const kind = body.kind as NotificationKind, enabled = body.enabled;
       if (kind === "practice-reminder" ? (enabled || body.weekday !== undefined) && !validWeekday(body.weekday) : body.weekday !== undefined) throw new AccessDenied(403);
       return input.access.withVerifiedIdentity(request, { intent: "data-write", mutation: true }, async (tx, identity) => {
-        if (!identity.membership) throw new AccessDenied(403);
+        // Email settings: a child's device account has no address (2026-12-20).
+        if (!identity.membership || isReservedAddress(identity.email)) throw new AccessDenied(403);
         const live = await roles(tx, identity.tenantId, identity.membership.id);
         const grant = kind === "practice-reminder" ? live.student : live.parent ?? (live.adult ? live.student : null);
         if (!grant) throw new AccessDenied(403);

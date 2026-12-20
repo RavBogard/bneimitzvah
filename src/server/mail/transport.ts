@@ -1,7 +1,16 @@
 import "server-only";
 import { mailbox } from "../runtime/config";
+import { isReservedAddress } from "../auth/device-address";
 import { RuntimeUnavailable } from "../runtime/errors";
 import { causedBy, Unavailable } from "../logging/failure";
+
+/**
+ * The one rule every outbound message passes before any provider call (2026-12-20): a real mailbox, never a reserved `.invalid` address
+ * such as a child's device account. Each of the three transports below checks its recipient here first.
+ */
+export function deliverable(address: unknown): address is string {
+  return mailbox(address) && !isReservedAddress(address);
+}
 
 type Kind = "invitation" | "magic-link";
 const paths = { invitation: "/invitations/open", "magic-link": "/auth/email" } as const;
@@ -114,7 +123,7 @@ export function createMailTransport(input: { origin: string; apiKey: string; fro
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      if (!mailbox(input.from) || !mailbox(message.email) || !mailProductName(message.productName)) throw new Unavailable("mail/address-or-product");
+      if (!mailbox(input.from) || !deliverable(message.email) || !mailProductName(message.productName)) throw new Unavailable("mail/address-or-product");
       // A sign-in email carries its code, or an explicit null when the address is capped (link only); an invitation
       // never carries one.
       if (kind === "magic-link" ? message.code !== null && (typeof message.code !== "string" || !CODE.test(message.code)) : message.code !== undefined) throw new Unavailable("mail/sign-in-code-shape");
@@ -167,7 +176,7 @@ export function createNotificationTransport(input: { origin: string; apiKey: str
   const unsubscribePrefix = `${input.origin}/api/notifications/unsubscribe?t=`;
   return async (message: NotificationMessage): Promise<NotificationOutcome> => {
     try {
-      if (!mailbox(message.email) || typeof message.subject !== "string" || message.subject.length < 1 || message.subject.length > 120 || /[\x00-\x1f\x7f-\x9f]/.test(message.subject)
+      if (!deliverable(message.email) || typeof message.subject !== "string" || message.subject.length < 1 || message.subject.length > 120 || /[\x00-\x1f\x7f-\x9f]/.test(message.subject)
         || typeof message.text !== "string" || message.text.length < 1 || message.text.length > 12000 || /[\x00-\x09\x0b-\x1f\x7f-\x9f]/.test(message.text)
         || typeof message.unsubscribeUrl !== "string" || !message.unsubscribeUrl.startsWith(unsubscribePrefix) || !NOTIFICATION_TOKEN.test(message.unsubscribeUrl.slice(unsubscribePrefix.length))
         || typeof message.idempotencyKey !== "string" || !UUID.test(message.idempotencyKey)) return "rejected";
@@ -230,7 +239,7 @@ export function createAccountMailTransport(input: { origin: string; apiKey: stri
   } catch (error) { throw causedBy(new RuntimeUnavailable(), error); }
   return async (kind: AccountMailKind, to: string, tenant: Readonly<{ name: string; productName: string }>, idempotencyKey: string): Promise<AccountMailOutcome> => {
     try {
-      if (!Object.hasOwn(ACCOUNT_LINKS, kind) || !mailbox(to) || !plainName(tenant?.name) || !plainName(tenant?.productName) || typeof idempotencyKey !== "string" || !UUID.test(idempotencyKey)) return "rejected";
+      if (!Object.hasOwn(ACCOUNT_LINKS, kind) || !deliverable(to) || !plainName(tenant?.name) || !plainName(tenant?.productName) || typeof idempotencyKey !== "string" || !UUID.test(idempotencyKey)) return "rejected";
     } catch { return "rejected"; }
     // Tests, local and preview deployments never reach a real person.
     if (!input.enabled) return "skipped";

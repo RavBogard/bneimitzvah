@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { fetchDoor, fetchSession, parseAcceptance, parseAcknowledgement, parseCodeResult, parseInvitation, PortalRequestError, requestPortal, roleNames,
+import { deviceSignInEnded, fetchDoor, fetchSession, parseAcceptance, parseAcknowledgement, parseCodeResult, parseInvitation, PortalRequestError, requestPortal, roleNames,
   type InvitationReview, type Role, type SessionDoor, type SessionSummary } from "./api";
 import { GoogleContinue } from "./google-sign-in";
 import { rememberAdmin, rememberSignedIn, rememberTutor } from "./signed-in-hint";
@@ -190,6 +190,7 @@ export function PortalEntry({ invitation = false, authenticationError = false, i
         <TaskHeading id="entry-title" ref={heading} tabIndex={-1} aria-live="polite" aria-atomic="true">{title}</TaskHeading>
         {view.kind === "sign-in" && authenticationError && !attemptedSignIn && <p className="request-error" role="alert">That sign-in attempt couldn’t be verified. Please try again.</p>}
         {message && <p className="request-error" role="alert">{message}</p>}
+        {view.kind === "sign-in" && deviceSignInEnded() && <p role="status" data-testid="device-ended">Ask a parent, tutor or the rabbi for a new code.</p>}
         {view.kind === "loading" && <p role="status">One moment while we check your access.</p>}
         {view.kind === "unavailable" && <><p>The portal isn’t ready to sign you in right now. Your reading remains private.</p><p>Please try again shortly. If this continues, ask your tutor or the congregation for help.</p><button type="button" className="button-primary" onClick={retry}>Try again</button></>}
         {view.kind === "sign-in" && (linkRequested ? <><p role="status">{SIGN_IN_CODE_COPY.sent}</p>
@@ -219,7 +220,9 @@ export function PortalEntry({ invitation = false, authenticationError = false, i
               <p className="field-help" id="entry-email-help">{invitation ? "Use the address on your invitation." : "We'll email you a sign-in link and a 6-digit code."}</p>
               <button type="submit" className="button-primary" data-testid="entry-email-submit" disabled={pending !== null}>{pending === "email" ? "Sending link…" : "Email me a sign-in link"}</button>
             </form>
-            {/* Decision 13: "Ask for an account" is retired here; the shelf offers "Ask to be linked". */}</>)}
+            {/* Decision 13: "Ask for an account" is retired here; the shelf offers "Ask to be linked". */}
+            {/* A child with no email of their own signs in on a device with a one-time code (2026-12-20). */}
+            {!invitation && <p className="field-help"><a href="/device" data-testid="device-code-link">Have a device code?</a></p>}</>)}
         {view.kind === "signed-in" && <>
           {/* A role's door is the front door's own; what reaches here is an account with no role (Account holds the roles and the rest). */}
           <AccountRequest level={doors ? 4 : 3} />{!view.summary.saved && <p className="field-help">Received an invitation to a Beit Mitzvah? Open its email link while signed in.</p>}

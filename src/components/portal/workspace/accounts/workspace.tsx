@@ -218,7 +218,7 @@ export function PeopleWithAccessCard({ people, confirming, pending, sessionBindi
     {people.length ? <ul className="people-list">{people.map(row => <li key={row.id} className="people-row" data-testid="person-row">
       <span className="people-avatar" aria-hidden="true">{initial(row.name)}</span>
       <div className="people-body"><h3><bdi dir="auto">{row.name}</bdi></h3>
-        <p className="people-status">{row.roles.length ? row.roles.map(role => <span key={role} className="roster-chip" data-role-chip={role}>{ROLE_CHIPS[role]}</span>) : <span className="roster-chip" data-role-chip="none">{SIGNED_IN_CHIP}</span>} {row.email && <><bdi dir="ltr" data-testid="person-email">{row.email}</bdi> · </>}Since <time dateTime={row.since}>{day(row.since)}</time></p></div>
+        <p className="people-status">{row.roles.length ? row.roles.map(role => <span key={role} className="roster-chip" data-role-chip={role}>{ROLE_CHIPS[role]}</span>) : <span className="roster-chip" data-role-chip="none">{SIGNED_IN_CHIP}</span>} {row.email && <><bdi dir="ltr" data-testid="person-email">{row.email}</bdi> · </>}{row.device && <><span data-testid="person-device">Signs in by device code</span> · </>}Since <time dateTime={row.since}>{day(row.since)}</time></p></div>
       <div className="people-actions">
         {confirming === `tutor:${row.id}` ? <>
           <button type="button" className="roster-action" aria-label={`Make tutor now: ${row.name}, ${row.email}`} disabled={pending} onClick={() => onMakeTutor(row)}>Make tutor now: {row.email}</button>

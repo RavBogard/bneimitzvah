@@ -3,6 +3,7 @@ import type { DeploymentScope } from "../access/types";
 import { RuntimeUnavailable } from "./errors";
 import { causedBy, Unavailable } from "../logging/failure";
 import { CRC_ORIGINS, isProductionOrigin } from "../../lib/site/identity";
+import { isReservedAddress } from "../auth/device-address";
 
 export type RuntimeConfig = Readonly<{
   deployment: DeploymentScope; origin: string; databaseUrl: string; authSecret: string;
@@ -27,7 +28,8 @@ const clean = (s: unknown): s is string => typeof s === "string" && s.length > 0
 // Configuration selects exactly one; this is not a request-host alias list.
 // CRC's own list; a fork adds exactly one more through CANONICAL_ORIGIN (isProductionOrigin, src/lib/site/identity.ts).
 export const PRODUCTION_ORIGINS: readonly string[] = CRC_ORIGINS;
-export const mailbox = (s: unknown): s is string => typeof s === "string" && s.length <= 254 && /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/.test(s);
+// A reserved `.invalid` address (a child's device account, 2026-12-20) is never a mailbox: it cannot be asked to sign in, mailed or used as a sender.
+export const mailbox = (s: unknown): s is string => typeof s === "string" && s.length <= 254 && /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/.test(s) && !isReservedAddress(s);
 function vercelCronOrigin(value: unknown): string | undefined {
   if (!clean(value)) return undefined;
   try {

@@ -76,8 +76,8 @@ test("People opens only the selected account and refreshes after a save", async 
   await page.route("**/api/accounts/people", route => {
     peopleReads++;
     return json(route, { ok: true, people: [
-      { id: firstId, name: "First Synthetic", memberId: null, email: null, roles: [], since: date },
-      { id: secondId, name: second, memberId: null, email: null, roles: ["parent"], since: date },
+      { id: firstId, name: "First Synthetic", memberId: null, email: null, device: false, roles: [], since: date },
+      { id: secondId, name: second, memberId: null, email: null, device: false, roles: ["parent"], since: date },
     ] });
   });
   let resolveFirst!: () => void;

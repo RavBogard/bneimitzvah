@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { eq } from "drizzle-orm";
 import { AccessDenied, AccessUnavailable } from "../access/errors";
+import { isReservedAddress } from "../auth/device-address";
 import type { createAccessService } from "../access/service";
 import type { AccessDatabase, AccessRequest, AccessTransaction, Actor } from "../access/types";
 import { withTenantTransaction } from "../db/runtime";
@@ -77,6 +78,8 @@ export function createAccountsService<Q extends PgQueryResultHKT>(input: {
         const shown = account ? validate.shownName(account.name) : "", suggestedName = shown === "Portal member" ? "" : shown;
         const { productName } = await data.tenantNames(tx, identity.tenantId);
         if (identity.membership && await data.activeMember(tx, identity.tenantId, identity.membership.id)) return { ok: true as const, state: "member" as const, suggestedName, productName };
+        // A child's device account has no address to be told by and never asks for an account (2026-12-20).
+        if (isReservedAddress(identity.email)) throw new AccessDenied(403);
         const pending = await data.requestOf(tx, identity.tenantId, identity.userId);
         return { ok: true as const, state: pending ? "pending" as const : "requestable" as const, suggestedName, productName };
       });
@@ -86,6 +89,7 @@ export function createAccountsService<Q extends PgQueryResultHKT>(input: {
     async request(request: Request, supplied: unknown) {
       const value = validate.request(supplied);
       const result = await input.access.withVerifiedIdentity(request, { intent: "data-write", mutation: true }, async (tx, identity) => {
+        if (isReservedAddress(identity.email)) throw new AccessDenied(403);
         if (identity.membership && await data.activeMember(tx, identity.tenantId, identity.membership.id)) return { ok: true as const, state: "member" as const, mail: null };
         await data.lockRequestQueue(tx, identity.tenantId);
         if (await data.requestOf(tx, identity.tenantId, identity.userId)) return { ok: true as const, state: "pending" as const, mail: null };
@@ -189,7 +193,9 @@ export function createAccountsService<Q extends PgQueryResultHKT>(input: {
         people: (await data.listPeople(tx, actor.tenantId, 500)).map(row => {
           const held = new Set(Array.isArray(row.roles) ? row.roles : typeof row.roles === "string" ? String(row.roles).replace(/^\{|\}$/g, "").split(",").filter(Boolean) : []);
           const roles = PEOPLE_ROLES.filter(role => role === "member" ? row.memberId !== null : held.has(role));
-          return { id: row.membershipId, memberId: row.memberId, name: validate.shownName(row.name), email: row.verified ? row.email : null, roles, since: new Date(row.since).toISOString() };
+          // A child's device account shows no address, only how it signs in (2026-12-20).
+          const device = isReservedAddress(row.email);
+          return { id: row.membershipId, memberId: row.memberId, name: validate.shownName(row.name), email: row.verified && !device ? row.email : null, device, roles, since: new Date(row.since).toISOString() };
         }) }));
     },
     /** Make tutor: admin only, fresh session; the grant and its audit come from src/server/people/tutor.ts. No email. */

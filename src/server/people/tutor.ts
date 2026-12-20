@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { AccessDenied } from "../access/errors";
+import { isReservedAddress } from "../auth/device-address";
 import type { AccessTransaction, Actor } from "../access/types";
 import { insertGrantUnlessActive, lockMembershipGrants, writeInvitationAudit } from "../data/invitations";
 import { writeGrantRevocation, writeTutorRevocation } from "../relationships/service";
@@ -20,11 +21,12 @@ import * as s from "../db/index";
 export type MakeTutorRefusal = "already-tutor";
 export async function makeTutor<Q extends PgQueryResultHKT>(tx: AccessTransaction<Q>, actor: Actor, membershipId: string) {
   if (actor.mode !== "admin") throw new AccessDenied(403);
-  const [target] = await tx.select({ id: s.membership.id, disabledAt: s.membership.disabledAt, verified: s.user.emailVerified }).from(s.membership)
+  const [target] = await tx.select({ id: s.membership.id, disabledAt: s.membership.disabledAt, verified: s.user.emailVerified, email: s.user.email }).from(s.membership)
     .innerJoin(s.user, eq(s.user.id, s.membership.userId))
     .where(and(eq(s.membership.tenantId, actor.tenantId), eq(s.membership.id, membershipId))).limit(1).for("update", { of: s.membership });
   // An unverified address gives the admin nothing to tell same-named people apart by (adversarial review, 2026-11-03).
-  if (!target || target.disabledAt || !target.verified) throw new AccessDenied(404);
+  // A child's device account (reserved address) is a student and nothing else (2026-12-20).
+  if (!target || target.disabledAt || !target.verified || isReservedAddress(target.email)) throw new AccessDenied(404);
   const active = (await lockMembershipGrants(tx, actor.tenantId, target.id, "authority-write")).filter(grant => !grant.revokedAt);
   if (!active.length) {
     // As the list: someone whose Member row an admin ended, holding no grant, is not offered.
