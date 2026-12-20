@@ -298,13 +298,13 @@ test("Read commentary choices are independent of the guide and follow the select
   for (const name of ["Rashi", "Ramban", "Ibn Ezra", "Sforno"]) await expect(page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
   for (const name of ["Ramban", "Ibn Ezra", "Sforno"]) await page.getByRole("button", { name: new RegExp(name) }).first().click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  const book = page.getByRole("button", { name: "Open commentaries on Genesis 18:1" });
+  const book = page.getByRole("button", { name: "Open commentaries on Genesis 18:1", exact: true });
   await book.click();
   await expect(page.locator('[data-read-commentary-panel="Genesis 18:1"]')).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(book).toBeFocused();
   // Range selection remains the number's job, and the same choices arrive with the chosen passage.
-  await row(page, "Genesis 18:1").getByRole("button", { name: "Select Genesis 18:1" }).click();
+  await row(page, "Genesis 18:1").getByRole("button", { name: "Select Genesis 18:1", exact: true }).click();
   await row(page, "Genesis 18:2").getByRole("button", { name: "Select Genesis 18:2" }).click();
   await expect(page.getByTestId("week-passage-title")).toBeVisible();
   await expect(page.getByTestId("read-commentaries")).toContainText("Rashi + 3");
