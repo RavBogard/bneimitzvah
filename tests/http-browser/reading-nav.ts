@@ -155,8 +155,12 @@ export async function refreshReading(tab: Page) {
 /** Opens a child from the shelf's card and waits for the child's page, so a button pressed next is the page's own and not the card's. */
 export async function goChild(tab: Page, studentId: string) {
   // A child's page has no way to another child (the cards are on the shelf), so from one the shelf comes first.
-  if (new URL(tab.url()).pathname !== "/mine") await clickSitePlace(tab, "My Readings");
-  await tab.locator(`a[href="/mine/child/${studentId}"]`).click();
+  if (new URL(tab.url()).pathname !== "/mine") {
+    await clickSitePlace(tab, "My Readings");
+    // Wait for the shelf itself: until it has replaced the child's page, the same address also matches that page's "back" links.
+    await tab.waitForURL(url => url.pathname === "/mine");
+  }
+  await tab.locator(`a[href="/mine/child/${studentId}"]:not([data-testid="part-back"])`).click();
   await tab.waitForURL(url => url.pathname === `/mine/child/${studentId}`);
   await openChildReading(tab);
 }
