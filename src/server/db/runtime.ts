@@ -13,7 +13,26 @@ export async function withTenantTransaction<Q extends PgQueryResultHKT, T>(
   action: (tx: TenantTransaction<Q>) => Promise<T>,
 ): Promise<T> {
   if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(scope.tenantId)) throw new Error("Invalid tenant scope");
+  // One retry when the transaction never began (gap analysis 2026-12-21: production saw "Failed query: begin ... Query read timeout" three
+  // times). Drizzle calls the callback only after BEGIN has succeeded, so a failure before `entered` is the connection or the BEGIN itself:
+  // nothing of ours ran, and running it again is safe. Once the callback has started, any failure is final: never retried.
+  let entered = false;
+  const attempt = () => { entered = false; return tenantTransaction(db, scope, () => { entered = true; }, action); };
+  try { return await attempt(); }
+  catch (error) {
+    if (entered) throw error;
+    return attempt();
+  }
+}
+
+async function tenantTransaction<Q extends PgQueryResultHKT, T>(
+  db: PgDatabase<Q, typeof schema>,
+  scope: { readonly tenantId: string },
+  began: () => void,
+  action: (tx: TenantTransaction<Q>) => Promise<T>,
+): Promise<T> {
   return db.transaction(async (tx) => {
+    began();
     const roles = await tx.select({
       restricted: sql<boolean>`not rolsuper and not rolbypassrls and not rolcreatedb and not rolcreaterole and not rolreplication`,
       allowedActiveRole: sql<boolean>`current_user = session_user or current_user = 'portal_runtime'`,
