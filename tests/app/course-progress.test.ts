@@ -140,6 +140,19 @@ describe("signed-in course progress", () => {
     expect((await t.call("/api/learn/progress/put", "multi", { progress: lower, expectedVersion: 1 })).json).toMatchObject({ ok: true, version: 2, progress: lower });
   });
 
+  it("answers a put that would drop a done lesson as a conflict, so a browser on an older bundle merges instead and the account loses nothing", async () => {
+    const t = await setup();
+    const both = doc({ "intro-phrases": "2026-10-20T10:00:00.000Z", "torah-shalshelet": "2026-10-21T10:00:00.000Z" });
+    expect((await t.call("/api/learn/progress/put", "multi", { progress: both, expectedVersion: 0 })).json).toMatchObject({ ok: true, version: 1 });
+    // An older bundle reads the account's copy without the lesson it does not know and writes the rest back under the current version.
+    const older = doc({ "intro-phrases": "2026-10-20T10:00:00.000Z", "torah-etnachta": "2026-10-22T10:00:00.000Z" });
+    const refused = await t.call("/api/learn/progress/put", "multi", { progress: older, expectedVersion: 1 });
+    expect(refused.status).toBe(409);
+    expect(refused.json).toMatchObject({ ok: false, code: "conflict", current: { version: 1, progress: both } });
+    const merged = await t.call("/api/learn/progress/merge", "multi", { progress: older });
+    expect(Object.keys(merged.json.progress.lessons).sort()).toEqual(["intro-phrases", "torah-etnachta", "torah-shalshelet"]);
+  });
+
   it("keeps each member's document to that member: nobody else, staff included, ever sees it", async () => {
     const t = await setup();
     const mine = doc({ "intro-phrases": "2026-10-20T10:00:00.000Z" });

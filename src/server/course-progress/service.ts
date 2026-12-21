@@ -40,6 +40,9 @@ export function createCourseProgressService<Q extends PgQueryResultHKT>(input: L
       return write(request, value.owner, async (tx, owner) => {
         const current = await data.progressRow(tx, owner), until = (owner.student?.ceremonyDate ?? null);
         if ((current?.version ?? 0) !== value.expectedVersion) return { ok: false as const, code: "conflict" as const, current: view(owner, current, until) };
+        // A put never drops a lesson the account has done: a browser still running an older bundle reads the account's copy without
+        // the lessons it does not know and would write that back. It is answered as a conflict, so it merges (a union) and loses nothing.
+        if (current && Object.keys(stored(current).lessons).some(id => !Object.hasOwn(value.progress.lessons, id))) return { ok: false as const, code: "conflict" as const, current: view(owner, current, until) };
         const row = current ? await data.updateProgress(tx, owner, value.expectedVersion, value.progress) : await data.insertProgress(tx, owner, value.progress);
         if (!row) throw new Error("Course progress unavailable");
         return view(owner, row, until);

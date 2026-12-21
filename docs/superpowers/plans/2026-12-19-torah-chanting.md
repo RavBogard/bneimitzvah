@@ -138,3 +138,5 @@ I checked these further pairs by ear in the same recording collection. The focus
 | Zakef gadol | Genesis 9:13 | Exodus 32:32 | The sustained high part of the word |
 
 For the second examples of zakef, tevir and pazer I auditioned the shared portion after the opening lead-in. Return the words to context when joining. This check concerns the examples and says nothing about how reliably a beginner will learn from them.
+
+Held, 2026-12-21: "The end of an aliyah" (Exodus 25:8, Genesis 11:32, Genesis 25:18) and "The end of a book" (Genesis 50:26) are written but held (`"held": true` in lessons.json) until a person listens to those recordings and confirms each carries a closing cadence; their verses were chosen from a pitch-contour check, not by ear.

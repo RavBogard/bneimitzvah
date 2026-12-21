@@ -14,7 +14,7 @@ import { useProgress } from "./services";
 import { useVerseReview } from "./own-verses";
 import { PersonalStudyLink } from "./scoped-learning";
 import { useChildLearning } from "./child-practice";
-import { CHANT_ORDER, chantHref, chantReturnAvailable, nextChantLesson } from "../../lib/learn/chant-course";
+import { CHANT_RETURNS, CHANT_TRACKS, chantHref, chantReturnAvailable, chantReturnTitle, chantTrackHref, nextChantLesson } from "../../lib/learn/chant-course";
 import styles from "./learn.module.css";
 import { signInAddress } from "../../lib/site/return-address";
 import { SiteBar } from "../site/site-bar";
@@ -76,12 +76,14 @@ export function CourseHome() {
   const identity = useIdentity();
   const progress = loaded ?? emptyProgress(), ready = loaded !== null;
   const next = recommendedLesson(progress), review = ready ? reviewSummary(progress, localDay(Date.now()), until) : null;
-  const chantNext = nextChantLesson(progress);
-  const returnReady = ready && chantReturnAvailable(progress, Date.now());
   const haftarahOpen = isUnlocked(progress, pathLessons("haftarah")[0]);
   // 1.9 N17: a student whose own reading is a haftarah sees that path first; the order of the two paths is otherwise unchanged.
   const own = useOwnReading(), mine = own.status === "ready" ? own : null, haftarahFirst = !!mine?.haftarah && !mine.torah;
   const priorityReading = mine?.[haftarahFirst ? "haftarah" : "torah"] ?? null;
+  // The chant card resumes the student's own melody first: a haftarah student starts the haftarah track. Neither track is required first.
+  const chantPrimary = haftarahFirst ? "haftarah" as const : "torah" as const, chantNext = nextChantLesson(progress, chantPrimary);
+  const chantFirst = chantPrimary === "haftarah" ? "haftarah-sof-pasuk" : "torah-sof-pasuk";
+  const returnsReady = ready ? CHANT_RETURNS.filter(id => chantReturnAvailable(progress, Date.now(), id)) : [];
   // 1.9 N19: opening Learn brings the student's Got it and Solid verses into their own verse cards.
   useVerseReview(!!mine);
   const paths = (["torah", "haftarah"] as const).map(melody => melody === "torah"
@@ -102,15 +104,18 @@ export function CourseHome() {
         <div className={styles.homeCards}>
           <section className={styles.homeCard} aria-labelledby="card-chant" data-card="chant">
             <h2 id="card-chant" className={styles.cardTitle}>Chant Torah</h2>
-            {!haftarahFirst && <div className={styles.chantNext} data-chant-next={(chantNext ?? lessonById("torah-sof-pasuk")!).id}>
-              <h3 id="chant-next" className={styles.nextTitle}>{chantNext ? chantNext.id === "torah-sof-pasuk" ? "Chant your first Torah verse" : chantNext.title : "Prepare a passage"}</h3>
+            <div className={styles.chantNext} data-chant-next={(chantNext ?? lessonById(chantFirst)!).id}>
+              <h3 id="chant-next" className={styles.nextTitle}>{chantNext ? chantNext.id === chantFirst ? chantPrimary === "haftarah" ? "Chant your first haftarah verse" : "Chant your first Torah verse" : chantNext.title : "Prepare a passage"}</h3>
               <div className={styles.nextAction}><a className="button-start" href={chantNext ? chantHref(chantNext) : "/learn/prepare"} aria-describedby="chant-next">{chantNext ? "Start" : "Prepare a passage"}</a><span className={styles.minutes}>{chantNext ? "a short practice" : "keep building your reading"}</span></div>
-            </div>}
-            {returnReady && <a className={styles.review} href="/learn/chant?lesson=return" data-chant-return><span>Try a familiar ending on new words</span>{icons.arrow}</a>}
+            </div>
+            {returnsReady.map(id => <a key={id} className={styles.review} href={`/learn/chant?lesson=${id}`} data-chant-return={id}><span>{chantReturnTitle(id)}</span>{icons.arrow}</a>)}
             {review && <a className={styles.review} href="/learn/review"><span>{reviewLine(review)}</span>{icons.arrow}</a>}
             {ready && <QuickTenLinks progress={progress} />}
             {account.state === "synced" && !child && <PersonalStudyLink course="learn" eligible={isStudent} />}
-            <details className={styles.more} data-more="lessons"><summary>All lessons{icons.arrow}</summary><ul className={styles.lessonList}>{CHANT_ORDER.map(id => { const lesson = lessonById(id)!; return <li key={id}><a href={chantHref(lesson)}>{lesson.title}</a></li>; })}</ul></details>
+            <div className={`${styles.chips} ${styles.trackLinks}`} data-chant-tracks>{CHANT_TRACKS.map(track => <a key={track.id} href={chantTrackHref(track.id)} data-chant-track={track.id}>{track.title}</a>)}</div>
+            <details className={styles.more} data-more="lessons"><summary>All lessons{icons.arrow}</summary>{CHANT_TRACKS.map(track => <section key={track.id} aria-labelledby={`chant-list-${track.id}`}>
+              <h3 id={`chant-list-${track.id}`} className={styles.chantTrackTitle}>{track.title}</h3>
+              <ul className={styles.lessonList}>{track.lessons.map(id => { const lesson = lessonById(id)!; return <li key={id}><a href={chantHref(lesson)}>{lesson.title}</a></li>; })}</ul></section>)}</details>
           </section>
           <section className={styles.homeCard} aria-labelledby="card-prepare" data-card="prepare">
             <h2 id="card-prepare" className={styles.cardTitle}>Prepare a reading</h2>
