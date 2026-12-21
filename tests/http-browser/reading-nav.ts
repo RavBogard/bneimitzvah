@@ -25,7 +25,12 @@ export async function openPart(tab: Page, part: HubPart) {
   const hubCard = tab.getByTestId(`hub-open-${part}`), pinned = PINNED_PARTS[part];
   const card = pinned ? hubCard.or(tab.locator(`[data-pinned-card] [data-testid="${pinned}"]`)) : hubCard.or(tab.locator("[data-pinned-card]"));
   await card.first().waitFor();
-  if (await hubCard.count()) await hubCard.click();
+  // A hub card is opened from the keyboard (focus, then Enter), which reaches the link wherever it is on the page. The cards are drawn as soon
+  // as the student is known, but what sits above them answers afterwards (the header's service line; on a parent's hub "This week": the
+  // lesson, the week's dots, the count, the consent notice), and each answer pushes the cards down. A pointer press that lands as a card moves
+  // away releases on something else, so the browser sends the click to their common ancestor and the link never opens: the reading part stayed
+  // hidden (Firefox, CI 2026-12-20, once the parent's hub also read its device list). Tests that hold those reads keep working, since nothing waits for them.
+  if (await hubCard.count()) { await ui(hubCard).toBeVisible(); await hubCard.press("Enter"); }
   else if (pinned) await tab.locator(`[data-pinned-card] [data-testid="${pinned}"]`).click();
   else await tab.goto(`/mine/reading?part=${part}`, { waitUntil: "domcontentloaded" });
   await ui(view).toBeVisible();
