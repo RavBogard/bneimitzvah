@@ -6,7 +6,9 @@ Updated 2026-12-21. This file is replaced, not appended: it says where the work 
 
 [Report](../2026-12-21-gap-analysis/REPORT.md) and [plan](../2026-12-21-gap-analysis/PLAN.md). Daniel's answers are in `RULINGS.md`, "Decided 2026-12-21". Three waves of code work, no human testing: reliability, holiday trope and tests; then security, other congregations and records; then validators and duplicates. Nothing is started.
 
-**Migration 0070 is not verified on production** although its code is live on main. This session has no database access. It and the reserved 0071 and 0072 wait on a session with the operator file.
+**Migration 0070 is on production** (Daniel 2026-12-21: applied earlier). Checked from outside on December 21: one invalid code sent to `/api/device/check` on torah.centralreform.org was refused in the ordinary way (400), which the code reaches only after writing to and reading the device tables. Forced row-level security on the two tables was not re-checked from here. This session has no database access, so the reserved 0071 and 0072 need a session with the operator file.
+
+Daniel allowed deleting the 141 remote branches older than December 1. This session's GitHub access refuses branch deletion, so they are still there.
 
 ## First visits and production checks, December 20
 
@@ -178,7 +180,7 @@ Small known follow-ups:
 ## Operational facts
 
 - **Deploy:** Vercel builds Production from main through the Git integration. CI (`.github/workflows/ci.yml`) runs on pull requests and by hand; the current practice is a `workflow_dispatch` run on the working branch, then a fast-forward of main to the green commit. A full run takes about 9 minutes. A deploy that breaks the live site is rolled back at once and fixed forward.
-- **Migrations:** production is verified through 0069. The December 20 service-course text import used the existing 0043 tables.
+- **Migrations:** production is verified through 0069, and 0070 is applied (see December 21). The December 20 service-course text import used the existing 0043 tables.
 - **Database roles:** the app connects as the restricted runtime role; RLS is forced on tenant tables; nothing is granted to PUBLIC.
 - **Production flags (Vercel env), as last recorded:**
   - `PORTAL_MCP_ENABLED=true` (false and a redeploy turns every MCP and OAuth route off).

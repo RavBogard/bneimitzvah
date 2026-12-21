@@ -15,7 +15,7 @@
 
 ## Step 0: migration 0070
 
-This session has no production database access (no operator file, and the rules forbid reading the connection string out of Vercel), so the lead cannot apply 0070 from here. No real family exists, so nothing is failing for a person today. It needs one run of `node --env-file=.env.operator scripts/db-migrate.mjs` from a session that has the operator file, then the two verify queries in `DEPLOYING.md` section 3.2 and a check that `child_device_code` and `child_device` have forced row-level security. The same access is needed for migrations 0071 and 0072 below, each applied before its code reaches `main`.
+Done before this plan (Daniel 2026-12-21). Checked from outside the same day: an invalid device code sent to production was refused in the ordinary way, which happens only after the device tables are written and read. This session has no production database access, so migrations 0071 and 0072 below need a session that has the operator file, each applied before its code reaches `main`.
 
 ## The work, in three waves
 
@@ -69,7 +69,7 @@ Two or three builders at a time. Each area is one builder, one set of commits, o
 - The system wording that reaches families in honors and save recovery.
 - The places in Learn and the service course that still say "lein" in a visible label say "chant", as the rest of the site does.
 - The unused settings fields and signing purpose removed; the stale retention line in RULINGS corrected once a run is confirmed.
-- Remote branches older than December 1 are listed for Daniel; none is deleted without a yes.
+- Remote branches older than December 1 may be deleted (Daniel 2026-12-21); this session's GitHub access refuses it, so it waits on a session that can.
 
 ### Wave 3
 
@@ -95,5 +95,5 @@ Declined today: the privacy page, account deletion, data download, a reviewed ma
 
 ## Open items that wait on Daniel
 
-1. Production database access for step 0 and for 0071 and 0072: run the migrations from a session that has the operator file, or say how this session should get it.
-2. Whether old remote branches may be deleted once listed.
+1. Production database access for 0071 and 0072: run them from a session that has the operator file, or say how this session should get it.
+2. Old remote branches may be deleted (Daniel 2026-12-21), but this session's GitHub access refuses branch deletion.

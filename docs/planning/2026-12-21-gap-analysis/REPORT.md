@@ -16,6 +16,8 @@ Items Daniel has declined or parked are listed once, in section 7, and are not p
 
 ## 1. Check first
 
+Resolved 2026-12-21: Daniel had applied 0070, and an invalid device code sent to production was refused in the ordinary way, which needs the tables. The paragraph below is the finding as first written.
+
 **Migration 0070 (child device sign-in) is not recorded as applied to production, and its code is live.** `main` deployed to production at 01:40 UTC today with the device pages. STATE says production is verified through 0069, and the spec lists applying 0070 under what waits on Daniel. Production's error log shows no failure from the device tables in three days, but no real parent has opened those pages, so that proves nothing. If 0070 is missing, a parent's page for a child and the `/device` page fail. This is the "never relaxed" rule (check, apply, verify before the code merges), so either apply and verify it or roll the device pages back.
 
 ## 2. Before the first real family
