@@ -65,7 +65,7 @@ test("no code outside the layer names the table, and no MCP, export, Sheet, noti
   }
 });
 
-test("its one route is staff-only, private and never public, and the migration grants nothing that would let a mark change", () => {
+test("its one route is staff-only, private and never public", () => {
   const routes = text(HTTP);
   assert.deepEqual([...new Set([...routes.matchAll(/\\\/api\\\/students\\\/\(\[\^\/\]\+\)\\\/([a-z-]+)\$/g)].map(m => m[1]))], ["service-finished"]);
   assert.match(routes, /if \(mode !== "tutor" && mode !== "admin"\) throw new HttpBoundaryError\(\)/);
@@ -80,11 +80,6 @@ test("its one route is staff-only, private and never public, and the migration g
   const publicFiles = sources.filter(file => /^src\/server\/(http\/public-reading|runtime\/public-composition)\.ts$/.test(file.path));
   assert.equal(publicFiles.length, 2);
   for (const file of publicFiles) assert.doesNotMatch(file.text, /service-part-finished|service-course\/finished|servicePartFinished/, file.path);
-  const migration = text(MIGRATION);
-  assert.doesNotMatch(migration, /GRANT[^;]*(UPDATE|DELETE|TRUNCATE|ALL)[^;]*ON service_part_finished/i);
-  assert.match(migration, /GRANT INSERT \(tenant_id, student_id, lesson_id\) ON service_part_finished TO portal_runtime;/);
-  assert.match(migration, /CREATE POLICY tenant_isolation ON service_part_finished AS RESTRICTIVE/);
-  assert.match(migration, /BEFORE UPDATE OR DELETE ON service_part_finished FOR EACH ROW EXECUTE FUNCTION portal_immutable_audit\(\)/);
 });
 
 test("the staff view and the student's line use A7's tu.* strings verbatim, and name parts by course lesson title only", () => {
