@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { SEAM_KEY } from "../src/lib/offline/policy";
 
 const BINDING = "A".repeat(43);

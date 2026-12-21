@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { shelfSefariaUrl, sourceSefariaUrl } from "../src/lib/readings/shelf";
 import { creditLine, licenseLabel } from "../src/lib/readings/edition-credit";
 const edition = (ref: string, language: "he" | "en", title: string, license: string) => ({ language, title, license, licenseLabel: licenseLabel(license), credit: creditLine(title, license), url: sourceSefariaUrl(ref, { language, title }) });

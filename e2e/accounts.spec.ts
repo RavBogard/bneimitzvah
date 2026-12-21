@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 
 // Asking for an account (release 1.4) on the built, unconfigured production server. Session and account answers
 // are synthetic route fulfilments, so the page's own client code is under test; invented names only.

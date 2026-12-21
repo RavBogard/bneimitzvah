@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { openStudy } from "./study-sheet";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";

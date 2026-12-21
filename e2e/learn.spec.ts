@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 
 // The built, unconfigured production server. Every public answer is a synthetic route fulfilment

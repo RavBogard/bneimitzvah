@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 
 // Find a reading from the home's foot (2026-12-20: it opens the page's Change sheet), against synthetic route fulfilments: the calendar, the week and the session are fixed, so the field's own
 // client code is what is under test. The clock is fixed to a Wednesday so "This Shabbat" is 2026-10-24's following Saturday.

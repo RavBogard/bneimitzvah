@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./csp-guard";
 
 test("filters 168 guides, pages through matches, and returns from the reader to the same row", async ({ page }) => {
   const updated = "2026-11-17T12:00:00.000Z";

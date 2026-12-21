@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./csp-guard";
 
 // The built, unconfigured production server: the page and its headers are real; the
 // reading API has no database here, so the page must fail plainly and stay signed-out.

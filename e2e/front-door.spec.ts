@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 
 // The built, unconfigured production server. Session and reading answers are synthetic route
 // fulfilments, so the home's own client code is what is under test; no person or text is involved.

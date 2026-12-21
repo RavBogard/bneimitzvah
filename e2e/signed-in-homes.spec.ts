@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { binding, mock } from "./student-fixture";
 
 // Signed-in homes (2026-12-19): one short hub per student at each role's address, each card opening its part on the same address with a visible way

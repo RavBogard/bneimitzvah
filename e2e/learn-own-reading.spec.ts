@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 
 // 1.9 N17: Learn wired to the signed-in student's own assigned reading. Every account answer is a route fulfilment with a

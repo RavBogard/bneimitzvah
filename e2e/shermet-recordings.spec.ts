@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp-guard';
 import { createHash } from 'node:crypto';
 import { projectStudyVerse } from '../src/lib/hebrew/study-tokens';
 import { syntheticCourseRoutes, syntheticWords } from './learn-synthetic';

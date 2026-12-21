@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./csp-guard";
 
 // The home leads with the Shabbat after it on a Saturday (congregation time, 1.9 N5), so the Lein link gains a ?date=. These specs assert the ordinary weekday link, so they pin the clock to a Wednesday instead of reading the runner's.
 const WEEKDAY = new Date("2026-10-28T18:00:00Z");

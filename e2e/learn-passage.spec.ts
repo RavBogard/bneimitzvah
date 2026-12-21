@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 
 const stage = (page: Page, value: string) => expect(page.locator("[data-passage-stage]")).toHaveAttribute("data-passage-stage", value);

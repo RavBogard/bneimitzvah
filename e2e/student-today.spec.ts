@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { mock, verseTotal } from "./student-fixture";
 
 const card = (page: Page) => page.locator("[data-pinned-card]");

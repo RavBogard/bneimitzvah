@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { FULL, longestEvent, mockVayera, TRIENNIAL, VAYERA_DATE, versesOf, VAYERA } from "./aliyot-fixture";
 import { chantTools, closeChantTools } from "./more-sheet";
 

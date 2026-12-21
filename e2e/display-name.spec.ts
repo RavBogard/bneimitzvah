@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 
 const binding = "A".repeat(43);
 const firstId = "10000000-0000-4000-8000-000000000001";

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 
 // 1.9 N9: the visual system foundation, measured in the browser on the built, unconfigured production server.
 // /design-system is the component page (fixture words only; a 404 anywhere but this server). Axe is not a dependency, so the

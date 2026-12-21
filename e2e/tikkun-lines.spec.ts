@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";

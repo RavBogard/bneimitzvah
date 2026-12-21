@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page, type Route } from "./csp-guard";
 import { createHash } from "node:crypto";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 import { finishLesson } from "./learn-drill";
@@ -138,7 +138,8 @@ test("offline on a phone, an exact owner-pack passage reopens from the built rea
     return index.owner === expectedOwner && index.packs.some(pack => pack.owner === expectedOwner && pack.descriptor.type === "ref" && pack.descriptor.ref === expectedRef
       && pack.assets.some(asset => asset.startsWith("/reference-audio/short-v1/")));
   }, [OFFLINE_CACHE, INDEX, owner, ref] as const), { timeout: 120_000 }).toBe(true);
-  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  // The worker takes control after the pack is written; under a loaded CI runner that can take more than the default five seconds.
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 30_000 }).toBe(true);
   app.state.fromWorker.length = 0;
   await app.offline(true);
   await page.goto(href);

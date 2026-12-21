@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";
 import { sefariaEditionUrl } from "../src/lib/readings/compare";
 import { creditLine, licenseLabel } from "../src/lib/readings/edition-credit";

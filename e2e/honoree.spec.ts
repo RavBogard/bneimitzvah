@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 
 // All credentials/material here are invented; no real capability, mail, DB or
 // approved blessing text is used. Do not enable traces/HAR for bearer surfaces.

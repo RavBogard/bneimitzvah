@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./csp-guard";
 
 // 1.8.2 P5: the interface face is the Latin WOFF2 subset of Bricolage Grotesque. On the built, unconfigured production server this
 // checks, from 320 to 1440 px, that the browser loaded that file (and not the full TTF), that the face reports loaded, and that

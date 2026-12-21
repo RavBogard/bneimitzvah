@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "./csp-guard";
 import { join } from "node:path";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 import { answerRight } from "./learn-drill";

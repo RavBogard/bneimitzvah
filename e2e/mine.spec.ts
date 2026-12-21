@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 import { longestEvent } from "./aliyot-fixture";
 import { mock as studentMock } from "./student-fixture";
 import { cls, shiftsOf, structureProblems, watchShifts } from "./web-vitals";

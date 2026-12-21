@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 
 // A child's device sign-in (2026-12-20) on the built, unconfigured production server. Session, student and device answers are synthetic
 // route fulfilments (made-up names only), so the pages' own client code is under test; the server side is tested in tests/app,

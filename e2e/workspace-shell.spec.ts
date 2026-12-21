@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 
 // The built, unconfigured production server. Session and student answers are synthetic route
 // fulfilments (made-up names only), so the workspace shell's own markup and CSS are under test.

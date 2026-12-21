@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 
 // Siona Benjamin's CRC floor is the brand mark (DESIGN.md, Brand mark) on the built, unconfigured production server: the 28px disc in the
 // site bar, the retired icon URLs, and the bar holding one line from 320px with the Beta chip hiding only where it no longer fits.

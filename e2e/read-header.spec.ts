@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { commentaryCandidates, commentaryEditionUrl, parseCommentaryChapter } from "../src/lib/readings/commentary";
 import { mockVayera, VAYERA_DATE } from "./aliyot-fixture";
 import { chantTools, chooseOpener, closeChantTools, closeMore, moreButton, moreSheet, openMore } from "./more-sheet";

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 
 // The built, unconfigured production server, signed out, at 360 px. The service course (2.0 SC1) is reachable by its URL
 // only: nothing in the navigation or the front door links to it yet, and it is noindex like the other learning pages.

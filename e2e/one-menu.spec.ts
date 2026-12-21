@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 
 // One menu (2026-12-19) on the built, unconfigured production server: the same places for everyone (This week, Readings, Learn, My Readings or

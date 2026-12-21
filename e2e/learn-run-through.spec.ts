@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 
 // 1.9 N19: the Run-through and the student's own verse cards. Every account answer is a route fulfilment with a synthetic

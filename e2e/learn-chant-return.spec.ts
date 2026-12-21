@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { syntheticCourseRoutes } from "./learn-synthetic";
 
 const KEY = "crc-torah:learn-progress/v1";

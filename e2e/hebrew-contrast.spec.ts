@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 import { commentaryCandidates, commentaryEditionUrl, parseCommentaryChapter } from "../src/lib/readings/commentary";
 import { PHRASE_FAMILIES } from "../src/lib/trope/chart-catalog";
 import { studyEditions } from "../src/components/portal/workspace/study/credits";

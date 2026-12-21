@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./csp-guard";
 import { mockVayera, VAYERA_DATE } from "./aliyot-fixture";
 import { creditLine, licenseLabel } from "../src/lib/readings/edition-credit";
 import { shelfSefariaUrl, sourceSefariaUrl } from "../src/lib/readings/shelf";

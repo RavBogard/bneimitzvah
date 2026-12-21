@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./csp-guard";
 
 // Account as the home of roles, /workspace's redirect and an invitation's Continue, on the built, unconfigured production server.
 // Session, student and invitation answers are synthetic route fulfilments (made-up names only), so the pages' own client code is under test.

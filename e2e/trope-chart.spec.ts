@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./csp-guard";
 
 const fontPath = "/fonts/taamey-frank-clm/TaameyFrankCLM-hebrew.woff2";
 const proof = "בָ֑ בָ֙ בָ֮ בָֽ׃";

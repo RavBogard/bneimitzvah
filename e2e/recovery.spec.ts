@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./csp-guard";
 import { NEW } from "../src/lib/offline/copy";
 
 test("an empty offline shelf offers the reading and help when connected", async ({ page, context }) => {

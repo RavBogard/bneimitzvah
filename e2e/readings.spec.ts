@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./csp-guard";
 
 // /readings on the built, unconfigured production server. The calendar is a synthetic route fulfilment that arrives after a short delay,
 // as a real network would, so the page's own loading states are what is measured.

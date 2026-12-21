@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./csp-guard";
 
 // 1.9 N8: the reading text is Taamey Frank CLM, served as a Hebrew WOFF2 subset. A reader must be able to tell a qamats qatan (U+05C7, an "o"
 // sound) from a qamats (U+05B8, an "a" sound), so the two have to paint differently in the served face. The page is the public trope chart,
