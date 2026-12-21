@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { COURSE, lessonById, melodyOfRef, referenceLessonById, TROPE_IDS, type TropeId } from "../../src/lib/learn/course";
+import raw from "../../src/lib/learn/lessons.json";
+import { COURSE, lessonById, melodyOfRef, referenceLessonById, TROPE_IDS, validateCourse, type TropeId } from "../../src/lib/learn/course";
 import { buildChantLesson, buildChantReturn, CHANT_HELD_OUT_REFS, CHANT_RETURNS, CHANT_TRACKS, chantCourseRefs, chantHref, chantLessonById, chantPlanSteps, chantReturnAvailable,
   chantReturnVerses, chantSessionVerses, chantTrackHref, chantTrackOf, nextChantLesson, type ChantLesson } from "../../src/lib/learn/chant-course";
 import { completeLesson, emptyProgress, parseProgress, serializeProgress } from "../../src/lib/learn/progress";
@@ -31,8 +32,9 @@ function verse(ref: string, tropes: readonly (TropeId | null)[], options: { fami
 }
 
 describe("the chant path's tracks", () => {
-  it("names four tracks whose every lesson is a known lesson, with the haftarah track covering the haftarah families and its ending", () => {
-    expect(CHANT_TRACKS.map(track => track.id)).toEqual(["torah", "haftarah", "signs", "endings"]);
+  it("names its tracks, every lesson a known lesson, with the haftarah track covering the haftarah families and its ending", () => {
+    // Endings returns once its two held Torah lessons are released; until then its only lesson is the haftarah track's last.
+    expect(CHANT_TRACKS.map(track => track.id)).toEqual(["torah", "haftarah", "signs"]);
     for (const track of CHANT_TRACKS) for (const id of track.lessons) { expect(lessonById(id), id).not.toBeNull(); expect(chantLessonById(id)?.id).toBe(id); expect(chantHref(id)).toBe(`/learn/chant?lesson=${id}`); }
     const haftarah = CHANT_TRACKS.find(track => track.id === "haftarah")!.lessons;
     for (const lesson of COURSE.lessons.filter(row => row.melody === "haftarah")) expect(haftarah, lesson.id).toContain(lesson.id);
@@ -51,7 +53,7 @@ describe("the chant path's tracks", () => {
 
   it("keeps the rare signs and endings out of the reference course, its pages and its path, while progress records them", () => {
     const own = CHANT_TRACKS.filter(track => track.id === "signs" || track.id === "endings").flatMap(track => track.lessons).filter(id => !referenceLessonById(id));
-    expect(own.length).toBeGreaterThanOrEqual(9);
+    expect(own.length).toBeGreaterThanOrEqual(7);
     expect(COURSE.lessons).toHaveLength(24);
     for (const id of own) {
       expect(COURSE.units.some(unit => unit.lessons.includes(id))).toBe(false);
@@ -60,6 +62,38 @@ describe("the chant path's tracks", () => {
       // The same store and the same sync document: the stored text parses back with the lesson kept.
       expect(parseProgress(JSON.parse(serializeProgress(done)!))?.lessons[id]).toBeDefined();
     }
+  });
+});
+
+describe("a held lesson", () => {
+  const HELD = ["torah-sof-aliyah", "torah-sof-sefer"];
+  const HELD_ONLY_REFS = ["Genesis 11:32", "Genesis 25:18", "Genesis 50:26"];
+  it("waits on a listening check: no address, list, progress entry, plan step or pack knows it", () => {
+    expect([...COURSE.heldChantLessons].sort()).toEqual(HELD);
+    for (const id of HELD) {
+      expect(lessonById(id), id).toBeNull(); expect(chantLessonById(id), id).toBeNull(); expect(chantTrackOf(id), id).toBeNull();
+      expect(CHANT_TRACKS.some(track => track.lessons.includes(id)), id).toBe(false);
+      expect(chantPlanSteps().some(step => step.lesson === id), id).toBe(false);
+      expect(parseProgress({ schema: "learn-progress/v1", lessons: { [id]: { done: "2026-12-20T10:00:00.000Z" } }, cards: {} })?.lessons).toEqual({});
+    }
+    for (const ref of HELD_ONLY_REFS) expect(chantCourseRefs("torah"), ref).not.toContain(ref);
+    own.value = { status: "none" };
+    const html = renderToStaticMarkup(createElement(CourseHome));
+    for (const id of HELD) expect(html, id).not.toContain(id);
+    expect(html).not.toContain('data-chant-track="endings"');
+  });
+  it("is released by deleting its one held field", () => {
+    const released = validateCourse({ ...raw, chantLessons: raw.chantLessons.map(row => { const { held: _held, ...rest } = row as typeof row & { held?: true }; return rest; }) });
+    expect(released.heldChantLessons).toEqual([]);
+    expect(released.chantLessons.map(lesson => lesson.id)).toEqual(expect.arrayContaining(HELD));
+    expect(validateCourse(raw).heldChantLessons).toEqual(COURSE.heldChantLessons);
+  });
+});
+
+describe("a stored document an older or newer bundle wrote", () => {
+  it("opens with more lessons than this bundle knows, up to a fixed ceiling, dropping only the unknown ones", () => {
+    const lessons = Object.fromEntries([...COURSE.lessons.map(row => row.id), ...Array.from({ length: 40 }, (_, n) => `later-lesson-${n}`)].map(id => [id, { done: "2026-12-20T10:00:00.000Z" }]));
+    expect(Object.keys(parseProgress({ schema: "learn-progress/v1", lessons, cards: {} })!.lessons)).toHaveLength(COURSE.lessons.length);
   });
 });
 

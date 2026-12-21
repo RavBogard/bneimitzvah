@@ -4344,14 +4344,14 @@
     {"id": "torah-shalshelet", "melody": "torah", "title": "Shalshelet", "summary": "The chain, four times in the Torah", "accents": ["shalshelet"]},
     {"id": "torah-mercha-kefula", "melody": "torah", "title": "Mercha kefula", "summary": "The double mercha, five times in the Torah", "accents": ["mercha-kefula", "darga"]},
     {"id": "torah-karnei-farah", "melody": "torah", "title": "Karnei farah and yerach ben yomo", "summary": "Two signs that stand together once", "accents": ["yerach-ben-yomo", "karnei-farah"]},
-    {"id": "torah-sof-aliyah", "melody": "torah", "title": "The end of an aliyah", "summary": "How a reader closes an aliyah", "accents": ["mercha", "tipcha", "silluq"]},
-    {"id": "torah-sof-sefer", "melody": "torah", "title": "The end of a book", "summary": "The last verse of a book, then chazak", "accents": ["mercha", "tipcha", "silluq"]}
+    {"id": "torah-sof-aliyah", "melody": "torah", "held": true, "title": "The end of an aliyah", "summary": "How a reader closes an aliyah", "accents": ["mercha", "tipcha", "silluq"]},
+    {"id": "torah-sof-sefer", "melody": "torah", "held": true, "title": "The end of a book", "summary": "The last verse of a book, then chazak", "accents": ["mercha", "tipcha", "silluq"]}
   ],
   "notes": {
     "families": "Family ids and names follow src/lib/trope/chart-catalog.ts. confusedWith drives distractor weighting (ACTIVITIES.md, item generation rules).",
     "items": "Each activity's items is the planned count; a lesson's drills may stop early once eight items in a row have been answered right with no miss, and missed items are re-asked until each is right once.",
     "lookAlikes": "Look-alike pairs (ACTIVITIES.md #9). Each word's ref, word number (a maqaf-joined pair is one word), text and mark were checked against the engine on 2026-10-23; azla is the stroke after a kadma, geresh the same stroke with none before it. azla-geresh is reading only (Daniel, 2026-10-23).",
-    "chantLessons": "Lessons that live only on the guided chant path (/learn/chant): the rare signs and the endings. Their steps, verses and cues are in chant-course.ts; here they have a name and the signs they teach. Not in any unit, so the reference course and its pages are unchanged.",
+    "chantLessons": "Lessons that live only on the guided chant path (/learn/chant): the rare signs and the endings. Their steps, verses and cues are in chant-course.ts; here they have a name and the signs they teach. Not in any unit, so the reference course and its pages are unchanged. \"held\": true keeps a lesson out of every list, address, count and pack until a person has listened to its recordings; releasing it is deleting that one field.",
     "practice": "Practice runs that are not lessons. Quick ten opens once its melody's third family is heard and answers the name cards, as hear-and-name does."
   }
 }

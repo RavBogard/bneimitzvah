@@ -81,7 +81,10 @@ export type Course = Readonly<{ schema: typeof COURSE_SCHEMA; families: Readonly
   /** Lessons that live only on the guided chant path (/learn/chant): the rare signs and the endings. They are not in the
    * reference course (no unit, no page of their own, no drills or review cards), but their ids are known lessons, so progress
    * and its sync record them exactly as they record the reference lessons. */
-  chantLessons: readonly Lesson[] }>;
+  chantLessons: readonly Lesson[];
+  /** Chant lessons written but held back (`"held": true` in lessons.json) until a person has listened to their recordings: no list,
+   * address, progress entry or offline pack knows them. Releasing one is deleting that field. */
+  heldChantLessons: readonly string[] }>;
 
 export class CourseError extends Error {
   constructor(readonly problems: readonly string[]) { super(`Learn to chant course is invalid: ${problems.slice(0, 5).join("; ")}`); }
@@ -217,11 +220,13 @@ export function validateCourse(value: unknown): Course {
   const first = byId.get("haftarah-sof-pasuk");
   if (!first || !["torah-sof-pasuk", "torah-etnachta"].every(id => first.prerequisites.includes(id))) fail("haftarah-sof-pasuk must require the two Torah endings");
   const practice = parsePractice(value.practice, byId, fail, text);
-  const chantLessons = parseChantLessons(value.chantLessons, ids, fail, text);
+  const written = parseChantLessons(value.chantLessons, ids, fail, text);
+  const chantLessons = written.filter(lesson => !lesson.held).map(({ held: _held, ...lesson }) => Object.freeze(lesson));
+  const held = written.filter(lesson => lesson.held).map(lesson => lesson.id);
   for (const [where, field] of strings) for (const problem of toneProblems(field)) fail(`${where}: ${problem}`);
   if (problems.length) throw new CourseError(problems);
   return Object.freeze({ schema: COURSE_SCHEMA, families: Object.freeze(families), units: Object.freeze(units), lessons: Object.freeze(lessons),
-    lookAlikes: Object.freeze(lookAlikes), practice: Object.freeze(practice), chantLessons: Object.freeze(chantLessons) });
+    lookAlikes: Object.freeze(lookAlikes), practice: Object.freeze(practice), chantLessons: Object.freeze(chantLessons), heldChantLessons: Object.freeze(held) });
 }
 
 /**
@@ -229,7 +234,7 @@ export function validateCourse(value: unknown): Course {
  * chant-course.ts, which checks every step against the live text and its word timing before a learner sees it. No family,
  * so completing one makes no review card, and no unit, so the reference course and its pages are unchanged.
  */
-function parseChantLessons(value: unknown, courseIds: ReadonlySet<string>, fail: (message: string) => void, text: Text): Lesson[] {
+function parseChantLessons(value: unknown, courseIds: ReadonlySet<string>, fail: (message: string) => void, text: Text): (Lesson & { held?: true })[] {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > 24) { fail("chantLessons"); return []; }
   const seen = new Set<string>();
@@ -237,7 +242,8 @@ function parseChantLessons(value: unknown, courseIds: ReadonlySet<string>, fail:
     if (!isObject(row) || typeof row.id !== "string" || !/^[a-z][a-z0-9-]{1,40}$/.test(row.id)) { fail(`chant lesson ${n}: id`); return []; }
     const where = `chant lesson ${row.id}`;
     if (seen.has(row.id) || courseIds.has(row.id)) fail(`${where}: duplicate id`); seen.add(row.id);
-    if (Object.keys(row).some(key => !["id", "melody", "title", "summary", "accents"].includes(key))) fail(`${where}: unknown field`);
+    if (Object.keys(row).some(key => !["id", "melody", "held", "title", "summary", "accents"].includes(key))) fail(`${where}: unknown field`);
+    if (row.held !== undefined && row.held !== true) fail(`${where}: held`);
     if (!MELODIES.includes(row.melody as Melody)) fail(`${where}: melody`);
     const accents = Array.isArray(row.accents) && row.accents.length >= 1 && row.accents.length <= 6 ? row.accents.map(accent => {
       if (!(TROPE_IDS as readonly string[]).includes(accent as string)) fail(`${where}: accent ${String(accent)}`);
@@ -245,7 +251,7 @@ function parseChantLessons(value: unknown, courseIds: ReadonlySet<string>, fail:
     }) : (fail(`${where}: accents`), []);
     return [Object.freeze({ id: row.id, melody: row.melody as Melody, family: null, accents: Object.freeze(accents), title: text(`${where} title`, row.title, 60),
       summary: text(`${where} summary`, row.summary, 60), goal: "", body: Object.freeze([]), listenFor: "", examples: Object.freeze([]), activities: Object.freeze([]),
-      prerequisites: Object.freeze([]) })];
+      prerequisites: Object.freeze([]), ...row.held === true ? { held: true as const } : {} })];
   });
 }
 
@@ -419,8 +425,6 @@ const CHANT_BY_ID = new Map(COURSE.chantLessons.map(lesson => [lesson.id, lesson
 export const lessonById = (id: string): Lesson | null => BY_ID.get(id) ?? CHANT_BY_ID.get(id) ?? null;
 /** A lesson of the reference course, the one with a page at /learn/<id>. */
 export const referenceLessonById = (id: string): Lesson | null => BY_ID.get(id) ?? null;
-/** How many lessons progress can record. */
-export const KNOWN_LESSON_COUNT = COURSE.lessons.length + COURSE.chantLessons.length;
 /** A path's lessons in teaching order (unit order, then the unit's own order). */
 export const pathLessons = (melody: Melody): Lesson[] => COURSE.units.filter(unit => unit.melody === melody).flatMap(unit => unit.lessons.map(id => BY_ID.get(id)!));
 export const unitOf = (id: string): CourseUnit | null => COURSE.units.find(unit => unit.lessons.includes(id)) ?? null;

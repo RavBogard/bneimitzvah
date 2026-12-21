@@ -1,5 +1,5 @@
 import type { FamilyId } from "../trope/chart-catalog";
-import { COURSE, FAMILY_IDS, KNOWN_LESSON_COUNT, MELODIES, MELODY_FAMILIES, SKILLS, isDrill, drillSkill, lessonById, pathLessons, type Lesson, type Melody, type Skill } from "./course";
+import { COURSE, FAMILY_IDS, MELODIES, MELODY_FAMILIES, SKILLS, isDrill, drillSkill, lessonById, pathLessons, type Lesson, type Melody, type Skill } from "./course";
 
 /**
  * A learner's progress, `learn-progress/v1` (plan, Decided 5): lessons done and review cards in
@@ -7,7 +7,11 @@ import { COURSE, FAMILY_IDS, KNOWN_LESSON_COUNT, MELODIES, MELODY_FAMILIES, SKIL
  */
 export const PROGRESS_SCHEMA = "learn-progress/v1" as const;
 export const PROGRESS_KEY = "crc-torah:learn-progress/v1";
-export const PROGRESS_LIMITS = Object.freeze({ bytes: 64 * 1024, cards: FAMILY_IDS.length * MELODIES.length * SKILLS.length });
+/**
+ * `lessons` is a fixed ceiling, not the number of lessons this bundle knows: a browser still running an older bundle must
+ * open a document that a newer one wrote with more lessons, or it would refuse the account's copy until it reloads.
+ */
+export const PROGRESS_LIMITS = Object.freeze({ bytes: 64 * 1024, lessons: 256, cards: FAMILY_IDS.length * MELODIES.length * SKILLS.length });
 /** Days until a card in each box is asked again: box 0 comes back in the same session. */
 export const BOX_DAYS = Object.freeze([0, 1, 3, 7, 16, 35]);
 export type CardId = `${FamilyId}:${Melody}:${Skill}`;
@@ -43,7 +47,7 @@ export function parseProgress(value: unknown): Progress | null {
     if (!lessonsIn || typeof lessonsIn !== "object" || Array.isArray(lessonsIn) || !cardsIn || typeof cardsIn !== "object" || Array.isArray(cardsIn)) return null;
     const lessons: Record<string, { done: string }> = {}, cards: Record<string, Card> = {};
     const lessonEntries = Object.entries(lessonsIn), cardEntries = Object.entries(cardsIn);
-    if (lessonEntries.length > KNOWN_LESSON_COUNT || cardEntries.length > PROGRESS_LIMITS.cards) return null;
+    if (lessonEntries.length > PROGRESS_LIMITS.lessons || cardEntries.length > PROGRESS_LIMITS.cards) return null;
     // An entry the course no longer knows (a lesson renamed or removed later) is dropped, never fatal, so a stored
     // document always opens; a malformed entry still refuses the whole document.
     for (const [id, entry] of lessonEntries) {

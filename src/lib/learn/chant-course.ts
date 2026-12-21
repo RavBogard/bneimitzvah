@@ -40,13 +40,22 @@ export const SIGNS_CHANT_ORDER = Object.freeze([
 export const ENDINGS_CHANT_ORDER = Object.freeze(["torah-sof-aliyah", "torah-sof-sefer", "haftarah-sof-haftarah"] as const);
 
 export type ChantTrack = Readonly<{ id: ChantTrackId; title: string; lessons: readonly string[] }>;
-export const CHANT_TRACKS: readonly ChantTrack[] = Object.freeze([
-  Object.freeze({ id: "torah" as const, title: "Torah", lessons: CHANT_ORDER }),
-  Object.freeze({ id: "haftarah" as const, title: "Haftarah", lessons: HAFTARAH_CHANT_ORDER }),
-  Object.freeze({ id: "signs" as const, title: "Rare signs", lessons: SIGNS_CHANT_ORDER }),
-  Object.freeze({ id: "endings" as const, title: "Endings", lessons: ENDINGS_CHANT_ORDER }),
-]);
-export const chantTrack = (id: ChantTrackId): ChantTrack => CHANT_TRACKS.find(track => track.id === id)!;
+/**
+ * The tracks as a learner sees them. A lesson held in lessons.json (`"held": true`, waiting on a listening check) is not a
+ * known lesson, so it is left out here and from every list, address and pack built from these; a track whose remaining
+ * lessons all sit in an earlier track is dropped (Endings, while its two Torah lessons are held).
+ */
+export const CHANT_TRACKS: readonly ChantTrack[] = Object.freeze(([
+  { id: "torah", title: "Torah", lessons: CHANT_ORDER },
+  { id: "haftarah", title: "Haftarah", lessons: HAFTARAH_CHANT_ORDER },
+  { id: "signs", title: "Rare signs", lessons: SIGNS_CHANT_ORDER },
+  { id: "endings", title: "Endings", lessons: ENDINGS_CHANT_ORDER },
+] as const).flatMap((track, index, all) => {
+  const lessons = track.lessons.filter(id => lessonById(id) !== null);
+  const earlier = new Set(all.slice(0, index).flatMap(row => row.lessons as readonly string[]));
+  return lessons.some(id => !earlier.has(id)) ? [Object.freeze({ id: track.id, title: track.title, lessons: Object.freeze(lessons) })] : [];
+}));
+export const chantTrack = (id: ChantTrackId): ChantTrack => CHANT_TRACKS.find(track => track.id === id) ?? CHANT_TRACKS[0];
 export const isChantTrack = (value: unknown): value is ChantTrackId => CHANT_TRACKS.some(track => track.id === value);
 /** A lesson's own track: the first that lists it (the end of the haftarah belongs to the haftarah track and is also listed under Endings). */
 export const chantTrackOf = (id: string): ChantTrackId | null => CHANT_TRACKS.find(track => track.lessons.includes(id))?.id ?? null;
@@ -142,7 +151,7 @@ const pair = (family: string, tropes: readonly TropeId[], model: readonly [strin
  * phrases) and Cantor Shermet's published word timing, as the Torah steps were; tests/app/learn-chant-tracks.test.ts holds the
  * same checks offline. A step whose verse, trope pattern or timing no longer matches makes the lesson refuse, never guess.
  */
-const PLANS: Readonly<Record<string, readonly StepPlan[]>> = Object.freeze({
+const WRITTEN_PLANS: Readonly<Record<string, readonly StepPlan[]>> = Object.freeze({
   "torah-sof-pasuk": [
     { ref: "Exodus 25:8", words: [3, 4], cue: "On the first word, the little mark under the last syllable tells you where the tune turns. When the reader stops, sing both words back.", mode: "echo", family: "sof-pasuk", tropes: ["tipcha", "silluq"] },
     { ref: "Exodus 25:8", words: [0, 2], cue: "Hear the rest in the middle of the verse. Echo these words, then keep the ending in mind.", mode: "echo", family: "etnachta", tropes: ["mercha", "tipcha", "etnachta"] },
@@ -239,6 +248,9 @@ const PLANS: Readonly<Record<string, readonly StepPlan[]>> = Object.freeze({
     { ref: "Genesis 50:26", words: [0, 9], cue: "Chant the whole verse. When a book ends, the congregation then says חֲזַק חֲזַק וְנִתְחַזֵּק, be strong, be strong, and let us strengthen one another. This recording ends with the verse.", mode: "join" },
   ],
 });
+
+/** The plans of known lessons only: a held lesson's steps stay written here but load nothing and pack nothing. */
+const PLANS: Readonly<Record<string, readonly StepPlan[]>> = Object.freeze(Object.fromEntries(Object.entries(WRITTEN_PLANS).filter(([id]) => lessonById(id) !== null)));
 
 function planFor(lesson: Lesson): readonly StepPlan[] {
   return PLANS[lesson.id] ?? genericPlan(lesson);
