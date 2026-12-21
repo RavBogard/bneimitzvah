@@ -1,0 +1,4224 @@
+{
+  "version": 1,
+  "generatedBy": "scripts/shermet-holiday-melodies.mjs",
+  "source": "src/server/shermet-audio/nonverse-catalog.json",
+  "granularity": "verse",
+  "summary": {
+    "megillah-song": 117,
+    "megillah-esther": 167,
+    "megillah-ruth": 85,
+    "eicha": 154,
+    "high-holiday": 69
+  },
+  "items": [
+    {
+      "itemId": "sr_7b9c6909ae17f153d936e9873f06c544",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:1",
+      "duration": 6.444
+    },
+    {
+      "itemId": "sr_888bf25fdff527e70b8d29807be53f11",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:2",
+      "duration": 12.507
+    },
+    {
+      "itemId": "sr_7307221c0c620d375483fa39f359d121",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:3",
+      "duration": 15.616
+    },
+    {
+      "itemId": "sr_00408013b4d77b0ea53220b96b4c67bf",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:4",
+      "duration": 28.745
+    },
+    {
+      "itemId": "sr_ad274f489f9e6cccf10e89290280643f",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:5",
+      "duration": 17.221
+    },
+    {
+      "itemId": "sr_a1057f10245372a7414660fe33cbe5ba",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:6",
+      "duration": 32.049
+    },
+    {
+      "itemId": "sr_4996b06e9cce8e1d5b98a0f2f21e2167",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:7",
+      "duration": 25.664
+    },
+    {
+      "itemId": "sr_31b9723b1e3187a6d7fc44114547b313",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:8",
+      "duration": 29.737
+    },
+    {
+      "itemId": "sr_43793253976350bf9678d61f21e62c3e",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:9",
+      "duration": 10.615
+    },
+    {
+      "itemId": "sr_8ff3531fc00c9ee9a8beee23994dafd1",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:10",
+      "duration": 11.429
+    },
+    {
+      "itemId": "sr_e6f830bb14c7e48205c98438297ebad2",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:11",
+      "duration": 10.6
+    },
+    {
+      "itemId": "sr_38d208b25ca15e1e8a06f7c401e092a9",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:12",
+      "duration": 10.436
+    },
+    {
+      "itemId": "sr_66a8e26880c5637d04f45d4cbdbfb09b",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:13",
+      "duration": 11.622
+    },
+    {
+      "itemId": "sr_226b5444e51b17b22936e82a0460ec04",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:14",
+      "duration": 12.526
+    },
+    {
+      "itemId": "sr_a8cb53e14c8e7ff7a30d2ddd21ed837e",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:15",
+      "duration": 12.143
+    },
+    {
+      "itemId": "sr_ba2608963916fc3c63473a345917800f",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:16",
+      "duration": 13.024
+    },
+    {
+      "itemId": "sr_0e66d4a6ea8ab251e3621d45485c5e71",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 1:17",
+      "duration": 11.623
+    },
+    {
+      "itemId": "sr_537ec7d5a0cfe3670dbbc3f75656e7d8",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:1",
+      "duration": 11.117
+    },
+    {
+      "itemId": "sr_26a0e08dc18cf8739449b7f90f68d829",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:2",
+      "duration": 11.032
+    },
+    {
+      "itemId": "sr_3bfa3bd6e2805d2a14d2bfa64f6cb801",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:3",
+      "duration": 23.133
+    },
+    {
+      "itemId": "sr_a8f05c05364afa80d61e976718eb0aa4",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:4",
+      "duration": 10.934
+    },
+    {
+      "itemId": "sr_3983938c64fd904e950a2e51c7c69d7d",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:5",
+      "duration": 15.641
+    },
+    {
+      "itemId": "sr_4a5f13d57045a6d92123474cdb4aad9c",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:6",
+      "duration": 10.72
+    },
+    {
+      "itemId": "sr_85bbdbf2c72877a79e3c50684791d950",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:7",
+      "duration": 32.346
+    },
+    {
+      "itemId": "sr_64b06b013e588619ff6f04eb5c9691d6",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:8",
+      "duration": 17.124
+    },
+    {
+      "itemId": "sr_04436398c3c5958d88e5f2339e2fa80f",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:9",
+      "duration": 26.163
+    },
+    {
+      "itemId": "sr_7d02c79dde4a43c328c356603485bcc2",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:10",
+      "duration": 17.018
+    },
+    {
+      "itemId": "sr_3fce562b42bff093a38ff48cae0a3428",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:11",
+      "duration": 15.643
+    },
+    {
+      "itemId": "sr_b14a4ab4cf5f29f346ea69968c45efd0",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:12",
+      "duration": 16.844
+    },
+    {
+      "itemId": "sr_5acad9b5f9dd9ee4212cf8ff9d8e5b53",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:13",
+      "duration": 10
+    },
+    {
+      "itemId": "sr_8fdcf4669fcc23c5db1b9dad16afc0d0",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:14",
+      "duration": 29.43
+    },
+    {
+      "itemId": "sr_aa2b38b7baffc6496851b9ab33626ffd",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:15",
+      "duration": 18.698
+    },
+    {
+      "itemId": "sr_81660ff4f9d6b86f01a483fa12340ea9",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:16",
+      "duration": 10.718
+    },
+    {
+      "itemId": "sr_b4d8846b24547c119ae4ab03d416d99f",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 2:17",
+      "duration": 31.02
+    },
+    {
+      "itemId": "sr_dcc65cd47fd03db89a5796b2521a1f20",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:1",
+      "duration": 19.135
+    },
+    {
+      "itemId": "sr_ca915e26a1aa8730524101f0f71d4f1c",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:2",
+      "duration": 28.648
+    },
+    {
+      "itemId": "sr_1c648248afcbbf9efef45492598942da",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:3",
+      "duration": 17.945
+    },
+    {
+      "itemId": "sr_107b28bf8375a6eaaa4d4a77ec13ba48",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:4",
+      "duration": 32.555
+    },
+    {
+      "itemId": "sr_f400e6e69aa38e4be4a60d76e56065d9",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:5",
+      "duration": 32.241
+    },
+    {
+      "itemId": "sr_4e76f34c1ed945c2ca2d533a42096ee7",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:6",
+      "duration": 21.232
+    },
+    {
+      "itemId": "sr_fc060c179ac11387af6221b9b2760fab",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:7",
+      "duration": 19.631
+    },
+    {
+      "itemId": "sr_fb35155fb2c3681b2ac245e7f71e738a",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:8",
+      "duration": 20.123
+    },
+    {
+      "itemId": "sr_0f53a0045260c86483602fd94e192063",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:9",
+      "duration": 14.618
+    },
+    {
+      "itemId": "sr_cbec3145331824995cd23b44c227c7c0",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:10",
+      "duration": 23.654
+    },
+    {
+      "itemId": "sr_41986085fd39e40d5fce1b27b54c8ab1",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 3:11",
+      "duration": 30.654
+    },
+    {
+      "itemId": "sr_3d9106c09adea7a03500622abe56686a",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:1",
+      "duration": 28.536
+    },
+    {
+      "itemId": "sr_2e2b704c8705942a2e209a1d08aae006",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:2",
+      "duration": 20.448
+    },
+    {
+      "itemId": "sr_a217c8a83b4913b1fca8c515763a5323",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:3",
+      "duration": 22.219
+    },
+    {
+      "itemId": "sr_9b1d3ed511fd010bbe258a5ccc84a9a8",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:4",
+      "duration": 23.437
+    },
+    {
+      "itemId": "sr_4ba09c8622239d86612ca4093ff8bb49",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:5",
+      "duration": 16.841
+    },
+    {
+      "itemId": "sr_540c80cb5e357c4276cdc63ee11db4b8",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:6",
+      "duration": 19.951
+    },
+    {
+      "itemId": "sr_d49c816ad4e199b593e374c6c76508e8",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:7",
+      "duration": 9.827
+    },
+    {
+      "itemId": "sr_02953bc9335f511b0dbb521ecc45fc0b",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:8",
+      "duration": 35.028
+    },
+    {
+      "itemId": "sr_9f9935516b11d1ae60d77d7136db8e86",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:9",
+      "duration": 21.853
+    },
+    {
+      "itemId": "sr_e9770f73d293493117eb8395cb8075e7",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:10",
+      "duration": 20.73
+    },
+    {
+      "itemId": "sr_f9557874b90d56e37e2323c542ae5f8b",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:11",
+      "duration": 25.839
+    },
+    {
+      "itemId": "sr_35014905d666c404fff8a4a257fc31b7",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:12",
+      "duration": 14.529
+    },
+    {
+      "itemId": "sr_4704197d834638f89bdfdda4937c5736",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:13",
+      "duration": 16.221
+    },
+    {
+      "itemId": "sr_7b63b376e7616fa0620f933f3cf1ae50",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:14",
+      "duration": 25.137
+    },
+    {
+      "itemId": "sr_3aba59ade2afffbdaf232bfb672e4440",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:15",
+      "duration": 13.738
+    },
+    {
+      "itemId": "sr_20bc9958aae66d90c3b81e842de3a8bd",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 4:16",
+      "duration": 24.239
+    },
+    {
+      "itemId": "sr_042a8b942831606a25a9f671e46d65d3",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:1",
+      "duration": 38.748
+    },
+    {
+      "itemId": "sr_ffbcd4f0e69e2d70a151c5803117aca7",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:2",
+      "duration": 37.342
+    },
+    {
+      "itemId": "sr_48fff0a0ed690785289fb1feea383870",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:3",
+      "duration": 21.415
+    },
+    {
+      "itemId": "sr_08aa2562eb089ccaafdef16e0453e31f",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:4",
+      "duration": 14.023
+    },
+    {
+      "itemId": "sr_8291e6c220b737c8b15229e75eab0873",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:5",
+      "duration": 23.191
+    },
+    {
+      "itemId": "sr_4cbd4171abf1ffb5db486b157f24a37d",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:6",
+      "duration": 29.424
+    },
+    {
+      "itemId": "sr_6b9f3426ea9a3c31c5bace486dabbe21",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:7",
+      "duration": 26.029
+    },
+    {
+      "itemId": "sr_dfa703ad5cd3361f4646742fc72f0e17",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:8",
+      "duration": 20.735
+    },
+    {
+      "itemId": "sr_24ba230a8ab2fda5dbfb56154a1bccd7",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:9",
+      "duration": 19.133
+    },
+    {
+      "itemId": "sr_b90c8d8f685e7f8c2c98c477dd40d229",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:10",
+      "duration": 9.836
+    },
+    {
+      "itemId": "sr_842bd9dca28876f6e7ea6754638962a6",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:11",
+      "duration": 17.827
+    },
+    {
+      "itemId": "sr_23b76dcc1d29efd94d3614f86dbe6839",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:12",
+      "duration": 12.949
+    },
+    {
+      "itemId": "sr_b6e6ecbe16ab4c7dfec3c98a5a3b1415",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:13",
+      "duration": 20.344
+    },
+    {
+      "itemId": "sr_4f4327cbdb3a311e9b7a3c93e3608803",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:14",
+      "duration": 20.345
+    },
+    {
+      "itemId": "sr_f91a7d1ff8934f382d0a12f887569c24",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:15",
+      "duration": 19.031
+    },
+    {
+      "itemId": "sr_023a6c3ebd166eb66dc1e2e9ae45245d",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 5:16",
+      "duration": 19.337
+    },
+    {
+      "itemId": "sr_4e40035bdfb8c429366cb4486cf63dda",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:1",
+      "duration": 18.716
+    },
+    {
+      "itemId": "sr_59d10fbf8a5f4edd00d8cd731fef0e2e",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:2",
+      "duration": 18.699
+    },
+    {
+      "itemId": "sr_9e0a4ea40dfe83f77bc704cbe32a40d7",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:3",
+      "duration": 11.04
+    },
+    {
+      "itemId": "sr_d4f3775723c028e42e02c04b010a7769",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:4",
+      "duration": 17.335
+    },
+    {
+      "itemId": "sr_71265b58010ea7a5debaf6f7ddc4ba24",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:5",
+      "duration": 25.431
+    },
+    {
+      "itemId": "sr_353e9e6682b4710624b209bceb9d3de2",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:6",
+      "duration": 20.942
+    },
+    {
+      "itemId": "sr_52ae4e5fbe3ecf79dcc14e841aa888b3",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:7",
+      "duration": 11.344
+    },
+    {
+      "itemId": "sr_c46b708a827eb5c922f5fa12844628b2",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:8",
+      "duration": 14.722
+    },
+    {
+      "itemId": "sr_31fd751d84b511f0cb2c1f1b6ce91539",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:9",
+      "duration": 29.246
+    },
+    {
+      "itemId": "sr_09d3e8f2da28b974dd673a4b89001515",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:10",
+      "duration": 21.627
+    },
+    {
+      "itemId": "sr_befeb97c8db3f00c8e2bb7da45cafa0d",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:11",
+      "duration": 21.529
+    },
+    {
+      "itemId": "sr_5d671692877f04f6430a850a317e3f86",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 6:12",
+      "duration": 13.941
+    },
+    {
+      "itemId": "sr_a9d9d80b04f227a7947e529ad6b2dac5",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:1",
+      "duration": 24.145
+    },
+    {
+      "itemId": "sr_1618350501eec527addd25a72caff12b",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:2",
+      "duration": 27.346
+    },
+    {
+      "itemId": "sr_da73d0d9838f72732f396c1e0969fba4",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:3",
+      "duration": 20.938
+    },
+    {
+      "itemId": "sr_be38536331455c65f1108207b1cdb437",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:4",
+      "duration": 14.542
+    },
+    {
+      "itemId": "sr_58a53a3407be61e0e3b38a6b7d52911d",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:5",
+      "duration": 32.746
+    },
+    {
+      "itemId": "sr_c994dc766cdcea94511fecd6b1b536b1",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:6",
+      "duration": 16.707
+    },
+    {
+      "itemId": "sr_7f7bf3b601ad0dd0c83689ff39f3bd54",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:7",
+      "duration": 11.614
+    },
+    {
+      "itemId": "sr_b38f8613c723c42c67ab803b2b1e032b",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:8",
+      "duration": 14.354
+    },
+    {
+      "itemId": "sr_94484f0059b6d1422bfc1b63cf678b24",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:9",
+      "duration": 27.644
+    },
+    {
+      "itemId": "sr_33c8e073b15db7c99ae9f7fa0f6d2f1c",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:10",
+      "duration": 22.928
+    },
+    {
+      "itemId": "sr_9c4bfc75f1d5ef3d099bdce17546bdc8",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:11",
+      "duration": 9.335
+    },
+    {
+      "itemId": "sr_9dccf14612949124cf31cbef62f26bb2",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:12",
+      "duration": 12.642
+    },
+    {
+      "itemId": "sr_00a423feab23ae01de96f4a1a47fdb6d",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:13",
+      "duration": 30.021
+    },
+    {
+      "itemId": "sr_081bfe957bd92d4fb039382f08dee135",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 7:14",
+      "duration": 23.947
+    },
+    {
+      "itemId": "sr_25c4e07bdeed4312715b778a1f7f00d7",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:1",
+      "duration": 24.654
+    },
+    {
+      "itemId": "sr_0db3628579d7abb8fdc87efb4906afca",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:2",
+      "duration": 24.154
+    },
+    {
+      "itemId": "sr_81e50f8ce91b6f6e79fb8d4938f7a50c",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:3",
+      "duration": 10.926
+    },
+    {
+      "itemId": "sr_7aea548a992eed8fc28f41f9076fd9d7",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:4",
+      "duration": 25.412
+    },
+    {
+      "itemId": "sr_7f27fff18a3b21bc4de68394d6ce9e4b",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:5",
+      "duration": 35.142
+    },
+    {
+      "itemId": "sr_8e65abd44fee4e266546384e60849122",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:6",
+      "duration": 40.24
+    },
+    {
+      "itemId": "sr_dccfc659d1cd421876e358cce52ad8c8",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:7",
+      "duration": 34.152
+    },
+    {
+      "itemId": "sr_fdb2dd397e9dda0eec3230282e6c9f51",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:8",
+      "duration": 20.71
+    },
+    {
+      "itemId": "sr_4fab57b67215f6905fa6631705afa640",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:9",
+      "duration": 21.427
+    },
+    {
+      "itemId": "sr_80f64b4668148ca25f00d7b7bf114a91",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:10",
+      "duration": 19.417
+    },
+    {
+      "itemId": "sr_85dbed90485c7b240a14753ea8bbaf9b",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:11",
+      "duration": 27.513
+    },
+    {
+      "itemId": "sr_eb85ce3d320852fca6ae20b231abb5aa",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:12",
+      "duration": 16.939
+    },
+    {
+      "itemId": "sr_f487ab77bed75ee38ae06f4f66c49018",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:13",
+      "duration": 15.434
+    },
+    {
+      "itemId": "sr_ebdc675a0953ec88572a8ac7a0ea729a",
+      "melody": "megillah-song",
+      "kind": "megillah",
+      "ref": "Song of Songs 8:14",
+      "duration": 26.733
+    },
+    {
+      "itemId": "sr_fdd9cdb3ae2ef882a9602f7c06b35789",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:1",
+      "duration": 20.338
+    },
+    {
+      "itemId": "sr_ca09f5e8e6e2e404f54783df716f27fd",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:2",
+      "duration": 23.342
+    },
+    {
+      "itemId": "sr_7b08726ca19f4681a94ff9a15eb13ded",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:3",
+      "duration": 28.146
+    },
+    {
+      "itemId": "sr_0a984ff7eb196d2ca184c754835dcff5",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:4",
+      "duration": 23.128
+    },
+    {
+      "itemId": "sr_5fc33b79af69f9798cf911c4f5faac48",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:5",
+      "duration": 47.736
+    },
+    {
+      "itemId": "sr_850c47dc17d90512db8b654ecc3b98bd",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:6",
+      "duration": 39.362
+    },
+    {
+      "itemId": "sr_9a2235f60293561270fcef5a4053a086",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:7",
+      "duration": 22.918
+    },
+    {
+      "itemId": "sr_bf20bcbf15a5cc0aa55fb3773fdea927",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:8",
+      "duration": 23.215
+    },
+    {
+      "itemId": "sr_087b4b88b1b83536af8e31bdea6756ce",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:9",
+      "duration": 18.934
+    },
+    {
+      "itemId": "sr_e6ab6109de5eee5410bafbcf0ea39465",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:10",
+      "duration": 44.155
+    },
+    {
+      "itemId": "sr_c33f151fd75625ce9494168db2232290",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:11",
+      "duration": 30.849
+    },
+    {
+      "itemId": "sr_e96f64a310a92ad45d8fec510e847863",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:12",
+      "duration": 33.339
+    },
+    {
+      "itemId": "sr_f1615651cdc7f3aa4dc6e123a460f686",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:13",
+      "duration": 23.661
+    },
+    {
+      "itemId": "sr_23a874ca10ee3ab8e708595944c92358",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:14",
+      "duration": 42.931
+    },
+    {
+      "itemId": "sr_56d6f6abd0d9a0adf2845d0a50653c9d",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:15",
+      "duration": 26.652
+    },
+    {
+      "itemId": "sr_d8d0cf3e00cbbb6e6083b758f8136f66",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:16",
+      "duration": 39.254
+    },
+    {
+      "itemId": "sr_db4771a7769f661c7b677d8248a783cc",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:17",
+      "duration": 42.754
+    },
+    {
+      "itemId": "sr_8ab7ad4b8b8e72c6af0546fdced1a535",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:18",
+      "duration": 29.54
+    },
+    {
+      "itemId": "sr_23a731f225ecd563220c4ba2d6bec21c",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:19",
+      "duration": 48.654
+    },
+    {
+      "itemId": "sr_5b7af50e8b94f7e88e6b6b0ac4815e57",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:20",
+      "duration": 29.658
+    },
+    {
+      "itemId": "sr_de23aaa6357e17288c5e187526e9ff09",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:21",
+      "duration": 15.849
+    },
+    {
+      "itemId": "sr_3a3737142e138d3142095f474c7520c8",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 1:22",
+      "duration": 39.147
+    },
+    {
+      "itemId": "sr_8b4a28363c98c3a93677fa2d582dacc7",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:1",
+      "duration": 24.931
+    },
+    {
+      "itemId": "sr_87e627b53e20c10b17dd016bdba6b485",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:2",
+      "duration": 18.347
+    },
+    {
+      "itemId": "sr_ec6402e640d60e03a29fd4205fa1108b",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:3",
+      "duration": 48.523
+    },
+    {
+      "itemId": "sr_bc7512549c32153592657d9239f81abe",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:4",
+      "duration": 23.529
+    },
+    {
+      "itemId": "sr_0c1d61cee9eaac74209702cd81c84a7f",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:5",
+      "duration": 23.21
+    },
+    {
+      "itemId": "sr_dba3d2cb2159de002b0237c4d9f8a823",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:6",
+      "duration": 28.336
+    },
+    {
+      "itemId": "sr_09e84ba9b84c507a8a763f4c2cdc5be6",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:7",
+      "duration": 38.653
+    },
+    {
+      "itemId": "sr_a701e1f6416c7615a4426cb1e25a03d2",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:8",
+      "duration": 36.526
+    },
+    {
+      "itemId": "sr_160c9fea6c489cea84542eeb04848282",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:9",
+      "duration": 47.161
+    },
+    {
+      "itemId": "sr_740ab166f62c4bedeffb459b7ccf6467",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:10",
+      "duration": 21.549
+    },
+    {
+      "itemId": "sr_d76819e5a55a7b319cb859ca70cfba02",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:11",
+      "duration": 23.945
+    },
+    {
+      "itemId": "sr_85a76b69765a4ae7d0c0ac5c81b58433",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:12",
+      "duration": 57.539
+    },
+    {
+      "itemId": "sr_7058e554c5c2de92b6de0caa82c4511a",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:13",
+      "duration": 28.252
+    },
+    {
+      "itemId": "sr_ae321d0c22b5376846fed76354836acc",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:14",
+      "duration": 53.04
+    },
+    {
+      "itemId": "sr_505096ce08a4030df73d56a85921444e",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:15",
+      "duration": 55.036
+    },
+    {
+      "itemId": "sr_12882c2e9dc39734b2a80f7cfd38b6ca",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:16",
+      "duration": 22.931
+    },
+    {
+      "itemId": "sr_ea8773e0731dae51379f85b6b7079d90",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:17",
+      "duration": 43.657
+    },
+    {
+      "itemId": "sr_77869cfda6d011f17505ac6b82f769d0",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:18",
+      "duration": 26.234
+    },
+    {
+      "itemId": "sr_ac2e393b7bf2dfa7503e114a50ab0146",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:19",
+      "duration": 14.12
+    },
+    {
+      "itemId": "sr_bd619b95b37eda54cb9fd6c6ea83b01f",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:20",
+      "duration": 29.172
+    },
+    {
+      "itemId": "sr_fa3e61b6c28fd78194c9768542d11551",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:21",
+      "duration": 32.665
+    },
+    {
+      "itemId": "sr_0a36e643b341ea8494385de92593838a",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:22",
+      "duration": 19.634
+    },
+    {
+      "itemId": "sr_876fafc1c1853b11fc2bf7cac67d7377",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 2:23",
+      "duration": 24.146
+    },
+    {
+      "itemId": "sr_31356ba6ec1d48f6176f3cbbaf931e95",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:1",
+      "duration": 37.933
+    },
+    {
+      "itemId": "sr_9e28ca7c5e72b2a504f64764a4179bf1",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:2",
+      "duration": 27.162
+    },
+    {
+      "itemId": "sr_a764869542540405d24eb9a58d0a673e",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:3",
+      "duration": 22.037
+    },
+    {
+      "itemId": "sr_ada1e753ac8fb627b8eb3684585bb332",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:4",
+      "duration": 31.839
+    },
+    {
+      "itemId": "sr_f437daf6867777f6ad9c18251c47c214",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:5",
+      "duration": 18.529
+    },
+    {
+      "itemId": "sr_558b10bd8f5ef63f546f590d02063930",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:6",
+      "duration": 40.654
+    },
+    {
+      "itemId": "sr_ecc50788c3fbbd78cd12ab0ef620b309",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:7",
+      "duration": 47.525
+    },
+    {
+      "itemId": "sr_789c74d06b5c060f81a73378adb0058d",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:8",
+      "duration": 49.93
+    },
+    {
+      "itemId": "sr_8ec10eff9754506d44070a656ffe92ce",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:9",
+      "duration": 30.531
+    },
+    {
+      "itemId": "sr_77c1864361e880e39cedd95743639d24",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:10",
+      "duration": 28.333
+    },
+    {
+      "itemId": "sr_b21a2ca27fc817e703c6435fdf69d408",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:11",
+      "duration": 20.005
+    },
+    {
+      "itemId": "sr_b054b8d40ab7bb3eb4cbaef507557cb4",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:12",
+      "duration": 79.148
+    },
+    {
+      "itemId": "sr_aae6f17b830607993eecd1d8311bc5d2",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:13",
+      "duration": 60.154
+    },
+    {
+      "itemId": "sr_6c1a16f6512b520b6156c70ecdf3b391",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:14",
+      "duration": 26.943
+    },
+    {
+      "itemId": "sr_42708c5ab97043b0f8517d48a3c0a697",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 3:15",
+      "duration": 33.834
+    },
+    {
+      "itemId": "sr_067bf988c38cc11d5d5680adc7f72caf",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:1",
+      "duration": 32.753
+    },
+    {
+      "itemId": "sr_2316b3e06e422f4d14191c17245d57c5",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:2",
+      "duration": 18.846
+    },
+    {
+      "itemId": "sr_37c2caefe1fc7dabd123ead9c82db854",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:3",
+      "duration": 33.421
+    },
+    {
+      "itemId": "sr_adbd1cd10117ab99ae09773cb4a5d0b0",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:4",
+      "duration": 42.848
+    },
+    {
+      "itemId": "sr_3bd2ae7035ed6ad2363b05e9803cd5f7",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:5",
+      "duration": 28.544
+    },
+    {
+      "itemId": "sr_5851f42a043e37daee1a71cab07eaa40",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:6",
+      "duration": 15.844
+    },
+    {
+      "itemId": "sr_2cd4da4e642982ba7f521b35ebdd5664",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:7",
+      "duration": 38.514
+    },
+    {
+      "itemId": "sr_4521cdee19d22ae30a2076f4f8735b80",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:8",
+      "duration": 47.24
+    },
+    {
+      "itemId": "sr_d268cb0a510da5a12ef73aff95501954",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:9",
+      "duration": 12.714
+    },
+    {
+      "itemId": "sr_260fb5a98a506d9a4cda6f57e5053f6d",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:10",
+      "duration": 10.93
+    },
+    {
+      "itemId": "sr_7a282e37ee03d123e186fdb6df7f22e9",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:11",
+      "duration": 74.149
+    },
+    {
+      "itemId": "sr_0be208856924e4c96a16b78829780310",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:12",
+      "duration": 8.693
+    },
+    {
+      "itemId": "sr_9d7b182bdadd88ecf2628b237a59eb47",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:13",
+      "duration": 17.829
+    },
+    {
+      "itemId": "sr_42c8626329676cf70d0ad1b3ef3d4c69",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:14",
+      "duration": 49.155
+    },
+    {
+      "itemId": "sr_db25ef3d69004e94f79e62f658680f63",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:15",
+      "duration": 6.631
+    },
+    {
+      "itemId": "sr_43fb8e60238e670e4cca673efd72dc58",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:16",
+      "duration": 58.344
+    },
+    {
+      "itemId": "sr_a5667027e102e987b71998f5df534314",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 4:17",
+      "duration": 20.517
+    },
+    {
+      "itemId": "sr_c4254e628699d232ae6219f74da2a90d",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:1",
+      "duration": 43.132
+    },
+    {
+      "itemId": "sr_d67bcf850ecdf930df58fc1f648e0aaf",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:2",
+      "duration": 45.755
+    },
+    {
+      "itemId": "sr_008c26b9470fecd0597d5b787a0c015c",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:3",
+      "duration": 21.861
+    },
+    {
+      "itemId": "sr_a6d169c1dad0f46b73c1603e49427b02",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:4",
+      "duration": 20.937
+    },
+    {
+      "itemId": "sr_b49548473bd7dbb537c11e64689cc771",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:5",
+      "duration": 23.848
+    },
+    {
+      "itemId": "sr_14af58280f00749c2102c76f98441cbd",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:6",
+      "duration": 23.524
+    },
+    {
+      "itemId": "sr_ee93295c51501c08b882d773670fd3a8",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:7",
+      "duration": 19.026
+    },
+    {
+      "itemId": "sr_c94a38d0744ef4e737157d061bf3d9ea",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:8",
+      "duration": 42.753
+    },
+    {
+      "itemId": "sr_c42edba0be6a9c857d8c493bdb0cd013",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:9",
+      "duration": 35.929
+    },
+    {
+      "itemId": "sr_ca6492f5d86f7ac3177aff8e1f499f3c",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:10",
+      "duration": 20.031
+    },
+    {
+      "itemId": "sr_efc0cb87edf236e108424bb13b3d6212",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:11",
+      "duration": 29.837
+    },
+    {
+      "itemId": "sr_d65fa84a8848821dcc09da681b27697c",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:12",
+      "duration": 35.013
+    },
+    {
+      "itemId": "sr_57ee96503617e53211e702f3d80d191f",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:13",
+      "duration": 24.836
+    },
+    {
+      "itemId": "sr_bb4ea51e55a0a9cc97790cc873f108b6",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 5:14",
+      "duration": 53.325
+    },
+    {
+      "itemId": "sr_806b80b7222199471b4f8da73b96d7a8",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:1",
+      "duration": 41.163
+    },
+    {
+      "itemId": "sr_0f7ecd702dc290ca933c9151b0c9a93f",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:2",
+      "duration": 34.946
+    },
+    {
+      "itemId": "sr_90d8745a657b4c17ee74e74e5d527a29",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:3",
+      "duration": 30.637
+    },
+    {
+      "itemId": "sr_c2a248d92b447828d2f4ec385439203b",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:4",
+      "duration": 30.237
+    },
+    {
+      "itemId": "sr_90bbf003a102ee042a746c9b6828bdf1",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:5",
+      "duration": 17.936
+    },
+    {
+      "itemId": "sr_61c2b4d525d90ebc9a6dee064f0ff09b",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:6",
+      "duration": 42.533
+    },
+    {
+      "itemId": "sr_acbc8320c79e6d6087b68cdce181d0da",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:7",
+      "duration": 15.038
+    },
+    {
+      "itemId": "sr_7ab9f11ac3d43039d3e8cab736aa2bd6",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:8",
+      "duration": 29.244
+    },
+    {
+      "itemId": "sr_ccde1984b57502949354d40d5974dd33",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:9",
+      "duration": 48.523
+    },
+    {
+      "itemId": "sr_b4906a29c71788e85f38e444e7e46581",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:10",
+      "duration": 40.738
+    },
+    {
+      "itemId": "sr_775f190efdfea0b6fe56654cb999c77b",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:11",
+      "duration": 31.436
+    },
+    {
+      "itemId": "sr_02ad346f6b87f7808b98663a92ed5c5d",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:12",
+      "duration": 17.538
+    },
+    {
+      "itemId": "sr_867b7b32672dfc65c9b462e3f95bdcd6",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:13",
+      "duration": 52.636
+    },
+    {
+      "itemId": "sr_08a72edb8949c4182a6437f54a8816d2",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 6:14",
+      "duration": 22.349
+    },
+    {
+      "itemId": "sr_a30da12599be3bdbcf1629d75f7725cb",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:1",
+      "duration": 10.125
+    },
+    {
+      "itemId": "sr_7d28100f2e6c4e9c64c001475f9c4f89",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:2",
+      "duration": 36.74
+    },
+    {
+      "itemId": "sr_65a69f7d66bed68d2e8615672e80f1d2",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:3",
+      "duration": 30.036
+    },
+    {
+      "itemId": "sr_0d774595f9772f0e3fb3bef20a5bae98",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:4",
+      "duration": 35.932
+    },
+    {
+      "itemId": "sr_c7381b48bd5801c11ba84cc637771243",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:5",
+      "duration": 23.839
+    },
+    {
+      "itemId": "sr_0a928aa4ff06d44d47762b5b30ec0415",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:6",
+      "duration": 21.599
+    },
+    {
+      "itemId": "sr_48b70f078051e119e919d47e23bc2d08",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:7",
+      "duration": 38.639
+    },
+    {
+      "itemId": "sr_a9cae0e5fb4d0875ec2b34792552b541",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:8",
+      "duration": 60.018
+    },
+    {
+      "itemId": "sr_6ca897555652a9589a3bfdb1d1bff8d4",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:9",
+      "duration": 56.144
+    },
+    {
+      "itemId": "sr_633dac105363c68329e844527aa4aa38",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 7:10",
+      "duration": 24.752
+    },
+    {
+      "itemId": "sr_1f4d04bbc9493f23a8cd8fe95fbec88a",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:1",
+      "duration": 32.24
+    },
+    {
+      "itemId": "sr_83c4a248ac5b78bd31730ae01dc728ce",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:2",
+      "duration": 27.937
+    },
+    {
+      "itemId": "sr_1370fb3a9fd2f6752de59922dbe1b0c8",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:3",
+      "duration": 43.247
+    },
+    {
+      "itemId": "sr_aa0f324fbd1d79e955a301a866203076",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:4",
+      "duration": 17.224
+    },
+    {
+      "itemId": "sr_1a539069b079138dc3bc89ede99a4708",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:5",
+      "duration": 62.749
+    },
+    {
+      "itemId": "sr_2245cf4fbd942e314db05106b220f422",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:6",
+      "duration": 25.134
+    },
+    {
+      "itemId": "sr_fc1be0959b5126ab1a36bc5b8b0cf2b9",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:7",
+      "duration": 37.518
+    },
+    {
+      "itemId": "sr_5eeb552982005169b5dcf82a42bba69e",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:8",
+      "duration": 43.345
+    },
+    {
+      "itemId": "sr_b1ac50f04cf4711413a4070f5dec45b6",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:9",
+      "duration": 97.529
+    },
+    {
+      "itemId": "sr_69925de79939076ff5e0b457faf1d4f2",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:10",
+      "duration": 40.747
+    },
+    {
+      "itemId": "sr_82e5d0f2813f5920e64bc3846a62213a",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:11",
+      "duration": 54.535
+    },
+    {
+      "itemId": "sr_8aa705cc823fed2818e4477f5a9e2011",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:12",
+      "duration": 21.848
+    },
+    {
+      "itemId": "sr_4cdcd2002179097e99f2bb91f6998391",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:13",
+      "duration": 33.168
+    },
+    {
+      "itemId": "sr_c28bac30081e748fffa5811bfad44656",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:14",
+      "duration": 27.261
+    },
+    {
+      "itemId": "sr_ef2f71207af21c0cca5cc92ab02d65c0",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:15",
+      "duration": 40.338
+    },
+    {
+      "itemId": "sr_8e6bbb4ba1fb1b057de2e8a0c6665775",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:16",
+      "duration": 18.935
+    },
+    {
+      "itemId": "sr_22aca356513617668f4fdaecac1ea952",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 8:17",
+      "duration": 44.248
+    },
+    {
+      "itemId": "sr_99d612a0ab607dd31d2495730153df20",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:1",
+      "duration": 59.44
+    },
+    {
+      "itemId": "sr_ed07e06ebd2e788fb1f4c593bf1e9f30",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:2",
+      "duration": 33.035
+    },
+    {
+      "itemId": "sr_4586b6f6f586c77d612dd06b4e9d0146",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:3",
+      "duration": 29.923
+    },
+    {
+      "itemId": "sr_aac1e134e638940dd8790e28fabb58db",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:4",
+      "duration": 18.623
+    },
+    {
+      "itemId": "sr_dd6dfd025dc208e6aa2600e8d2c8cb7e",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:5",
+      "duration": 18.098
+    },
+    {
+      "itemId": "sr_59f11ad53163d15980983ad800d13891",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:6",
+      "duration": 14.356
+    },
+    {
+      "itemId": "sr_11acf276394bd44b123011f1463df064",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:7",
+      "duration": 12.352
+    },
+    {
+      "itemId": "sr_4c1d3633b70fa465872d55dc9bbe918e",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:8",
+      "duration": 13.122
+    },
+    {
+      "itemId": "sr_9b61be337589334d89bb77783b939704",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:9",
+      "duration": 17.727
+    },
+    {
+      "itemId": "sr_ae4a8e4cfa9fa0f358b4228a3a8b5b22",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:10",
+      "duration": 24.155
+    },
+    {
+      "itemId": "sr_b151a4f3187369c1e4b4c98d3c965ec4",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:11",
+      "duration": 18.044
+    },
+    {
+      "itemId": "sr_398d2d06418608f5a4e6d624b503af2b",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:12",
+      "duration": 57.754
+    },
+    {
+      "itemId": "sr_5e6b7797a3f7f905f29f205ec80a36c4",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:13",
+      "duration": 33.161
+    },
+    {
+      "itemId": "sr_147e3af40bed8c88c0a26b94d6e8b651",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:14",
+      "duration": 20.635
+    },
+    {
+      "itemId": "sr_57769a8b702a2a2f465db33c9a60311c",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:15",
+      "duration": 38.517
+    },
+    {
+      "itemId": "sr_bec31a0cc394cc2d726da7aecb9dd080",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:16",
+      "duration": 44.527
+    },
+    {
+      "itemId": "sr_a74dc7dc0081cfb4bda32add18c0cd19",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:17",
+      "duration": 21.424
+    },
+    {
+      "itemId": "sr_68dc7853252fc3c4f39d9ab04f4ae9d0",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:18",
+      "duration": 30.52
+    },
+    {
+      "itemId": "sr_ec1f6bb98f4cfff93c4f913ac7dd43b1",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:19",
+      "duration": 43.929
+    },
+    {
+      "itemId": "sr_945736653bce8dd2abf2b65f624db5e5",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:20",
+      "duration": 28.542
+    },
+    {
+      "itemId": "sr_bd30b8b886be600006523c2be7c1b254",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:21",
+      "duration": 35.65
+    },
+    {
+      "itemId": "sr_1c958de81edb9b0ec903b4ff129558f0",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:22",
+      "duration": 52.523
+    },
+    {
+      "itemId": "sr_19c8ef5508341c46fcddc0bf7e8a793b",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:23",
+      "duration": 19.428
+    },
+    {
+      "itemId": "sr_f5a5fdd452f39d1090dab3f591cb111f",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:24",
+      "duration": 32.357
+    },
+    {
+      "itemId": "sr_72df3e60963e2fe2e5f0818ddb283339",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:25",
+      "duration": 39.049
+    },
+    {
+      "itemId": "sr_59f1ea7b769e307e426b07e9136f1fe0",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:26",
+      "duration": 36.66
+    },
+    {
+      "itemId": "sr_0f71d52022b2e71d1187e908605b9c24",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:27",
+      "duration": 44.154
+    },
+    {
+      "itemId": "sr_bbe913eb6be48e52c9e7370a34dd6f2a",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:28",
+      "duration": 45.526
+    },
+    {
+      "itemId": "sr_d7aa38fea60995183405abc02f7252dc",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:29",
+      "duration": 36.361
+    },
+    {
+      "itemId": "sr_ec04a6675c57d45c91d3678ccd82d4ae",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:30",
+      "duration": 22.632
+    },
+    {
+      "itemId": "sr_825f4b2fb51b886e9e066aa3c04b77e1",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:31",
+      "duration": 46.352
+    },
+    {
+      "itemId": "sr_3a65e81daca9c1bba6461b4ae69e3e9f",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 9:32",
+      "duration": 19.223
+    },
+    {
+      "itemId": "sr_580863f8ad972ba502288e32c0378db5",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 10:1",
+      "duration": 17.618
+    },
+    {
+      "itemId": "sr_040bd4fdf9b7b51b0b62c0f901b5e9c2",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 10:2",
+      "duration": 34.348
+    },
+    {
+      "itemId": "sr_890acbf258516abd2c51282c294ffffd",
+      "melody": "megillah-esther",
+      "kind": "megillah",
+      "ref": "Esther 10:3",
+      "duration": 40.041
+    },
+    {
+      "itemId": "sr_05a374f51343e29515ef2def7af3031b",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:1",
+      "duration": 33.344
+    },
+    {
+      "itemId": "sr_b1221aaa1c7fa10e3513841fb11d616f",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:2",
+      "duration": 43.742
+    },
+    {
+      "itemId": "sr_5e0d4c6b03bc49598846e0e08b0638e9",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:3",
+      "duration": 14.351
+    },
+    {
+      "itemId": "sr_d94c7495fdab4e9d75b2d626998c94d1",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:4",
+      "duration": 28.851
+    },
+    {
+      "itemId": "sr_6d554fa41649c946ef541813b850c29f",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:5",
+      "duration": 20.627
+    },
+    {
+      "itemId": "sr_7ae2b67ba28c73e18b8db01a9d19fb93",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:6",
+      "duration": 30.164
+    },
+    {
+      "itemId": "sr_851ea78064048d76c7ad4dd51a9ee50b",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:7",
+      "duration": 27.658
+    },
+    {
+      "itemId": "sr_2cf82c32ac805896d560648d558fb642",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:8",
+      "duration": 35.754
+    },
+    {
+      "itemId": "sr_87b422a3f0619a39af249f5b058f416e",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:9",
+      "duration": 25.423
+    },
+    {
+      "itemId": "sr_08e139670625303abd120842853f48ee",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:10",
+      "duration": 10.229
+    },
+    {
+      "itemId": "sr_fdd85ef123bd9b5a534efca31451474c",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:11",
+      "duration": 24.019
+    },
+    {
+      "itemId": "sr_7777f9b1de5bedfe3c0c1562857bf301",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:12",
+      "duration": 30.522
+    },
+    {
+      "itemId": "sr_27bb5bb0da7bb8d88b725574ef2db0fc",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:13",
+      "duration": 44.029
+    },
+    {
+      "itemId": "sr_b38a03ef9f18a6d12030ff5b289c3c04",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:14",
+      "duration": 19.349
+    },
+    {
+      "itemId": "sr_6d561a0c618013fd6560fed428b625d7",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:15",
+      "duration": 20.739
+    },
+    {
+      "itemId": "sr_8f70971986ce7b3963e29a9794a4a33a",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:16",
+      "duration": 35.019
+    },
+    {
+      "itemId": "sr_d26e099fd96f789134075be28f3eea7c",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:17",
+      "duration": 28.437
+    },
+    {
+      "itemId": "sr_194c664d6546ea23204f62889bb762ca",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:18",
+      "duration": 19.341
+    },
+    {
+      "itemId": "sr_2658c10dd3256cfe29858770ba3830ff",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:19",
+      "duration": 32.665
+    },
+    {
+      "itemId": "sr_6043977a661bae875a302f09074964f8",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:20",
+      "duration": 23.53
+    },
+    {
+      "itemId": "sr_6f3f43720db2ecc83f46ba72f8f0a92f",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:21",
+      "duration": 31.161
+    },
+    {
+      "itemId": "sr_749f1e576bdd6e4c39f105c0cfba3fab",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 1:22",
+      "duration": 37.652
+    },
+    {
+      "itemId": "sr_ddc8a8ffc81c3878e22dd93eb6c2357b",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:1",
+      "duration": 23.211
+    },
+    {
+      "itemId": "sr_a1c93aa15d32cabcf3a05317b554a32c",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:2",
+      "duration": 38.833
+    },
+    {
+      "itemId": "sr_490af817fc43f7767aa226105425b52e",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:3",
+      "duration": 29.429
+    },
+    {
+      "itemId": "sr_32dbfb31a2cbad1d6f00d97fab692559",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:4",
+      "duration": 22.032
+    },
+    {
+      "itemId": "sr_635e2f314be841cfddb9b4d716c074e6",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:5",
+      "duration": 17.441
+    },
+    {
+      "itemId": "sr_092b868b682b8eba4c2e6cc0a3523933",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:6",
+      "duration": 25.353
+    },
+    {
+      "itemId": "sr_4ae2093a8919ea4a2e1cee4cace9f64d",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:7",
+      "duration": 37.159
+    },
+    {
+      "itemId": "sr_4d5f484a3f88494b4618aa946d545d12",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:8",
+      "duration": 35.151
+    },
+    {
+      "itemId": "sr_421cb565a60d00b4792335bddbaec8eb",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:9",
+      "duration": 40.737
+    },
+    {
+      "itemId": "sr_02a775a60c4b8b77ee14139b4483f358",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:10",
+      "duration": 35.019
+    },
+    {
+      "itemId": "sr_3f6dff5217e186b8fa351164099dafc6",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:11",
+      "duration": 57.754
+    },
+    {
+      "itemId": "sr_4e36347e86b0f3ada7b5992d6d15eee3",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:12",
+      "duration": 28.149
+    },
+    {
+      "itemId": "sr_427e1abc9515b4d609f89e530b895df8",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:13",
+      "duration": 33.247
+    },
+    {
+      "itemId": "sr_26b44bcf79873d0fb774882b5dca5beb",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:14",
+      "duration": 42.418
+    },
+    {
+      "itemId": "sr_722b70d86ae44e0984f7a6ed28c74f2b",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:15",
+      "duration": 30.034
+    },
+    {
+      "itemId": "sr_c88dc81b552ad5beb7135d9b9278d2a3",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:16",
+      "duration": 17.733
+    },
+    {
+      "itemId": "sr_c5847863a004a75422910f1bfe1f5fae",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:17",
+      "duration": 17.944
+    },
+    {
+      "itemId": "sr_2321a0ceaafca38e3f012a5dffdfbf83",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:18",
+      "duration": 23.191
+    },
+    {
+      "itemId": "sr_9c0e4b2bc6bc2ea949fe44efee7d1abe",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:19",
+      "duration": 52.341
+    },
+    {
+      "itemId": "sr_86c03b82dc329b86bad93423e7b5a866",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:20",
+      "duration": 37.168
+    },
+    {
+      "itemId": "sr_50b3e9228d3cce7feaba7786f625768a",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:21",
+      "duration": 28.023
+    },
+    {
+      "itemId": "sr_6d7a8c9a2759e38c070bd0863a9fecfe",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:22",
+      "duration": 24.434
+    },
+    {
+      "itemId": "sr_e2c2c3bd20278bb2973f330258ac3841",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 2:23",
+      "duration": 23.946
+    },
+    {
+      "itemId": "sr_e932051053d8c06ff937f839d9add4fd",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:1",
+      "duration": 23.215
+    },
+    {
+      "itemId": "sr_0cb0caa774ef133c163dee98870acd52",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:2",
+      "duration": 28.146
+    },
+    {
+      "itemId": "sr_cf5543f862931d3a4a4bf03adea92352",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:3",
+      "duration": 34.65
+    },
+    {
+      "itemId": "sr_61c1d1ab802ad7b68990eb22219e99af",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:4",
+      "duration": 34.451
+    },
+    {
+      "itemId": "sr_79e821b456b65dab1e94e29fc35f33bc",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:5",
+      "duration": 13.631
+    },
+    {
+      "itemId": "sr_37e65dcd21f529971a4040b664952179",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:6",
+      "duration": 14.225
+    },
+    {
+      "itemId": "sr_3fc9b0b8ece222523ca1a73d66db7a19",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:7",
+      "duration": 30.238
+    },
+    {
+      "itemId": "sr_7c9407a29e684661642e6de869c66d86",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:8",
+      "duration": 22.628
+    },
+    {
+      "itemId": "sr_f21f25285f499d136d64b3c24123bf76",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:9",
+      "duration": 24.84
+    },
+    {
+      "itemId": "sr_ab935d0ebb439cc92c1695db98935476",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:10",
+      "duration": 32.344
+    },
+    {
+      "itemId": "sr_3922d723785502f9caba0b057bf64c81",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:11",
+      "duration": 27.522
+    },
+    {
+      "itemId": "sr_d700aaed58845327b1e06926e9f1ff68",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:12",
+      "duration": 20.731
+    },
+    {
+      "itemId": "sr_7b3fd3bcec28daa98da7ce8d42475478",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:13",
+      "duration": 35.853
+    },
+    {
+      "itemId": "sr_ff97d7a63e130efc2aee7ace1299a297",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:14",
+      "duration": 32.255
+    },
+    {
+      "itemId": "sr_a331de0156f8f275ad5abf236a6b35b7",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:15",
+      "duration": 33.797
+    },
+    {
+      "itemId": "sr_65fc4b5ada771052a1973fb7f0459fc3",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:16",
+      "duration": 21.714
+    },
+    {
+      "itemId": "sr_af482362bd69ad7832e62a2a98488a3a",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:17",
+      "duration": 24.249
+    },
+    {
+      "itemId": "sr_3debe90f025966b47b3325e755c06267",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 3:18",
+      "duration": 28.534
+    },
+    {
+      "itemId": "sr_dbc21b5af6835db7a820bd1dab5ffc99",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:1",
+      "duration": 45.157
+    },
+    {
+      "itemId": "sr_76b04803835e400e3049ff00c9b13047",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:2",
+      "duration": 19.132
+    },
+    {
+      "itemId": "sr_bc77ad79cb2cbfc9c828163e75a40c19",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:3",
+      "duration": 24.152
+    },
+    {
+      "itemId": "sr_29f01568d62eb8eece4a4288b54b8b49",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:4",
+      "duration": 69.658
+    },
+    {
+      "itemId": "sr_0c72c5aa06241fde95139c0337f9333e",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:5",
+      "duration": 32.042
+    },
+    {
+      "itemId": "sr_cd33a734c9538954c0f9459b41452786",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:6",
+      "duration": 27.939
+    },
+    {
+      "itemId": "sr_c4904709dd011b80bd21a212a2f54f2d",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:7",
+      "duration": 34.341
+    },
+    {
+      "itemId": "sr_e7a5d27fca9487e1da435f2c4cfb47b5",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:8",
+      "duration": 15.094
+    },
+    {
+      "itemId": "sr_db6d2cc9fa2867c8ad1bd31eb148924c",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:9",
+      "duration": 32.842
+    },
+    {
+      "itemId": "sr_6a237cc14ad50f12f71321124c0a32ea",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:10",
+      "duration": 42.75
+    },
+    {
+      "itemId": "sr_cabdd40780cf3d33cd58e4b5df8abe8b",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:11",
+      "duration": 54.521
+    },
+    {
+      "itemId": "sr_411c2dcb4a951c52c95f152b67bf4214",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:12",
+      "duration": 27.426
+    },
+    {
+      "itemId": "sr_6537187f79ffe6c08193fd8404cd60e3",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:13",
+      "duration": 25.656
+    },
+    {
+      "itemId": "sr_57b5cc84c9c81cfd3ffc1b850c040d03",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:14",
+      "duration": 28.855
+    },
+    {
+      "itemId": "sr_dfa11395ececf7731a809bcae1c12453",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:15",
+      "duration": 31.514
+    },
+    {
+      "itemId": "sr_11c5bddf33dbf60e5e5bd7244ae6cc99",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:16",
+      "duration": 17.025
+    },
+    {
+      "itemId": "sr_7f5c3f2c41b0d937da378e4c41f5b3ba",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:17",
+      "duration": 28.924
+    },
+    {
+      "itemId": "sr_ca955efd782320baece5e31934fdd5a4",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:18",
+      "duration": 12.837
+    },
+    {
+      "itemId": "sr_7ecc6a8ba4a271ad250335323036474d",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:19",
+      "duration": 12.127
+    },
+    {
+      "itemId": "sr_b7d460d0a4288eef7f7d8d6ec580c1c3",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:20",
+      "duration": 13.027
+    },
+    {
+      "itemId": "sr_422c0b7c49f6a7427c1fd8a3124e2cb7",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:21",
+      "duration": 12.441
+    },
+    {
+      "itemId": "sr_75069c77d1009a2f6ed71561062ca043",
+      "melody": "megillah-ruth",
+      "kind": "megillah",
+      "ref": "Ruth 4:22",
+      "duration": 18.121
+    },
+    {
+      "itemId": "sr_8ca16864e4ae82bb814beb8f6d07eb31",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:1",
+      "duration": 33.849
+    },
+    {
+      "itemId": "sr_d5d46479d773c29c31b7d2d081d8783c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:2",
+      "duration": 33.417
+    },
+    {
+      "itemId": "sr_153e07e2eb80190a5cd404183c7cfcf4",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:3",
+      "duration": 28.529
+    },
+    {
+      "itemId": "sr_bc2fa9edd808509f069e44ac9fe05835",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:4",
+      "duration": 31.526
+    },
+    {
+      "itemId": "sr_cd7dd03e4bc3b570458090fb44fd18a2",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:5",
+      "duration": 25.741
+    },
+    {
+      "itemId": "sr_df5be9733c68fa94cba89390e1862974",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:6",
+      "duration": 27.72
+    },
+    {
+      "itemId": "sr_ec98a6083cb5d5d1decb480df3a41ef4",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:7",
+      "duration": 49.747
+    },
+    {
+      "itemId": "sr_90193a0a4c4d4d27b856645f29e9f99f",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:8",
+      "duration": 32.347
+    },
+    {
+      "itemId": "sr_d2476d69619cf8546125f8e904d84b05",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:9",
+      "duration": 32.119
+    },
+    {
+      "itemId": "sr_9a258b1dbcb11a991fbabc802e4918c6",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:10",
+      "duration": 29.743
+    },
+    {
+      "itemId": "sr_39e9dca453179d69c14e0c5eaad849f6",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:11",
+      "duration": 34.333
+    },
+    {
+      "itemId": "sr_476864d8189f8258a22611192996f6df",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:12",
+      "duration": 35.93
+    },
+    {
+      "itemId": "sr_123192fd8c6989391d5a27665a339205",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:13",
+      "duration": 37.126
+    },
+    {
+      "itemId": "sr_ebe9d781936cb3e05be0b040b4eae9ae",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:14",
+      "duration": 30.94
+    },
+    {
+      "itemId": "sr_116486794ca484efd263cd641d7b22e0",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:15",
+      "duration": 28.531
+    },
+    {
+      "itemId": "sr_fb7145e75b08e3b22c9ecb49294ecc20",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:16",
+      "duration": 41.934
+    },
+    {
+      "itemId": "sr_587e92c6b4a8d7d84666377a4646a2d1",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:17",
+      "duration": 39.723
+    },
+    {
+      "itemId": "sr_f79ba344bfa4f632bf7d4f5c6f00805c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:18",
+      "duration": 34.938
+    },
+    {
+      "itemId": "sr_503f13270e24904826cc614bb4e1241d",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:19",
+      "duration": 27.646
+    },
+    {
+      "itemId": "sr_ffa1013cc50c97e317797b2bf4a6af8e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:20",
+      "duration": 30.342
+    },
+    {
+      "itemId": "sr_574f3b08d3b933a2783d64a4a483db4e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:21",
+      "duration": 39.736
+    },
+    {
+      "itemId": "sr_da40159836da37a9c55ac109308158d2",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 1:22",
+      "duration": 29.732
+    },
+    {
+      "itemId": "sr_ab8960ba9b476243fc87cf53e1210d14",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:1",
+      "duration": 27.724
+    },
+    {
+      "itemId": "sr_66fd454b44b614c6319e6054e229eb9e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:2",
+      "duration": 34.335
+    },
+    {
+      "itemId": "sr_6044da2cea705768640ed4619842bb55",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:3",
+      "duration": 33.841
+    },
+    {
+      "itemId": "sr_5a5c348bc4c53a982ecaaf11a0189e1a",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:4",
+      "duration": 34.246
+    },
+    {
+      "itemId": "sr_5c1dcea8fb8f203ae66444eb19c0c93c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:5",
+      "duration": 31.836
+    },
+    {
+      "itemId": "sr_6062e5ac027df447f4c5504418bf5816",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:6",
+      "duration": 30.129
+    },
+    {
+      "itemId": "sr_04fef821dc0653d0e845b98ce6b1e461",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:7",
+      "duration": 29.842
+    },
+    {
+      "itemId": "sr_538a323b363911b8b74abbd0b2762a7b",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:8",
+      "duration": 29.662
+    },
+    {
+      "itemId": "sr_de023e60fa066c75422943ca90d2142e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:9",
+      "duration": 35.012
+    },
+    {
+      "itemId": "sr_053d2b64b3bfcf9866f5683a22599282",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:10",
+      "duration": 30.238
+    },
+    {
+      "itemId": "sr_3062c9f92c81127c2d2acae4a19addb6",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:11",
+      "duration": 31.921
+    },
+    {
+      "itemId": "sr_a502e737c7078d7083d5ed78050e5489",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:12",
+      "duration": 30.62
+    },
+    {
+      "itemId": "sr_d930317bb3875f4b8496320e9cef8c9f",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:13",
+      "duration": 38.338
+    },
+    {
+      "itemId": "sr_87aadc61085cb7eb3ccefb57be3efeb6",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:14",
+      "duration": 32.531
+    },
+    {
+      "itemId": "sr_bf8c71a7f16fad0f5f5ada0990ebc968",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:15",
+      "duration": 41.829
+    },
+    {
+      "itemId": "sr_ec0c345c6733c22f246de4067f940cca",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:16",
+      "duration": 31.603
+    },
+    {
+      "itemId": "sr_47ca4f347869f98a1fe3e114545e3d51",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:17",
+      "duration": 17.944
+    },
+    {
+      "itemId": "sr_59f913f83e8f810cfb97fbd0c8a6973c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:18",
+      "duration": 31.446
+    },
+    {
+      "itemId": "sr_9e5a17485dccfa7befdbeb6a231727e1",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:19",
+      "duration": 45.437
+    },
+    {
+      "itemId": "sr_dc23d335aa977a637efccc5fc31e09f0",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:20",
+      "duration": 31.026
+    },
+    {
+      "itemId": "sr_83f6cc17711f73b4326b6aa480695acd",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:21",
+      "duration": 31.205
+    },
+    {
+      "itemId": "sr_97491f437d67686c8f2dd94c46448315",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 2:22",
+      "duration": 37.949
+    },
+    {
+      "itemId": "sr_c34d897903c359e5aff10b6def22f651",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:1",
+      "duration": 13.311
+    },
+    {
+      "itemId": "sr_b1edf4df382eced25124d2e54e0ce6dc",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:2",
+      "duration": 11.122
+    },
+    {
+      "itemId": "sr_b800236df0b8e71de1ed34212c9aa0c6",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:3",
+      "duration": 11.923
+    },
+    {
+      "itemId": "sr_e0b06c2b129dcf6ece587c6105797855",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:4",
+      "duration": 11.429
+    },
+    {
+      "itemId": "sr_a0beb0d4405997ebe6214a8769b205f7",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:5",
+      "duration": 10.934
+    },
+    {
+      "itemId": "sr_f7c67307c71d1643cb8f320c8c09096c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:6",
+      "duration": 9.444
+    },
+    {
+      "itemId": "sr_23ea46c32c7f1b268ac9afe2c38575a3",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:7",
+      "duration": 12.624
+    },
+    {
+      "itemId": "sr_8e5b2e822bf2c61fc77f28dc4de03be1",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:8",
+      "duration": 12.632
+    },
+    {
+      "itemId": "sr_a44b809ec9eef1d5f97f8e8116509839",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:9",
+      "duration": 11.112
+    },
+    {
+      "itemId": "sr_7f00f4dc38d3a53a4b0cbf2cfa4de580",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:10",
+      "duration": 13.02
+    },
+    {
+      "itemId": "sr_9dae2078aa81376ac11a8bd1ca6ba564",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:11",
+      "duration": 11.721
+    },
+    {
+      "itemId": "sr_59ea1ece2fb001fe097cc782dbd67318",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:12",
+      "duration": 11.822
+    },
+    {
+      "itemId": "sr_1463f863e244f41f7c907264a0a6719a",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:13",
+      "duration": 10.227
+    },
+    {
+      "itemId": "sr_e829a846547e8a871213455b34c6f5ae",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:14",
+      "duration": 11.348
+    },
+    {
+      "itemId": "sr_ca11354906a16a6b0faa666414f96fce",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:15",
+      "duration": 8.354
+    },
+    {
+      "itemId": "sr_1da3d30956d3285c4afdc098f5344d43",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:16",
+      "duration": 11.722
+    },
+    {
+      "itemId": "sr_ba5cb05e0660d1ba53f4d69235c0de76",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:17",
+      "duration": 11.927
+    },
+    {
+      "itemId": "sr_dd314850f5d2c60f66ca4b6e1f2f75ec",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:18",
+      "duration": 10.802
+    },
+    {
+      "itemId": "sr_ec70d0b5cd759c3572d8a0dc5d771da5",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:19",
+      "duration": 9.441
+    },
+    {
+      "itemId": "sr_aafa03010fa19c0bc2f3085b3b06118f",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:20",
+      "duration": 12.131
+    },
+    {
+      "itemId": "sr_17e1d47fc34a8a5b74fc2fbee0f9ad9e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:21",
+      "duration": 8.634
+    },
+    {
+      "itemId": "sr_f41d6c4333c2bed75fd7dcc67f29410c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:22",
+      "duration": 14.044
+    },
+    {
+      "itemId": "sr_2e88300d531288d0e7a5e66c3550d71e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:23",
+      "duration": 9.447
+    },
+    {
+      "itemId": "sr_bc2adb1bfd6d1c83b412dd18ba6c6552",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:24",
+      "duration": 12.711
+    },
+    {
+      "itemId": "sr_eb07a52db84a7bc89fba18c1137b4598",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:25",
+      "duration": 11.228
+    },
+    {
+      "itemId": "sr_39bda061c39f090e6bb9192c7c68a56e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:26",
+      "duration": 9.825
+    },
+    {
+      "itemId": "sr_581659519ddb582d60d87ead78a028f8",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:27",
+      "duration": 9.316
+    },
+    {
+      "itemId": "sr_29e2674482d112e60b49494264cb7398",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:28",
+      "duration": 10.849
+    },
+    {
+      "itemId": "sr_f4881daab7d2b6d12c4e29556d0e4de6",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:29",
+      "duration": 9.94
+    },
+    {
+      "itemId": "sr_b79399861d754666e1b59bc71f35290f",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:30",
+      "duration": 14.718
+    },
+    {
+      "itemId": "sr_5db2c232d143f381cd7ba29ede2fa55c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:31",
+      "duration": 9.84
+    },
+    {
+      "itemId": "sr_bfb5557c3ee2352a28273aa7090eb596",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:32",
+      "duration": 9.632
+    },
+    {
+      "itemId": "sr_cbeb45f3966186ca81a164a7d459b57f",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:33",
+      "duration": 11.431
+    },
+    {
+      "itemId": "sr_8606883d53aff3823b1c50dffd7d77b3",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:34",
+      "duration": 10.444
+    },
+    {
+      "itemId": "sr_b65c9e4a4a0aca82a54f7e0468c85653",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:35",
+      "duration": 9.937
+    },
+    {
+      "itemId": "sr_54dfd1e2f40fd49eebdad198b4a903f1",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:36",
+      "duration": 10.12
+    },
+    {
+      "itemId": "sr_69a1a2e221ce1de2f9d4b383369c55bf",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:37",
+      "duration": 9.316
+    },
+    {
+      "itemId": "sr_4e4dc940423fa53ecb6551ba8d5c5002",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:38",
+      "duration": 10.012
+    },
+    {
+      "itemId": "sr_c509d7b34b92b18e246df3c637558740",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:39",
+      "duration": 10.012
+    },
+    {
+      "itemId": "sr_17e4f676e27cb9b6de84045b712b1923",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:40",
+      "duration": 11.537
+    },
+    {
+      "itemId": "sr_06c16c21b1ed4ca81a386a45d12adfe0",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:41",
+      "duration": 12.025
+    },
+    {
+      "itemId": "sr_356b895bc22d823ff33609ad9dcaaf90",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:42",
+      "duration": 13.519
+    },
+    {
+      "itemId": "sr_57855e51465f04eb2d07f2215677fdf1",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:43",
+      "duration": 11.353
+    },
+    {
+      "itemId": "sr_93dd61d8f599c81e9d1e7b62415860f2",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:44",
+      "duration": 10.728
+    },
+    {
+      "itemId": "sr_164a6b84431be09e9841c50b01496eda",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:45",
+      "duration": 11.535
+    },
+    {
+      "itemId": "sr_9d90b1e3e411acb2f4e455df0f082b01",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:46",
+      "duration": 9.948
+    },
+    {
+      "itemId": "sr_b7a0237d953617673b8a6728197a86b2",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:47",
+      "duration": 12.438
+    },
+    {
+      "itemId": "sr_7fd00a0ab1a938e0ee6931d5c82d3947",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:48",
+      "duration": 11.426
+    },
+    {
+      "itemId": "sr_2c9702122459037b4a08fbafa36e9330",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:49",
+      "duration": 12.34
+    },
+    {
+      "itemId": "sr_e04b1b50983c0ec6d14f49fece7c165f",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:50",
+      "duration": 9.022
+    },
+    {
+      "itemId": "sr_fd6ec12fc4925f250a7958ad53cb8b9f",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:51",
+      "duration": 11.425
+    },
+    {
+      "itemId": "sr_1d65088420f5461f0f101fe2a1ddefce",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:52",
+      "duration": 13.004
+    },
+    {
+      "itemId": "sr_951c549e1c12114252fd0e86cc65a710",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:53",
+      "duration": 13.024
+    },
+    {
+      "itemId": "sr_01a81c7cfb2ba0df5187c2e31990c714",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:54",
+      "duration": 10.307
+    },
+    {
+      "itemId": "sr_2fd9f43dd9d6266920d8aacabcbcbad1",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:55",
+      "duration": 10.431
+    },
+    {
+      "itemId": "sr_3ebbb6d0d0ac35f9accbff63ac7602cd",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:56",
+      "duration": 18.127
+    },
+    {
+      "itemId": "sr_025461571c29942ec2e4f1bbf5d37a26",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:57",
+      "duration": 10.537
+    },
+    {
+      "itemId": "sr_f6418a04096695bc0d4f2bf858a8f76c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:58",
+      "duration": 12.795
+    },
+    {
+      "itemId": "sr_7058439aaeff2c138cfcf67d8295de53",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:59",
+      "duration": 12.943
+    },
+    {
+      "itemId": "sr_887e2dfc18787fb4711e53ec1f4cb2bf",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:60",
+      "duration": 9.808
+    },
+    {
+      "itemId": "sr_dd34001b1cabd75cec08d6c62d15161c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:61",
+      "duration": 11.436
+    },
+    {
+      "itemId": "sr_2e13bd84d401ab3f588fd0dc03ae3b78",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:62",
+      "duration": 11.528
+    },
+    {
+      "itemId": "sr_4562bb4ad5d0854406d1309df824d584",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:63",
+      "duration": 10.724
+    },
+    {
+      "itemId": "sr_7688cc356493897afe1d5e54145a7811",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:64",
+      "duration": 14.225
+    },
+    {
+      "itemId": "sr_a8852505049df1825e861c0c8b3e3725",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:65",
+      "duration": 12.69
+    },
+    {
+      "itemId": "sr_b116a6bf01175589e91531d118e6fd22",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 3:66",
+      "duration": 15.422
+    },
+    {
+      "itemId": "sr_e233966abe50689142753d5903cf6b96",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:1",
+      "duration": 22.533
+    },
+    {
+      "itemId": "sr_e85ec0dbc3631d524c6799e8d7c657f7",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:2",
+      "duration": 24.017
+    },
+    {
+      "itemId": "sr_cc4d0b9613889ccfb379f0c33d93f4c0",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:3",
+      "duration": 22.115
+    },
+    {
+      "itemId": "sr_6592058145d9679eadb3977dee2aed3e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:4",
+      "duration": 25.536
+    },
+    {
+      "itemId": "sr_5d8164e0588116b0286d4ab1efbc187b",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:5",
+      "duration": 22.344
+    },
+    {
+      "itemId": "sr_7852d78c758e35f394466d912e5ca52f",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:6",
+      "duration": 21.929
+    },
+    {
+      "itemId": "sr_1d2f81724075727a1b5963978e16cf56",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:7",
+      "duration": 23.936
+    },
+    {
+      "itemId": "sr_867d4f76f9761d2cb7bf5c7605cf72e8",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:8",
+      "duration": 23.432
+    },
+    {
+      "itemId": "sr_c784166db681cc08c31f635539c3e1df",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:9",
+      "duration": 23.527
+    },
+    {
+      "itemId": "sr_748306a873eedf07a053805f43780eed",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:10",
+      "duration": 23.612
+    },
+    {
+      "itemId": "sr_aedbae98fb6af831aaa85f81368ffa4a",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:11",
+      "duration": 24.222
+    },
+    {
+      "itemId": "sr_bfe3db266b813eda89b585c5ac466846",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:12",
+      "duration": 23.819
+    },
+    {
+      "itemId": "sr_641098dcc7ca5ff2d9e925a2e86493e4",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:13",
+      "duration": 19.345
+    },
+    {
+      "itemId": "sr_4a6594d4e400fc6b3a0ae6ecbd87193e",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:14",
+      "duration": 20.446
+    },
+    {
+      "itemId": "sr_8addfa9699df6f5193671f7349353b46",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:15",
+      "duration": 32.343
+    },
+    {
+      "itemId": "sr_cd973baba1f243ce4b20a1eda0ea8ec5",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:16",
+      "duration": 21.723
+    },
+    {
+      "itemId": "sr_35fb829ed18b29da1b3b7f19fea4d345",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:17",
+      "duration": 19.814
+    },
+    {
+      "itemId": "sr_5b106e61f033e780d39f90d656e5c0b1",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:18",
+      "duration": 22.324
+    },
+    {
+      "itemId": "sr_03f56e7fc87c84c1cdcb274c22936b8c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:19",
+      "duration": 20.128
+    },
+    {
+      "itemId": "sr_f2d9a2543c0910eae254e080a7bbecf6",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:20",
+      "duration": 22.029
+    },
+    {
+      "itemId": "sr_24078ed7b4a37de593145f828936af81",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:21",
+      "duration": 24.229
+    },
+    {
+      "itemId": "sr_296b7d376ccc8eb53c867293c67a99ef",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 4:22",
+      "duration": 25.739
+    },
+    {
+      "itemId": "sr_2cbef73925eac2fe0eeeb721721b68a5",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:1",
+      "duration": 14.219
+    },
+    {
+      "itemId": "sr_03188d2f6e51371930d113a9ce2ff3af",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:2",
+      "duration": 12.129
+    },
+    {
+      "itemId": "sr_b5af9bea0d3d3bcf8c8fa62c6c5cab69",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:3",
+      "duration": 12.626
+    },
+    {
+      "itemId": "sr_4577339b6596e6c4a44a66334b2578ec",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:4",
+      "duration": 13.123
+    },
+    {
+      "itemId": "sr_cb439a35c6b9ab5cbfe087ccf649a422",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:5",
+      "duration": 14.226
+    },
+    {
+      "itemId": "sr_888f3aed0337e0cf4d36a0a71e771ddf",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:6",
+      "duration": 12.13
+    },
+    {
+      "itemId": "sr_78149c071fc72045b1ff6c9b837a29f0",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:7",
+      "duration": 17.123
+    },
+    {
+      "itemId": "sr_d19e10b9680c0ad114df02f6be202fce",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:8",
+      "duration": 10.72
+    },
+    {
+      "itemId": "sr_84f7fa931ddb6025fd8107e653857974",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:9",
+      "duration": 11.434
+    },
+    {
+      "itemId": "sr_d316c0b3e4fed6e5de8d89a5224d1454",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:10",
+      "duration": 11.85
+    },
+    {
+      "itemId": "sr_922f7bbf93a945abe67792d2192cebb9",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:11",
+      "duration": 12.344
+    },
+    {
+      "itemId": "sr_40aeefb4c2865245d25bb63893dddc4d",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:12",
+      "duration": 11.83
+    },
+    {
+      "itemId": "sr_3e5f2babe0adad79d00b46556506d046",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:13",
+      "duration": 10.44
+    },
+    {
+      "itemId": "sr_2f14a23e1f5cd9c5d244fe1e831e8e0b",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:14",
+      "duration": 12.941
+    },
+    {
+      "itemId": "sr_775dc85f3e493cd95f8c0833204b1ea9",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:15",
+      "duration": 13.204
+    },
+    {
+      "itemId": "sr_bdf491a433539f01b0fc92486de73f73",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:16",
+      "duration": 12.522
+    },
+    {
+      "itemId": "sr_a3428bba676abee935bf759fe67a46d1",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:17",
+      "duration": 16.702
+    },
+    {
+      "itemId": "sr_dcd147bc7fc85cb928c08aec6d2ca473",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:18",
+      "duration": 11.925
+    },
+    {
+      "itemId": "sr_f3f3776effb269fb5ddd4d1f49a00a58",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:19",
+      "duration": 12.318
+    },
+    {
+      "itemId": "sr_1385551d2390d40ccae42ed028ce470c",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:20",
+      "duration": 14.541
+    },
+    {
+      "itemId": "sr_c223ce19ec9ea2ad9e982d0afbefeaf4",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:21",
+      "duration": 15.635
+    },
+    {
+      "itemId": "sr_b3b632068d81559ec888ab18030e3e42",
+      "melody": "eicha",
+      "kind": "megillah",
+      "ref": "Lamentations 5:22",
+      "duration": 32.35
+    },
+    {
+      "itemId": "sr_e404e2eb3fbcbaf60f98502088fa15a4",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:1",
+      "duration": 10.94
+    },
+    {
+      "itemId": "sr_102c6662f46fb3c898ad69b3bcf96c5d",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:2",
+      "duration": 21.218
+    },
+    {
+      "itemId": "sr_41823019fca711bd5f5b360423d9f544",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:3",
+      "duration": 8.524
+    },
+    {
+      "itemId": "sr_018d9f1f96bee799444d1d7dbe482234",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:4",
+      "duration": 17.837
+    },
+    {
+      "itemId": "sr_eab145a3118fd197d5f038a3ef6f42a1",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:5",
+      "duration": 18.031
+    },
+    {
+      "itemId": "sr_48e8eedf8b743b4adaa263323da3b403",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:6",
+      "duration": 15.712
+    },
+    {
+      "itemId": "sr_b5010ecb7edfedc16405207912cc1383",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:7",
+      "duration": 30.948
+    },
+    {
+      "itemId": "sr_1e6c3a917d8177668a64ddb06361f32a",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:8",
+      "duration": 15.415
+    },
+    {
+      "itemId": "sr_005caf0ddfc46116bc10bc7149f386ec",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:9",
+      "duration": 22.344
+    },
+    {
+      "itemId": "sr_ec92f5474349cdf7e9fc6a82bd9d6b7c",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:10",
+      "duration": 17.334
+    },
+    {
+      "itemId": "sr_dfb38a5940af67fb029aa4a97befcc42",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:11",
+      "duration": 29.842
+    },
+    {
+      "itemId": "sr_3c59b0e966373ebb5794954d980b7032",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:12",
+      "duration": 32.738
+    },
+    {
+      "itemId": "sr_98c5e60305c997cc19c4bcce943feb06",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:13",
+      "duration": 6.029
+    },
+    {
+      "itemId": "sr_42af40778bb43d51f74f20894f5f9c8a",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:14",
+      "duration": 33.166
+    },
+    {
+      "itemId": "sr_3e376912a2c2463108e8d664d5565c4d",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:15",
+      "duration": 13.259
+    },
+    {
+      "itemId": "sr_44f837b8a63ee5a638b9a1c780e33e94",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:16",
+      "duration": 28.352
+    },
+    {
+      "itemId": "sr_db1f1befb59261740caae53294f66278",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:17",
+      "duration": 14.095
+    },
+    {
+      "itemId": "sr_45927bb347d3ce806955562128f48320",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:18",
+      "duration": 18.878
+    },
+    {
+      "itemId": "sr_f6a481ec38560efa97537a0aa1dc577d",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:19",
+      "duration": 7.523
+    },
+    {
+      "itemId": "sr_9d3d1f29edebc4b0c001a009e6dea6fd",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:20",
+      "duration": 21.804
+    },
+    {
+      "itemId": "sr_3a0481af789af9f4e18b7d40b5ae88e3",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:21",
+      "duration": 42.562
+    },
+    {
+      "itemId": "sr_7b00177000d21f460c8cec2663b559f1",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:22",
+      "duration": 21.734
+    },
+    {
+      "itemId": "sr_cc603ad5ffff4fe4bcd75a3178e124b5",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:23",
+      "duration": 7.5
+    },
+    {
+      "itemId": "sr_10d2ddbabfe89a7bf9c70741767cc4a5",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:24",
+      "duration": 25.588
+    },
+    {
+      "itemId": "sr_9b81c1f20c7cbb66b19dedbfc1596ecf",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:25",
+      "duration": 29.327
+    },
+    {
+      "itemId": "sr_9c50d4659dc05b4c87b18a7741484880",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:26",
+      "duration": 35.759
+    },
+    {
+      "itemId": "sr_b1ecd89dd2ca54714409306383c23072",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:27",
+      "duration": 20.062
+    },
+    {
+      "itemId": "sr_0a18000f77ae27c6297f28e6c530106e",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:28",
+      "duration": 37.291
+    },
+    {
+      "itemId": "sr_558ead8a01491c8ac8cc93373d5962d0",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:29",
+      "duration": 39.219
+    },
+    {
+      "itemId": "sr_fdf8c9c1bb51d7c11cb860fea071b1b1",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:30",
+      "duration": 34.133
+    },
+    {
+      "itemId": "sr_58aada90594e9b480a447792d7f5477a",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 1:31",
+      "duration": 17.578
+    },
+    {
+      "itemId": "sr_5dfeba0d3c644a040e946140993ff8bc",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 2:1",
+      "duration": 10.704
+    },
+    {
+      "itemId": "sr_4225244c33ec39c363ba6773b1e02576",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 2:2",
+      "duration": 22.895
+    },
+    {
+      "itemId": "sr_3ad09a32fcec03dc277a8cf467af8d61",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 2:3",
+      "duration": 20.124
+    },
+    {
+      "itemId": "sr_43a28c8e0df8ea243eb9821b7adb729b",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:1",
+      "duration": 24.935
+    },
+    {
+      "itemId": "sr_e2a0866183dc6efc4fa7233ee7422976",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:2",
+      "duration": 39.85
+    },
+    {
+      "itemId": "sr_74dc9c919f1548d61b1630448526856d",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:3",
+      "duration": 47.749
+    },
+    {
+      "itemId": "sr_8bee1e8ee636a3d0086b19b3b07ffcaf",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:4",
+      "duration": 22.431
+    },
+    {
+      "itemId": "sr_6ce59f33de75bd4e2a584b5046e6e445",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:5",
+      "duration": 27.344
+    },
+    {
+      "itemId": "sr_aff355148ae1fd9b6fad9157c7075e5f",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:6",
+      "duration": 29.847
+    },
+    {
+      "itemId": "sr_c3236ee98545f6b68070a5ad38c77c4c",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:7",
+      "duration": 29.67
+    },
+    {
+      "itemId": "sr_9cead90b060815763d94c4ebc3a67d49",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:8",
+      "duration": 21.533
+    },
+    {
+      "itemId": "sr_29ac1eaa8006d82a99ef05f3494fdaa9",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:9",
+      "duration": 42.855
+    },
+    {
+      "itemId": "sr_807eb9c43846d45a5cc93c90f85c1d50",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:10",
+      "duration": 14.726
+    },
+    {
+      "itemId": "sr_dfa3858349e900b77ddda58f93934942",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:11",
+      "duration": 17.73
+    },
+    {
+      "itemId": "sr_8deda4c5518ec4d3996a2b98b02c4c6c",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:12",
+      "duration": 38.928
+    },
+    {
+      "itemId": "sr_10e4e1041d463d83e9f8c58fb7e4600c",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:13",
+      "duration": 35.028
+    },
+    {
+      "itemId": "sr_09bcbdc18251b9118f73104eb05b698f",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:14",
+      "duration": 22.844
+    },
+    {
+      "itemId": "sr_dcf01a38644e3cc5b68951cf21ef060c",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:15",
+      "duration": 14.223
+    },
+    {
+      "itemId": "sr_9f683acb1b96f5a387236153a079e5d8",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:16",
+      "duration": 28.846
+    },
+    {
+      "itemId": "sr_b39b013ea3e4e959fc74c67f7255e979",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:17",
+      "duration": 37.844
+    },
+    {
+      "itemId": "sr_9ea30813271848766deab9c10a3cf60d",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:18",
+      "duration": 19.035
+    },
+    {
+      "itemId": "sr_cb8dd92f8b85318127605bd5b876aa06",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Genesis 22:19",
+      "duration": 26.741
+    },
+    {
+      "itemId": "sr_90d4eebb3c293688422360b0f8da4cfe",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 29:9",
+      "duration": 26.111
+    },
+    {
+      "itemId": "sr_39ed685f69c00ea1ed7d26a96517c273",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 29:10",
+      "duration": 21.384
+    },
+    {
+      "itemId": "sr_a8f3c3671b135b38c946ea73e9993eaa",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 29:11",
+      "duration": 23.892
+    },
+    {
+      "itemId": "sr_7b2a3c2c897661d405a516f3d1b1f5d0",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 29:12",
+      "duration": 35.797
+    },
+    {
+      "itemId": "sr_08926113042684e716cb381ddd852e0f",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 29:13",
+      "duration": 19.291
+    },
+    {
+      "itemId": "sr_9f33a2800e2a5d66cfbb5e47a58a7786",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 29:14",
+      "duration": 29.683
+    },
+    {
+      "itemId": "sr_deb9b72405299a3f8f833434e61c86b2",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:11",
+      "duration": 22.586
+    },
+    {
+      "itemId": "sr_5641342e141b0d9186738f99d88f53d1",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:12",
+      "duration": 24.987
+    },
+    {
+      "itemId": "sr_7fab08baeec183c83d869fa6f619ccea",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:13",
+      "duration": 27.282
+    },
+    {
+      "itemId": "sr_41479a6a2e83466845ff77e22bc0c45b",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:14",
+      "duration": 15.787
+    },
+    {
+      "itemId": "sr_eb3118b18456950ffe3f95fcc1ba1dca",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:15",
+      "duration": 16.781
+    },
+    {
+      "itemId": "sr_9c40da4504c1798e156a354502903fc3",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:16",
+      "duration": 53.747
+    },
+    {
+      "itemId": "sr_e5031a0b01287d16ea136910ae96be81",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:17",
+      "duration": 22.054
+    },
+    {
+      "itemId": "sr_c02a638d3806ac670e65820175b3db5a",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:18",
+      "duration": 29.69
+    },
+    {
+      "itemId": "sr_4affd40f71bc0a803f3a903b1c49d973",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:19",
+      "duration": 35.095
+    },
+    {
+      "itemId": "sr_05b6bca760735d703473cfe76cd149a9",
+      "melody": "high-holiday",
+      "kind": "torah",
+      "ref": "Deuteronomy 30:20",
+      "duration": 53.48
+    }
+  ],
+  "excluded": [
+    {
+      "itemId": "sr_bffda770a1531079c076932ba51bd409",
+      "category": "holiday-variant",
+      "title": "High Holiday Blessings",
+      "label": "HH Zochreinu-Melech Ozer",
+      "reason": "Not a Bible verse (a prayer or blessing)"
+    },
+    {
+      "itemId": "sr_0002eb33d74f96be221ebaf8b0b3f53c",
+      "category": "holiday-variant",
+      "title": "High Holiday Blessings",
+      "label": "HH Barchu",
+      "reason": "Not a Bible verse (a prayer or blessing)"
+    },
+    {
+      "itemId": "sr_7796a8cfde5e80534af87ebf01873215",
+      "category": "holiday-variant",
+      "title": "High Holiday Blessings",
+      "label": "Avinu Malkeinu",
+      "reason": "Not a Bible verse (a prayer or blessing)"
+    },
+    {
+      "itemId": "sr_30060ec0737f157a6239f7a544617732",
+      "category": "holiday-variant",
+      "title": "Nehemiah 7:72; 8:1-3, 9-10",
+      "label": "Nehemiah 7:72",
+      "reason": "The collection did not establish a canonical verse for this row"
+    },
+    {
+      "itemId": "sr_ec2190e12a36bae4b7bd1201479a387f",
+      "category": "holiday-variant",
+      "title": "Nehemiah 7:72; 8:1-3, 9-10",
+      "label": "Nehemiah 8:1",
+      "reason": "The collection did not establish a canonical verse for this row"
+    },
+    {
+      "itemId": "sr_00019f38a8c3b4d8dfbaec890e2f2ee6",
+      "category": "holiday-variant",
+      "title": "Nehemiah 7:72; 8:1-3, 9-10",
+      "label": "Nehemiah 8:2",
+      "reason": "The collection did not establish a canonical verse for this row"
+    },
+    {
+      "itemId": "sr_269ebf60ba192d84577cc53fccb08c32",
+      "category": "holiday-variant",
+      "title": "Nehemiah 7:72; 8:1-3, 9-10",
+      "label": "Nehemiah 8:3",
+      "reason": "The collection did not establish a canonical verse for this row"
+    },
+    {
+      "itemId": "sr_362698b446d5374156973fbf772d7ea0",
+      "category": "holiday-variant",
+      "title": "Nehemiah 7:72; 8:1-3, 9-10",
+      "label": "Nehemiah 8:9",
+      "reason": "The collection did not establish a canonical verse for this row"
+    },
+    {
+      "itemId": "sr_ab8a535b756e4dfb44e7f55f074d9d5d",
+      "category": "holiday-variant",
+      "title": "Nehemiah 7:72; 8:1-3, 9-10",
+      "label": "Nehemiah 8:10",
+      "reason": "The collection did not establish a canonical verse for this row"
+    }
+  ]
+}

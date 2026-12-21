@@ -61,3 +61,36 @@ export function shermetMetadataProblem(text) {
     if (keyCount !== expectedKeys) return SHERMET_METADATA_REASON;
   } catch { return SHERMET_METADATA_REASON; }
 }
+
+export const SHERMET_HOLIDAY_FILE = "src/server/shermet-audio/holiday-melodies.json";
+export const SHERMET_HOLIDAY_REASON = "invalid Shermet holiday melody metadata";
+const MELODY_KINDS = Object.freeze({ "high-holiday": "torah", "megillah-esther": "megillah", "megillah-ruth": "megillah", "megillah-song": "megillah", eicha: "megillah" });
+const HOLIDAY_ITEM_KEYS = "duration,itemId,kind,melody,ref";
+const EXCLUDED_KEYS = "category,itemId,label,reason,title";
+/** The holiday melody mapping (scripts/shermet-holiday-melodies.mjs): verse citations, library item ids, melody kinds and
+ * durations, in one exact shape. Digests and source ids stay in the library file; ordinary raw-byte checks still run. */
+export function shermetHolidayProblem(text) {
+  try {
+    if (Buffer.byteLength(text) > 1024 * 1024) return SHERMET_HOLIDAY_REASON;
+    const value = JSON.parse(text);
+    if (!record(value) || Object.keys(value).sort().join() !== "excluded,generatedBy,granularity,items,source,summary,version" || value.version !== 1
+      || value.generatedBy !== "scripts/shermet-holiday-melodies.mjs" || value.source !== SHERMET_LIBRARY_FILE || value.granularity !== "verse"
+      || !Array.isArray(value.items) || value.items.length > 5000 || !Array.isArray(value.excluded) || value.excluded.length > 5000 || !record(value.summary)) return SHERMET_HOLIDAY_REASON;
+    const seen = new Set(), tally = {};
+    let expectedKeys = 7 + Object.keys(value.summary).length;
+    for (const item of value.items) {
+      if (!record(item) || Object.keys(item).sort().join() !== HOLIDAY_ITEM_KEYS || !/^sr_[a-f0-9]{32}$/.test(item.itemId) || !Object.hasOwn(MELODY_KINDS, item.melody)
+        || MELODY_KINDS[item.melody] !== item.kind || !validRef(item.ref, item.kind) || !Number.isFinite(item.duration) || item.duration <= 0 || item.duration > 3600
+        || seen.has(`${item.melody}:${item.ref}`) || seen.has(item.itemId)) return SHERMET_HOLIDAY_REASON;
+      seen.add(`${item.melody}:${item.ref}`); seen.add(item.itemId); tally[item.melody] = (tally[item.melody] ?? 0) + 1; expectedKeys += 5;
+    }
+    if (Object.keys(value.summary).length !== Object.keys(tally).length || Object.entries(value.summary).some(([melody, count]) => tally[melody] !== count)) return SHERMET_HOLIDAY_REASON;
+    for (const row of value.excluded) {
+      if (!record(row) || Object.keys(row).sort().join() !== EXCLUDED_KEYS || !/^sr_[a-f0-9]{32}$/.test(row.itemId) || !CATEGORIES.has(row.category)
+        || !label(row.title, 100) || !label(row.label, 120) || !label(row.reason, 120)) return SHERMET_HOLIDAY_REASON;
+      expectedKeys += 5;
+    }
+    const keyCount = (text.match(/"(?:[^"\\]|\\.)*"\s*:/g) ?? []).length;
+    if (keyCount !== expectedKeys) return SHERMET_HOLIDAY_REASON;
+  } catch { return SHERMET_HOLIDAY_REASON; }
+}

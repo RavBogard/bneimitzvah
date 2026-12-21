@@ -33,9 +33,14 @@ test("human recordings have unique stable IDs, audio fingerprints, and bounded c
   }
 });
 
-test("the Karaite publisher index covers all 54 portions and two distinct Decalogue recordings", () => {
+// Four publisher recordings have disputed boundaries and are not offered (build-human-tracks.py UNINDEXED, 2026-12-21).
+const WITHHELD = new Map([["vayera", "haftarah"], ["vaera", "haftarah"], ["ki-tisa", "torah"], ["haazinu", "torah"]]);
+test("the Karaite publisher index covers all 54 portions, less the four withheld recordings, and two distinct Decalogue recordings", () => {
   const subset = tracks.filter((track) => track.voice === "rotem-cohen");
-  assert.equal(subset.length, 110);
+  assert.equal(subset.length, 106);
+  for (const [portion, kind] of WITHHELD) assert.ok(!subset.some(track => track.portions[0] === portion && track.kind === kind && !track.id.endsWith("-decalogue")), portion);
+  // Every Karaite track offered has its own passages.
+  assert.ok(subset.every(track => track.passages?.length), "Karaite track without passages");
   const portions = new Map();
   for (const track of subset) {
     assert.equal(track.sourceUrl, "https://karaites.org/torah-audio/");
@@ -48,5 +53,5 @@ test("the Karaite publisher index covers all 54 portions and two distinct Decalo
     portions.set(portion, parts);
   }
   assert.equal(portions.size, 54);
-  for (const parts of portions.values()) assert.deepEqual(parts.sort(), ["haftarah", "torah"]);
+  for (const [portion, parts] of portions) assert.deepEqual(parts.sort(), WITHHELD.has(portion) ? [WITHHELD.get(portion) === "torah" ? "haftarah" : "torah"] : ["haftarah", "torah"]);
 });

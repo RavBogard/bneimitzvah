@@ -2,6 +2,7 @@ import { HUMAN_TRACKS, offlineHumanTrackAvailable, offlineHumanTrackPath } from 
 import { HUMAN_TRACK_CACHE, HUMAN_TRACK_DOWNLOAD, HUMAN_TRACK_EXPIRY } from "../reference-audio/human-track-offline";
 import { canonicalReadingRef } from "../readings/reading-ref";
 import { SHERMET_SERVICE_ITEMS } from "../reference-audio/shermet-library";
+import { isHolidayMelody } from "../reference-audio/holiday-melody";
 /**
  * The installable app's offline policy (1.5 plan, A1, §3). One source for the page and the service worker:
  * the worker route writes `workerPolicy()` into the head of /sw.js, so the two can never drift.
@@ -107,8 +108,11 @@ export function packAssetAllowed(asset: string): boolean {
   if (path === "/api/shermet-audio/catalog") return search === "" || search === "?format=manifest";
   if (path === "/api/shermet-audio" || path === "/api/shermet-audio/timing") {
     const values = new URLSearchParams(search);
-    const refs = values.getAll("ref");
-    if (!refs.length || refs.length > (path.endsWith("/timing") ? 32 : 1) || values.size !== refs.length || `?${values}` !== search) return false;
+    const refs = values.getAll("ref"), melodies = values.getAll("melody");
+    // A holiday melody's verse (holiday-melody.ts): exactly one verse and one known melody, ref first, on the audio route only.
+    const melody = path === "/api/shermet-audio" && melodies.length === 1 && isHolidayMelody(melodies[0]);
+    if (melodies.length && (!melody || !search.startsWith("?ref="))) return false;
+    if (!refs.length || refs.length > (path.endsWith("/timing") ? 32 : 1) || values.size !== refs.length + (melody ? 1 : 0) || `?${values}` !== search) return false;
     return refs.every(ref => { const parsed = canonicalReadingRef(ref, "torah") ?? canonicalReadingRef(ref, "haftarah"); return parsed?.verses.length === 1 && parsed.verses[0] === ref; });
   }
   if (CLIP_PATH.test(path)) return search === "";

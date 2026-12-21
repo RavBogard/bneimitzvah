@@ -11,6 +11,7 @@ import { useIdentity } from "../../site/identity-context";
 import { ReadingCollectionPlayback } from "../../shermet-library/reading-collection";
 import { availableHumanTracks, humanTracksForVerses } from "../../../lib/reference-audio/human-tracks";
 import { useShermetRecordingAvailability } from "../workspace/study/use-shermet-recordings";
+import { holidayRecordingFor, occasionSlug } from "../../../lib/reference-audio/holiday-melody";
 import type { ReadingSelection } from "../workspace/study/main-playback";
 import { WordTools, type WordToolsHandle } from "../workspace/study/word-tools";
 import { LiftedLine } from "../workspace/study/lift";
@@ -432,7 +433,7 @@ function WeekReading({ initial, verse, saveReturn, pick: initialPick, step: init
               sectionRows={sectionRows} section={sectionOfPick(effectivePick)} onSection={n => { if (division === "full") { setPick(pickOfSection("full", n)); setLinked(null); } }}
               portion={shown?.kind === "torah" ? <PortionPicker portions={portions} pick={effectivePick} onPick={next => { setPick(next); setLinked(null); }} /> : undefined}
               foot={shown?.kind === "torah" && rareNote ? <p className="field-help" data-rare-trope="">{rareNote}</p> : undefined}
-              print={printHref} blessings={<SiddurBlessings torah={Boolean(current.torah)} haftarah={Boolean(current.haftarah)} />} />}
+              print={printHref} blessings={<SiddurBlessings torah={Boolean(current.torah)} haftarah={Boolean(current.haftarah)} />} occasion={occasionSlug(current.parashah)} />}
       </TabPanel></TabLens>}
     </>}
     </ReadingBlock>
@@ -580,7 +581,8 @@ function ChosenReading({ target, verse, saveReturn, step }: { target: Extract<Re
       </TabLens>
       {tab === "chant" && <TabLens chant><TabPanel which="chant" tab={tab} opened={opened}>
         <PassageReading key={`${sources.map(row => selectorKey(row.source.selector)).join("|")}|${index}`} sources={sources} index={index}
-          verse={linked} onVerseLeft={() => setLinked(null)} registerStart={starter.register} retry={retry} onRetry={() => setRetry(value => value + 1)} choose={choosePlan} print={printAddress(addressTarget)} />
+          verse={linked} onVerseLeft={() => setLinked(null)} registerStart={starter.register} retry={retry} onRetry={() => setRetry(value => value + 1)} choose={choosePlan} print={printAddress(addressTarget)}
+          occasion={named?.slug ?? null} />
       </TabPanel></TabLens>}
     </>}
     </ReadingBlock>
@@ -612,7 +614,7 @@ const NARROW = "(max-width: 699.98px)", VERSES_LABEL = "Verses";
 const subscribeNarrow = (change: () => void) => { if (typeof matchMedia !== "function") return () => undefined; const query = matchMedia(NARROW); query.addEventListener("change", change); return () => query.removeEventListener("change", change); };
 const isNarrow = () => typeof matchMedia === "function" && matchMedia(NARROW).matches;
 
-export function PassageReading({ sources, index, verse, onVerseLeft, registerStart, retry, onRetry, verseExtra, choose, sectionRows, section, onSection, portion, foot, print, blessings, bare = false }: {
+export function PassageReading({ sources, index, verse, onVerseLeft, registerStart, retry, onRetry, verseExtra, choose, sectionRows, section, onSection, portion, foot, print, blessings, bare = false, occasion = null }: {
   /** The passages, and the one shown (`index`): the page's own passage switch chooses it, and the page draws this again (by key) for another. */
   sources: readonly LabelledSource[]; index: number; verse: number | null; onVerseLeft(): void;
   registerStart(start: (() => void) | null): void; retry: number; onRetry(): void;
@@ -632,6 +634,8 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
   print?: string; blessings?: ReactNode;
   /** Inside Read's Commentaries: no Start reading or Chant's row, which Read's own controls replace. */
   bare?: boolean;
+  /** The reading's occasion as a reading slug (a named reading's, or the calendar's for a Shabbat): it chooses a holiday melody (holiday-melody.ts). */
+  occasion?: string | null;
 }) {
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
   const [versesOpen, setVersesOpen] = useState(false), versesButton = useRef<HTMLButtonElement | null>(null), versesFocus = useRef<(() => HTMLElement | null) | null>(null);
@@ -643,7 +647,7 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
   // player's cancellable availability lookup, including Shermet-only verses.
   // A copy with neither PocketTorah nor the cantor recordings remains text-only.
   const identity = useIdentity(), shermet = useShermetRecordingAvailability(allVerses);
-  const listening = source.listening || identity.cantorRecordings && (shermet.pending || shermet.refs.size > 0);
+  const listening = source.listening || identity.cantorRecordings && (shermet.pending || shermet.refs.size > 0 || allVerses.some(ref => holidayRecordingFor(occasion, ref, shermet.holiday) !== null));
   const choice = useVerseChoice(choose, allVerses, kind), chapters = useMemo(() => readingChapters(allVerses), [allVerses]);
   const linkedIndex = verse !== null && verse <= passage.verseCount ? verse - 1 : null;
   // What a text page is: one section when the calendar gives aliyot (the text flows inside it), else one of the server's pages.
@@ -926,7 +930,7 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
           </>}
           {/* The end of the section (N3): the next one's first verse, faint, and the way on. */}
           {sections.length > 0 && nextWin !== null && <NextSection onNext={() => pagerTo(nextWin)} preview={preview} />}
-          {listening && !study && <ReadingPlayer key={`player:${scopeKey}`} scopeKey={scopeKey} passageRef={passageRef} verses={page.verses} active={!lift} enabled={!lift} audio={{ coordinator: audio, slot: "proposed" }}
+          {listening && !study && <ReadingPlayer key={`player:${scopeKey}`} scopeKey={scopeKey} passageRef={passageRef} verses={page.verses} active={!lift} enabled={!lift} audio={{ coordinator: audio, slot: "proposed" }} occasion={occasion}
             target={drillTarget ?? (linkedOnPage !== null ? { index: linkedOnPage, generation: 0 } : undefined)} register={registerPlayback} onActiveWord={setPlayingWord} load={loadShort} />}
           <WordTools key={`tools:${scopeKey}`} scopeKey={scopeKey} verses={page.verses} register={registerTools}
             readAids={(at, signal) => fetchPublicWordAids(source, page.offset + at, page.verses[at], signal)}
@@ -962,7 +966,7 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
           <ReadingFoot print={print} blessings={blessings} />
           {choice.bar}
           {lift && page.verses[lift.index] && <LiftedLine learner verses={page.verses} assignment={assignment} index={lift.index} total={page.totalVerses} offset={page.offset}
-            reference={listening ? { audio, active: true, navigation: lift.navigation, scopeKey: JSON.stringify([scopeKey, lift.opening]), load: loadShort } : undefined}
+            reference={listening ? { audio, active: true, navigation: lift.navigation, scopeKey: JSON.stringify([scopeKey, lift.opening]), load: loadShort, occasion } : undefined}
             onIndex={at => setLift(value => value && { index: at, opening: value.opening, navigation: value.navigation + 1 })} onClose={() => { audio.stopAll(); setLift(null); }} />}
         </>}
       </section>

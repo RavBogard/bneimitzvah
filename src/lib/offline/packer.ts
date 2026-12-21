@@ -2,7 +2,8 @@ import { MELODIES } from "../learn/course";
 import { canonicalReadingRef } from "../readings/reading-ref";
 import { thisShabbat } from "../readings/public-shabbat";
 import { downloadShortReferenceAudio, shortAudioDigest } from "../reference-audio/short-playback";
-import { parseShermetManifest, shermetAudioPath, shermetTimingPath, SHERMET_CATALOG_PATH, SHERMET_MANIFEST_PATH, verifyShermetRecording, type ShermetRecording, type ShermetAsset } from "../reference-audio/shermet-manifest";
+import { parseShermetHolidayManifest, parseShermetManifest, shermetAudioPath, shermetTimingPath, SHERMET_CATALOG_PATH, SHERMET_MANIFEST_PATH, verifyShermetRecording, type ShermetHolidayRecording, type ShermetRecording, type ShermetAsset } from "../reference-audio/shermet-manifest";
+import { holidayAudioPath, holidayMelodyFor, holidayOccasion, occasionSlug } from "../reference-audio/holiday-melody";
 import { parseShermetLibrary, SHERMET_SERVICE_ITEMS } from "../reference-audio/shermet-library";
 import { parseShermetTiming, shermetTextMatches } from "../reference-audio/shermet-timing";
 import { projectStudyVerse } from "../hebrew/study-tokens";
@@ -47,7 +48,8 @@ export type PackerIo = Readonly<{
   /** Whose own readings this device may keep (A2). Left out, the owner packs are left as they are. */
   owner?: (signal: AbortSignal) => Promise<OwnerAnswer>;
 }>;
-export type OwnerPack = Readonly<{ kind: "torah" | "haftarah"; ref: string; name: string | null }>;
+/** `occasion`: a holiday reading's slug, sent only when the occasion chooses a holiday melody (holiday-melody.ts). */
+export type OwnerPack = Readonly<{ kind: "torah" | "haftarah"; ref: string; name: string | null; occasion?: string }>;
 /** `evening`: this signed-in person may keep the CRC siddur's evening text on the device (2.0 SC7; CRC people only, never signed out). */
 export type OwnerAnswer = Readonly<{ state: "owner"; owner: string; packs: readonly OwnerPack[]; evening?: boolean }> | Readonly<{ state: "signed-out" }> | Readonly<{ state: "unknown" }>;
 const UNKNOWN: OwnerAnswer = Object.freeze({ state: "unknown" });
@@ -65,12 +67,14 @@ export function parseOwnerAnswer(status: number, body: unknown): OwnerAnswer {
   for (const raw of row.packs) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return UNKNOWN;
     const p = raw as Record<string, unknown>;
-    if (Object.keys(p).sort().join() !== "kind,name,ref" || (p.kind !== "torah" && p.kind !== "haftarah") || !packRefAllowed(p.ref)) return UNKNOWN;
+    const packKeys = Object.keys(p).sort().join();
+    if ((packKeys !== "kind,name,ref" && packKeys !== "kind,name,occasion,ref") || (p.kind !== "torah" && p.kind !== "haftarah") || !packRefAllowed(p.ref)) return UNKNOWN;
+    if (packKeys.includes("occasion") && !holidayOccasion(p.occasion)) return UNKNOWN;
     const canonical = canonicalReadingRef(p.ref, p.kind);
     if (!canonical || canonical.ref !== p.ref) return UNKNOWN;
     // Counted in code points, as the saved layer counts a reading's name (1 to 80).
     if (p.name !== null && (typeof p.name !== "string" || p.name.length < 1 || Array.from(p.name).length > 80 || /[\u0000-\u001f\u007f-\u009f]/.test(p.name))) return UNKNOWN;
-    packs.push(Object.freeze({ kind: p.kind, ref: p.ref, name: p.name as string | null }));
+    packs.push(Object.freeze({ kind: p.kind, ref: p.ref, name: p.name as string | null, ...typeof p.occasion === "string" ? { occasion: p.occasion } : {} }));
   }
   return Object.freeze({ state: "owner", owner: row.owner, packs: Object.freeze(packs), ...(row.evening === true ? { evening: true } : {}) });
 }
@@ -95,7 +99,8 @@ export function ownerPackKey(kind: "torah" | "haftarah", ref: string): string {
   for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ c, 0x0100019d) >>> 0; }
   return `ref:${kind}:${a.toString(16).padStart(8, "0")}${b.toString(16).padStart(8, "0")}`;
 }
-type Plan = { label: string; json: Map<string, Response>; clips: Map<string, ShortReferenceSource>; bytes: number; verses?: Map<string, StudyVerse>; shermet?: Map<string, ShermetAsset> };
+/** `occasion`: the reading's occasion slug, which chooses the holiday melody packed beside the ordinary recordings. */
+type Plan = { label: string; json: Map<string, Response>; clips: Map<string, ShortReferenceSource>; bytes: number; verses?: Map<string, StudyVerse>; shermet?: Map<string, ShermetAsset>; occasion?: string | null };
 
 const JSON_LIMIT = 2 * 1024 * 1024;
 async function fetchJson(io: PackerIo, path: string, signal: AbortSignal, plan: Plan | null, generation: number): Promise<unknown> {
@@ -184,12 +189,15 @@ async function passage(io: PackerIo, source: PublicSource, signal: AbortSignal, 
 /** Published human recordings may be packed with Daniel's offline permission.
  * The fallback PocketTorah sources stay in the same pack for timing holds. */
 async function addShermet(io: PackerIo, plan: Plan, signal: AbortSignal, generation: number) {
-  let recordings: readonly ShermetRecording[] = [];
+  let recordings: readonly ShermetRecording[] = [], holiday: readonly ShermetHolidayRecording[] = [];
   try {
-    const parsedManifest = parseShermetManifest(await fetchJson(io, SHERMET_MANIFEST_PATH, signal, null, generation));
-    if (parsedManifest) recordings = parsedManifest;
+    const manifest = await fetchJson(io, SHERMET_MANIFEST_PATH, signal, null, generation);
+    const parsedManifest = parseShermetManifest(manifest);
+    if (parsedManifest) { recordings = parsedManifest; holiday = parseShermetHolidayManifest(manifest) ?? []; }
   } catch (error) { if (!(error instanceof PackStopped) || error.reason !== "failed") throw error; }
-  const discovery = { refs: recordings.map(row => row.ref) };
+  // Every pack writes the same discovery answer, so whichever pack wrote it last, the reader offline sees the whole list; a holiday
+  // verse this device did not keep falls back to its ordinary recording.
+  const discovery = { refs: recordings.map(row => row.ref), holiday: holiday.map(row => ({ melody: row.melody, ref: row.ref })) };
   const body = JSON.stringify(discovery);
   plan.json.set(SHERMET_CATALOG_PATH, new Response(body, { headers: { "Content-Type": "application/json" } }));
   plan.bytes += new TextEncoder().encode(body).length;
@@ -197,6 +205,12 @@ async function addShermet(io: PackerIo, plan: Plan, signal: AbortSignal, generat
   const selected = recordings.filter(recording => plan.verses?.has(recording.ref));
   for (const recording of selected) {
     plan.shermet.set(shermetAudioPath(recording.ref), recording);
+  }
+  // The holiday melody the reading's occasion plays first, under the same window and allow-list (policy.ts packAssetAllowed).
+  for (const row of holiday) {
+    if (!plan.verses?.has(row.ref) || holidayMelodyFor(plan.occasion, row.ref) !== row.melody) continue;
+    const path = holidayAudioPath(row.ref, row.melody);
+    if (packAssetAllowed(path)) plan.shermet.set(path, row);
   }
   // Pack only the requested verses' timings, at most 32 per request. This stays
   // small even when the published recording library covers the entire Torah.
@@ -224,6 +238,7 @@ async function planWeek(io: PackerIo, date: string, signal: AbortSignal, generat
   const value = await fetchJson(io, publicReadingPath({ by: "date", date }), signal, plan, generation);
   const parsedWeek = parsed(() => parsePublicWeek(value, date));
   plan.label = parsedWeek.parashah ?? "week";
+  plan.occasion = occasionSlug(parsedWeek.parashah);
   // The reader asks for these beside the week (view.tsx), by the same addresses: the calendar aliyot, and a parashah's approved summary.
   await optionalJson(io, publicAliyotPath(date), signal, plan, generation, answer => parsePortions(answer, date) !== null);
   const slug = parashahSlug(parsedWeek.parashah);
@@ -252,10 +267,10 @@ async function planCourse(io: PackerIo, signal: AbortSignal, generation: number)
 }
 
 /** One of this person's own readings, by ref: the reading route (the reader asks it), and every page and clip. */
-async function planRef(io: PackerIo, kind: "torah" | "haftarah", ref: string, signal: AbortSignal, generation: number): Promise<Plan> {
+async function planRef(io: PackerIo, kind: "torah" | "haftarah", ref: string, signal: AbortSignal, generation: number, occasion: string | null = null): Promise<Plan> {
   const canonical = packRefAllowed(ref) ? canonicalReadingRef(ref, kind) : null;
   if (!canonical || canonical.ref !== ref) throw new PackStopped("failed");
-  const plan: Plan = { label: "", json: new Map(), clips: new Map(), bytes: 0 };
+  const plan: Plan = { label: "", json: new Map(), clips: new Map(), bytes: 0, occasion };
   const body = await fetchJson(io, publicReadingPath({ by: "ref", ref, kind }), signal, plan, generation);
   await passage(io, refSource(parsed(() => parsePublicRefReading(body, ref, kind))), signal, plan, generation);
   // A saved reading inside one regular portion shows that portion's Overview and Sources: its approved summary and its weekly guide.
@@ -344,12 +359,12 @@ async function pool<T>(items: readonly T[], work: (item: T) => Promise<void>) {
 }
 
 /** Builds or renews one pack. Resolves to the state the pack is in afterwards. An owner pack names its owner and label. */
-export async function renewPack(io: PackerIo, descriptor: PackDescriptor, signal: AbortSignal, own?: Readonly<{ owner: string; label: string }>): Promise<PackState> {
+export async function renewPack(io: PackerIo, descriptor: PackDescriptor, signal: AbortSignal, own?: Readonly<{ owner: string; label: string; occasion?: string }>): Promise<PackState> {
   const generation = purgeGeneration(), now = io.now();
   // A ref, or the evening text, is an owner's pack and nothing else is: neither is ever packed without an owner.
   if ((descriptor.type === "ref" || descriptor.type === "evening") !== (own !== undefined) || (own && !OWNER_KEY.test(own.owner))) throw new PackStopped("failed");
   const plan = descriptor.type === "week" ? await planWeek(io, descriptor.date, signal, generation)
-    : descriptor.type === "ref" ? await planRef(io, descriptor.kind, descriptor.ref, signal, generation)
+    : descriptor.type === "ref" ? await planRef(io, descriptor.kind, descriptor.ref, signal, generation, own?.occasion && holidayOccasion(own.occasion) ? own.occasion : null)
     : descriptor.type === "evening" ? await planEvening(io, signal, generation) : descriptor.type === "service" ? await planService(io, signal, generation)
     : await planCourse(io, signal, generation);
   if (["week", "ref", "course"].includes(descriptor.type)) await addShermet(io, plan, signal, generation);
@@ -451,9 +466,9 @@ export async function openOffline(io: PackerIo & { locks?: Locks | null }) {
     if (answer.state !== "unknown") setOfflineState({ ownerChecked: true, ownerKey: answer.state === "owner" ? answer.owner : null });
     await refreshOfflineState(io.now(), weekKey);
     const fresh = await readIndex(cache);
-    type Job = Readonly<{ key: string; descriptor: PackDescriptor; state?: "week" | "course" | "service"; own?: Readonly<{ owner: string; label: string }> }>;
+    type Job = Readonly<{ key: string; descriptor: PackDescriptor; state?: "week" | "course" | "service"; own?: Readonly<{ owner: string; label: string; occasion?: string }> }>;
     const own: Job[] = answer.state === "owner" ? answer.packs.map(pack => ({ key: ownerPackKey(pack.kind, pack.ref), descriptor: Object.freeze({ type: "ref" as const, kind: pack.kind, ref: pack.ref }),
-      own: Object.freeze({ owner: answer.owner, label: pack.name ?? "" }) })) : [];
+      own: Object.freeze({ owner: answer.owner, label: pack.name ?? "", ...pack.occasion ? { occasion: pack.occasion } : {} }) })) : [];
     // The evening lessons' text, for a signed-in CRC person only (2.0 SC7): an owner pack, so a sign-out or another account removes it.
     if (answer.state === "owner" && answer.evening === true) own.push({ key: EVENING_PACK_KEY, descriptor: Object.freeze({ type: "evening" as const }), own: Object.freeze({ owner: answer.owner, label: "" }) });
     // This week first, then the person's own readings, then the course, then (2.0 SC6) the service course, where the congregation offers it.

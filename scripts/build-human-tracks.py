@@ -25,8 +25,9 @@ EDITED = {
     ("emor", "torah"): "Leviticus 21:1-24:23",
     ("reeh", "torah"): "Deuteronomy 11:26-16:17",
 }
-# Mismatching publisher editions or a numerically valid but disputed endpoint.
-# Keep the recording under its named portion until its spoken boundaries are established.
+# Mismatching publisher editions or a numerically valid but disputed endpoint. Their boundaries
+# cannot be established from the publisher's metadata, so they are not offered (2026-12-21 holiday
+# trope pass) until their spoken boundaries are established.
 UNINDEXED = {
     ("vayera", "haftarah"), ("vaera", "haftarah"), ("ki-tisa", "torah"),
     ("haazinu", "torah"),
@@ -110,7 +111,7 @@ def karaite_tracks(repo, page, verification):
         rows.append(track)
     if pending or len(rows) != 110 or len(verification) != len(rows):
         raise ValueError("Incomplete publisher index")
-    return rows
+    return [row for row in rows if (row["portions"][0], row["kind"]) not in UNINDEXED]
 
 
 def main():

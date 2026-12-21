@@ -33,7 +33,8 @@ export const icons = {
  */
 export function LiftedLine({ verses, assignment, index, total, offset, onIndex, onClose, learner = false, controls, reference }: {
   learner?: boolean; controls?(verseRef: string): ReactNode; verses: StudyVerse[]; assignment: AssignmentEnding; index: number; total: number; offset: number; onIndex(index: number): void; onClose(): void;
-  reference?: { scopeKey: string; audio: ReturnType<typeof createReadingAudioCoordinator>; active: boolean; expiresAt?: number; navigation: number; load(index: number, signal: AbortSignal): Promise<ReferenceShortResolution> };
+  reference?: { scopeKey: string; audio: ReturnType<typeof createReadingAudioCoordinator>; active: boolean; expiresAt?: number; navigation: number; load(index: number, signal: AbortSignal): Promise<ReferenceShortResolution>;
+    /** The reading's occasion, for its holiday melody (holiday-melody.ts). */ occasion?: string | null };
 }) {
   const dialog = useRef<HTMLDialogElement>(null), id = useId(), prefs = useReadingPrefs(), setReadingPrefs = useSetReadingPrefs();
   const verse = verses[index], result = useVerseColors(verse, assignment, prefs.colors);
@@ -129,7 +130,7 @@ export function LiftedLine({ verses, assignment, index, total, offset, onIndex, 
     </div>
     {reference && <ReadingPlayer scopeKey={reference.scopeKey} verses={verses} active={reference.active} enabled={reference.active}
       expiresAt={reference.expiresAt} audio={{ coordinator: reference.audio, slot: "lifted" }} wordTools={false}
-      target={{ index, generation: reference.navigation }} load={reference.load} onActiveWord={onActiveWord} register={registerPlayback} />}
+      target={{ index, generation: reference.navigation }} load={reference.load} onActiveWord={onActiveWord} register={registerPlayback} occasion={reference.occasion} />}
 
     {controls?.(verse.ref)}
     <div className="lift-nav">
