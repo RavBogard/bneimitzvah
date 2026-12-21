@@ -58,9 +58,12 @@ const click = (tab: Page, name: string) => safe(() => tab.getByRole("button", { 
 /** Opens a verse on a word, as a reader does. A student's word opens its tools in a sheet over the text (Hebrew first); it is closed again so the next tap reaches the page. */
 async function tapWord(tab: Page, ref: string) {
   await safe(() => tab.locator(`.study-verses [data-verse-ref="${ref}"] [data-word-index="0"]`).first().click());
+  // The tap opens the word tools, inline or (aria-haspopup) as a sheet. Waiting for the opening itself, rather than giving a sheet two seconds to
+  // appear, keeps a slow sheet from staying open over the text, where the next tap would land on it and report no visit.
   const sheet = tab.getByRole("dialog", { name: "Word tools", exact: true });
-  await sheet.waitFor({ timeout: 2_000 }).catch(() => undefined);
-  if (await sheet.count()) { await safe(() => tab.keyboard.press("Escape")); await ui(sheet).toHaveCount(0); }
+  const disclosure = tab.getByRole("region", { name: "Word tools", exact: true }).locator("button[aria-expanded]").first();
+  await ui(disclosure).toHaveAttribute("aria-expanded", "true");
+  if (await disclosure.getAttribute("aria-haspopup") === "dialog") { await ui(sheet).toBeVisible(); await safe(() => tab.keyboard.press("Escape")); await ui(sheet).toHaveCount(0); }
 }
 const week = (tab: Page) => tab.getByRole("list", { name: "Practice this week", exact: true });
 const checking = (tab: Page) => tab.locator("#workspace-main").getByRole("heading", { name: "Checking your access", exact: true });

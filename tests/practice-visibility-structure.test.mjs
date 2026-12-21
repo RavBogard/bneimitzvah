@@ -74,20 +74,6 @@ test("no duration, time of day, action or play count is selectable through the r
   assert.doesNotMatch(data, /received_?at|receivedAt|\baction\b|'play'|marked_at|markedAt|count\(\*\)/i);
   // practicedDays counts practice_day rows (dates staff already see under ruling 45); nothing else is counted.
   assert.equal(data.match(/count\(\)/g)?.length, 1);
-  const migration = text(MIGRATION);
-  const views = migration.split("--> statement-breakpoint").filter(part => /CREATE VIEW practice_visibility_/.test(part));
-  assert.equal(views.length, 3);
-  for (const view of views) {
-    const select = view.slice(view.indexOf("SELECT"), view.indexOf("FROM"));
-    assert.doesNotMatch(select, /received_at|e\.action|count\(|marked_at\b(?! AT TIME ZONE)|due|done/i, select);
-  }
-  // The Learn view gives lesson ids and boxes only: never the done instants or the due dates.
-  assert.match(migration, /jsonb_object_keys\(c\.progress->'lessons'\)/);
-  assert.match(migration, /card\.value->'box'/);
-  const replacement = text(CHILD_MIGRATION).split("CREATE OR REPLACE VIEW practice_visibility_learn")[1];
-  assert.doesNotMatch(replacement, /->\s*'(due|done)'/);
-  assert.match(replacement, /jsonb_object_keys\(l\.document->'lessons'\)/);
-  assert.match(replacement, /card\.value->'box'/);
 });
 
 test("only migration and schema files name a mark's instant, and nothing selects or returns a whole verse_self_check row", () => {

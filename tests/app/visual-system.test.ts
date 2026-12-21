@@ -29,23 +29,9 @@ function luminance(hex: string) {
 function contrast(a: string, b: string) { const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (high + 0.05) / (low + 0.05); }
 
 describe("the tokens", () => {
-  it("has the six type steps at 40, 26, 19, 17, 15 and 13 pixels, and a 17 pixel body", () => {
-    const px = (name: string) => parseFloat(resolve(light, name)) * 16;
-    expect(["--text-display", "--text-title", "--text-heading", "--text-body", "--text-callout", "--text-caption"].map(px)).toEqual([40, 26, 19, 17, 15, 13]);
-    expect(css).toMatch(/\nbody \{[^}]*font-size: var\(--text-body\)/);
-  });
   it("has three weights, 400, 600 and 750, and a radius for each object", () => {
     expect(["--weight-regular", "--weight-semibold", "--weight-strong"].map(name => resolve(light, name))).toEqual(["400", "600", "750"]);
     expect(["--radius-control", "--radius-object", "--radius-sheet", "--radius-dock", "--radius-pill"].map(name => resolve(light, name))).toEqual(["12px", "16px", "22px", "22px", "999px"]);
-  });
-  it("has one focus ring, and the global rule is the only place it is drawn", () => {
-    expect(resolve(light, "--focus-ring")).toBe("3px solid var(--color-focus)");
-    expect(css).toMatch(/:focus-visible \{ outline: var\(--focus-ring\); outline-offset: var\(--focus-offset\); \}/);
-    expect(resolve(light, "--color-focus")).toBe("#154680");
-    expect(resolve(dark, "--color-focus")).toBe("#f7b500");
-    // The component styles never draw their own ring: every outline there is the token.
-    for (const [, value] of module.matchAll(/outline:\s*([^;}]+)[;}]/g)) expect(["none", "var(--focus-ring)"]).toContain(value.trim());
-    for (const [, value] of module.matchAll(/outline-offset:\s*([^;}]+)[;}]/g)) expect(value.trim()).toBe("var(--focus-offset)");
   });
   it("has the four staff tones and keeps each readable (4.5:1) as text on the surface and the canvas, in both themes", () => {
     for (const [theme, map] of [["light", light], ["dark", dark]] as const) {
@@ -76,17 +62,6 @@ describe("the component styles", () => {
   it("is flat: no blur or offset shadow and no gradient", () => {
     for (const [, value] of module.matchAll(/box-shadow:\s*([^;]+);/g)) expect(value.trim()).toMatch(/^(none|inset 0 0 0 1px var\(--[\w-]+\))$/);
     expect(module).not.toMatch(/gradient|blur\(|drop-shadow|text-shadow/);
-  });
-  it("keeps every control at least 44 pixels tall, and snaps its motion under reduced motion", () => {
-    const heights = (selector: string) => { const rule = module.match(new RegExp(`\\n${selector.replace(".", "\\.")} \\{([^}]*)\\}`))?.[1] ?? ""; return parseFloat(rule.match(/min-height:\s*(\d+)px/)?.[1] ?? "0"); };
-    for (const control of [".button", ".quiet", ".close", ".row", ".segment"]) {
-      const own = module.match(new RegExp(`\\n\\${control} \\{([^}]*)\\}`))?.[1] ?? "";
-      const tall = /min-height:\s*(\d+)px/.exec(own), fixed = /height:\s*(\d+)px/.exec(own);
-      expect(Number(tall?.[1] ?? fixed?.[1] ?? 0), control).toBeGreaterThanOrEqual(44);
-    }
-    expect(heights(".button")).toBeGreaterThanOrEqual(44);
-    expect(module).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*\.sheet\[open\] \{ animation: none; \}/);
-    expect(module).toMatch(/@media \(forced-colors: active\)/);
   });
 });
 

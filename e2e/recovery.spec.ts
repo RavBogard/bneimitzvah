@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { NEW } from "../src/lib/offline/copy";
 
 test("an empty offline shelf offers the reading and help when connected", async ({ page, context }) => {
   await page.addInitScript(() => localStorage.setItem("crc.offline.force-installed", "browser"));
@@ -12,8 +13,8 @@ test("an empty offline shelf offers the reading and help when connected", async 
   await expect(reading).toHaveAttribute("href", "/");
   await expect(help).toHaveAttribute("href", "/about#about-install");
   await context.setOffline(true);
-  await expect(recovery).toContainText("Reconnect");
-  await expect(recovery).toContainText("this week’s reading");
+  // Deliberate wording test for the offline shelf: offline, its one line asks the reader to reconnect.
+  await expect(recovery).toHaveText(NEW.reconnectToSave);
   await expect(reading).toHaveCount(0);
   await expect(help).toHaveCount(0);
   await context.setOffline(false);
@@ -35,6 +36,7 @@ test("the unsubscribe page has a main heading when the email link is missing", a
   await expect(heading).toBeFocused();
 });
 
+// Deliberate wording test for the unsubscribe page: its one main heading names the outcome of each answer.
 for (const [status, title] of [[200, "You’re unsubscribed"], [404, "This link doesn’t work"], [503, "Something went wrong"]] as const) {
   test(`unsubscribe uses a main heading before and after response ${status}`, async ({ page }) => {
     let release!: () => void;

@@ -58,7 +58,7 @@ test("signed out, / and /read ask nothing of accounts.google.com or any other si
   await expect(page.getByRole("heading", { level: 1, name: "Vayeilech", exact: true })).toBeVisible();
   // Signed out from the start: Sign in to save (the pill in the title block), without asking the server about an account.
   await expect(page.getByRole("link", { name: "Sign in to save", exact: true })).toBeVisible();
-  await expect(page.getByText("Sign in to keep this reading, your place and your preferred commentaries. Everything on this page is open to anyone.", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("public-sign-in")).toBeVisible();
   await page.goto("/sign-in");
   await expect(page.getByRole("button", { name: "Continue with Google", exact: true })).toBeVisible();
   const box = await page.getByRole("button", { name: "Continue with Google", exact: true }).boundingBox(); expect(box && box.height >= 44).toBe(true);
@@ -172,7 +172,7 @@ test("a return address that names another site, or anything but one of our pages
     await page.goto(`/sign-in?return=${encodeURIComponent(evil)}`);
     await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Continue with Google", exact: true }).click();
-    await expect(page.getByText("Google sign-in is unavailable or this attempt ended. You can use email below.", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("google-sign-in-failed")).toBeVisible();
     expect(googled).toEqual([{}]);
     await page.getByLabel("Email address").fill("plain-reader@example.test");
     await page.getByRole("button", { name: "Email me a sign-in link", exact: true }).click();

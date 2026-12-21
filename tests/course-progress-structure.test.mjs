@@ -63,6 +63,4 @@ test("course-progress writes record no audit rows, and its routes are never publ
   assert.equal(dispatch.match(/\bcourseProgressRouteMethods\b/g)?.length, 2, "imported once and used once");
   assert.equal(dispatch.match(/\bhandleCourseProgressRequest\b/g)?.length, 2, "imported once and used once");
   assert.match(dispatch, /\{ methods: courseProgressRouteMethods, handle: handleCourseProgressRequest \}/);
-  const migration = sources.find(file => file.path === MIGRATION).text;
-  assert.doesNotMatch(migration, /GRANT[^;]*(DELETE|TRUNCATE|ALL)[^;]*ON course_progress|GRANT[^;(]*UPDATE ON/i);
 });

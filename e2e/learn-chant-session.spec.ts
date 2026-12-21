@@ -15,7 +15,7 @@ test("the beginner route leaves each solo attempt silent and completes without c
   await page.getByRole("button", { name: "Try from the text", exact: true }).click();
   await expect(session).toHaveAttribute("data-chant-state", "solo");
   expect(await plays(page)).toBe(0);
-  await expect(page.getByText("The recording is off.", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("chant-cue")).toBeVisible();
 
   await page.getByRole("button", { name: "Hear the reader", exact: true }).click();
   // Each requested recording first primes a silent clip, then plays the reader; wait for the pair so the baseline is not captured mid-request.
@@ -43,6 +43,7 @@ test("the beginner route leaves each solo attempt silent and completes without c
   expect(await plays(page)).toBe(repaired);
   await page.getByRole("button", { name: "Finish this practice", exact: true }).click();
   await expect(page.getByTestId("chant-finished")).toBeVisible();
+  // Deliberate wording test for the chant session: nothing on the finished screen claims to assess, score or record singing.
   await expect(page.getByText(/assess|score|record/i)).toHaveCount(0);
 });
 

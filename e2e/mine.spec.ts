@@ -44,14 +44,14 @@ test("with none saved the shelf says so and offers the first reading; a person w
   await page.route("**/api/saved/readings", route => json(route, 200, { ok: true, readings: [] }));
   await page.goto("/mine");
   await expect(page.getByTestId("mine-empty")).toBeVisible();
-  await expect(page.getByText("You’re signed in. Nothing is saved yet.", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("mine-empty-line")).toBeVisible();
   await expect(page.getByRole("link", { name: "Find a reading", exact: true })).toHaveAttribute("href", "/readings");
   await expect(page.getByRole("link", { name: "Add", exact: true })).toHaveAttribute("href", "/readings?add=1");
   await page.unroute("**/api/saved/readings");
   await page.route("**/api/saved/readings", route => json(route, 403, { error: "forbidden" }));
   await page.reload();
   await expect(page.getByTestId("mine-empty")).toBeVisible();
-  await expect(page.getByText("You’re signed in. Nothing is saved yet.", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("mine-empty-line")).toHaveCount(0);
   await expect(page.getByTestId("mine-own")).toHaveCount(0);
 });
 

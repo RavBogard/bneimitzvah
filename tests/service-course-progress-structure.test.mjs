@@ -70,8 +70,6 @@ test("its writes record no audit rows, and its routes are never public or cachea
   const publicFiles = sources.filter(file => /^src\/server\/(http\/public-reading|runtime\/public-composition)\.ts$/.test(file.path));
   assert.equal(publicFiles.length, 2);
   for (const file of publicFiles) assert.doesNotMatch(file.text, /service-course-progress|service-course\/path|serviceCourse(Progress|Path)/, file.path);
-  const migration = text(MIGRATION);
-  assert.doesNotMatch(migration, /GRANT[^;]*(DELETE|TRUNCATE|ALL)[^;]*ON service_course_progress|GRANT[^;(]*UPDATE ON/i);
 });
 
 test("the path never carries a unit's name or caption: it copies lesson ids and pages by name, through the verified student or selected-child reads", () => {

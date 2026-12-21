@@ -26,7 +26,7 @@ import { installLoopbackFetchGuard } from "./egress";
 import { installReadingRouteGuard, readingRouteCleanupError } from "./reading-route-guard";
 import { assertBrowserStartupAllowed, BROWSER_ORIGIN, startBrowserServer } from "./server";
 import * as s from "../../src/server/db/index";
-import { refreshReading, goChild } from "./reading-nav";
+import { refreshReading, goChild, readingSettled } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 declare global { interface Window { explorationAudios: HTMLAudioElement[]; explorationOverlap: number } }
@@ -145,7 +145,9 @@ async function page(mobile = false, colorScheme: "light" | "dark" = "light") {
   }
   return tab;
 }
-async function tutor(tab: Page) { await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" })); await position(tab, 1, 100, 146); }
+// The text is drawn before the header's service line and the player's recordings answer, and each answer moves what is below it: a press or a
+// scroll measured before they settle can land on, or be measured against, a page that is still moving.
+async function tutor(tab: Page) { await safe(() => tab.goto(`/workspace/tutor/${fixture.student.id}?part=reading`, { waitUntil: "domcontentloaded" })); await position(tab, 1, 100, 146); await readingSettled(tab); }
 async function assign(kind: "torah" | "haftarah") {
   const membership = (await fixture.ownerDb.select().from(s.membership).where(eq(s.membership.userId, fixture.admin.id)))[0];
   const refs = kind === "torah" ? ["Genesis 1:1", "Genesis 1:2", "Genesis 1:3"] : ["Isaiah 1:1", "Isaiah 1:2"];
@@ -158,7 +160,7 @@ it("shows all proposed pages, retains unchanged text/scroll on quiet return, and
     const tab = await page(mobile, scheme); let preparations = 0;
     tab.on("request", request => { if (new URL(request.url()).pathname.endsWith("/reading/explore/prepare")) preparations++; });
     await tutor(tab); await portion(tab).getByRole("button", { name: "Next text page", exact: true }).click();
-    await position(tab, 101, 146, 146);
+    await position(tab, 101, 146, 146); await readingSettled(tab);
     const element = await portion(tab).getByTestId("study-verses").elementHandle();
     await safe(() => portion(tab).evaluate(node => node.scrollIntoView({ block: "start" })));
     const scroll = await tab.evaluate(() => scrollY), count = preparations;

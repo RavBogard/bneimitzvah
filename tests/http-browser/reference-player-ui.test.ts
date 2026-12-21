@@ -24,7 +24,7 @@ import { createShortReferenceAudioService } from "../../src/server/reference-aud
 
 
 import * as s from "../../src/server/db/index";
-import { goChild, openPart, toSection } from "./reading-nav";
+import { goChild, openPart, readingSettled, toSection } from "./reading-nav";
 import { comeBack } from "./come-back";
 vi.mock("server-only", () => ({}));
 // A cold CI runner compiles routes on first use and runs several browsers at once. Every wait below is for the real
@@ -98,6 +98,9 @@ async function page(mobile = false, who: "admin" | "tutor" = "admin", authentica
   if (!storageState) { const email = `pg-${who}@example.test`; expect(await api(tab, "/api/auth/sign-in/magic-link", { email })).toBe(200); await openAuthMail(tab, fixture.takeMail(email)); authenticatedStates.set(who, await context.storageState()); }
   await tab.goto(options.destination ?? `/workspace/${who === "admin" ? "admin/students" : "tutor"}/${fixture.student.id}${who === "admin" ? "/reading" : ""}?part=reading`, { waitUntil: "domcontentloaded" });
   await ui(tab.locator(".study-verses").getByRole("heading", { name: "Genesis 1:1", exact: true })).toBeVisible();
+  // The verses are drawn before the player's recordings list and the header's service line answer; a press while either is filling in
+  // can land on something that has moved, so nothing is pressed until both have settled.
+  if (!options.held) await readingSettled(tab);
   const owner = options.held ? { count: 0, ordinal: 0 } : await settledOwner(tab);
   return { tab, state, owner, hold() { state.held = { release, started }; return state.held; },
     /** Waits for every portal API call to finish and stay quiet for 300 ms, so a background access check cannot land mid-action. */
