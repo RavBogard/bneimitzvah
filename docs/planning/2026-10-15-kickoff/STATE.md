@@ -4,11 +4,27 @@ Updated 2026-12-21. This file is replaced, not appended: it says where the work 
 
 ## Gap analysis and plan, December 21
 
-[Report](../2026-12-21-gap-analysis/REPORT.md) and [plan](../2026-12-21-gap-analysis/PLAN.md). Daniel's answers are in `RULINGS.md`, "Decided 2026-12-21". Three waves of code work, no human testing: reliability, holiday trope and tests; then security, other congregations and records; then validators and duplicates. Nothing is started.
+[Report](../2026-12-21-gap-analysis/REPORT.md) and [plan](../2026-12-21-gap-analysis/PLAN.md). Daniel's answers are in `RULINGS.md`, "Decided 2026-12-21": code only, no human testing yet; build every wave and deploy at will.
 
-**Migration 0070 is on production** (Daniel 2026-12-21: applied earlier). Checked from outside on December 21: one invalid code sent to `/api/device/check` on torah.centralreform.org was refused in the ordinary way (400), which the code reaches only after writing to and reading the device tables. Forced row-level security on the two tables was not re-checked from here. This session has no database access, so the reserved 0071 and 0072 need a session with the operator file.
+**Live on main at 133cc28a** ([CI](https://github.com/RavBogard/bneimitzvah/actions/runs/50745783817) green; production checked: pages answer with the new headers, an unknown address is a 404, no runtime errors in the hour after):
+- Holiday melody: a reading whose occasion is a High Holiday plays Cantor Shermet's holiday recording with "High Holiday melody" beside the credit. Reachable today only on Rosh Hashanah's second-day reading (Genesis 22:1-19). 592 holiday and Megillah verses are mapped; the Reform passages (Genesis 1, Deuteronomy 29-30) are not in the reading list and the reader cannot open the Megillot yet. Four Karaite tracks without boundaries were removed.
+- Learn: a haftarah track (12 lessons and a return verse) and seven rare-sign lessons on the chant path. "The end of an aliyah" and "The end of a book" are in the repo with `"held": true` in `lessons.json` until someone listens to Genesis 11:32, 25:18, 50:26 and Exodus 25:8 for a closing cadence.
+- The 300-second hangs: a failed BEGIN never returned its connection and the pool close waited forever. Pools close within 2 seconds, a failed BEGIN is retried once, every route has a `maxDuration`.
+- Security headers on every page (nonce policy on signed-in pages, `'unsafe-inline'` on the prerendered public pages), `better-auth` 1.7.31, `next` 16.5.3, the audit fixes that needed no major upgrade, rate limits (600 writes per account per 10 minutes, MCP 300 a minute per connection, honoree guests 120 per 10 minutes per network).
+- "Your plan" on a child's page stays as the person left it when readings arrive late. Plain wording in honors, blessing links and pronouns. `account_approver` ends with the tutor grant.
+- Tests: one database catalogue test in place of 42 migration-text tests; six flaky browser tests fixed. CI also runs on every push to main.
+- Version 2.3.0 in `package.json`, `CHANGELOG.md`, README and PRODUCT.md rewritten. No tag made yet.
 
-Daniel allowed deleting the 141 remote branches older than December 1. This session's GitHub access refuses branch deletion, so they are still there.
+**Built and reviewed, waiting on production migrations.** Migrations run from the hand-started "Migrate production" workflow (`.github/workflows/migrate.yml`, `scripts/db-migration-status.mjs`), which reads `DATABASE_MIGRATION_URL` from a GitHub Environment named `production`. On December 21 its check found the secret empty; Daniel has been asked to add it. Order, each checked, applied and verified before the next merges (applying 0073 before 0072 would make the migrator skip 0072 for good):
+1. 0071 (file on main). Then merge `build/reliability` minus what is already on main: failure record, Site health card on Needs you, error and not-found pages, browser error reports, `GET /api/health`, cron run records.
+2. 0072 (file on main). Then cherry-pick 813dbbb8 and 43ac1558 from `build/security`: a device child stays signed in after the ceremony, 180-day idle limit, tutor-made devices end with that tutor's assignment. Then two small follow-ups from the delta review: reversing "ceremony done" ends the devices of tutors with no live link, and the browser stops retrying a refused device token.
+3. 0073 on `build/congregation-settings` (time zone, calendar and cycle as settings on a copy, hidden and refused on CRC; export trimming). Before merging: add `pg_temp` to `portal_tenant_settings_valid`'s search path in 0073 (line 5) and set its journal idx to 72.
+
+**Not started:** wave 3 (validators, then the duplicated stores and sync engines), held until the three parked branches land because it touches the same files.
+
+**Known follow-ups:** `goChild` in `tests/http-browser/reading-nav.ts` asks for the shelf up to three times because a navigation after Done can bounce the page back to the child; find the bounce and remove the retry. About 800 wording locators remain in the browser suites, most of them fixture data. `@vercel/blob` stays at 2.8.2 (two audited scripts pin it), so the zod advisory is open. What in `better-auth` 1.7.31 delays the student page's reads is not known. No Postgres 18 `pg_dump` here, so the restore in `DEPLOYING.md` section 8.2 is unrehearsed. Old remote branches may be deleted (Daniel) but this session's GitHub access refuses it.
+
+**Decided here (lead):** no deploy hook (it builds the branch head, not the tested commit); tutor-made devices end with the assignment; the two endings lessons are held; CRC does not see the calendar and time zone settings.
 
 ## First visits and production checks, December 20
 
@@ -180,7 +196,7 @@ Small known follow-ups:
 ## Operational facts
 
 - **Deploy:** Vercel builds Production from main through the Git integration. CI (`.github/workflows/ci.yml`) runs on pull requests and by hand; the current practice is a `workflow_dispatch` run on the working branch, then a fast-forward of main to the green commit. A full run takes about 9 minutes. A deploy that breaks the live site is rolled back at once and fixed forward.
-- **Migrations:** production is verified through 0069, and 0070 is applied (see December 21). The December 20 service-course text import used the existing 0043 tables.
+- **Migrations:** production is verified through 0069 and 0070 is applied; 0071 and 0072 are on main as files and NOT applied (see December 21). The December 20 service-course text import used the existing 0043 tables.
 - **Database roles:** the app connects as the restricted runtime role; RLS is forced on tenant tables; nothing is granted to PUBLIC.
 - **Production flags (Vercel env), as last recorded:**
   - `PORTAL_MCP_ENABLED=true` (false and a redeploy turns every MCP and OAuth route off).
