@@ -7,6 +7,9 @@
 .score [lang="he"] { min-inline-size: 0; }
 .score [lang="he"] [data-unit] { white-space: nowrap; }
 .letters { font-family: "CRC Taamey Frank", "Taamey Frank CLM", "CRC Noto Hebrew Fallback", "Noto Serif Hebrew", "Times New Roman", serif; font-weight: 400; font-synthesis: none; font-feature-settings: "mark", "mkmk"; direction: rtl; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.verseText { min-width: 0; margin: 0; max-width: 100%; text-align: center; font-size: clamp(1.75rem, 4.5vw, 2.75rem); line-height: 1.7; }
+.verseAudio { width: min(100%, 28rem); }
+.noTiming { margin: 0; color: var(--color-muted); font-size: var(--text-callout); text-align: center; }
 .joinUnit { text-decoration: underline .075em var(--marigold); text-underline-offset: .26em; background: color-mix(in srgb, var(--marigold) 14%, transparent); }
 .reference { margin: .1rem 0 .35rem; color: var(--color-muted); font-size: var(--text-callout); font-weight: 650; }
 .controls, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }

@@ -1,5 +1,5 @@
 import { renderShareCard } from "../../../server/public-site/share-card";
-import { lessonById } from "../../../lib/learn/course";
+import { referenceLessonById } from "../../../lib/learn/course";
 
 // Share card for link previews: plain, the same for every visitor, built once and cached.
 export const revalidate = 3600;
@@ -7,5 +7,5 @@ export const alt = "Learn to chant lesson";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export default async function Image({ params }: { params: Promise<{ lesson: string }> }) {
-  return renderShareCard((lessonById((await params).lesson)?.title ?? "Learn to chant"));
+  return renderShareCard((referenceLessonById((await params).lesson)?.title ?? "Learn to chant"));
 }

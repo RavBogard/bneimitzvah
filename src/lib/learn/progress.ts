@@ -1,5 +1,5 @@
 import type { FamilyId } from "../trope/chart-catalog";
-import { COURSE, FAMILY_IDS, MELODIES, MELODY_FAMILIES, SKILLS, isDrill, drillSkill, lessonById, pathLessons, type Lesson, type Melody, type Skill } from "./course";
+import { COURSE, FAMILY_IDS, KNOWN_LESSON_COUNT, MELODIES, MELODY_FAMILIES, SKILLS, isDrill, drillSkill, lessonById, pathLessons, type Lesson, type Melody, type Skill } from "./course";
 
 /**
  * A learner's progress, `learn-progress/v1` (plan, Decided 5): lessons done and review cards in
@@ -43,7 +43,7 @@ export function parseProgress(value: unknown): Progress | null {
     if (!lessonsIn || typeof lessonsIn !== "object" || Array.isArray(lessonsIn) || !cardsIn || typeof cardsIn !== "object" || Array.isArray(cardsIn)) return null;
     const lessons: Record<string, { done: string }> = {}, cards: Record<string, Card> = {};
     const lessonEntries = Object.entries(lessonsIn), cardEntries = Object.entries(cardsIn);
-    if (lessonEntries.length > COURSE.lessons.length || cardEntries.length > PROGRESS_LIMITS.cards) return null;
+    if (lessonEntries.length > KNOWN_LESSON_COUNT || cardEntries.length > PROGRESS_LIMITS.cards) return null;
     // An entry the course no longer knows (a lesson renamed or removed later) is dropped, never fatal, so a stored
     // document always opens; a malformed entry still refuses the whole document.
     for (const [id, entry] of lessonEntries) {

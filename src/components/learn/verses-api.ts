@@ -50,7 +50,7 @@ function coursePassageOf(kind: Melody): ReadonlyMap<string, string> {
   let map = fixed.get(kind);
   if (!map) {
     // 1.6: the look-alike words' verses join the same fixed passages, so the course pack holds them too.
-    const refs = [...COURSE.lessons.filter(lesson => lesson.melody === kind).flatMap(lesson => lesson.examples.map(example => example.ref)), ...lookAlikeRefs(kind), ...(kind === "torah" ? chantCourseRefs() : [])];
+    const refs = [...COURSE.lessons.filter(lesson => lesson.melody === kind).flatMap(lesson => lesson.examples.map(example => example.ref)), ...lookAlikeRefs(kind), ...chantCourseRefs(kind)];
     const built = new Map<string, string>();
     for (const passage of passagesFor(refs, kind)) for (const member of passage.split("; ")) built.set(member, passage);
     map = built; fixed.set(kind, map);

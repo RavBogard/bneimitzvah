@@ -1,5 +1,5 @@
 import { parseReadAddress } from "../../components/portal/public-reading/urls";
-import { COURSE, lessonById, practiceById } from "../learn/course";
+import { COURSE, practiceById, referenceLessonById } from "../learn/course";
 import { NAMED_READINGS } from "../readings/named-readings";
 import { PAGE_VIEW_BODY_LIMIT } from "./page-view-route";
 
@@ -39,7 +39,7 @@ export function normalizePublicPagePath(location: unknown): string | null {
   }
   if (pathname === "/learn" || pathname === "/learn/chant" || pathname === "/learn/about" || pathname === "/learn/review" || pathname === "/learn/prepare" || pathname === "/trope-chart") return pathname;
   const lesson = /^\/learn\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(pathname);
-  if (lesson && lessonById(lesson[1])) return pathname;
+  if (lesson && referenceLessonById(lesson[1])) return pathname;
   const practice = /^\/learn\/practice\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(pathname);
   if (practice && practiceById(practice[1])) return pathname;
   return null;

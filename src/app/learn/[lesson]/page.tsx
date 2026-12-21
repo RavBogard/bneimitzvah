@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { COURSE, lessonById } from "../../../lib/learn/course";
+import { COURSE, referenceLessonById } from "../../../lib/learn/course";
 import { LessonScreen } from "../../../components/learn/lesson";
 import { pageTitle } from "../../../lib/site/product-name";
 import { NOINDEX_META } from "../../../lib/site/indexing";
@@ -13,12 +13,12 @@ export const dynamicParams = false;
 export const revalidate = 3600;
 export function generateStaticParams() { return COURSE.lessons.map(lesson => ({ lesson: lesson.id })); }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const lesson = lessonById((await params).lesson);
+  const lesson = referenceLessonById((await params).lesson);
   const productName = await readPublicProductName();
   return { title: lesson ? pageTitle(productName, lesson.title, "Learn to chant") : pageTitle(productName, "Learn to chant"), metadataBase: publicMetadataBase(), referrer: "no-referrer", robots: NOINDEX_META };
 }
 export default async function LessonPage({ params }: Props) {
   const id = (await params).lesson;
-  if (!lessonById(id)) notFound();
+  if (!referenceLessonById(id)) notFound();
   return <LessonScreen id={id} />;
 }

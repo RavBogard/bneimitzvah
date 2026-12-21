@@ -77,7 +77,11 @@ export type Lesson = Readonly<{ id: string; melody: Melody; family: FamilyId | n
   body: readonly string[]; listenFor: string; examples: readonly Example[]; activities: readonly Activity[]; prerequisites: readonly string[] }>;
 export type CourseUnit = Readonly<{ id: string; melody: Melody; title: string; summary: string; lessons: readonly string[] }>;
 export type Course = Readonly<{ schema: typeof COURSE_SCHEMA; families: Readonly<Record<FamilyId, Readonly<{ name: string; confusedWith: readonly FamilyId[] }>>>;
-  units: readonly CourseUnit[]; lessons: readonly Lesson[]; lookAlikes: Readonly<Record<LookAlikePairId, LookAlikePair>>; practice: readonly Practice[] }>;
+  units: readonly CourseUnit[]; lessons: readonly Lesson[]; lookAlikes: Readonly<Record<LookAlikePairId, LookAlikePair>>; practice: readonly Practice[];
+  /** Lessons that live only on the guided chant path (/learn/chant): the rare signs and the endings. They are not in the
+   * reference course (no unit, no page of their own, no drills or review cards), but their ids are known lessons, so progress
+   * and its sync record them exactly as they record the reference lessons. */
+  chantLessons: readonly Lesson[] }>;
 
 export class CourseError extends Error {
   constructor(readonly problems: readonly string[]) { super(`Learn to chant course is invalid: ${problems.slice(0, 5).join("; ")}`); }
@@ -213,10 +217,36 @@ export function validateCourse(value: unknown): Course {
   const first = byId.get("haftarah-sof-pasuk");
   if (!first || !["torah-sof-pasuk", "torah-etnachta"].every(id => first.prerequisites.includes(id))) fail("haftarah-sof-pasuk must require the two Torah endings");
   const practice = parsePractice(value.practice, byId, fail, text);
+  const chantLessons = parseChantLessons(value.chantLessons, ids, fail, text);
   for (const [where, field] of strings) for (const problem of toneProblems(field)) fail(`${where}: ${problem}`);
   if (problems.length) throw new CourseError(problems);
   return Object.freeze({ schema: COURSE_SCHEMA, families: Object.freeze(families), units: Object.freeze(units), lessons: Object.freeze(lessons),
-    lookAlikes: Object.freeze(lookAlikes), practice: Object.freeze(practice) });
+    lookAlikes: Object.freeze(lookAlikes), practice: Object.freeze(practice), chantLessons: Object.freeze(chantLessons) });
+}
+
+/**
+ * The guided chant path's own lessons. Each is a name and a list of the signs it teaches; its steps, verses and cues are in
+ * chant-course.ts, which checks every step against the live text and its word timing before a learner sees it. No family,
+ * so completing one makes no review card, and no unit, so the reference course and its pages are unchanged.
+ */
+function parseChantLessons(value: unknown, courseIds: ReadonlySet<string>, fail: (message: string) => void, text: Text): Lesson[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 24) { fail("chantLessons"); return []; }
+  const seen = new Set<string>();
+  return value.flatMap((row, n) => {
+    if (!isObject(row) || typeof row.id !== "string" || !/^[a-z][a-z0-9-]{1,40}$/.test(row.id)) { fail(`chant lesson ${n}: id`); return []; }
+    const where = `chant lesson ${row.id}`;
+    if (seen.has(row.id) || courseIds.has(row.id)) fail(`${where}: duplicate id`); seen.add(row.id);
+    if (Object.keys(row).some(key => !["id", "melody", "title", "summary", "accents"].includes(key))) fail(`${where}: unknown field`);
+    if (!MELODIES.includes(row.melody as Melody)) fail(`${where}: melody`);
+    const accents = Array.isArray(row.accents) && row.accents.length >= 1 && row.accents.length <= 6 ? row.accents.map(accent => {
+      if (!(TROPE_IDS as readonly string[]).includes(accent as string)) fail(`${where}: accent ${String(accent)}`);
+      return accent as TropeId;
+    }) : (fail(`${where}: accents`), []);
+    return [Object.freeze({ id: row.id, melody: row.melody as Melody, family: null, accents: Object.freeze(accents), title: text(`${where} title`, row.title, 60),
+      summary: text(`${where} summary`, row.summary, 60), goal: "", body: Object.freeze([]), listenFor: "", examples: Object.freeze([]), activities: Object.freeze([]),
+      prerequisites: Object.freeze([]) })];
+  });
 }
 
 type Text = (where: string, field: unknown, max?: number) => string;
@@ -384,7 +414,13 @@ function parseActivity(value: unknown, family: FamilyId | null, melody: Melody, 
 
 export const COURSE: Course = validateCourse(raw);
 const BY_ID = new Map(COURSE.lessons.map(lesson => [lesson.id, lesson]));
-export const lessonById = (id: string): Lesson | null => BY_ID.get(id) ?? null;
+const CHANT_BY_ID = new Map(COURSE.chantLessons.map(lesson => [lesson.id, lesson]));
+/** Any known lesson, the reference course's or the chant path's own: what progress records and syncs. */
+export const lessonById = (id: string): Lesson | null => BY_ID.get(id) ?? CHANT_BY_ID.get(id) ?? null;
+/** A lesson of the reference course, the one with a page at /learn/<id>. */
+export const referenceLessonById = (id: string): Lesson | null => BY_ID.get(id) ?? null;
+/** How many lessons progress can record. */
+export const KNOWN_LESSON_COUNT = COURSE.lessons.length + COURSE.chantLessons.length;
 /** A path's lessons in teaching order (unit order, then the unit's own order). */
 export const pathLessons = (melody: Melody): Lesson[] => COURSE.units.filter(unit => unit.melody === melody).flatMap(unit => unit.lessons.map(id => BY_ID.get(id)!));
 export const unitOf = (id: string): CourseUnit | null => COURSE.units.find(unit => unit.lessons.includes(id)) ?? null;
