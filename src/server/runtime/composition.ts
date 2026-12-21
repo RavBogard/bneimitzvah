@@ -300,7 +300,7 @@ export function composeRuntime<Q extends PgQueryResultHKT>(config: RuntimeConfig
   const readingPreview = once("readingPreview", () => createReadingPreviewService({
     access: access(), loadReading: loadReading(), loadText: loadText(), signingSecret: purposeSecret(config, "reading-preview"),
     recordingCoverage: createReadingCoverage({ ...shortMetadata(), loadText: loadText(), learnerRelease: shortReferenceAudio().listeningEnabled("student"),
-      shermetRecordings: runtimeShermetAudio().recordingIdentities, shermetTiming: getPublishedShermetTiming }),
+      shermetRecordings: runtimeShermetAudio().recordingIdentities, shermetTiming: getPublishedShermetTiming, holidayMelodies: runtimeShermetAudio().holidayMelodies }),
   }));
   const relationships = once("relationships", () => createRelationshipService({ access: access() }));
   // Release 1.4: a member's own readings, translation, notes, marks and stars, readable only by that member.

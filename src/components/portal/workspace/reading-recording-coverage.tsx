@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { expandReadingRanges, readingSegments } from "../../../lib/readings/ranges";
 import { TANAKH_VERSE_COUNTS } from "../../../lib/readings/catalog";
 import type { PlaybackCoverage, VerseRecordingCoverage } from "../../../lib/reference-audio/reading-coverage";
+import { HOLIDAY_MELODIES, HOLIDAY_MELODY_LABEL, isHolidayMelody } from "../../../lib/reference-audio/holiday-melody";
 import { PortalRequestError } from "../api";
 import { call } from "./api";
 import type { ReadingKind, StaffMode } from "./reading-proposal";
@@ -19,10 +20,11 @@ export function parseRecordingCoverage(value: unknown, refs: readonly string[]):
   if (row.status === "listening-disabled" && Object.keys(row).length === 1) return { status: row.status };
   if (row.status !== "checked" || Object.keys(row).length !== 2 || !Array.isArray(row.verses) || row.verses.length !== refs.length) throw bad();
   const verses = row.verses.map((item: unknown, index): VerseRecordingCoverage => {
-    if (!item || typeof item !== "object" || Object.keys(item).length !== 3) throw bad();
-    const { ref, verse, word } = item as Record<string, unknown>;
-    if (ref !== refs[index] || !isSource(verse) || !isSource(word)) throw bad();
-    return { ref, verse, word };
+    const keys = item && typeof item === "object" ? Object.keys(item).sort().join() : "";
+    if (keys !== "ref,verse,word" && keys !== "melody,ref,verse,word") throw bad();
+    const { ref, verse, word, melody } = item as Record<string, unknown>;
+    if (ref !== refs[index] || !isSource(verse) || !isSource(word) || keys.startsWith("melody") && (!isHolidayMelody(melody) || verse !== "shermet")) throw bad();
+    return isHolidayMelody(melody) ? { ref, verse, word, melody } : { ref, verse, word };
   });
   return { status: "checked", verses };
 }
@@ -66,6 +68,13 @@ function counts(verses: readonly VerseRecordingCoverage[], type: "verse" | "word
   return list.format((["shermet", "pockettorah"] as const).flatMap(source => result[source] ? [`${result[source]} from ${credits[source]}`] : [])) || "None confirmed";
 }
 
+/** The holiday melodies the whole verses play on this reading's occasion, each with its count; Megillot share one label. */
+function melodies(verses: readonly VerseRecordingCoverage[]): [string, number][] {
+  const found = new Map<string, number>();
+  for (const melody of HOLIDAY_MELODIES) for (const row of verses) if (row.melody === melody) found.set(HOLIDAY_MELODY_LABEL[melody], (found.get(HOLIDAY_MELODY_LABEL[melody]) ?? 0) + 1);
+  return [...found];
+}
+
 function CoverageDetails({ verses }: { verses: readonly VerseRecordingCoverage[] }) {
   const [page, setPage] = useState(0);
   const start = page * pageSize, end = Math.min(start + pageSize, verses.length);
@@ -73,7 +82,7 @@ function CoverageDetails({ verses }: { verses: readonly VerseRecordingCoverage[]
     <summary>Recording details by verse</summary>
     <ul className={styles.coverageVerses}>{verses.slice(start, end).map(row => <li key={row.ref}>
       <strong>{row.ref}</strong>
-      <span>Whole verse · {credits[row.verse]}</span>
+      <span>Whole verse · {credits[row.verse]}{row.melody && <> · <span data-testid="coverage-verse-melody" data-melody={row.melody}>{HOLIDAY_MELODY_LABEL[row.melody]}</span></>}</span>
       <span>Word practice · {credits[row.word]}</span>
     </li>)}</ul>
     {verses.length > pageSize && <div className={styles.coveragePages}>
@@ -99,6 +108,7 @@ export function ReadingRecordingCoverage({ coverage }: { coverage: Coverage }) {
       {verses && <>
         <p><strong>Whole verse</strong> {counts(verses, "verse")}</p>
         <p><strong>Word practice</strong> {counts(verses, "word")}</p>
+        {melodies(verses).map(([label, count]) => <p key={label} data-testid="coverage-melody"><strong>{label}</strong> {count} {count === 1 ? "verse" : "verses"}</p>)}
         {wholeVerseOnly > 0 && <p>{wholeVerseOnly} {wholeVerseOnly === 1 ? "verse has" : "verses have"} whole-verse audio only.</p>}
         {textOnly > 0 && <p>{textOnly} {textOnly === 1 ? "verse has" : "verses have"} text only.</p>}
         {unchecked > 0 && <p>Some recording checks failed for {unchecked} {unchecked === 1 ? "verse" : "verses"}. You can still assign these verses.</p>}

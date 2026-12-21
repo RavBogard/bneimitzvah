@@ -15,6 +15,7 @@ import { createBindings, digest } from "./bindings";
 import { actorBinding, calendarCustoms } from "./service";
 import { validatedSnapshot } from "./preparation";
 import type { createReadingCoverage } from "../reference-audio/reading-coverage";
+import { assignmentReadingKey } from "../../lib/readings/reading-key";
 
 type Kind = "torah" | "haftarah";
 type Mode = "admin" | "tutor";
@@ -158,9 +159,18 @@ export function createReadingPreviewService<Q extends PgQueryResultHKT>(input: {
     selection(mode, kind, studentId);
     let planned: ReturnType<typeof previewPages>;
     try { planned = previewPages(ranges, kind); } catch { throw new StudyUnavailable("invalid-request"); }
-    const before = await capture(request, mode, studentId, kind, context => digest(context));
+    const context = await capture(request, mode, studentId, kind, value => value), before = digest(context);
     if (!input.recordingCoverage) throw new AccessUnavailable();
-    const result = await input.recordingCoverage({ kind, ranges, verses: planned.verses, signal: request.signal }, planned.pages.map(page => page.offset));
+    // The occasion these verses would carry once assigned (the same reading key an assignment gets): it decides a holiday melody.
+    // No calendar answer means no occasion, and the ordinary melody is what is counted.
+    let occasion: string | null = null;
+    if (kind === "torah" && context.readingDate !== null) {
+      try {
+        const loaded = await input.loadReading(context.readingDate, context.calendar);
+        occasion = assignmentReadingKey(validatedSnapshot(loaded.snapshot, context.readingDate, context.calendar, counts), kind, planned.verses, counts);
+      } catch { occasion = null; }
+    }
+    const result = await input.recordingCoverage({ kind, ranges, verses: planned.verses, signal: request.signal, occasion }, planned.pages.map(page => page.offset));
     return capture(request, mode, studentId, kind, context => digest(context) !== before ? stale() : { ok: true as const, ...result });
   }
   return Object.freeze({ prepare, page, coverage });

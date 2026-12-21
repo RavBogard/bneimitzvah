@@ -5,6 +5,7 @@ import { resolveReadingCoverage, type RecordingCheck, type RecordingCoverage } f
 import { shortSourceRange } from "../../lib/reference-audio/short-source";
 import { shermetTextMatches, type ShermetTiming } from "../../lib/reference-audio/shermet-timing";
 import { createReferenceTimeline, referenceWordLoop } from "../../lib/reference-audio/timeline";
+import type { HolidayMelody } from "../../lib/reference-audio/holiday-melody";
 import type { StudyRequest, StudyVerse, StudyPage } from "../study/types";
 import { resolveReference, type ReferenceCatalog } from "./catalog";
 import { findShortSource, readShortSourceEntry, type ShortSourceManifest } from "./short-source-manifest";
@@ -37,8 +38,10 @@ export function createReadingCoverage(input: {
   loadText(request: StudyRequest): Promise<StudyPage>;
   shermetRecordings(refs: readonly string[]): Promise<ReadonlyMap<string, string>>;
   shermetTiming(ref: string): Promise<ShermetTiming | null>;
+  /** The verses a holiday recording covers on this occasion, with its melody (holiday-melody.ts); none when recordings are off. */
+  holidayMelodies?(occasion: string | null, refs: readonly string[]): ReadonlyMap<string, HolidayMelody>;
 }) {
-  return async (reading: Pick<StudyRequest, "kind" | "ranges" | "verses" | "signal">, offsets: readonly number[]) => {
+  return async (reading: Pick<StudyRequest, "kind" | "ranges" | "verses" | "signal"> & { occasion?: string | null }, offsets: readonly number[]) => {
     if (!input.learnerRelease) return { status: "listening-disabled" as const };
     const { verses, signal } = reading;
     // The catalog and its published short-verse manifest are metadata only.
@@ -100,12 +103,15 @@ export function createReadingCoverage(input: {
       }
       return { verse: "available", word };
     }
+    // A holiday recording plays a whole verse first and counts as its coverage; word practice keeps the ordinary recording's timing.
+    const holiday = input.holidayMelodies?.(reading.occasion ?? null, verses) ?? new Map<string, HolidayMelody>();
     return { status: "checked" as const, verses: verses.map(ref => {
       const verse = text.get(ref);
       const s = checkShermet(ref, verse);
       const p = !pocket ? unknown : !pocket.refs.has(ref) ? missing : verse && pocket.manifest
         ? pocketTorahCoverage(pocket.catalog, pocket.manifest, verse, verses) : unknown;
-      return { ref, verse: resolveReadingCoverage(s.verse, p.verse), word: resolveReadingCoverage(s.word, p.word) };
+      const melody = holiday.get(ref);
+      return { ref, verse: melody ? "shermet" as const : resolveReadingCoverage(s.verse, p.verse), word: resolveReadingCoverage(s.word, p.word), ...melody ? { melody } : {} };
     }) };
   };
 }

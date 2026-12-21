@@ -327,6 +327,9 @@ export function AssignedStudyText({ baseline, register, reloadMetadata, authorit
   if (!baseline) return <section className="assigned-study" aria-label="Assigned text"><p role="status">Text is hidden while the assignment is checked.</p></section>;
   if (!baseline.readings.length) return null;
   const kind = current?.kind ?? selection.current?.kind ?? baseline.readings[0].kind, assignment = baseline.readings.find(row => row.kind === kind);
+  // The occasion of an assigned Torah reading is its calendar reading's key ("rosh-hashana-ii"), set only when every verse lies in that
+  // day's reading; it decides a holiday melody (holiday-melody.ts). A haftarah's key names a passage, not an occasion.
+  const occasion = kind === "torah" ? assignment?.readingKey ?? null : null;
   // The text pages of what is open: the whole assignment, or the open section (which starts its own first page).
   const first = sectionNow >= 0 ? sections[sectionNow].start : 0, last = sectionNow >= 0 ? sections[sectionNow].end : (assignment?.verses.length ?? 0);
   const offsets = [first]; if (assignment && livePage) { let next: number | null = first; while (next !== null) { const page = studyPlan(baseline, kind, next); next = page.nextOffset; if (next !== null && next < last) offsets.push(next); else next = null; } }
@@ -441,7 +444,7 @@ export function AssignedStudyText({ baseline, register, reloadMetadata, authorit
       {sectionNow >= 0 && sectionNow + 1 < sections.length && livePage.nextOffset === null
         && <NextSection onNext={() => goSection(sectionNow + 1)} preview={rawPage?.verses[sections[sectionNow + 1].start - rawPage.offset]} />}
       {listeningEnabled && !study && <ReadingPlayer passageRef={passageRef} key={JSON.stringify([summary.sessionBinding, epoch, key, kind, livePage.offset, generation.current])}
-        scopeKey={JSON.stringify([summary.sessionBinding, epoch, key, kind, livePage.offset, generation.current])} verses={livePage.verses} active={active && !lift} enabled={!lift} expiresAt={baseline?.context ? Date.parse(baseline.context.expiresAt) : undefined} audio={audio ? { coordinator: audio, slot: "assigned" } : undefined}
+        scopeKey={JSON.stringify([summary.sessionBinding, epoch, key, kind, livePage.offset, generation.current])} verses={livePage.verses} active={active && !lift} enabled={!lift} expiresAt={baseline?.context ? Date.parse(baseline.context.expiresAt) : undefined} audio={audio ? { coordinator: audio, slot: "assigned" } : undefined} occasion={occasion}
         register={registerPlayback} onActiveWord={setPlayingWord} onManualSelect={cancelRun} onVerseEnded={endRunVerse} onVerseFailed={failRunVerse} runActive={() => run.current?.continuous === true} load={async (index, signal) => {
           const value = baseline, page = livePage!, turn = generation.current;
           if (signal.aborted || metadata.current !== value || page !== livePage || !page.verses[index]) throw new PortalRequestError(409);
@@ -509,7 +512,7 @@ export function AssignedStudyText({ baseline, register, reloadMetadata, authorit
       <div className="study-more"><StudyCredits chapters={livePage.chapters} summary={learner ? "About this text" : undefined} />{learner && !practicing && <WorkspaceLink href="/trope-chart">Trope chart</WorkspaceLink>}{learner && onPrint && <button type="button" className="button-text study-print-action" onClick={onPrint}>Print practice sheet</button>}{learner && !practicing && printSheetHref && <WorkspaceLink className="study-print-sheet" href={printSheetHref}>Print the whole reading</WorkspaceLink>}{learner && <div className="reading-lens-foot"><LensSwitch /></div>}</div>
       {lift && textReady && lift.page === livePage && <LiftedLine learner={learner} verses={livePage.verses} assignment={{ kind, confirmed: true, verses: assignment!.verses }} index={lift.index} total={livePage.totalVerses} offset={livePage.offset}
         reference={audio && listeningEnabled ? { audio, active, expiresAt: baseline.context ? Date.parse(baseline.context.expiresAt) : undefined,
-          navigation: lift.navigation, scopeKey: JSON.stringify([summary.sessionBinding, epoch, key, kind, livePage.offset, generation.current, lift.opening]),
+          navigation: lift.navigation, scopeKey: JSON.stringify([summary.sessionBinding, epoch, key, kind, livePage.offset, generation.current, lift.opening]), occasion,
           load: async (index, signal) => {
             const owner = modalOwner.current, selected = modalScope.current, turn = generation.current;
             if (!owner || !selected || index !== selected.index || selected.page !== livePage || signal.aborted) throw new PortalRequestError(409);

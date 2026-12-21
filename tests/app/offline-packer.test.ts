@@ -24,6 +24,7 @@ import { weeklyGuidePath } from "../../src/components/portal/public-reading/week
 import { coursePassages } from "../../src/components/learn/verses-api";
 import { lookAlikeRefs, MELODIES } from "../../src/lib/learn/course";
 import { createHash } from "node:crypto";
+import { holidayAudioPath } from "../../src/lib/reference-audio/holiday-melody";
 import { SHERMET_CATALOG_PATH, SHERMET_MANIFEST_PATH, shermetAudioPath, shermetTimingPath } from "../../src/lib/reference-audio/shermet-manifest";
 
 // The packer reads its own clock (io.now), so the week under test is derived from the same fixed instant, never the wall clock.
@@ -38,7 +39,7 @@ class FakeCache {
 }
 class FakeCaches { stores = new Map<string, FakeCache>(); async open(name: string) { if (!this.stores.has(name)) this.stores.set(name, new FakeCache()); return this.stores.get(name)!; } async has(name: string) { return this.stores.has(name); } async match(input: RequestInfo, options: MultiCacheQueryOptions) { return this.stores.get(options.cacheName!)?.match(input); } async delete(name: string) { return this.stores.delete(name); } async keys() { return [...this.stores.keys()]; } }
 
-async function harness(options: { pocketTorah?: boolean; shermet?: boolean; origin?: string; parashah?: string; portionSummary?: PublicRuntime["portionSummary"] } = {}) {
+async function harness(options: { pocketTorah?: boolean; shermet?: boolean; holiday?: boolean; origin?: string; parashah?: string; portionSummary?: PublicRuntime["portionSummary"] } = {}) {
   const base = options.origin ?? origin;
   const calendar = async (value: string, cal: "diaspora" | "israel") => ({ fetchedAt: Date.now(), snapshot: { date: parseCeremonyDate(value), calendar: cal, classification: "regular" as const,
     reading: { parashah: options.parashah ?? "Synthetic portion", type: "shabbat", summary: "", source: "Hebcal", aliyot: [{ n: 1 as const, ref: "Genesis 1:1-2:3" }], triennial: null }, haftarah: "Isaiah 1:1-3" } });
@@ -61,7 +62,8 @@ async function harness(options: { pocketTorah?: boolean; shermet?: boolean; orig
     const forced = status(url);
     if (forced) return new Response(null, { status: forced });
     let response: Response;
-    if (options.shermet && new URL(url).pathname === "/api/shermet-audio/catalog") response = Response.json({ recordings: [recording] });
+    if (options.shermet && new URL(url).pathname === "/api/shermet-audio/catalog") response = Response.json({ recordings: [recording],
+      ...options.holiday ? { holiday: [{ melody: "high-holiday", kind: "torah", ref: "Genesis 1:1", sha256: recording.sha256, bytes: recording.bytes, mimeType: "audio/mpeg" }] } : {} });
     else if (options.shermet && new URL(url).pathname === "/api/shermet-audio/timing") response = Response.json({ timing: null });
     else if (options.shermet && new URL(url).pathname === "/api/shermet-audio") response = new Response(shermetBody.slice(), { headers: { "content-type": "audio/mpeg", "content-length": String(shermetBody.length) } });
     else if (new URL(url).pathname === source.source.path) response = new Response(clipBody.slice(), { headers: { "content-type": "audio/mpeg", "x-reference-license": "CC-BY-SA-3.0" } });
@@ -85,12 +87,32 @@ describe("Shermet offline recordings", () => {
     await renewPack(h.io, { type: "week", date }, signal());
     const [pack] = await packs(h), media = shermetAudioPath("Genesis 1:1"), timing = shermetTimingPath("Genesis 1:1");
     expect(pack.assets).toEqual(expect.arrayContaining([SHERMET_CATALOG_PATH, media, timing]));
-    expect(await (await (await offline(h)).match(origin + SHERMET_CATALOG_PATH))!.json()).toEqual({ refs: ["Genesis 1:1"] });
+    expect(await (await (await offline(h)).match(origin + SHERMET_CATALOG_PATH))!.json()).toEqual({ refs: ["Genesis 1:1"], holiday: [] });
     expect(await (await (await offline(h)).match(origin + timing))!.json()).toEqual({ timing: null });
     expect(h.requests.every(row => row.init.credentials === "omit")).toBe(true);
     const mediaRequests = () => h.requests.filter(row => row.url === origin + media).length;
     expect(mediaRequests()).toBe(1);
     await renewPack(h.io, { type: "week", date }, signal()); expect(mediaRequests()).toBe(1);
+  });
+  test("packs the holiday melody only when the reading's occasion chooses it", async () => {
+    const media = holidayAudioPath("Genesis 1:1", "high-holiday");
+    const holiday = await harness({ shermet: true, holiday: true, parashah: "Rosh Hashana I" });
+    await renewPack(holiday.io, { type: "week", date }, signal());
+    const [week] = await packs(holiday);
+    expect(week.assets).toContain(media); expect(week.assets.every(packAssetAllowed)).toBe(true);
+    expect((await offline(holiday)).entries.has(origin + media)).toBe(true);
+    expect(await (await (await offline(holiday)).match(origin + SHERMET_CATALOG_PATH))!.json()).toEqual({ refs: ["Genesis 1:1"], holiday: [{ melody: "high-holiday", ref: "Genesis 1:1" }] });
+    const ordinary = await harness({ shermet: true, holiday: true });
+    await renewPack(ordinary.io, { type: "week", date }, signal());
+    expect((await packs(ordinary))[0].assets).not.toContain(media);
+    expect((await offline(ordinary)).entries.has(origin + media)).toBe(false);
+    const A = "A".repeat(43), ref = { type: "ref" as const, kind: "torah" as const, ref: "Genesis 1:1-2:3" };
+    const owner = async (occasion?: string) => { const h = await harness({ shermet: true, holiday: true }); await writeIndex((await offline(h)) as unknown as Cache, { format: 1, owner: A, packs: [] });
+      await renewPack(h.io, ref, signal(), { owner: A, label: "", ...occasion ? { occasion } : {} }); return (await packs(h))[0].assets; };
+    expect(await owner("rosh-hashana-ii")).toContain(media);
+    expect(await owner()).not.toContain(media);
+    // An occasion that chooses no holiday melody packs nothing extra.
+    expect(await owner("bereshit")).not.toContain(media);
   });
   test("rejects bad human media without renewing, reserves quota, and clears it through the existing purge", async () => {
     const wrong = await harness({ shermet: true }); wrong.setShermet(new TextEncoder().encode("wrong"));

@@ -41,3 +41,19 @@ Listen starts the selected recording and focuses the compact player. Controls op
 Every one of the 7,434 ordinary verse recordings was evaluated. The primary alignment qualified 2,118 verses. The independent word-boundary pass qualified another 2,668. The release contains 4,786 timed verses (61,262 words), including 3,770 Torah and 941 haftarah verses within CRC’s 7,475-verse baseline. Every timing was checked against its source digest, normalized Hebrew text digest, word count, and ordered media-clock intervals. The other 2,648 recordings support whole-verse practice. Across the 110 course references, all have complete recordings and 72 have qualified word timings.
 
 Production verification on CRC’s canonical site covered signed-out first-tap playback for Torah and haftarah, a word clip in Numbers 6:26, the blessing before Torah, byte ranges, and a full hash match for the 7,327,802-byte WAV recording. An installed phone test saved a hash-bound recording, then played it with the network off at the faster default.
+
+## Holiday and Megillah melodies (2026-12-21)
+
+Daniel approved the holiday melody in the reader on December 21. `scripts/shermet-holiday-melodies.mjs` maps the library's holiday and Megillah rows to single verses and a melody from the published metadata alone, and writes `src/server/shermet-audio/holiday-melodies.json` (citations, item ids, kinds and durations; digests and source ids stay in the library file). The script is deterministic; `--check` and the metadata policy test fail when the committed file differs from what the library gives. A row is mapped only when its verified recording, canonical verse, visible label and page all agree: a Rosh Hashanah or Yom Kippur page for the High Holiday melody (Torah verses only), and a Megillah chapter page whose chapter matches the verse for the others.
+
+| Melody | Verses | Passages |
+|---|---:|---:|
+| High Holiday (Genesis 1:1–2:3, Genesis 22:1–19, Deuteronomy 29:9–14 and 30:11–20) | 69 | 0 |
+| Megillah: Esther | 167 | 0 |
+| Megillah: Ruth | 85 | 0 |
+| Megillah: Song of Songs | 117 | 0 |
+| Eicha | 154 | 0 |
+
+Every recording is one verse, so all 592 are verse-level; nothing is joined or split. Nine rows are excluded and listed in the file with their reasons: three High Holiday prayers that are not Bible verses, and six Nehemiah rows for which the collection established no canonical verse and whose page names no occasion. The library has no festival or fast-day Torah melody (its six festival rows are Passover seder songs), so none is mapped.
+
+The reading's occasion chooses the melody, never the verses: a High Holiday reading (Rosh Hashana I and II, Yom Kippur morning and afternoon) plays the High Holiday recording first, then the ordinary recording, then PocketTorah. Genesis 22 in Vayera stays ordinary. The four Karaite haftarah and Torah tracks with no established passage boundaries (Vayera and Vaera haftarot, Ki Tisa and Ha'azinu Torah) were removed from `human-tracks.json`.

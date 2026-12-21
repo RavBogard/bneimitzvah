@@ -8,6 +8,7 @@ import { availableRoles } from "../data/portal";
 import { activeMember } from "../accounts/data";
 import type { createPortalService } from "../portal/service";
 import type { SavedService } from "../saved/service";
+import { holidayOccasion } from "../../lib/reference-audio/holiday-melody";
 import { canonicalReadingRef } from "../../lib/readings/reading-ref";
 import { congregationToday } from "../../lib/readings/public-shabbat";
 import { eveningTenantFile } from "../service-course/evening";
@@ -24,7 +25,8 @@ import { eveningTenantFile } from "../service-course/evening";
 export const OFFLINE_MEMBER_UPCOMING = 3;
 export const OFFLINE_OWNER_PACKS = 8;
 const STUDENTS = 4;
-export type OfflinePackDescriptor = Readonly<{ kind: "torah" | "haftarah"; ref: string; name: string | null }>;
+/** `occasion`: only for an assigned Torah reading whose occasion chooses a holiday melody (holiday-melody.ts), so the device keeps that recording too. */
+export type OfflinePackDescriptor = Readonly<{ kind: "torah" | "haftarah"; ref: string; name: string | null; occasion?: string }>;
 /** `evening`: this person may keep the CRC siddur's evening lesson text on the device (2.0 SC7): a signed-in CRC member, never another congregation. */
 export type OfflinePacks = Readonly<{ owner: string; packs: readonly OfflinePackDescriptor[]; evening: boolean }>;
 
@@ -49,12 +51,12 @@ export function createOfflineService<Q extends PgQueryResultHKT>(input: {
         evening: !!identity.membership && eveningTenantFile(identity.tenantId) !== null });
     });
     const out: OfflinePackDescriptor[] = [], seen = new Set<string>();
-    const add = (kind: unknown, ref: unknown, name: string | null) => {
+    const add = (kind: unknown, ref: unknown, name: string | null, occasion?: unknown) => {
       const canonical = canonicalReadingRef(ref, kind);
       if (!canonical || out.length >= OFFLINE_OWNER_PACKS) return;
       const key = `${canonical.kind}:${canonical.ref}`;
       if (seen.has(key)) return;
-      seen.add(key); out.push(Object.freeze({ kind: canonical.kind, ref: canonical.ref, name }));
+      seen.add(key); out.push(Object.freeze({ kind: canonical.kind, ref: canonical.ref, name, ...canonical.kind === "torah" && holidayOccasion(occasion) ? { occasion } : {} }));
     };
     if (who.student) {
       // Each service re-verifies the session and re-checks the live grant and link; a link that went away is skipped.
@@ -62,10 +64,10 @@ export function createOfflineService<Q extends PgQueryResultHKT>(input: {
       try { students = await input.access.listStudents(request, { mode: "student", limit: STUDENTS }); }
       catch (error) { if (!(error instanceof AccessDenied) || error.status === 401) throw error; }
       for (const student of students) {
-        let readings: readonly { kind: string; ranges: readonly string[] }[] = [];
+        let readings: readonly { kind: string; ranges: readonly string[]; readingKey?: string | null }[] = [];
         try { readings = (await input.portal.assignedReading(request, { mode: "student", studentId: student.id })).readings; }
         catch (error) { if (!(error instanceof AccessDenied) || error.status === 401) throw error; }
-        for (const reading of readings) add(reading.kind, reading.ranges.join("; "), null);
+        for (const reading of readings) add(reading.kind, reading.ranges.join("; "), null, reading.readingKey);
       }
     }
     if (who.member) {

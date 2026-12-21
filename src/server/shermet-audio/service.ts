@@ -4,6 +4,8 @@ import path from "node:path";
 import { canonicalReadingRef } from "../../lib/readings/reading-ref";
 import { SHERMET_PILOT_RECORDINGS } from "./pilot-metadata";
 import { cantorRecordingsEnabled, isCrcEnvironment } from "../../lib/site/identity";
+import { holidayMelodyFor, isHolidayMelody } from "../../lib/reference-audio/holiday-melody";
+import { HOLIDAY_RECORDINGS, holidayKey, type HolidayRecording } from "./holiday";
 
 const MAX_AUDIO = 20 * 1024 * 1024;
 const MAX_CACHED_BYTES = 32 * 1024 * 1024;
@@ -96,8 +98,10 @@ export function singleVerse(ref: unknown, kind?: unknown) {
 }
 /** The operator supplies this directory outside the checkout. Catalog entries
  * grant playback only to named canonical verses, never to client-supplied paths. */
-export function createShermetAudio(directory: string | undefined, publicEnabled = false, fetcher: typeof fetch = fetch) {
+export function createShermetAudio(directory: string | undefined, publicEnabled = false, fetcher: typeof fetch = fetch, holidayRecordings: ReadonlyMap<string, HolidayRecording> = HOLIDAY_RECORDINGS) {
   const publicEntries = publicEnabled ? SHERMET_PILOT_RECORDINGS : [];
+  // Holiday melodies are published library recordings only, off with the rest of the cantor's recordings; never an operator's local file.
+  const holiday = publicEnabled ? holidayRecordings : new Map<string, HolidayRecording>();
   const valid = (entry: { ref?: unknown; kind?: unknown; file?: unknown }) => Boolean(singleVerse(entry.ref, entry.kind) && ["torah", "haftarah"].includes(String(entry.kind)) && typeof entry.file === "string" && /^[a-f0-9]{64}\.mp3$/.test(entry.file));
   async function file(root: string, name: string, limit: number) {
     const resolved = await realpath(path.join(root, name));
@@ -140,6 +144,13 @@ export function createShermetAudio(directory: string | undefined, publicEnabled 
     } catch { return null; }
   }
   return {
+    /** The verses of a reading that a holiday recording covers on its occasion, with the melody (metadata only). */
+    holidayMelodies(occasion: string | null, refs: readonly string[]) {
+      return new Map(refs.flatMap(ref => {
+        const melody = holidayMelodyFor(occasion, ref);
+        return melody && holiday.has(holidayKey(melody, ref)) ? [[ref, melody] as const] : [];
+      }));
+    },
     async recordingIdentities(refs: readonly string[]) {
       const local = await localCatalog();
       return new Map(refs.flatMap(ref => {
@@ -155,7 +166,10 @@ export function createShermetAudio(directory: string | undefined, publicEnabled 
           const bytes = "bytes" in entry ? entry.bytes : null;
           return typeof bytes === "number" && Number.isSafeInteger(bytes) && bytes > 0 && bytes <= MAX_AUDIO ? [{ kind: entry.kind, ref: entry.ref, sha256: entry.sha256, bytes, mimeType: "mimeType" in entry && entry.mimeType === "audio/wav" ? "audio/wav" : "audio/mpeg" }] : [];
         });
-        return Response.json({ recordings }, { headers });
+        // A holiday melody's verse is packed only beside a Torah or haftarah reading the offline policy can name.
+        const holidayRows = [...holiday.values()].filter(entry => entry.kind === "torah" && singleVerse(entry.ref, "torah"))
+          .map(entry => ({ melody: entry.melody, kind: entry.kind, ref: entry.ref, sha256: entry.sha256, bytes: entry.bytes, mimeType: entry.mimeType }));
+        return Response.json({ recordings, holiday: holidayRows }, { headers });
       }
       const asked = new URL(request.url).searchParams.getAll("ref");
       const local = await localCatalog();
@@ -166,10 +180,20 @@ export function createShermetAudio(directory: string | undefined, publicEnabled 
       const available: string[] = [];
       // Availability is metadata only; fetch/verify media only when chosen.
       for (const ref of new Set(refs)) if (configuredRefs.has(ref)) available.push(ref);
+      // The reader's one discovery (no refs asked) also lists the holiday melodies; the reading's occasion decides which it plays.
+      if (!asked.length) return Response.json({ refs: available, holiday: [...holiday.values()].map(entry => ({ melody: entry.melody, ref: entry.ref })) }, { headers });
       return Response.json({ refs: available }, { headers });
     },
     async audio(request: Request) {
-      const refs = new URL(request.url).searchParams.getAll("ref");
+      const query = new URL(request.url).searchParams, refs = query.getAll("ref");
+      if (query.has("melody")) {
+        // Exactly one verse in one known melody, looked up in the published allow-list; nothing else is ever opened.
+        const melody = query.getAll("melody");
+        const entry = refs.length === 1 && melody.length === 1 && query.size === 2 && isHolidayMelody(melody[0]) ? holiday.get(holidayKey(melody[0], refs[0])) : undefined;
+        const bytes = entry ? await getVerifiedShermetMedia(entry, fetcher) : null;
+        if (!entry || !bytes || bytes.length !== entry.bytes) return new Response(null, { status: 404, headers });
+        return shermetMediaResponse(request, bytes, entry.mimeType);
+      }
       const bytes = refs.length === 1 ? await recording(refs[0]) : null;
       if (!bytes) return new Response(null, { status: 404, headers });
       const entry = publicEntries.find(entry => entry.ref === refs[0]);
