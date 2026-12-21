@@ -1,0 +1,58 @@
+name: Migrate production
+# Production migrations, started by hand (gap analysis 2026-12-21, area A; DEPLOYING.md section 3.2). Each production migration is
+# checked, applied and verified before the change that needs it reaches main.
+#   check: how many migrations are applied, and the pending ones by file name.
+#   apply: scripts/db-migrate.mjs, then verify that every file is applied and that every table with tenant_id has row-level security
+#          enabled and forced (any that fail are listed by table name).
+# The secret DATABASE_MIGRATION_URL is a direct (not pooled) owner connection. It is passed to the scripts as an environment variable only
+# and never printed; the scripts print counts, file names and table names, never a host, role, connection detail or row.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check lists what is pending; apply migrates and verifies"
+        type: choice
+        options: [check, apply]
+        default: check
+        required: true
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Refuse any branch but the default
+        if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          echo "::error::Migrations run only from the default branch. Start this workflow from ${{ github.event.repository.default_branch }}."
+          exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check
+        if: inputs.mode == 'check'
+        run: node scripts/db-migration-status.mjs check
+        env:
+          DATABASE_MIGRATION_URL: ${{ secrets.DATABASE_MIGRATION_URL }}
+      - name: Show what is pending before applying
+        if: inputs.mode == 'apply'
+        run: node scripts/db-migration-status.mjs check
+        env:
+          DATABASE_MIGRATION_URL: ${{ secrets.DATABASE_MIGRATION_URL }}
+      - name: Apply
+        if: inputs.mode == 'apply'
+        run: node scripts/db-migrate.mjs
+        env:
+          DATABASE_MIGRATION_URL: ${{ secrets.DATABASE_MIGRATION_URL }}
+      - name: Verify
+        if: inputs.mode == 'apply'
+        run: node scripts/db-migration-status.mjs verify
+        env:
+          DATABASE_MIGRATION_URL: ${{ secrets.DATABASE_MIGRATION_URL }}

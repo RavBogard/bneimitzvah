@@ -77,6 +77,13 @@ SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class
  WHERE relname IN ('student','membership','role_grant','audit_event');  -- all true, true
 ```
 
+**From GitHub Actions.** Once the repository secret `DATABASE_MIGRATION_URL` holds the same direct owner connection, the hand-started workflow **Migrate production** (`.github/workflows/migrate.yml`) does this without a local copy of the connection. Start it from the default branch only (any other branch is refused); two runs never overlap.
+
+- `mode: check` prints how many migrations are applied and lists the pending ones by file name. It changes nothing.
+- `mode: apply` prints the same, runs `scripts/db-migrate.mjs`, then verifies: the applied count equals the number of migration files, and every table with `tenant_id` has row-level security enabled and forced. Any table that fails is listed by name, and the run fails. `tenant_host`, the host lookup the app reads before it knows the congregation, is the one table outside row-level security by design.
+
+The same check runs locally: `node --env-file=.env.operator scripts/db-migration-status.mjs check` (or `verify`). Neither prints the connection, a host, a role or any row. Each production migration is checked, applied and verified this way before the change that needs it reaches `main`.
+
 **Undoing a migration by hand.** Most migrations only add, and are left in place. Where one needs its own down step, the step is a script in `scripts/sql/`, run as the owner in one transaction. Migration 0070 (a child's device sign-in) adds triggers to existing tables, so dropping its two tables alone is not enough:
 
 ```
@@ -259,6 +266,22 @@ The three schedules in `vercel.json` cover music, practice history and notificat
 8. Run the repository's own checks locally on your fork before relying on it: `npx tsc --noEmit --incremental false`, `node --test tests/never-in-repo.test.mjs`. CI (`.github/workflows/ci.yml`) runs the full suite on your fork's GitHub Actions; it needs no repository secrets (unverified; read the workflow if a job fails for a missing secret).
 
 Then add students and tutors from inside the portal. Importing a roster from CRC's Maven system is CRC-only and not available to you.
+
+### 8.1 Health and failures
+
+- `https://<your origin>/api/health` answers `{"ok":true}` (200) when one trivial database read succeeds within a few seconds, else `{"ok":false}` (503). It needs no sign-in, is never cached and says nothing else. Point an uptime checker at it if you want one; the portal itself sends no alerts.
+- Unexpected server failures, browser errors (at most three a page load, the error kind and page only) and each run of the three scheduled jobs are recorded in the database for 30 days. Nothing is emailed or messaged to anyone. The admin sees them on **Needs you** as the **Site health** card: the number of failures in the last day with the pages and kinds that failed most, and any scheduled job that did not run on a day it was due.
+
+### 8.2 Restore
+
+Neon keeps a history of the database (its point-in-time restore window depends on the plan). To recover from a bad migration or a mistaken change:
+
+1. In Neon, open the project, then **Branches**, and create a branch from the production branch **at a past time** (just before the problem). Production keeps running untouched.
+2. Copy that branch's **direct** owner connection (no `-pooler`) and check it: `DATABASE_MIGRATION_URL=<branch owner URL> node scripts/db-migration-status.mjs verify`. Expect every migration applied, or the pending ones listed, and row-level security forced on every tenant table. Apply any pending migration with `scripts/db-migrate.mjs` against the branch, then verify again.
+3. Recreate the runtime login on the branch if the restore point predates it (section 3.3), and sign in against a Preview deployment pointed at the branch before touching production.
+4. Repoint: either make the branch the project's primary branch in Neon, or change `DATABASE_URL` in Vercel (Production) to the branch's pooled runtime connection, then redeploy (section 8, step 1). Update the `DATABASE_MIGRATION_URL` repository secret to the same branch.
+
+A dump-and-restore rehearsal is not automated: the local and CI Postgres servers are version 18, and the `pg_dump` the CI runner ships is older and refuses a newer server. Neon's branch restore above needs no dump.
 
 ## 9. Reference audio kit (optional)
 
