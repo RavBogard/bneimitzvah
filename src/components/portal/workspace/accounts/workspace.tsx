@@ -53,9 +53,12 @@ export function AccountsWorkspace() {
 }
 
 function AccountsPage({ mode }: { mode: ApproverMode }) {
-  const { registerReload, summary } = useWorkspace();
+  const { registerReload, summary, refresh, serviceAuthorityFailed } = useWorkspace();
   const { id: editing, open: openName, close: closeName } = useInlineNameEdit();
   const admin = mode === "admin";
+  // A refused write keeps its own message (a 403 here is often a sign-in older than 15 minutes) and re-reads the session, as the roster
+  // does: a sign-out or a changed role clears the page. A refused read goes to the central handler at once.
+  const refusedWrite = useCallback((status: number) => { if ([401, 403, 404].includes(status)) refresh(); }, [refresh]);
   const [requests, setRequests] = useState<readonly AccountRequest[] | null>(null), [productName, setProductName] = useState<string | null>(null), [people, setPeople] = useState<readonly Person[] | null>(null), [approvers, setApprovers] = useState<ApproversView | null>(null);
   // The students an approver may link to, and the one chosen per request (the request's own named student first).
   const [students, setStudents] = useState<readonly StudentOption[]>([]), [chosen, setChosen] = useState<Record<string, string>>({});
@@ -72,9 +75,9 @@ function AccountsPage({ mode }: { mode: ApproverMode }) {
       setRequests(queue.requests); setProductName(queue.productName); setPeople(everyone); setApprovers(chooser); setStudents(options);
       setChosen(current => Object.fromEntries(queue.requests.map(row => [row.id, options.some(option => option.id === current[row.id]) ? current[row.id] : options.some(option => option.id === row.student?.id) ? row.student!.id : ""])));
       setCandidate(current => chooser?.candidates.some(row => row.tutorGrantId === current) ? current : chooser?.candidates[0]?.tutorGrantId ?? "");
-    } catch { if (!controller.signal.aborted) { setRequests(null); setBroken(true); } }
+    } catch (error) { if (!controller.signal.aborted) { setRequests(null); setBroken(true); serviceAuthorityFailed(statusOf(error)); } }
     finally { if (!controller.signal.aborted) setLoading(false); }
-  }, [mode, admin]);
+  }, [mode, admin, serviceAuthorityFailed]);
   useEffect(() => registerReload(async () => { setConfirming(null); await load(); }), [registerReload, load]);
   useEffect(() => { alive.current = true; void load(); return () => { alive.current = false; request.current?.abort(); }; }, [load]);
   useEffect(() => { if (editing && (broken || !people?.some(row => row.id === editing))) closeName(); }, [editing, closeName, people, broken]);
@@ -83,7 +86,7 @@ function AccountsPage({ mode }: { mode: ApproverMode }) {
     if (gate.current) return;
     gate.current = true; setPending(true); setMessage(null);
     try { const next = await run(); if (alive.current) { setConfirming(null); setMessage(next); await load(); } }
-    catch (error) { if (!alive.current) return; const status = statusOf(error); setConfirming(null); setMessage(failure(status, action)); if (status === 404) await load(); }
+    catch (error) { if (!alive.current) return; const status = statusOf(error); setConfirming(null); setMessage(failure(status, action)); refusedWrite(status); if (status === 404) await load(); }
     finally { gate.current = false; if (alive.current) setPending(false); }
   }
   const approve = (row: AccountRequest, studentId?: string) => act(async () => {
@@ -109,6 +112,7 @@ function AccountsPage({ mode }: { mode: ApproverMode }) {
       const status = statusOf(error);
       setConfirming(null);
       setMessage(status === 403 ? { text: signIn, tone: "alert", signIn: true } : failure(status, action));
+      refusedWrite(status);
       if (status === 404) await load();
     } finally { gate.current = false; if (alive.current) setPending(false); }
   }
@@ -134,6 +138,7 @@ function AccountsPage({ mode }: { mode: ApproverMode }) {
       if (!alive.current) return;
       const status = statusOf(error);
       setMessage(status === 403 ? { text: "Sign in again to change approvers.", tone: "alert", signIn: true } : failure(status, "add the approver"));
+      refusedWrite(status);
     } finally { gate.current = false; if (alive.current) setPending(false); }
   }
 

@@ -8,8 +8,7 @@ import { identifier, revision } from "../students/validation";
 import * as roster from "../data/roster";
 import { isCeremonyDone, liveRows as ceremonyDoneRows } from "../data/ceremony-done";
 import * as relationships from "../relationships/data";
-import { auditClaim, liveClaimsOfGrant, revokeClaim } from "../learners/data";
-import { displayName, writeTutorAssignment } from "../relationships/service";
+import { displayName, writeGrantRevocation, writeTutorAssignment } from "../relationships/service";
 import { assignmentNeedsReview } from "../../lib/readings/review";
 import { readingDate } from "../../lib/readings/reading-date";
 import * as data from "./data";
@@ -153,16 +152,10 @@ export function createStaffService<Q extends PgQueryResultHKT>(input: { access: 
         await relationships.audit(tx, actor, "tutor.revoke", step.linkId, step.studentId);
         if (step.assign) { const assigned = await writeTutorAssignment(tx, actor, step.studentId, toId); if (!assigned.ok) throw new Error("Hand-over unavailable"); }
       }
-      // The departing tutor's role ends in the same transaction, exactly as "Remove as a tutor" ends it.
-      const updated = await relationships.revokeGrant(tx, actor.tenantId, fromId, expected, at);
+      // The departing tutor's role ends in the same transaction through the same write as "Remove as a tutor": the grant, its contexts, its
+      // claims and its account-approver designation, so nothing is left live on a revoked grant.
+      const updated = await writeGrantRevocation(tx, actor, fromId, expected, at);
       if (!updated) throw new Error("Hand-over unavailable");
-      await relationships.revokeContexts(tx, actor.tenantId, { kind: "grant", id: fromId }, at);
-      await relationships.audit(tx, actor, "grant.revoke", fromId);
-      // Readings for everyone: the departing grant's claims end with it, as the admin's act, exactly as "Remove as a tutor" ends them,
-      // so no claim is left live on a revoked grant (which would block the learner's next tutor behind the one-claim key).
-      for (const claim of await liveClaimsOfGrant(tx, actor.tenantId, fromId)) {
-        if (await revokeClaim(tx, actor.tenantId, claim.id, "admin", actor.membershipId)) await auditClaim(tx, actor, "learner.unclaim", claim.id);
-      }
       return Object.freeze({ ok: true as const, id: fromId, revision: updated.revision, moved: plan.length });
     });
   }

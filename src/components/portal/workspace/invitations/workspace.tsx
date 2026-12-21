@@ -18,7 +18,7 @@ function matches(review: InvitationReview, data: Snapshot): boolean {
 }
 export function AdminInvitationsWorkspace() { return <RequireRole role="admin"><Invitations /></RequireRole>; }
 function Invitations() {
-  const { registerReload } = useWorkspace();
+  const { registerReload, refresh, serviceAuthorityFailed } = useWorkspace();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null), [loading, setLoading] = useState(true), [failure, setFailure] = useState(false);
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]), cursor = cursors[cursors.length - 1];
   const [draft, setDraft] = useState<InviteDraft>({ role: "parent", email: "", studentId: "" }), [review, setReview] = useState<InvitationReview | null>(null);
@@ -38,7 +38,8 @@ function Invitations() {
     finally { if (!controller.signal.aborted && turn === generation.current) setLoading(false); }
   }, [cursor]);
   useEffect(() => registerReload(async () => { await load(); }), [registerReload, load]);
-  useEffect(() => { alive.current = true; void load().catch(() => undefined); return () => { alive.current = false; generation.current++; request.current?.abort(); }; }, [load]);
+  // A refused read goes to the central handler (session.ts `denied`); any other failure shows the page's own unavailable state.
+  useEffect(() => { alive.current = true; void load().catch(error => serviceAuthorityFailed(statusOf(error))); return () => { alive.current = false; generation.current++; request.current?.abort(); }; }, [load, serviceAuthorityFailed]);
   const valid = Boolean(review && snapshot && !loading && !failure && matches(review, snapshot));
   useEffect(() => {
     if (review && snapshot && !loading && !matches(review, snapshot)) { setReview(null); setMessage("The person or student changed since you reviewed this, so nothing was sent. Reload and review again."); setBlocked(true); }
@@ -129,6 +130,8 @@ function Invitations() {
         setAccessError(status === 401 || status === 403);
         setMessage(status === 401 || status === 403 ? "This isn’t allowed right now. You may need to sign in again, or the person may not be eligible. Check your account, then reload and review again."
           : action.kind === "copy" ? "The replacement request was refused. Reload before reviewing again." : "The invitation was rejected or has changed. Reload before reviewing again.");
+        // A refusal keeps its message (some changes need a recent sign-in) and re-reads the session, as the roster does.
+        if ([401, 403, 404].includes(status)) refresh();
       } else { setOutcome({ kind: action.kind, unknown: true }); setMessage("We couldn’t confirm whether this went through. It may have. Reload before trying again; nothing is retried automatically."); }
     } finally { gate.current = false; if (alive.current) setPending(false); }
   }

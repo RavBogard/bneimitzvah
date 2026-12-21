@@ -204,16 +204,14 @@ export function createAccountsService<Q extends PgQueryResultHKT>(input: {
       return withAdmin(request, "manage-tutors", (tx, actor) => makeTutor(tx, actor, value.membershipId));
     },
     /**
-     * Remove tutor (SPEC-2.md): admin only, fresh session. people/tutor.ts revokes the grant, its links, contexts and claims; the
-     * live designation bound to that grant ends here, in the same transaction, audited approver.revoke as Remove approver does.
+     * Remove tutor (SPEC-2.md): admin only, fresh session. people/tutor.ts revokes the grant, its links, contexts, claims and the live
+     * designation bound to that grant (writeGrantRevocation, shared with the Tutors page and the hand-over), audited approver.revoke.
      */
     async removeTutor(request: Request, supplied: unknown) {
       const value = validate.removeTutor(supplied);
       return withAdmin(request, "manage-tutors", async (tx, actor) => {
         const removed = await removeTutor(tx, actor, value.membershipId);
         if (!removed.ok) return removed;
-        for (const row of await data.liveDesignationsOfGrant(tx, actor.tenantId, removed.grantId))
-          if (await data.revokeDesignation(tx, actor, row.id)) await data.audit(tx, actor, "approver.revoke", "account_approver", row.id, randomUUID());
         return { ok: true as const };
       });
     },

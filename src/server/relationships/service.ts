@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { createAccessService } from "../access/service";
 import type { AccessRequest, AccessTransaction, Actor } from "../access/types";
@@ -8,6 +9,7 @@ import { identifier, revision } from "../students/validation";
 import * as data from "./data";
 import { isCeremonyDone } from "../data/ceremony-done";
 import { auditClaim, liveClaimForLink, liveClaimsOfGrant, revokeClaim } from "../learners/data";
+import { audit as auditAccounts, liveDesignationsOfGrant, revokeDesignation } from "../accounts/data";
 import type { AdminSelection, EligibleTutor, FlagSelection, LinkSelection } from "./types";
 import { NAMELESS_LEARNER } from "../../lib/learner-name";
 
@@ -55,9 +57,10 @@ export async function writeTutorRevocation<Q extends PgQueryResultHKT>(tx: Acces
 }
 
 /**
- * The one grant-revocation write: "Remove as a tutor" on the Tutors page and Remove tutor on People with access
- * (src/server/people/tutor.ts, SPEC-2.md). The caller has locked the grant for writing and checked its state. The grant
- * (compare-and-set on its revision), its practice contexts, grant.revoke, and every claim it holds; null when the revision moved.
+ * The one grant-revocation write: "Remove as a tutor" on the Tutors page, Remove tutor on People with access
+ * (src/server/people/tutor.ts, SPEC-2.md) and the tutor hand-over. The caller has locked the grant for writing and checked its state. The
+ * grant (compare-and-set on its revision), its practice contexts, grant.revoke, every claim it holds, and its account-approver designation
+ * (approver.revoke), so a tutor granted again later can be designated again; null when the revision moved.
  */
 export async function writeGrantRevocation<Q extends PgQueryResultHKT>(tx: AccessTransaction<Q>, actor: Actor, grantId: string, expected: number, now: Date) {
   const updated = await data.revokeGrant(tx, actor.tenantId, grantId, expected, now);
@@ -67,6 +70,10 @@ export async function writeGrantRevocation<Q extends PgQueryResultHKT>(tx: Acces
   // Readings for everyone: a revoked tutor grant ends every claim it holds, as the admin's act, so the learner's line clears and another tutor may claim.
   for (const claim of await liveClaimsOfGrant(tx, actor.tenantId, grantId)) {
     if (await revokeClaim(tx, actor.tenantId, claim.id, "admin", actor.membershipId)) await auditClaim(tx, actor, "learner.unclaim", claim.id);
+  }
+  // A designation left live on a revoked grant would block the member's next designation behind the one-live-designation key.
+  for (const row of await liveDesignationsOfGrant(tx, actor.tenantId, grantId)) {
+    if (await revokeDesignation(tx, actor, row.id)) await auditAccounts(tx, actor, "approver.revoke", "account_approver", row.id, randomUUID());
   }
   return updated;
 }

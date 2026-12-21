@@ -22,7 +22,7 @@ export function ClaudeConnectionsWorkspace() {
 }
 
 function ConnectionsPage({ admin }: { admin: boolean }) {
-  const { registerReload } = useWorkspace();
+  const { registerReload, refresh, serviceAuthorityFailed } = useWorkspace();
   const [view, setView] = useState<ConnectionsView | null>(null), [loading, setLoading] = useState(true), [failure, setFailure] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null), [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: "status" | "alert"; signIn?: boolean } | null>(null);
@@ -34,9 +34,10 @@ function ConnectionsPage({ admin }: { admin: boolean }) {
     request.current?.abort(); const controller = new AbortController(); request.current = controller;
     setLoading(true); setFailure(false);
     try { const value = await connectionsApi.list(controller.signal); if (!controller.signal.aborted) setView(value); }
-    catch { if (!controller.signal.aborted) { setView(null); setFailure(true); } }
+    // A refused read goes to the central handler (session.ts `denied`); any other failure shows the page's own unavailable state.
+    catch (error) { if (!controller.signal.aborted) { setView(null); setFailure(true); serviceAuthorityFailed(statusOf(error)); } }
     finally { if (!controller.signal.aborted) setLoading(false); }
-  }, []);
+  }, [serviceAuthorityFailed]);
   useEffect(() => registerReload(async () => { setConfirming(null); await load(); }), [registerReload, load]);
   useEffect(() => { alive.current = true; void load(); return () => { alive.current = false; request.current?.abort(); }; }, [load]);
 
@@ -57,6 +58,8 @@ function ConnectionsPage({ admin }: { admin: boolean }) {
         : status === 401 ? { text: "You’re signed out. Sign in again, then end the connection.", tone: "alert", signIn: true }
         : status === 404 ? { text: "That connection isn’t available any more. The list has been reloaded.", tone: "alert" }
         : { text: "We couldn’t confirm whether the connection ended. Reload to check.", tone: "alert" });
+      // Ending a connection needs a recent sign-in, so the message stays; the session is re-read as on the roster.
+      if ([401, 403, 404].includes(status)) refresh();
       if (status === 404) await load();
     } finally { gate.current = false; if (alive.current) setPending(false); }
   }

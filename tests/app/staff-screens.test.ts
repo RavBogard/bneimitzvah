@@ -239,8 +239,14 @@ describe("Tutor hand-over (N15, G11)", () => {
     expect(teaching.json.tutors).toEqual([{ tutorGrantId: t.f.tutorGrant.id, students: [{ id: t.own.id, firstName: t.own.firstName, lastName: t.own.lastName }] }]);
     // Readings for everyone: a claim the departing tutor holds ends with the grant, so it never blocks the learner's next tutor.
     const [claim] = await t.f.owner(() => t.f.db.insert(s.learnerClaim).values({ tenantId: "crc", learnerMembershipId: t.f.adminMember.id, tutorGrantId: t.f.tutorGrant.id }).returning());
+    // The departing tutor's account-approver designation ends with the grant too (shared with "Remove as a tutor").
+    const [designation] = await t.f.owner(() => t.f.db.insert(s.accountApprover).values({ tenantId: "crc", membershipId: t.f.tutorGrant.membershipId, tutorGrantId: t.f.tutorGrant.id,
+      designatedByMembershipId: t.f.adminMember.id }).returning());
     const moved = await handOver(t, { expectedRevision: 1, toTutorGrantId: t.secondTutor.id, studentIds: [t.own.id] });
     expect(moved.status).toBe(200);
+    const [designationAfter] = await t.f.owner(() => t.f.db.select().from(s.accountApprover).where(eq(s.accountApprover.id, designation.id)));
+    expect(designationAfter.revokedAt).not.toBeNull();
+    expect(await t.f.owner(() => t.f.db.select().from(s.auditEvent).where(and(eq(s.auditEvent.action, "approver.revoke"), eq(s.auditEvent.targetId, designation.id))))).toHaveLength(1);
     expect(moved.json).toEqual({ ok: true, id: t.f.tutorGrant.id, revision: 2, moved: 1 });
     const [ended] = await t.f.owner(() => t.f.db.select().from(s.learnerClaim).where(eq(s.learnerClaim.id, claim.id)));
     expect(ended).toMatchObject({ revokedBy: "admin", revokedByMembershipId: t.f.adminMember.id });

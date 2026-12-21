@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { RequireRole, statusOf } from "../provider";
+import { RequireRole, statusOf, useWorkspace } from "../provider";
 import { Button, ButtonLink, Chip, EmptyState, PageHeader, Sheet, type ChipTone, type ConfirmSpec } from "../../../ui";
 import { guideLabelText } from "../study/guide-card";
 import { MarkdownLite } from "../study/markdown-lite";
@@ -317,6 +317,7 @@ const REFUSED: Record<string, string> = {
 };
 
 function GuideAdminPage() {
+  const { refresh, serviceAuthorityFailed } = useWorkspace();
   const [overview, setOverview] = useState<Overview | null>(null), [failed, setFailed] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: "status" | "alert" } | null>(null);
   const actionScroll = useRef<number | null>(null);
@@ -326,15 +327,20 @@ function GuideAdminPage() {
   }, [overview]);
   const load = useCallback(async (signal?: AbortSignal) => {
     try { const next = await guideAdminApi.overview(signal); if (!signal?.aborted) { setOverview(next); setFailed(false); } }
-    catch { if (!signal?.aborted) setFailed(true); }
-  }, []);
+    // A refused read goes to the central handler (session.ts `denied`); any other failure shows the page's own unavailable state.
+    catch (error) { if (!signal?.aborted) { setFailed(true); serviceAuthorityFailed(statusOf(error)); } }
+  }, [serviceAuthorityFailed]);
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
   async function act(run: () => Promise<WriteOutcome>, done: string) {
     setMessage(null);
     try {
       const result = await run();
       setMessage(result.ok ? { text: done, tone: "status" } : { text: REFUSED[result.code] ?? "That did not go through. Try again.", tone: "alert" });
-    } catch (error) { setMessage({ text: statusOf(error) === 401 || statusOf(error) === 403 ? NOT_ALLOWED : "That did not go through. Try again.", tone: "alert" }); }
+    } catch (error) {
+      setMessage({ text: statusOf(error) === 401 || statusOf(error) === 403 ? NOT_ALLOWED : "That did not go through. Try again.", tone: "alert" });
+      // The message stays; the session is re-read as on the roster (a sign-out or a changed role clears the page).
+      if ([401, 403, 404].includes(statusOf(error))) refresh();
+    }
     actionScroll.current = window.scrollY;
     await load();
   }

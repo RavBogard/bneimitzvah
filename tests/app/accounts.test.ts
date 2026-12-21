@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { createHmac, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import * as s from "../../src/server/db/index";
 import { portalRoutesFixture } from "./portal-routes-fixture";
 import { createHttpDispatcher } from "../../src/server/http/dispatch";
@@ -618,6 +618,21 @@ describe("Remove tutor", () => {
     expect((await t.call("/api/session", "multi")).json.roles).toContain("tutor");
     expect((await t.call(tutorRead, "multi")).status).toBeGreaterThanOrEqual(400);
     expect((await t.call("/api/accounts/summary?mode=tutor", "multi")).status).toBe(403);
+  });
+
+  it("ends the designation when the Tutors page removes the tutor grant too, so the tutor made again can be designated again", async () => {
+    const t = await setup();
+    const approverId = await t.designate();
+    const revoked = await t.call(`/api/admin/grants/${t.f.tutorGrant.id}/revoke`, "admin", { expectedRevision: 1, expectedState: "active" });
+    expect(revoked.status).toBe(200);
+    const [designation] = await rows(t, () => t.f.db.select().from(s.accountApprover).where(eq(s.accountApprover.id, approverId)));
+    expect(designation).toMatchObject({ revokedAt: expect.any(Date), revokedByMembershipId: t.f.adminMember.id });
+    expect((await t.audits("approver.revoke")).map(audit => audit.targetId)).toEqual([approverId]);
+    expect(await t.call("/api/accounts/people/make-tutor", "admin", { membershipId: t.f.multiMember.id })).toEqual({ status: 200, json: { ok: true } });
+    const [grant] = await rows(t, () => t.f.db.select().from(s.roleGrant).where(and(eq(s.roleGrant.membershipId, t.f.multiMember.id), eq(s.roleGrant.role, "tutor"), isNull(s.roleGrant.revokedAt))));
+    const again = await t.call("/api/accounts/approvers/add", "admin", { tutorGrantId: grant.id });
+    expect(again.status).toBe(200);
+    expect(again.json.approverId).toEqual(expect.any(String));
   });
 
   it("refuses a non-admin, a foreign origin, a stale session, another congregation, an unknown or disabled membership, a non-tutor and the admin's own tutor role, changing nothing", async () => {

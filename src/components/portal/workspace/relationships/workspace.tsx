@@ -18,7 +18,7 @@ export const removeText = (firstName: string) => `Remove from ${firstName}`;
 export const removeLabel = (firstName: string, name: string) => `${removeText(firstName)}: ${name}`;
 export function AdminAccessWorkspace({ studentId }: { studentId?: string }) { return <RequireRole role="admin"><Access key={studentId ?? "tutors"} studentId={studentId} /></RequireRole>; }
 function Access({ studentId }: { studentId?: string }) {
-  const { registerReload, summary } = useWorkspace();
+  const { registerReload, summary, refresh, serviceAuthorityFailed } = useWorkspace();
   const { id: editing, open: openName, close: closeName } = useInlineNameEdit();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null), [loading, setLoading] = useState(true), [failed, setFailed] = useState(false);
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]), cursor = cursors[cursors.length - 1];
@@ -40,7 +40,8 @@ function Access({ studentId }: { studentId?: string }) {
     finally { if (!controller.signal.aborted && turn === sequence.current && alive.current) setLoading(false); }
   }, [studentId, cursor]);
   useEffect(() => registerReload(async () => { if (mutation.current) await mutation.current; closeName(); await load(); }), [registerReload, load, closeName]);
-  useEffect(() => { alive.current = true; void load().catch(() => undefined); return () => { alive.current = false; sequence.current++; request.current?.abort(); }; }, [load]);
+  // A refused read goes to the central handler (session.ts `denied`); any other failure shows the page's own unavailable state.
+  useEffect(() => { alive.current = true; void load().catch(error => serviceAuthorityFailed(statusOf(error))); return () => { alive.current = false; sequence.current++; request.current?.abort(); }; }, [load, serviceAuthorityFailed]);
   useEffect(() => {
     if (!review || !snapshot || loading) return;
     try { if (makeReview(review.action, snapshot.relationships, snapshot.tutors).fingerprint === review.fingerprint) return; } catch { /* Reviewed identity left the authorized view. */ }
@@ -76,13 +77,15 @@ function Access({ studentId }: { studentId?: string }) {
       } catch (error) {
         if (!alive.current) return; setReview(null); setBlocked(true);
         const status = statusOf(error);
-        if ([401, 403, 404].includes(status)) { setSnapshot(null); setFailed(true); setMessage("This change isn’t allowed any more. Reload access, or check your account and sign in again.", "denied"); }
+        // Changing access needs a recent sign-in, so a 403 keeps this message; the session is re-read as on the roster (a sign-out or a
+        // changed role clears the page).
+        if ([401, 403, 404].includes(status)) { setSnapshot(null); setFailed(true); setMessage("This change isn’t allowed any more. Reload access, or check your account and sign in again.", "denied"); refresh(); }
         else if (status === 409 || !posted) setMessage("The current access couldn’t be confirmed. Reload access and review again before saving.", "unchecked");
         else setMessage("We couldn’t confirm whether this change saved. Reload access and check before trying again.", "unconfirmed");
       } finally { latch.current = false; if (alive.current) setPending(false); }
     })(); mutation.current = operation; void operation.finally(() => { if (mutation.current === operation) mutation.current = null; });
   }
-  async function reload() { if (pending) return; closeName(); setReview(null); try { await load(); if (alive.current) { setBlocked(false); setMessage("Access reloaded.", "reloaded"); } } catch { /* Load supplies the unavailable state. */ } }
+  async function reload() { if (pending) return; closeName(); setReview(null); try { await load(); if (alive.current) { setBlocked(false); setMessage("Access reloaded.", "reloaded"); } } catch (error) { /* Load supplies the unavailable state. */ serviceAuthorityFailed(statusOf(error)); } }
   const data = snapshot?.relationships, disabled = pending || blocked || loading || failed;
   const available = snapshot?.tutors.filter(row => !data?.tutors.some(link => link.tutorGrantId === row.id)) ?? [];
   const tutorLabels = identityLabels(snapshot?.tutors ?? []), pickerLabels = identityLabels(available);
