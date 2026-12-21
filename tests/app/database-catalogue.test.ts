@@ -68,6 +68,7 @@ const RUNTIME_GRANTS: Record<string, string> = {
   saved_rehearsal_mark: "DELETE INSERT SELECT UPDATE(retry version)",
   saved_verse_mark: "INSERT SELECT UPDATE(state updated_at version)",
   saved_verse_work: "INSERT SELECT UPDATE(text updated_at version)",
+  scheduled_job_run: "DELETE INSERT(job tenant_id) SELECT(finished_at id job ok started_at tenant_id) UPDATE(finished_at ok)",
   sefaria_text_cache: "INSERT SELECT UPDATE(content_hash expires_at fetched_at payload)",
   service_catalog: "SELECT",
   service_catalog_lifecycle: "SELECT UPDATE(id)",
@@ -76,6 +77,7 @@ const RUNTIME_GRANTS: Record<string, string> = {
   service_part_finished: "INSERT(lesson_id student_id tenant_id) SELECT",
   service_part_request: "INSERT SELECT UPDATE",
   session: "DELETE INSERT SELECT UPDATE",
+  site_failure: "DELETE INSERT(code error_class request_id route source status tenant_id) SELECT(code error_class id occurred_at request_id route source status tenant_id)",
   source_translation: "INSERT SELECT(body created_at id mutation_id original_edition original_ref request_digest selected_by_name tenant_id)",
   starred_comment: "DELETE INSERT SELECT",
   student: "DELETE INSERT SELECT UPDATE",
@@ -160,12 +162,14 @@ const POLICIES: Record<string, string> = {
   saved_rehearsal_mark: "owner_only:ALL",
   saved_verse_mark: "owner_only:ALL staff_read:SELECT",
   saved_verse_work: "owner_only:ALL staff_read:SELECT",
+  scheduled_job_run: "sweep_expiry:DELETE tenant_finish:UPDATE tenant_read:SELECT tenant_write:INSERT",
   service_catalog: "tenant_isolation:ALL",
   service_catalog_lifecycle: "tenant_isolation:ALL",
   service_ceremony: "tenant_isolation:ALL",
   service_course_progress: "owner_only:ALL",
   service_part_finished: "child_practice_writer:INSERT ruled_readers:SELECT student_writer:INSERT tenant_isolation:ALL:restrictive",
   service_part_request: "tenant_isolation:ALL",
+  site_failure: "sweep_expiry:DELETE tenant_read:SELECT tenant_write:INSERT",
   source_translation: "tenant_isolation:ALL",
   starred_comment: "owner_only:ALL staff_read:SELECT",
   student: "tenant_isolation:ALL",
@@ -235,6 +239,7 @@ const TRIGGERS: Record<string, string> = {
   reference_review_batch: "reference_review_batch_immutable:reference_review_batch_immutable",
   reference_review_decision: "reference_review_decision_guard:reference_review_decision_guard",
   role_grant: "child_device_student_grant_revoked:portal_child_device_cascade immutable_grant:portal_immutable_columns immutable_tenant:portal_immutable_columns",
+  scheduled_job_run: "scheduled_job_run_guard:portal_scheduled_job_run_guard",
   service_catalog: "immutable_service_catalog:portal_immutable_service_catalog",
   service_catalog_lifecycle: "honoree_catalog_withdraw:portal_honoree_catalog_withdraw immutable_service_lifecycle_identity:portal_immutable_columns service_lifecycle_revision:portal_service_lifecycle_revision",
   service_ceremony: "immutable_ceremony_identity:portal_immutable_columns preserve_ceremony_setlist:portal_preserve_ceremony_setlist",
@@ -383,6 +388,8 @@ const APPLIED: Record<string, string> = {
   "0068_weekly_guide_correction": "64e05aa8da3f9a15",
   "0069_ai_translation": "b7f4c2a59e277baf",
   "0070_child_device": "41e0dcdae02e82f8",
+  // Not yet on production when pinned (2026-12-21); pinned now so it cannot change once applied.
+  "0071_site_health": "84974f78218b7bb7",
 };
 
 const TENANT = "(tenant_id = NULLIF(current_setting('app.tenant_id'::text, true), ''::text))";
