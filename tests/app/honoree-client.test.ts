@@ -102,7 +102,7 @@ it("replacement/revocation require explicit confirmation; revoke still works for
 it("uncertain action locks the group and retains one immutable UUID for unconfirmed receipt and deliberate retry", async () => {
   const f = fixture(); await f.owner.status(startVerse); vi.mocked(f.api.mutate).mockRejectedValueOnce(new HonoreeClientError(404));
   await f.owner.issue(startVerse); const original = f.owner.state.pending;
-  expect(f.owner.uncertain()).toBe(true); expect(f.owner.state.phase).toBe("unknown"); expect(f.owner.state.message).toContain("unavailable here");
+  expect(f.owner.uncertain()).toBe(true); expect(f.owner.state.phase).toBe("unknown"); expect(f.owner.state.message).toContain("available right now");
   expect(await f.owner.status(startVerse)).toBe(false); expect(await f.owner.issue(startVerse)).toBe(false);
   vi.mocked(f.api.receipt).mockResolvedValueOnce({ ok: true, outcome: "unconfirmed" }); await f.owner.check(); expect(f.owner.state.pending).toBe(original);
   await f.owner.retry(); expect(f.ids).toHaveBeenCalledTimes(1); expect(vi.mocked(f.api.mutate).mock.calls.map(c => c[0])).toEqual([original, original]);

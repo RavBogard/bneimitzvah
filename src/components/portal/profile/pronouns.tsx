@@ -25,7 +25,7 @@ export function PronounsEditor({ subject, name }: { subject: Subject; name?: str
   const save = async () => {
     if (!loaded || busy) return; setBusy(true); setNotice("");
     try { const saved = profile(await requestPortal("/api/profile/pronouns", { subject, pronouns: value, expectedRevision: loaded.revision })); setLoaded(saved); setValue(saved.pronouns); setNotice("Saved."); }
-    catch { setLoaded(null); setNotice("We couldn’t confirm what saved. Reload before trying again."); }
+    catch { setLoaded(null); setNotice("Pronouns may not have saved. Reload to check, then try again."); }
     finally { setBusy(false); }
   };
   return <section className="profile-pronouns" aria-label={name ? `Pronouns for ${name}` : "Your pronouns"} data-testid="pronouns-editor">

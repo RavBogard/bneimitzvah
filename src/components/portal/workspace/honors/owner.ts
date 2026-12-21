@@ -21,10 +21,10 @@ export function createHonorsOwner(api: HonorsClient, changed: (s: HonorsState) =
     try {
       const value = await api.read(request.signal); if (disposed || request.signal.aborted || mine !== turn) return false;
       if (discard || !state.current || !state.dirty && state.current.currentVersion !== value.currentVersion) adopt(value);
-      else if (state.baseVersion !== value.currentVersion) publish({ current: value, phase: "conflict", error: "Someone saved another version. Your draft is kept. Reload the saved form before editing again." });
+      else if (state.baseVersion !== value.currentVersion) publish({ current: value, phase: "conflict", error: "Someone else saved these honors. Your changes are kept here. Reload the saved form before editing again." });
       else publish({ current: value, phase: "ready", reviewed: state.draftContext?.hash === value.currentContext.hash, error: null });
       return true;
-    } catch (error) { if (!disposed && !request.signal.aborted && mine === turn && !denied(error)) publish({ phase: "unavailable", error: "Family honors couldn’t be verified. Your draft is kept here." }); return false; }
+    } catch (error) { if (!disposed && !request.signal.aborted && mine === turn && !denied(error)) publish({ phase: "unavailable", error: "Family honors couldn’t be loaded. Your changes are kept here." }); return false; }
   }
   function edit(draft: HonorsForm) { if (disposed || state.phase !== "ready" || state.pending || !state.current) return false;
     publish({ draft, dirty: formFingerprint(draft) !== formFingerprint(state.current.saved?.form ?? emptyHonors()) || state.draftContext?.hash !== state.current.saved?.reviewedContext.hash && !!state.current.saved, savedNotice: false, error: null }); return true; }
@@ -34,9 +34,9 @@ export function createHonorsOwner(api: HonorsClient, changed: (s: HonorsState) =
     const result: HonorsForm["aliyot"][number][] = [];
     for (const group of state.draft.aliyot) {
       const old = previous.spans.find(s => s.startVerse === group.startVerse), exact = current.spans.some(s => s.startVerse === old?.startVerse && s.endVerse === old.endVerse);
-      if (!exact && !Object.hasOwn(mapping, group.startVerse)) { publish({ error: "Choose a current aliyah or explicitly remove every changed group." }); return false; }
+      if (!exact && !Object.hasOwn(mapping, group.startVerse)) { publish({ error: "Choose an aliyah for each changed group, or remove the group." }); return false; }
       const target = exact ? group.startVerse : mapping[group.startVerse]; if (target === null) continue;
-      if (!current.spans.some(s => s.startVerse === target) || seen.has(target)) { publish({ error: "Each group needs a different current aliyah. Combine people explicitly in the form if needed." }); return false; }
+      if (!current.spans.some(s => s.startVerse === target) || seen.has(target)) { publish({ error: "Each group needs its own aliyah. To put people together, add them to one group in the form." }); return false; }
       seen.add(target); result.push({ startVerse: target, participants: group.participants });
     }
     result.sort((a, b) => current.spans.findIndex(s => s.startVerse === a.startVerse) - current.spans.findIndex(s => s.startVerse === b.startVerse));
@@ -48,14 +48,14 @@ export function createHonorsOwner(api: HonorsClient, changed: (s: HonorsState) =
     const task = (async () => { try {
       const value = check ? await api.receipt(intent, request.signal) : await api.write(intent, request.signal);
       if (disposed || request.signal.aborted) return false;
-      if (value.outcome === "unconfirmed") { publish({ phase: "unknown", error: "No committed receipt was found. The original save may still complete. You can check again or retry that same save." }); return false; }
+      if (value.outcome === "unconfirmed") { publish({ phase: "unknown", error: "The save has not gone through yet. It may still. Check again, or try again." }); return false; }
       if (value.committedVersion !== intent.expectedVersion + 1 || value.currentLatestVersion < value.committedVersion || value.committed.version !== value.committedVersion || value.committed.reviewedContext.hash !== intent.contextHash || formFingerprint(value.committed.form) !== formFingerprint(intent.form)) throw new HonorsClientError();
-      if (value.currentLatestVersion > value.committedVersion) { publish({ pending: null, phase: "conflict", dirty: false, error: "Your save was confirmed, then another version was saved. Reload the latest saved form before editing or printing.", savedNotice: true }); return true; }
+      if (value.currentLatestVersion > value.committedVersion) { publish({ pending: null, phase: "conflict", dirty: false, error: "Your changes saved, then someone else saved a newer version. Reload the form before editing or printing.", savedNotice: true }); return true; }
       adopt({ ok: true, studentId: value.currentContext.snapshot.studentId, currentVersion: value.committedVersion, currentContext: value.currentContext, saved: value.committed, needsReview: value.needsReview }); publish({ savedNotice: true }); return true;
     } catch (error) {
       if (disposed || request.signal.aborted || denied(error)) return false;
-      if (!wasUnknown && !check && error instanceof HonorsClientError && error.definite) publish({ pending: null, phase: "conflict", error: error.code === "stale-context" ? "The ceremony or reading changed. Reload the current context to review it; your draft is kept." : "The saved form changed or the save was refused. Your draft is kept. Reload before continuing." });
-      else publish({ phase: "unknown", error: "The save outcome couldn’t be confirmed. Keep this sheet open and check the original save." }); return false;
+      if (!wasUnknown && !check && error instanceof HonorsClientError && error.definite) publish({ pending: null, phase: "conflict", error: error.code === "stale-context" ? "The ceremony or reading changed. Reload to review it; your changes are kept." : "That did not save. Your changes are kept. Reload the form before trying again." });
+      else publish({ phase: "unknown", error: "The save may not have gone through. Keep this sheet open and check that it saved." }); return false;
     } finally { if (mutation === request) mutation = undefined; } })(); settling = task; return task;
   }
   async function save() {

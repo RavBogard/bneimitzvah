@@ -155,24 +155,24 @@ it("lost committed response and unconfirmed receipt keep exact original UUID/bod
   const tab = await page("parent"), child = children[2]; await open(tab, child, "parent"); await add(tab, "Opening the ark", "Synthetic Receipt"); const path = `/api/students/${child.id}/honors`, bodies: string[] = [];
   const lost = async (route: Route) => { bodies.push(route.request().postData()!); const result = await route.fetch({ maxRedirects: 0, maxRetries: 0 }); expect(result.status()).toBe(200); await result.body(); await route.abort("failed"); };
   const exact = (url: URL) => url.origin === BROWSER_ORIGIN && url.pathname === path;
-  const removeLost = registerPost(tab, exact, lost); await sheet(tab).getByRole("button", { name: "Save honors", exact: true }).click(); await ui(sheet(tab).getByRole("button", { name: "Check what saved", exact: true })).toBeVisible(); removeLost();
+  const removeLost = registerPost(tab, exact, lost); await sheet(tab).getByRole("button", { name: "Save honors", exact: true }).click(); await ui(sheet(tab).getByRole("button", { name: "Check that it saved", exact: true })).toBeVisible(); removeLost();
   const recovery = sheet(tab).getByTestId("honors-save-recovery"), explanation = recovery.locator("details");
-  await ui(recovery.locator("button").first()).toHaveText("Check what saved");
+  await ui(recovery.locator("button").first()).toHaveText("Check that it saved");
   await ui(explanation).not.toHaveAttribute("open", "");
   await recovery.getByText("About this save", { exact: true }).click();
   await ui(explanation).toHaveAttribute("open", "");
-  await sheet(tab).getByRole("button", { name: "Close family honors", exact: true }).click(); await ui(sheet(tab).getByRole("heading", { name: "Leave with the save unconfirmed?", exact: true })).toBeVisible();
-  const check = sheet(tab).getByRole("button", { name: "Check what saved", exact: true }), retryButton = sheet(tab).getByRole("button", { name: "Send the same save again", exact: true });
+  await sheet(tab).getByRole("button", { name: "Close family honors", exact: true }).click(); await ui(sheet(tab).getByRole("heading", { name: "Leave before checking the save?", exact: true })).toBeVisible();
+  const check = sheet(tab).getByRole("button", { name: "Check that it saved", exact: true }), retryButton = recovery.getByRole("button", { name: "Try again", exact: true });
   await ui(check).toBeDisabled(); await ui(retryButton).toBeDisabled();
   let promptPosts = 0; const promptRequest = (request: import("playwright").Request) => { if (request.method() === "POST" && [path, path + "/receipt"].includes(new URL(request.url()).pathname)) promptPosts++; }; tab.on("request", promptRequest);
   await check.evaluate(button => (button as HTMLButtonElement).click()); await retryButton.evaluate(button => (button as HTMLButtonElement).click()); expect(promptPosts).toBe(0); tab.off("request", promptRequest);
-  await ui(sheet(tab).getByRole("heading", { name: "Leave with the save unconfirmed?", exact: true })).toBeVisible(); await sheet(tab).getByRole("button", { name: "Keep editing", exact: true }).click();
+  await ui(sheet(tab).getByRole("heading", { name: "Leave before checking the save?", exact: true })).toBeVisible(); await sheet(tab).getByRole("button", { name: "Keep editing", exact: true }).click();
   let receiptBody = ""; const record = (request: import("playwright").Request) => { if (new URL(request.url()).pathname === path + "/receipt") receiptBody = request.postData()!; }; tab.on("request", record);
-  const recovered = await observe(tab, child.id, true, () => sheet(tab).getByRole("button", { name: "Check what saved", exact: true }).click()); tab.off("request", record); expect(recovered.committedVersion).toBe(1); expect(receiptBody).toBe(bodies[0]); await ui(sheet(tab).getByRole("status").filter({ hasText: "Honors saved." })).toBeVisible(); expect(await rows(child.id)).toHaveLength(1);
+  const recovered = await observe(tab, child.id, true, () => sheet(tab).getByRole("button", { name: "Check that it saved", exact: true }).click()); tab.off("request", record); expect(recovered.committedVersion).toBe(1); expect(receiptBody).toBe(bodies[0]); await ui(sheet(tab).getByRole("status").filter({ hasText: "Honors saved." })).toBeVisible(); expect(await rows(child.id)).toHaveLength(1);
   await group(tab, "Opening the ark").getByLabel("English name", { exact: true }).fill("Synthetic Exact Retry");
   const matches = (url: URL) => url.pathname === path, before = async (route: Route) => { bodies.push(route.request().postData()!); await route.abort("failed"); };
-  const removeBefore = registerPost(tab, matches, before); await sheet(tab).getByRole("button", { name: "Save honors", exact: true }).click(); await ui(sheet(tab).getByRole("button", { name: "Check what saved", exact: true })).toBeVisible(); removeBefore();
-  expect((await observe(tab, child.id, true, () => sheet(tab).getByRole("button", { name: "Check what saved", exact: true }).click())).outcome).toBe("unconfirmed");
+  const removeBefore = registerPost(tab, matches, before); await sheet(tab).getByRole("button", { name: "Save honors", exact: true }).click(); await ui(sheet(tab).getByRole("button", { name: "Check that it saved", exact: true })).toBeVisible(); removeBefore();
+  expect((await observe(tab, child.id, true, () => sheet(tab).getByRole("button", { name: "Check that it saved", exact: true }).click())).outcome).toBe("unconfirmed");
   let retry = "", retryBegan = false, release!: () => void, delivered!: () => void, rejectDelivery!: (error: unknown) => void;
   const held = new Promise<void>(resolve => { release = resolve; }), completed = new Promise<void>((resolve, reject) => { delivered = resolve; rejectDelivery = reject; });
   const holdRetry = async (route: Route) => { retryBegan = true; retry = route.request().postData()!;
@@ -183,7 +183,7 @@ it("lost committed response and unconfirmed receipt keep exact original UUID/bod
   try {
     await retryButton.click(); await ui.poll(() => retry).toBe(bodies[1]);
     await ui(sheet(tab).getByRole("status").filter({ hasText: "Saving honors…" })).toBeVisible(); await ui(sheet(tab).getByRole("button", { name: "Close family honors", exact: true })).toBeDisabled(); await ui(group(tab, "Opening the ark").getByLabel("English name", { exact: true })).toBeDisabled();
-    await sheet(tab).press("Escape"); await sheet(tab).evaluate(node => (node as HTMLDialogElement).close()); await ui(sheet(tab)).toBeVisible(); await ui(sheet(tab).getByRole("button", { name: "Leave without confirmation", exact: true })).toHaveCount(0); await ui(sheet(tab).getByRole("status").filter({ hasText: "Saving honors…" })).toBeVisible();
+    await sheet(tab).press("Escape"); await sheet(tab).evaluate(node => (node as HTMLDialogElement).close()); await ui(sheet(tab)).toBeVisible(); await ui(sheet(tab).getByRole("button", { name: "Leave without checking", exact: true })).toHaveCount(0); await ui(sheet(tab).getByRole("status").filter({ hasText: "Saving honors…" })).toBeVisible();
   } finally { release(); try { if (retryBegan) await completed; } finally { removeRetry(); } }
   await ui(sheet(tab).getByRole("status").filter({ hasText: "Honors saved." })).toBeVisible(); expect(retry).toBe(bodies[1]); expect(JSON.parse(bodies[0]).mutationId).not.toBe(JSON.parse(bodies[1]).mutationId); expect(await rows(child.id)).toHaveLength(2); expect(await audits(child.id)).toHaveLength(2);
 });
@@ -215,7 +215,7 @@ it("own adult uses the existing honors sheet and link controls while child pract
   const [identity] = await fixture.ownerDb.select().from(s.studentIdentity).where(eq(s.studentIdentity.studentId, fixture.student.id));
   const saved = await rows(fixture.student.id); expect(saved).toHaveLength(1); expect(saved[0]).toMatchObject({ mode: "student", role: "student", guardianId: null, studentIdentityId: identity.id });
   await group(student, "Aliyah 2 · Genesis 1:2 – Genesis 1:3").getByRole("button", { name: "Check link", exact: true }).click();
-  await ui(group(student, "Aliyah 2 · Genesis 1:2 – Genesis 1:3").getByRole("status").filter({ hasText: /^No current link record was found\.$/ })).toBeVisible();
+  await ui(group(student, "Aliyah 2 · Genesis 1:2 – Genesis 1:3").getByRole("status").filter({ hasText: /^Checked\. There is no link\.$/ })).toBeVisible();
   expect(await student.locator("input[data-honoree-secret]").count()).toBe(0);
   const receiptIntent = { mode: "student", operation: "issue", mutationId: randomUUID(), expectedVersion: result.committedVersion, contextHash: result.currentContext.hash, startVerse: "Genesis 1:2", linkId: null };
   const unconfirmed = await api(student, `/api/students/${fixture.student.id}/honoree-links/receipt`, receiptIntent); expect(unconfirmed.status).toBe(200); expect(unconfirmed.data).toEqual({ ok: true, outcome: "unconfirmed" });

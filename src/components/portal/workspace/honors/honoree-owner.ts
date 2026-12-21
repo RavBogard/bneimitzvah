@@ -25,7 +25,7 @@ export function createHonoreeOwner(api: HonoreeClient, input: { honors(): Honors
   function denied(error: unknown) { if (error instanceof PortalRequestError && [401, 403].includes(error.status)) { clear(); return true; } return false; }
   function pause() {
     if (disposed) return; paused = true; ++turn; request?.abort();
-    publish({ phase: state.pending ? "unknown" : "ready", secret: null, confirmation: null, copied: false, ...(state.pending ? { message: "The link operation is unconfirmed. Check its original receipt before continuing." } : {}) });
+    publish({ phase: state.pending ? "unknown" : "ready", secret: null, confirmation: null, copied: false, ...(state.pending ? { message: "The link change may not have saved. Check that it saved before going on." } : {}) });
   }
   async function status(startVerse: string) {
     if (!idle() || state.pending) return false;
@@ -33,8 +33,8 @@ export function createHonoreeOwner(api: HonoreeClient, input: { honors(): Honors
     publish({ phase: "status", scope: startVerse, secret: null, confirmation: null, message: null, copied: false });
     const task = (async () => { try {
       const record = await api.status(startVerse, controller.signal); if (disposed || paused || mine !== turn || controller.signal.aborted) return false;
-      publish({ phase: "ready", records: Object.freeze({ ...state.records, [startVerse]: record }), message: record ? "A link record was found. This does not confirm that the link is usable." : "No current link record was found." }); return true;
-    } catch (error) { if (!disposed && mine === turn && !controller.signal.aborted && !denied(error)) publish({ phase: "ready", records: {}, secret: null, message: "Blessing links are unavailable here. No link validity was confirmed." }); return false;
+      publish({ phase: "ready", records: Object.freeze({ ...state.records, [startVerse]: record }), message: record ? "Checked. A link is on record." : "Checked. There is no link." }); return true;
+    } catch (error) { if (!disposed && mine === turn && !controller.signal.aborted && !denied(error)) publish({ phase: "ready", records: {}, secret: null, message: "Blessing links can’t be checked right now. Try again later." }); return false;
     } })(); settling = task; return task;
   }
   async function dispatch(check: boolean) {
@@ -44,15 +44,15 @@ export function createHonoreeOwner(api: HonoreeClient, input: { honors(): Honors
     const task = (async () => { try {
       const value = await (check ? api.receipt(intent, controller.signal) : api.mutate(intent, controller.signal));
       if (disposed || paused || mine !== turn || controller.signal.aborted) return false;
-      if (value.outcome === "unconfirmed") { publish({ phase: "unknown", message: "No committed receipt was found. The original action may still complete. Check again or retry that same action." }); return false; }
+      if (value.outcome === "unconfirmed") { publish({ phase: "unknown", message: "The link change has not saved yet. It may still go through. Check again, or try again." }); return false; }
       if (value.operation !== intent.operation || value.startVerse !== intent.startVerse || intent.operation === "revoke" && value.linkId !== intent.linkId) throw new HonoreeClientError();
       const record: LinkRecord | null = intent.operation === "revoke" ? null : { id: value.linkId, startVerse: intent.startVerse, issuedAt: null, expiresAt: value.expiresAt ?? null };
       const secret = !check && !wasUnknown && !value.replayed && value.url ? Object.freeze({ startVerse: intent.startVerse, url: value.url }) : null;
-      publish({ phase: "ready", pending: null, records: Object.freeze({ ...state.records, [intent.startVerse]: record }), secret, message: intent.operation === "revoke" ? "The recorded link was revoked." : secret ? "Copy this link now. Its full URL cannot be recovered from the record or receipt." : "The action was confirmed. Its full URL cannot be recovered; explicitly replace the recorded link if a new URL is needed." }); return true;
+      publish({ phase: "ready", pending: null, records: Object.freeze({ ...state.records, [intent.startVerse]: record }), secret, message: intent.operation === "revoke" ? "The link was revoked. It no longer works." : secret ? "Copy this link now. It can’t be shown again." : "The link change saved. The link can’t be shown again; replace it if you need a new one." }); return true;
     } catch (error) {
       if (disposed || paused || mine !== turn || controller.signal.aborted || denied(error)) return false;
-      if (!wasUnknown && !check && error instanceof HonoreeClientError && error.definite) publish({ phase: "ready", pending: null, records: {}, secret: null, message: "The saved form or link record changed. Check the record and saved form before trying a new action." });
-      else publish({ phase: "unknown", records: {}, secret: null, message: error instanceof PortalRequestError && error.status === 404 ? "Blessing links are unavailable here. The original action is unconfirmed; keep its receipt controls to reconcile it." : "The link action could not be confirmed. Check its original receipt or deliberately retry the same action." }); return false;
+      if (!wasUnknown && !check && error instanceof HonoreeClientError && error.definite) publish({ phase: "ready", pending: null, records: {}, secret: null, message: "Someone else changed the honors or this link. Check the link before trying again." });
+      else publish({ phase: "unknown", records: {}, secret: null, message: error instanceof PortalRequestError && error.status === 404 ? "Blessing links aren’t available right now, and the link change may not have saved. Keep this sheet open and check that it saved." : "The link change may not have saved. Check that it saved, or try again." }); return false;
     } })(); settling = task; return task;
   }
   function issue(startVerse: string) {
@@ -72,7 +72,7 @@ export function createHonoreeOwner(api: HonoreeClient, input: { honors(): Honors
     if (!idle() || !state.secret || state.pending) return false;
     const secret = state.secret, mine = turn;
     try { await write(secret.url); if (disposed || paused || mine !== turn || state.secret !== secret) return false; publish({ copied: true, message: "Link copied. Share it only with the person invited to this aliyah." }); return true; }
-    catch { if (!disposed && !paused && mine === turn && state.secret === secret) publish({ message: "Copy was unavailable. Select the read-only URL and copy it explicitly." }); return false; }
+    catch { if (!disposed && !paused && mine === turn && state.secret === secret) publish({ message: "Copying didn’t work. Select the link and copy it yourself." }); return false; }
   }
   return Object.freeze({ get state() { return state; }, busy, uncertain, canIssue, canRevoke, known, status, issue, confirm, copy, pause, clear,
     hideSecret() { ++turn; publish({ secret: null, confirmation: null, copied: false }); },
