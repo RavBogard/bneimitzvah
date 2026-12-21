@@ -60,6 +60,9 @@ export async function toSection(tab: Page, section: "service" | "lessons") {
   const heading = tab.locator(section === "service" ? "#service-parts" : "#lessons");
   await heading.waitFor({ state: "attached" });
   await tab.locator('[data-testid="reading-loading"]').waitFor({ state: "detached" }).catch(() => undefined);
+  // The plan folds when the readings arrive (the page turns to practice), which can come after the loading line has gone: wait for the
+  // page to settle first, so the section opened below stays open.
+  await readingSettled(tab).catch(() => undefined);
   if (!(await heading.isVisible()) && await heading.evaluate(node => Boolean(node.closest("[data-hub-view]")))) await openPart(tab, section);
   // The plan folds once the reading has loaded, so it is opened again until the section stays in view.
   for (let attempt = 0; attempt < 50 && !(await heading.isVisible()); attempt++) {
