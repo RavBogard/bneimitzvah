@@ -3,12 +3,14 @@
 -- Dropping the two tables alone is not enough: 0070 also adds four triggers on student, student_identity, membership and role_grant whose
 -- function updates child_device, so those go first. Every device session ends with its rows (the child accounts themselves stay, unused).
 -- The wider audit-action check stays when any device.* audit row exists, so no audit history is ever rewritten.
--- Migration 0072 added five more triggers (a child record made adult, and the ending of the parent who set a device up) whose function also
--- updates child_device; they go first when 0072 is applied.
+-- Migration 0072 added seven more triggers (a child record made adult, and the ending of the parent or tutor who set a device up) whose
+-- function also updates child_device; they go first when 0072 is applied.
 DROP TRIGGER IF EXISTS child_device_student_adult ON student;
 DROP TRIGGER IF EXISTS child_device_guardian_revoked ON guardian;
 DROP TRIGGER IF EXISTS child_device_guardian_deleted ON guardian;
-DROP TRIGGER IF EXISTS child_device_parent_grant_revoked ON role_grant;
+DROP TRIGGER IF EXISTS child_device_tutor_link_revoked ON tutor_student;
+DROP TRIGGER IF EXISTS child_device_tutor_link_deleted ON tutor_student;
+DROP TRIGGER IF EXISTS child_device_issuer_grant_revoked ON role_grant;
 DROP TRIGGER IF EXISTS child_device_issuer_disabled ON membership;
 DROP FUNCTION IF EXISTS portal_child_device_issuer_cascade();
 DROP TRIGGER IF EXISTS child_device_student_disabled ON student;

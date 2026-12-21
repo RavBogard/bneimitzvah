@@ -234,6 +234,56 @@ test("real PostgreSQL: device codes and devices are tenant-isolated, column-gran
       } finally { await client.query("ROLLBACK").catch(() => undefined); client.release(); }
     });
 
+    await t.test("as the runtime in a tenant transaction: revoking a guardian link or unassigning the issuing tutor ends that person's devices; admin devices and a ceremony's tutor ending stay", async () => {
+      const client = await checkout();
+      // A second child with its own device account, links and devices, so the earlier and later tests keep theirs.
+      const second = await student("crc", "Second"), kid2 = await person("kid2", "crc", "student", ["child-" + randomBytes(16).toString("hex"), "device.invalid"].join("@"));
+      await query(owner, "INSERT INTO student_identity (tenant_id,student_id,role_grant_id) VALUES ('crc',$1,$2)", [second, kid2.grant]);
+      const parent2 = await person("parent2", "crc", "parent"), tutor2 = await person("tutor2", "crc", "tutor"), tutor3 = await person("tutor3", "crc", "tutor");
+      const guardianLink = (await query(owner, "INSERT INTO guardian (tenant_id,student_id,parent_grant_id,link_provenance) VALUES ('crc',$1,$2,'synthetic') RETURNING id", [second, parent2.grant])).rows[0].id;
+      const tutorLink = (await query(owner, "INSERT INTO tutor_student (tenant_id,student_id,tutor_grant_id) VALUES ('crc',$1,$2) RETURNING id", [second, tutor2.grant])).rows[0].id;
+      const ceremonyLink = (await query(owner, "INSERT INTO tutor_student (tenant_id,student_id,tutor_grant_id) VALUES ('crc',$1,$2) RETURNING id", [second, tutor3.grant])).rows[0].id;
+      const deviceSession = async () => {
+        const id = randomBytes(16).toString("hex");
+        await query(owner, "INSERT INTO session (id,expires_at,token,created_at,updated_at,user_id) VALUES ($1,now() + interval '1 day',$2,now(),now(),$3)", [id, randomBytes(16).toString("hex"), kid2.user]);
+        return id;
+      };
+      const issued = async (issuer, role) => {
+        await begin(client, "crc");
+        const code = (await insertCode(client, "crc", second, issuer.member, role)).rows[0].id;
+        await query(client, "UPDATE child_device_code SET redeemed_at = now() WHERE id = $1", [code]);
+        const sessionId = await deviceSession();
+        const id = (await query(client, "INSERT INTO child_device (tenant_id,student_id,membership_id,code_id,issuer_membership_id,token_hash,session_id,label) VALUES ('crc',$1,$2,$3,$4,$5,$6,'iPhone') RETURNING id", [second, kid2.member, code, issuer.member, hash(), sessionId])).rows[0].id;
+        await query(client, "COMMIT");
+        return { id, sessionId };
+      };
+      const revoked = async device => (await query(owner, "SELECT revoked_at FROM child_device WHERE id = $1", [device.id])).rows[0].revoked_at !== null;
+      const asRuntime = async (text, values) => { await begin(client, "crc"); await query(client, text, values); await query(client, "COMMIT"); };
+      try {
+        const byParent = await issued(parent2, "parent"), byTutor = await issued(tutor2, "tutor"), byCeremonyTutor = await issued(tutor3, "tutor"), byAdmin = await issued(admin, "admin");
+        assert.deepEqual([await revoked(byParent), await revoked(byTutor), await revoked(byCeremonyTutor), await revoked(byAdmin)], [false, false, false, false]);
+        await asRuntime("UPDATE guardian SET revoked_at = now() WHERE id = $1", [guardianLink]);
+        assert.equal(await revoked(byParent), true); assert.equal(await sessionLive(byParent.sessionId), false);
+        assert.deepEqual([await revoked(byTutor), await revoked(byCeremonyTutor), await revoked(byAdmin)], [false, false, false]);
+        await asRuntime("UPDATE tutor_student SET revoked_at = now() WHERE id = $1", [tutorLink]);
+        assert.equal(await revoked(byTutor), true); assert.equal(await sessionLive(byTutor.sessionId), false);
+        assert.deepEqual([await revoked(byCeremonyTutor), await revoked(byAdmin)], [false, false]);
+        // Marking the ceremony done as the portal does, in one transaction: the tutor's assignment ends, then the ceremony-done row (0049's
+        // policy wants no live assignment). The deferred trigger sees the row at commit and leaves the device.
+        await begin(client, "crc");
+        await query(client, "UPDATE tutor_student SET revoked_at = now() WHERE id = $1", [ceremonyLink]);
+        await query(client, "SELECT set_config('app.ceremony_done_actor', $1, true)", [admin.grant]);
+        await query(client, "INSERT INTO student_ceremony_done (tenant_id, student_id, set_by_grant_id) VALUES ('crc', $1, $2)", [second, admin.grant]);
+        await query(client, "SELECT set_config('app.ceremony_done_actor', '', true)");
+        await query(client, "COMMIT");
+        assert.equal(await revoked(byCeremonyTutor), false); assert.equal(await sessionLive(byCeremonyTutor.sessionId), true);
+        // That tutor's grant revoked later ends it; the admin's device stays through all of it.
+        await query(owner, "UPDATE role_grant SET revoked_at = now() WHERE id = $1", [tutor3.grant]);
+        assert.equal(await revoked(byCeremonyTutor), true);
+        assert.equal(await revoked(byAdmin), false); assert.equal(await sessionLive(byAdmin.sessionId), true);
+      } finally { await client.query("ROLLBACK").catch(() => undefined); client.release(); }
+    });
+
     await t.test("the down script undoes 0070 and leaves student disable and identity revoke working; the audit check stays wider while device audit rows exist", async () => {
       const script = await readFile(new URL("../../scripts/sql/0070_child_device_down.sql", import.meta.url), "utf8");
       await query(owner, "BEGIN");

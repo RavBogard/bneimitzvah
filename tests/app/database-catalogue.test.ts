@@ -238,7 +238,7 @@ const TRIGGERS: Record<string, string> = {
   private_pronouns: "immutable_private_pronouns:portal_immutable_columns",
   reference_review_batch: "reference_review_batch_immutable:reference_review_batch_immutable",
   reference_review_decision: "reference_review_decision_guard:reference_review_decision_guard",
-  role_grant: "child_device_parent_grant_revoked:portal_child_device_issuer_cascade child_device_student_grant_revoked:portal_child_device_cascade immutable_grant:portal_immutable_columns immutable_tenant:portal_immutable_columns",
+  role_grant: "child_device_issuer_grant_revoked:portal_child_device_issuer_cascade child_device_student_grant_revoked:portal_child_device_cascade immutable_grant:portal_immutable_columns immutable_tenant:portal_immutable_columns",
   scheduled_job_run: "scheduled_job_run_guard:portal_scheduled_job_run_guard",
   service_catalog: "immutable_service_catalog:portal_immutable_service_catalog",
   service_catalog_lifecycle: "honoree_catalog_withdraw:portal_honoree_catalog_withdraw immutable_service_lifecycle_identity:portal_immutable_columns service_lifecycle_revision:portal_service_lifecycle_revision",
@@ -264,7 +264,7 @@ const TRIGGERS: Record<string, string> = {
   translation_draft: "immutable_work:portal_immutable_audit",
   tutor_note: "immutable_work:portal_immutable_audit",
   tutor_spoken: "immutable_tutor_spoken:portal_immutable_columns",
-  tutor_student: "immutable_tenant:portal_immutable_columns immutable_tutor_pair:portal_immutable_columns tutor_student_ceremony_done:portal_tutor_after_ceremony",
+  tutor_student: "child_device_tutor_link_deleted:portal_child_device_issuer_cascade child_device_tutor_link_revoked:portal_child_device_issuer_cascade immutable_tenant:portal_immutable_columns immutable_tutor_pair:portal_immutable_columns tutor_student_ceremony_done:portal_tutor_after_ceremony",
   verse_assessment: "immutable_progress_identity:portal_immutable_columns progress_version:portal_progress_version",
   verse_self_check: "immutable_progress_identity:portal_immutable_columns progress_version:portal_progress_version self_check_marked:portal_self_check_marked",
   verse_source_assignment: "immutable_source_assignment:portal_immutable_audit",
@@ -382,7 +382,7 @@ const APPLIED: Record<string, string> = {
   "0070_child_device": "41e0dcdae02e82f8",
   // Not yet on production when pinned (2026-12-21); pinned now so it cannot change once applied.
   "0071_site_health": "84974f78218b7bb7",
-  "0072_function_search_paths": "ed9cf864fa2da98b",
+  "0072_function_search_paths": "96e5053a94d31c46",
 };
 
 const TENANT = "(tenant_id = NULLIF(current_setting('app.tenant_id'::text, true), ''::text))";
