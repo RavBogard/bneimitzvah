@@ -3,6 +3,9 @@ import { noindexHeaderRule } from "./src/lib/site/indexing";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Next 16.5's `next dev` writes managed blocks into AGENTS.md on every start; this repository keeps its own (CLAUDE.md is the agreement).
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   reactStrictMode: true,
   // Let the alias gate drop path/query before any cross-origin navigation.
   // Pinned Next still normalizes repeated slashes before proxy on the same host.
