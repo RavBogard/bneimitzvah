@@ -82,7 +82,7 @@ Daniel approved the [six-milestone learning and staff workflow plan](2026-11-20-
 - Practice: the assigned tutor sees which verses were practised each day and which marks changed, plus Learn's "Can hear" line and most-confused pair; parents see counts only; the student is told what the tutor sees; no durations or scores; nothing across students. 2026-10-24. P19 decision 7. Widens ruling 45 (PR 45).
 - Service course: tutors, rabbis and admins see a per-part finished mark; parents do not. 2026-10-24. M "Amended 2026-10-24 (G0)".
 - No streaks, no daily goal, no score; no leaderboards. Upheld 2026-10-24. P19 "Earlier rulings". Replaces the "quiet calendar or streak" of PR 45 (2026-10-16).
-- Practice history: detailed activity for 90 days, then only dates practised until one year after the ceremony. 2026-10-16. M ruling 14 note. (Not enforced by any running job today: RV S8.)
+- Practice history: detailed activity for 90 days, then only dates practised until one year after the ceremony. 2026-10-16. M ruling 14 note. (Enforced by the practice-history sweep, scheduled daily at 11:43 UTC in `vercel.json` since 2026-11-21; a production run has not yet been confirmed. RV S8 found it unscheduled on 2026-11-16.)
 - Approvers see a requester's verified email; admins see verified emails on People. 2026-10-23 and 2026-11-03. S "Daniel at the v1.4.0 check-in"; PT.
 - A person may be both tutor and student; admins can Make tutor and Remove tutor; the page is "People". 2026-11-03. PT.
 - Ceremony done: the student keeps sign-in, Learn and Study, and leaves the active roster; Disable stays for mistakes. 2026-10-24. P19 decision 13.
@@ -176,7 +176,7 @@ From RV section 5, verbatim in substance:
 4. **Account approval.** M E1/F1 and "Current 1.0 scope" (2026-10-22, 2026-10-23): approvers approve requests, declining only spam. RN decisions 5 to 8 (2026-10-27): anyone who signs in gets a shelf with no approval. Whether approval still gates anything is not stated.
 5. **Several congregations on one deployment.** M D11 and D-a (2026-10-23): "One deployment" serving several congregations at 2.5. FK 1 (2026-10-30): the first other congregation runs a separate copy, "not a second tenant on CRC's site". RV section 5 (2026-11-16) asks only to scope the tenant plumbing.
 6. **Windows.** C "Done" and M "Proof" (2026-10-15): green on Windows. RV section 5 (2026-11-16): "tests on Windows" came back "Na".
-7. **Practice-history retention.** M ruling 14 note (2026-10-16) is binding, but RV S8 (2026-11-16) found the retention job is never run. Whether to wire it or change the ruling is open.
+7. **Practice-history retention.** M ruling 14 note (2026-10-16) is binding. RV S8 (2026-11-16) found the retention job never ran; it has been scheduled daily (11:43 UTC, `vercel.json`) since 2026-11-21 (STATE "Feature gap release, November 21"), but a production run has not yet been confirmed.
 
 ## Decided 2026-11-17 (Daniel, in session; resolves "Unclear" items 1, 2 and 6)
 
