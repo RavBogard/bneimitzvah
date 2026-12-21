@@ -142,9 +142,11 @@ describe("what the re-order leaves alone", () => {
     expect(rows.map(([name, ids]) => [name, nextLesson(doneIds(ids))?.id ?? null])).toEqual(snapshot.next);
     expect(snapshot.next[1]).toEqual(["torah-prefix-1", "torah-sof-pasuk"]);
   });
-  it("keeps established course passages and adds the guided examples to the Torah offline pack", () => {
+  it("keeps established course passages and adds the guided examples to the Torah and haftarah offline packs", () => {
     const members = (kind: Melody) => coursePassages(kind).flatMap(passage => passage.split("; "));
-    expect(members("haftarah")).toEqual(snapshot.passages.haftarah.flatMap(passage => passage.split("; ")));
+    // The haftarah chant track (2026-12-21) adds its guided verses to the haftarah pack, as the Torah track did.
+    expect(members("haftarah")).toEqual(expect.arrayContaining(snapshot.passages.haftarah.flatMap(passage => passage.split("; "))));
+    expect(members("haftarah")).toEqual(expect.arrayContaining(["Isaiah 40:1", "Hosea 2:3"]));
     expect(members("torah")).toEqual(expect.arrayContaining(snapshot.passages.torah.flatMap(passage => passage.split("; "))));
     expect(members("torah")).toEqual(expect.arrayContaining(["Exodus 25:8", "Genesis 42:26", "Numbers 33:5"]));
   });
