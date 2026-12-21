@@ -286,6 +286,7 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
   const shownAsk = mode === "child-practice" && ask?.key === key ? ask.text : null;
   // The tutor's lesson card reads the same snapshot: the newest "Before next time", and whether the list is ready for a new note.
   const [practiceOpen, setPracticeOpen] = useState(false);
+  const [planChoice, setPlanChoice] = useState<{ studentId: string; open: boolean } | null>(null);
   const staffView = mode === "tutor" || mode === "admin";
   // Which part of the hub is drawn (signed-in homes): the address's `part`, the reading while the practice overlay is open, else the hub itself.
   // A parent's sitting with a child (child-practice) is its own mode and always the reading.
@@ -444,7 +445,11 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
   // A student's plan folds into one disclosure at the foot; the parts stay mounted inside it either way, so reloads and unsent work behave the same.
   // It wraps for the whole life of a student page (never only once the reading loads), so nothing inside remounts; it starts folded only once there is a
   // reading to practice (a student with only service parts, or a portion still being explored, sees them open).
-  const plan = (children: ReactNode) => mode === "child-practice" ? <details className="reading-plan" data-reading-plan="" data-testid="reading-plan" open={!practicing || undefined}><summary>Your plan</summary>{children}</details> : children;
+  // Folding is only the starting state: once the person opens or closes the plan (or a link brings a section inside it into view), that choice holds
+  // for this student, so readings arriving later never snap shut a plan someone has just opened (2026-12-21).
+  const planOpen = planChoice?.studentId === studentId ? planChoice.open : !practicing;
+  const plan = (children: ReactNode) => mode === "child-practice" ? <details className="reading-plan" data-reading-plan="" data-testid="reading-plan" data-plan-chosen={planChoice?.studentId === studentId ? "" : undefined} open={planOpen}
+    onToggle={event => { const open = event.currentTarget.open; if (open !== planOpen) setPlanChoice({ studentId, open }); }}><summary>Your plan</summary>{children}</details> : children;
   // These two links are CRC's own resources: off CRC's origins they are hidden, never relabelled.
   const guideLink = !identity.crc ? null : <p className="field-help"><a href="https://www.centralreform.org/beit-mitzvah/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">CRC preparation guide</a></p>;
   const tabPanel = (value: "reading" | "service" | "lessons", children: ReactNode) => value === "reading" ? children : <div className="reading-section" data-section={value}>{children}</div>;

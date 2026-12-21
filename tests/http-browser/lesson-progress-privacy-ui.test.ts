@@ -284,6 +284,28 @@ it("retains the rightful lesson prompt during quiet checks and clears it on real
   await safe(() => (async () => { await clickSitePlace(tab, "My Readings"); })()); await ui(tab.getByTestId("mine-children")).toBeVisible(); expect(await modals(tab)).toBe(0); expect(writes).toBe(2);
 });
 
+it("folds Your plan when the readings arrive only if the person has not opened or closed it", async () => {
+  for (const touched of [false, true]) {
+    const tab = await page("tutor"); await workspace(tab, "parent");
+    // Practice once and come back, as a parent does: entering again asks for the readings again, and that answer is held here.
+    await click(tab, "Practice with Synthetic"); await ui(tab.locator(".study-verses [data-verse-ref]").first()).toBeVisible(); await click(tab, "Done"); await goChild(tab, fixture.student.id);
+    const plan = tab.getByTestId("reading-plan"), isOpen = () => plan.evaluate(node => (node as HTMLDetailsElement).open);
+    let release = () => {}, asked = false; const held = new Promise<void>(resolve => { release = resolve; });
+    await tab.route(url => /^\/api\/students\/[^/]+\/reading$/.test(url.pathname), async route => { asked = true; await held; await route.continue(); });
+    await click(tab, "Practice with Synthetic"); await ui(plan).toBeAttached(); await ui.poll(() => asked).toBe(true);
+    // Open while the readings load.
+    expect(await isOpen(), String(touched)).toBe(true);
+    if (touched) {
+      // The person closes it and opens it again before the readings resolve.
+      await safe(() => plan.locator("> summary").click()); await ui.poll(isOpen).toBe(false);
+      await safe(() => plan.locator("> summary").click()); await ui.poll(isOpen).toBe(true); await ui(plan).toHaveAttribute("data-plan-chosen", "");
+    }
+    release(); await tab.unrouteAll({ behavior: "wait" }); await ui(tab.locator(".study-verses [data-verse-ref]").first()).toBeVisible();
+    if (touched) { await tab.waitForTimeout(500); expect(await isOpen()).toBe(true); } else await ui.poll(isOpen).toBe(false);
+    await click(tab, "Done");
+  }
+});
+
 it("gives admin full lesson authority and child read-only paging while rejecting wrong-student private answers", async () => {
   const initial = (await fixture.ownerDb.select({ total: count() }).from(s.lessonLog).where(eq(s.lessonLog.studentId, fixture.student.id)))[0].total;
   await fixture.ownerDb.insert(s.lessonLog).values(Array.from({ length: 51 }, (_, i) => ({ tenantId: "crc", studentId: fixture.student.id, entryId: randomUUID(), creatorMembershipId: tutorMemberId, creatorUserId: fixture.tutor.id, lessonDate: "2026-10-15", summary: `Synthetic paged lesson ${String(i).padStart(2, "0")}`, version: 1, deleted: false })));

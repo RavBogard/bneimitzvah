@@ -60,10 +60,9 @@ export async function toSection(tab: Page, section: "service" | "lessons") {
   const heading = tab.locator(section === "service" ? "#service-parts" : "#lessons");
   await heading.waitFor({ state: "attached" });
   await tab.locator('[data-testid="reading-loading"]').waitFor({ state: "detached" }).catch(() => undefined);
-  // The plan folds when the readings arrive (the page turns to practice), which can come after the loading line has gone: wait for the
-  // page to settle first, so the section opened below stays open.
-  await readingSettled(tab).catch(() => undefined);
   if (!(await heading.isVisible()) && await heading.evaluate(node => Boolean(node.closest("[data-hub-view]")))) await openPart(tab, section);
+  // "Your plan" starts open while the readings load and folds when they arrive, unless a person has opened it: open it as a person would.
+  if (await heading.evaluate(node => Boolean(node.closest("details[data-reading-plan]:not([data-plan-chosen])")))) await openPlan(tab);
   // The plan folds once the reading has loaded, so it is opened again until the section stays in view.
   for (let attempt = 0; attempt < 50 && !(await heading.isVisible()); attempt++) {
     if (await heading.evaluate(node => Boolean(node.closest("details[data-reading-plan]:not([open])")))) await openPlan(tab);
@@ -75,10 +74,16 @@ export async function toSection(tab: Page, section: "service" | "lessons") {
   await heading.scrollIntoViewIfNeeded();
 }
 
-/** A student's page (and a parent's sitting with a child) folds the rehearsals, service parts and lesson notes into "Your plan" at the foot: opens it. Nothing elsewhere. */
+/**
+ * A student's page (and a parent's sitting with a child) folds the rehearsals, service parts and lesson notes into "Your plan" at the foot: opens it
+ * as the person's own choice, which then holds when the readings arrive (a plan open only by default is closed and opened again). Nothing elsewhere.
+ */
 export async function openPlan(tab: Page) {
   const plan = tab.getByTestId("reading-plan");
-  if (await plan.count() && !(await plan.evaluate(node => (node as HTMLDetailsElement).open))) await plan.locator("> summary").click();
+  if (!(await plan.count())) return;
+  if (await plan.evaluate(node => (node as HTMLDetailsElement).open && !node.hasAttribute("data-plan-chosen"))) await plan.locator("> summary").click();
+  if (!(await plan.evaluate(node => (node as HTMLDetailsElement).open))) await plan.locator("> summary").click();
+  await ui(plan).toHaveAttribute("data-plan-chosen", "");
 }
 
 /** A parent's child page, on its Reading part (the hub's Reading card). `hub` opens the hub itself. */
@@ -159,9 +164,14 @@ export async function refreshReading(tab: Page) {
 export async function goChild(tab: Page, studentId: string) {
   // A child's page has no way to another child (the cards are on the shelf), so from one the shelf comes first.
   if (new URL(tab.url()).pathname !== "/mine") {
-    await clickSitePlace(tab, "My Readings");
-    // Wait for the shelf itself: until it has replaced the child's page, the same address also matches that page's "back" links.
-    await tab.waitForURL(url => url.pathname === "/mine");
+    // Wait for the shelf itself: until it has replaced the child's page, the same address also matches that page's "back" links. A navigation
+    // the previous step started (leaving practice with Done returns to the child's page) can land after the click and take the page back to the
+    // child, so the shelf is asked for again, at most twice more.
+    for (let attempt = 0; ; attempt++) {
+      await clickSitePlace(tab, "My Readings");
+      try { await tab.waitForURL(url => url.pathname === "/mine", { timeout: 10_000 }); break; }
+      catch (error) { if (attempt >= 2) throw error; }
+    }
   }
   await tab.locator(`a[href="/mine/child/${studentId}"]:not([data-testid="part-back"])`).click();
   await tab.waitForURL(url => url.pathname === `/mine/child/${studentId}`);
