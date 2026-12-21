@@ -4,9 +4,9 @@ import { contentSecurityPolicy, pagePolicy, securityHeaders } from "../../src/li
 // Which policy each address gets (2026-12-21): a nonce wherever a page renders per request (anything not listed as prerendered, so a new
 // page fails closed), the fixed policy on the prerendered public pages, and nothing but Permissions-Policy where a handler sets its own.
 it("classifies pages, prerendered public pages and handlers with their own policy", () => {
-  for (const path of ["/", "/mine", "/mine/reading", "/workspace/admin/tutors", "/sign-in", "/account", "/connect", "/device", "/invitations/accept", "/print/booklet/x", "/some-new-page", "/readingsx"])
+  for (const path of ["/", "/mine", "/mine/reading", "/workspace/admin/tutors", "/sign-in", "/account", "/connect", "/device", "/invitations/accept", "/print/booklet/x", "/some-new-page", "/readingsx", "/admin/x", "/workspace/admin"])
     expect(pagePolicy(path), path).toBe("nonce");
-  for (const path of ["/read", "/learn", "/learn/service/f1", "/readings", "/trope-chart", "/about", "/print", "/print/", "/offline"])
+  for (const path of ["/read", "/learn", "/learn/service/f1", "/readings", "/trope-chart", "/about", "/print", "/print/", "/offline", "/admin", "/_not-found", "/_global-error"])
     expect(pagePolicy(path), path).toBe("prerendered");
   for (const path of ["/api/session", "/api", "/.well-known/oauth-authorization-server", "/_next/static/x.js", "/honoree", "/auth/email", "/invitations/open", "/sw.js", "/robots.txt",
     "/fonts/a.woff2", "/brand/favicon.ico", "/read/opengraph-image", "/reference-audio/short-v1/x"]) expect(pagePolicy(path), path).toBe("own");

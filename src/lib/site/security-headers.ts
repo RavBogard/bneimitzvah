@@ -19,8 +19,12 @@ const KARAITE_MEDIA = "https://karaites.org/uploads/7/4/1/3/7413835/";
 
 /** Public pages that stay prerendered (each path and everything under it). */
 const PRERENDERED = ["/read", "/learn", "/readings", "/trope-chart", "/about", "/offline"] as const;
-/** Exact prerendered paths whose children are not (the printable reading is; a student's booklet renders per request). */
-const PRERENDERED_EXACT = ["/print"] as const;
+/**
+ * Exact prerendered paths whose children are not: the printable reading (a student's booklet renders per request), the /admin short
+ * address (a prerendered redirect), and Next's own prerendered not-found and global-error pages when asked for by name. An unknown
+ * address renders per request (app/[...missing]) and so carries the nonce.
+ */
+const PRERENDERED_EXACT = ["/print", "/admin", "/_not-found", "/_global-error"] as const;
 
 /** Paths that answer with their own exact CSP, or are not pages at all. */
 const OWN_POLICY = /^\/(?:api(?:\/|$)|\.well-known\/|_next\/|fonts\/|brand\/|reference-audio\/|honoree$|auth\/email$|invitations\/open$|sw\.js$|robots\.txt$|sitemap\.xml$)/;

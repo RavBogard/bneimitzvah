@@ -40,6 +40,24 @@ test("each page rendered per request gets a fresh nonce that every script carrie
   expect(landing.headers()["permissions-policy"]).toContain("camera=()");
 });
 
+test("an address no page answers renders its not-found page per request, with the nonce on every script and no CSP violation", async ({ page, request }) => {
+  for (const path of ["/no-such-page", "/workspace/no-such-part", "/admin/no-such-part"]) {
+    const answer = await request.get(path);
+    expect(answer.status(), path).toBe(404);
+    const nonce = /'nonce-([A-Za-z0-9+/=]+)'/.exec(answer.headers()["content-security-policy"] ?? "")?.[1];
+    expect(nonce, path).toBeTruthy();
+    const scripts = [...(await answer.text()).matchAll(/<script\b[^>]*>/g)].map(match => match[0]);
+    expect(scripts.length, path).toBeGreaterThan(0);
+    for (const tag of scripts) expect(tag, path).toContain(`nonce="${nonce}"`);
+  }
+  await page.route("**/api/**", route => route.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
+  const response = await page.goto("/no-such-page");
+  expect(response?.status()).toBe(404);
+  await page.waitForLoadState("networkidle");
+  // The page's own scripts ran (React hydrated the document).
+  await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __next_f?: unknown }).__next_f))).toBe(true);
+});
+
 test("public pages and the sign-in pages load with no CSP violation", async ({ page }) => {
   await page.route("**/api/**", route => route.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
   for (const path of [...PRERENDERED_PAGES, "/", "/recordings", "/sign-in", "/device", "/account", "/invitations/accept", "/unsubscribe"]) {
