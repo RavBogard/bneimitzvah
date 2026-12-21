@@ -1,6 +1,12 @@
 # State — CRC Torah
 
-Updated 2026-12-20. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+Updated 2026-12-21. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+
+## Gap analysis and plan, December 21
+
+[Report](../2026-12-21-gap-analysis/REPORT.md) and [plan](../2026-12-21-gap-analysis/PLAN.md). Daniel's answers are in `RULINGS.md`, "Decided 2026-12-21". Three waves of code work, no human testing: reliability, holiday trope and tests; then security, other congregations and records; then validators and duplicates. Nothing is started.
+
+**Migration 0070 is not verified on production** although its code is live on main. This session has no database access. It and the reserved 0071 and 0072 wait on a session with the operator file.
 
 ## First visits and production checks, December 20
 

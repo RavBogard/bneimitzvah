@@ -243,3 +243,15 @@ Findings: `2026-12-20-full-review/REVIEW.md`. Spec: `../superpowers/specs/2026-1
 - Soon: Daniel starts introducing the site to tutors and students. Audiences, in his words: himself preparing each week, Beit Mitzvah students (adults and children), and other rabbis.
 - Child sign-in is a one-time device code: a short code or QR that works once within 15 minutes; the device then stays signed in as the child until the ceremony plus 30 days; each device is listed and can be removed. The child's linked parent, an admin and the assigned tutor may issue one (Daniel chose to include the tutor). No password or PIN.
 - Not for now: a page for other congregations' rabbis, and word and topic search ("Neither for now").
+
+## Decided 2026-12-21 (Daniel, the gap analysis)
+
+Report and plan: `2026-12-21-gap-analysis/REPORT.md` and `PLAN.md`. "Code only, no human testing yet."
+
+- A child signed in by device code stays signed in after the ceremony like every other student, until the device is removed. Replaces "until the ceremony plus 30 days" (2026-12-20).
+- Not for now: a privacy page, account deletion and data download; a reviewed mark for weekly guides; a web editor for per-student notes; a calendar file for families.
+- A student assigned a High Holiday, festival or Megillah reading hears the matching holiday recording in the reader.
+- Site failures and missed scheduled jobs are recorded and shown to the admin; no alert is sent.
+- Simplify all the way: tests, the duplicated stores and sync engines, and the hand-written validators.
+- A copy for another congregation can choose its calendar and time zone; the guide export trims instead of failing.
+- Notifications stay parked.
