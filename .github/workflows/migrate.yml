@@ -2,9 +2,10 @@ name: Migrate production
 # Production migrations, started by hand (gap analysis 2026-12-21, area A; DEPLOYING.md section 3.2). Each production migration is
 # checked, applied and verified before the change that needs it reaches main.
 #   check: how many migrations are applied, and the pending ones by file name.
-#   apply: scripts/db-migrate.mjs, then verify that every file is applied and that every table with tenant_id has row-level security
+#   apply: scripts/db-migrate.mjs, then verify that every journal file is applied and every applied entry is a file, and that every table
+#          with tenant_id has row-level security
 #          enabled and forced (any that fail are listed by table name).
-# The secret DATABASE_MIGRATION_URL is a direct (not pooled) owner connection. It is passed to the scripts as an environment variable only
+# The secret DATABASE_MIGRATION_URL is a direct (not pooled) owner connection, stored as a secret of the GitHub Environment "production". It is passed to the scripts as an environment variable only
 # and never printed; the scripts print counts, file names and table names, never a host, role, connection detail or row.
 on:
   workflow_dispatch:
@@ -22,6 +23,9 @@ permissions:
   contents: read
 jobs:
   migrate:
+    # The secret lives in the GitHub Environment "production", whose deployment branches are limited to main; the step below also refuses
+    # any other branch before anything runs.
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

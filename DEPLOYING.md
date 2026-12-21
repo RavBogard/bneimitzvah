@@ -77,10 +77,10 @@ SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class
  WHERE relname IN ('student','membership','role_grant','audit_event');  -- all true, true
 ```
 
-**From GitHub Actions.** Once the repository secret `DATABASE_MIGRATION_URL` holds the same direct owner connection, the hand-started workflow **Migrate production** (`.github/workflows/migrate.yml`) does this without a local copy of the connection. Start it from the default branch only (any other branch is refused); two runs never overlap.
+**From GitHub Actions.** The hand-started workflow **Migrate production** (`.github/workflows/migrate.yml`) does this without a local copy of the connection. Its job runs in the GitHub Environment named `production`: in the repository's Settings, Environments, create `production`, limit its deployment branches to `main`, and add the same direct owner connection there as the Environment secret `DATABASE_MIGRATION_URL` (not as a repository secret). Start the workflow from the default branch only (any other branch is refused); two runs never overlap.
 
 - `mode: check` prints how many migrations are applied and lists the pending ones by file name. It changes nothing.
-- `mode: apply` prints the same, runs `scripts/db-migrate.mjs`, then verifies: the applied count equals the number of migration files, and every table with `tenant_id` has row-level security enabled and forced. Any table that fails is listed by name, and the run fails. `tenant_host`, the host lookup the app reads before it knows the congregation, is the one table outside row-level security by design.
+- `mode: apply` prints the same, runs `scripts/db-migrate.mjs`, then verifies: every migration file in the journal is applied and every applied entry is one of the files (any missing or stray entry is named), and every table with `tenant_id` has row-level security enabled and forced. Any table that fails is listed by name, and the run fails. `tenant_host`, the host lookup the app reads before it knows the congregation, is the one table outside row-level security by design.
 
 The same check runs locally: `node --env-file=.env.operator scripts/db-migration-status.mjs check` (or `verify`). Neither prints the connection, a host, a role or any row. Each production migration is checked, applied and verified this way before the change that needs it reaches `main`.
 
@@ -279,7 +279,7 @@ Neon keeps a history of the database (its point-in-time restore window depends o
 1. In Neon, open the project, then **Branches**, and create a branch from the production branch **at a past time** (just before the problem). Production keeps running untouched.
 2. Copy that branch's **direct** owner connection (no `-pooler`) and check it: `DATABASE_MIGRATION_URL=<branch owner URL> node scripts/db-migration-status.mjs verify`. Expect every migration applied, or the pending ones listed, and row-level security forced on every tenant table. Apply any pending migration with `scripts/db-migrate.mjs` against the branch, then verify again.
 3. Recreate the runtime login on the branch if the restore point predates it (section 3.3), and sign in against a Preview deployment pointed at the branch before touching production.
-4. Repoint: either make the branch the project's primary branch in Neon, or change `DATABASE_URL` in Vercel (Production) to the branch's pooled runtime connection, then redeploy (section 8, step 1). Update the `DATABASE_MIGRATION_URL` repository secret to the same branch.
+4. Repoint: either make the branch the project's primary branch in Neon, or change `DATABASE_URL` in Vercel (Production) to the branch's pooled runtime connection, then redeploy (section 8, step 1). Update the `DATABASE_MIGRATION_URL` secret of the `production` Environment to the same branch.
 
 A dump-and-restore rehearsal is not automated: the local and CI Postgres servers are version 18, and the `pg_dump` the CI runner ships is older and refuses a newer server. Neon's branch restore above needs no dump.
 

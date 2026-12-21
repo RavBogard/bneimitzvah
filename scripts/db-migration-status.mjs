@@ -6,7 +6,8 @@ import pg from "pg";
 // The check and verify halves of .github/workflows/migrate.yml (gap analysis 2026-12-21, area A), and of the restore steps in DEPLOYING.md.
 //
 //   node scripts/db-migration-status.mjs check    how many migrations are applied, and which files are still pending, by file name
-//   node scripts/db-migration-status.mjs verify   the applied count equals the file count, and every table with tenant_id has row-level
+//   node scripts/db-migration-status.mjs verify   every file in the journal is applied and every applied entry is a file (any missing or
+//                                                 stray entry is named), and every table with tenant_id has row-level
 //                                                 security enabled and forced (any that fail are listed by table name; tenant_host, the
 //                                                 host lookup, is the one exemption); exit 1 otherwise
 //
@@ -32,7 +33,11 @@ export function journalEntries(folder = migrationsFolder) {
  */
 export function migrationStatus(applied, entries) {
   const last = applied.length ? Math.max(...applied) : -Infinity;
-  return Object.freeze({ applied: applied.length, files: entries.length, pending: entries.filter(entry => entry.when > last).map(entry => entry.file) });
+  const recorded = new Set(applied), known = new Set(entries.map(entry => entry.when));
+  return Object.freeze({ applied: applied.length, files: entries.length, pending: entries.filter(entry => entry.when > last).map(entry => entry.file),
+    // Matched, not counted: a journal file with no applied entry, and an applied entry that is no file in the journal (named by its instant).
+    missing: entries.filter(entry => !recorded.has(entry.when)).map(entry => entry.file),
+    stray: [...new Set(applied.filter(when => !known.has(when)))].sort((a, b) => a - b).map(when => Number.isSafeInteger(when) ? `applied entry with no file, journal instant ${new Date(when).toISOString()}` : "applied entry with no file") });
 }
 
 async function appliedInstants(client) {
@@ -68,7 +73,7 @@ export async function verifyDatabase(client, entries = journalEntries()) {
   const status = migrationStatus(await appliedInstants(client), entries);
   const tables = (await client.query(TENANT_TABLES)).rows;
   const unforced = tables.filter(row => !RLS_EXEMPT.includes(String(row.name)) && (row.enabled !== true || row.forced !== true)).map(row => String(row.name));
-  return Object.freeze({ ...status, tables: tables.length, unforced, ok: status.applied === status.files && status.pending.length === 0 && tables.length > 0 && unforced.length === 0 });
+  return Object.freeze({ ...status, tables: tables.length, unforced, ok: status.applied === status.files && status.pending.length === 0 && status.missing.length === 0 && status.stray.length === 0 && tables.length > 0 && unforced.length === 0 });
 }
 
 const SAFE_NAME = /^[a-z0-9_]{1,63}(\.sql)?$/;
@@ -83,7 +88,9 @@ export function formatCheck(status) {
 
 export function formatVerify(result) {
   const lines = formatCheck(result);
-  lines.push(result.applied === result.files ? "Applied count matches the files" : "Applied count does not match the files");
+  if (result.missing.length === 0 && result.stray.length === 0) lines.push("Every file is applied and every applied entry is a file");
+  for (const file of result.missing) lines.push(`Not applied: ${safe(file)}`);
+  for (const entry of result.stray) lines.push(`Stray: ${entry}`);
   lines.push(`Tables with tenant_id: ${result.tables}`);
   if (result.unforced.length === 0) lines.push(`Row-level security enabled and forced on every one but ${RLS_EXEMPT.join(", ")} (the host lookup, by design)`);
   else { lines.push(`Row-level security not enabled and forced on ${result.unforced.length}:`); for (const name of result.unforced) lines.push(`  ${safe(name)}`); }

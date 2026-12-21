@@ -23,9 +23,9 @@ test("the journal lists every migration file in order, and pending is what drizz
   assert.equal(entries.at(-1).file, "0071_site_health.sql");
   for (let index = 1; index < entries.length; index++) assert.ok(entries[index].file > entries[index - 1].file && entries[index].when > entries[index - 1].when);
   const all = entries.map(entry => entry.when);
-  assert.deepEqual(migrationStatus(all, entries), { applied: entries.length, files: entries.length, pending: [] });
+  assert.deepEqual(migrationStatus(all, entries), { applied: entries.length, files: entries.length, pending: [], missing: [], stray: [] });
   assert.deepEqual(migrationStatus(all.slice(0, -2), entries).pending, entries.slice(-2).map(entry => entry.file));
-  assert.deepEqual(await checkDatabase(fake({ applied: [], tables: [], missingLedger: true }), entries), { applied: 0, files: entries.length, pending: entries.map(entry => entry.file) });
+  assert.deepEqual(await checkDatabase(fake({ applied: [], tables: [], missingLedger: true }), entries), { applied: 0, files: entries.length, pending: entries.map(entry => entry.file), missing: entries.map(entry => entry.file), stray: [] });
   assert.deepEqual(formatCheck(migrationStatus(all.slice(0, -1), entries)), [`Applied migrations: ${entries.length - 1} of ${entries.length} files`, "Pending: 1", "  0071_site_health.sql"]);
 });
 
@@ -36,6 +36,15 @@ test("verify passes only when every file is applied and every tenant table has r
   assert.equal(formatVerify(good).at(-1), "Verified");
   const behind = await verifyDatabase(fake({ applied: all.slice(0, -1), tables: allTables }), entries);
   assert.equal(behind.ok, false);
+  // Matched, not counted: one file swapped for a stray entry keeps the count equal and still fails, naming both.
+  const swapped = await verifyDatabase(fake({ applied: [...all.slice(0, 5), ...all.slice(6), Date.UTC(2020, 0, 1)], tables: allTables }), entries);
+  assert.equal(swapped.applied, swapped.files);
+  assert.equal(swapped.ok, false);
+  assert.deepEqual(swapped.missing, [entries[5].file]);
+  assert.deepEqual(swapped.stray, ["applied entry with no file, journal instant 2020-01-01T00:00:00.000Z"]);
+  const lines = formatVerify(swapped);
+  assert.ok(lines.includes(`Not applied: ${entries[5].file}`));
+  assert.ok(lines.includes("Stray: applied entry with no file, journal instant 2020-01-01T00:00:00.000Z"));
   const loose = await verifyDatabase(fake({ applied: all, tables: [...allTables, { name: "membership", enabled: true, forced: false }, { name: "page_view", enabled: false, forced: false }] }), entries);
   assert.equal(loose.ok, false);
   assert.deepEqual(loose.unforced, ["membership", "page_view"]);
@@ -70,6 +79,7 @@ test("the migrate workflow is hand-started on the default branch only, never ove
   assert.doesNotMatch(workflow, /^\s+(push|pull_request|schedule|workflow_run):/m);
   assert.match(workflow, /concurrency:\n  group: [^\n]+\n  cancel-in-progress: false/);
   assert.match(workflow, /github\.event\.repository\.default_branch/);
+  assert.match(workflow, /\n    environment: production\n/);
   assert.match(workflow, /options: \[check, apply\]/);
   assert.match(workflow, /scripts\/db-migration-status\.mjs check/);
   assert.match(workflow, /scripts\/db-migrate\.mjs/);
