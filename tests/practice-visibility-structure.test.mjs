@@ -39,7 +39,8 @@ test("only the data module sets app.practice_reader, and the service names it on
 
 test("the views are named only by the migration and the data module; the data module only by the service; the service only by the composition", () => {
   for (const view of ["practice_visibility_opened", "practice_visibility_marks", "practice_visibility_learn", "portal_practice_reader_sees"]) {
-    const allowed = view === "portal_practice_reader_sees" ? [MIGRATION, CHILD_MIGRATION]
+    // 0072 pins every function's search_path, this one by name in an ALTER FUNCTION; it changes nothing the function reads or answers.
+    const allowed = view === "portal_practice_reader_sees" ? [MIGRATION, CHILD_MIGRATION, "src/server/db/migrations/0072_function_search_paths.sql"]
       : view === "practice_visibility_learn" ? [DATA, MIGRATION, CHILD_MIGRATION] : [DATA, MIGRATION];
     assert.deepEqual(sources.filter(file => file.text.includes(view)).map(file => file.path).sort(), allowed.sort(), view);
   }

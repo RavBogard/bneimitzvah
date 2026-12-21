@@ -53,7 +53,9 @@ test("the accounts code never writes a role grant, never imports a grant writer,
   // the relationships code, removeTutor is called by the accounts service alone, and the accounts code still writes no grant itself.
   assert.equal((tutorWrite.match(/\bif \(actor\.mode !== "admin"\) throw new AccessDenied\(403\)/g) ?? []).length, 2, "both tutor writes are admin only");
   assert.deepEqual(importsOf(tutorWrite).filter(spec => /relationships/.test(spec)), ["../relationships/service"]);
-  assert.deepEqual(sources.filter(file => !file.path.startsWith("src/server/relationships/") && /\bwriteGrantRevocation\b/.test(file.text)).map(file => file.path), ["src/server/people/tutor.ts"]);
+  // The admin's tutor hand-over (staff/service.ts) ends the departing tutor's grant through the same write (2026-12-21), so its contexts,
+  // claims and account-approver designation end with it rather than through a second copy of those steps.
+  assert.deepEqual(sources.filter(file => !file.path.startsWith("src/server/relationships/") && /\bwriteGrantRevocation\b/.test(file.text)).map(file => file.path), ["src/server/people/tutor.ts", "src/server/staff/service.ts"]);
   assert.match(sources.find(file => file.path === "src/server/relationships/service.ts").text, /async function revokeRoleGrant[\s\S]{0,1000}writeGrantRevocation\(tx, actor, grantId, expected, new Date\(\)\)/);
   assert.deepEqual(sources.filter(file => file.path !== "src/server/people/tutor.ts" && /\bremoveTutor\b/.test(file.text) && /from\s+["'][^"']*people\/tutor["']/.test(file.text)).map(file => file.path), ["src/server/accounts/service.ts"]);
   const reader = sources.find(file => file.path === "src/server/data/product-name.ts");

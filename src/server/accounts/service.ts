@@ -205,7 +205,8 @@ export function createAccountsService<Q extends PgQueryResultHKT>(input: {
     },
     /**
      * Remove tutor (SPEC-2.md): admin only, fresh session. people/tutor.ts revokes the grant, its links, contexts, claims and the live
-     * designation bound to that grant (writeGrantRevocation, shared with the Tutors page and the hand-over), audited approver.revoke.
+     * designation bound to that grant (the relationships code's one grant-revocation write, shared with the Tutors page and the hand-over),
+     * audited approver.revoke.
      */
     async removeTutor(request: Request, supplied: unknown) {
       const value = validate.removeTutor(supplied);

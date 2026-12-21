@@ -1,5 +1,8 @@
 import { expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+// PerRequest (security headers, 2026-12-21) awaits connection() so Next renders these pages per request with the CSP nonce; that only
+// changes how Next schedules the render, and renderToStaticMarkup cannot await it, so it draws nothing here as it draws nothing there.
+vi.mock("../../src/components/site/per-request", () => ({ PerRequest: () => null }));
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Home, { generateMetadata } from "../../src/app/page";
