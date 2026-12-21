@@ -271,11 +271,21 @@ const TRIGGERS: Record<string, string> = {
   weekly_guide_correction: "weekly_guide_correction_guard:portal_weekly_guide_correction_guard",
 };
 
+// Every table with no tenant_id, by name. A new global table must be added here on purpose: anything else the runtime is granted must
+// carry forced row security.
+const GLOBAL_TABLES = ["account", "hebcal_cache", "practice_sweep", "rate_limit", "sefaria_text_cache", "session", "tenant", "user", "verification"];
 // Tables with no tenant_id are global; these few carry a tenant_id without row security, on purpose:
 // tenant_host is the host directory read before any tenant is known.
 const TENANT_COLUMN_WITHOUT_RLS = ["tenant_host"];
 // Tables without a tenant_id that still have forced row security.
 const GLOBAL_WITH_RLS = ["practice_sweep", "tenant"];
+// Permissive policies on a tenant table that do not themselves read app.tenant_id. Each reads it inside
+// portal_practice_reader_sees (the reader's grant must be in app.tenant_id's congregation, and the row's tenant is passed in).
+// Tables with a restrictive tenant_isolation policy are covered by it and need no entry.
+const POLICIES_TENANT_IN_FUNCTION: Record<string, string> = {
+  "student_learning.assigned_tutor_reader": "portal_practice_reader_sees(tenant_id, student_id)",
+  "student_learning_legacy.assigned_tutor_reader": "portal_practice_reader_sees(tenant_id, student_id)",
+};
 // Foreign keys from a tenant table to a table that has no tenant_id (or to tenant itself) are allowed only to these.
 const GLOBAL_TARGETS = ["hebcal_cache", "session", "tenant", "user"];
 
@@ -415,6 +425,15 @@ describe("the catalogue", () => {
     expect(tables.filter(t => t.tenant && !(t.rls && t.force)).map(t => t.relname)).toEqual(TENANT_COLUMN_WITHOUT_RLS);
     expect(tables.filter(t => !t.tenant && (t.rls || t.force)).map(t => t.relname)).toEqual(GLOBAL_WITH_RLS);
     for (const t of tables) expect(t.rls, t.relname).toBe(t.force);
+    expect(tables.filter(t => !t.tenant).map(t => t.relname)).toEqual(GLOBAL_TABLES);
+  });
+
+  it("forces row security on every table the runtime is granted, apart from the listed global tables and the named exceptions", async () => {
+    const tables = await rows<{ relname: string; rls: boolean; force: boolean }>(`select c.relname, c.relrowsecurity as rls, c.relforcerowsecurity as force
+      from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') order by 1`);
+    const granted = tables.filter(t => t.relname in RUNTIME_GRANTS && !GLOBAL_TABLES.includes(t.relname) && !TENANT_COLUMN_WITHOUT_RLS.includes(t.relname));
+    expect(granted.length).toBeGreaterThan(50);
+    expect(granted.filter(t => !(t.rls && t.force)).map(t => t.relname)).toEqual([]);
   });
 
   it("has only security-barrier, security-invoker views", async () => {
@@ -465,6 +484,26 @@ describe("the catalogue", () => {
     }
   });
 
+  it("reads app.tenant_id in every permissive policy on a tenant table, unless a restrictive tenant_isolation policy covers the table", async () => {
+    const policies = await rows<{ tablename: string; policyname: string; permissive: string; qual: string | null; with_check: string | null; tenant: boolean }>(
+      `select p.tablename, p.policyname, p.permissive, p.qual, p.with_check,
+        exists(select 1 from pg_attribute a where a.attrelid = format('public.%I', p.tablename)::regclass and a.attname = 'tenant_id' and not a.attisdropped) as tenant
+      from pg_policies p where p.schemaname = 'public' order by 1, 2`);
+    const restricted = new Set(policies.filter(p => p.permissive === "RESTRICTIVE" && p.policyname === "tenant_isolation").map(p => p.tablename));
+    const lacking: Record<string, string> = {};
+    for (const p of policies) {
+      if (!p.tenant || p.permissive !== "PERMISSIVE" || restricted.has(p.tablename)) continue;
+      const expressions = [p.qual, p.with_check].filter((e): e is string => e !== null);
+      expect(expressions.length, `${p.tablename}.${p.policyname}`).toBeGreaterThan(0);
+      for (const expression of expressions) {
+        if (expression.includes(TENANT)) continue;
+        const key = `${p.tablename}.${p.policyname}`;
+        lacking[key] = POLICIES_TENANT_IN_FUNCTION[key] && expression.includes(POLICIES_TENANT_IN_FUNCTION[key]) ? POLICIES_TENANT_IN_FUNCTION[key] : expression;
+      }
+    }
+    expect(lacking).toEqual(POLICIES_TENANT_IN_FUNCTION);
+  });
+
   it("has exactly the listed triggers", async () => {
     const triggers = await rows<{ relation: string; list: string }>(`select replace(t.tgrelid::regclass::text, '"', '') as relation, string_agg(t.tgname || ':' || p.proname, ' ' order by t.tgname) as list
       from pg_trigger t join pg_proc p on p.oid = t.tgfoid where not t.tgisinternal group by 1`);
@@ -496,10 +535,11 @@ describe("the catalogue", () => {
 
   // Migration 0072 pinned every function; a path without pg_temp would search temporary tables first, so a caller's temporary table
   // could stand in for a table the function reads.
-  it("pins search_path to pg_catalog, public, pg_temp on every trigger function", async () => {
-    const triggers = await rows<{ proname: string; path: string | null }>(`select p.proname, (select c from unnest(p.proconfig) c where c like 'search_path=%') as path
-      from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prorettype = 'trigger'::regtype order by 1`);
-    expect(triggers.filter(t => t.path !== "search_path=pg_catalog, public, pg_temp").map(t => t.proname)).toEqual([]);
+  it("pins search_path to pg_catalog, public, pg_temp on every function in public, triggers, checks and policy helpers alike", async () => {
+    const functions = await rows<{ proname: string; path: string | null }>(`select p.proname, (select c from unnest(p.proconfig) c where c like 'search_path=%') as path
+      from pg_proc p where p.pronamespace = 'public'::regnamespace order by 1`);
+    expect(functions.length).toBeGreaterThan(50);
+    expect(functions.filter(f => f.path !== "search_path=pg_catalog, public, pg_temp").map(f => f.proname)).toEqual([]);
   });
 
   it("gives portal_runtime no temporary tables and no CREATE on the database or schema public", async () => {
