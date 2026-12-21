@@ -56,7 +56,7 @@ export function AccountSection() {
 export function EmptyShelf({ line, linkable }: { line: string | null; linkable: boolean }) {
   const identity = useIdentity();
   return <section className={styles.empty} aria-labelledby="shelf-empty-title" data-testid="mine-empty">
-    {line && <p className={styles.emptyLine}>{line}</p>}
+    {line && <p className={styles.emptyLine} data-testid="mine-empty-line">{line}</p>}
     <h2 id="shelf-empty-title" className={styles.emptyTitle}>{SHELF_STRINGS.emptyHeading}</h2>
     {/* Until the calendar of Task B1 exists the chips are the two fixed ones; B4 names this Shabbat's and the next two parashiyot. */}
     <div className={styles.chips}>
