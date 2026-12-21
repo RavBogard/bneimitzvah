@@ -146,7 +146,11 @@ it("shows no Sources control on a verse that has none, to a student or a child, 
   expect(relatedCalls).toBe(before); expect(posts).toBe(0); expect(calendars).toBe(0); await noAudio(tab);
   const child = await page("tutor"); await closeVerseTools(child); await switchRole(child, "Parent");
   await goChild(child, fixture.student.id); await child.getByRole("button", { name: "Practice with Synthetic", exact: true }).click();
-  await ui(child.locator(".study-verses")).toBeVisible(); await openVerseTools(child, "Genesis 1:1"); await ui(detail(child)).toBeVisible(); await ui(child.getByRole("button", { name: /^Sources/ })).toHaveCount(0); await noAudio(child);
+  // "Practice with" confirms the sitting with the server and only then moves to the practice page, so the parent's page, its verses and the bar
+  // under them stay drawn meanwhile. Waiting for those verses let openVerseTools press the parent's bar just as the navigation removed it (CI,
+  // 2026-12-21: "element was detached from the DOM"). The practice page is the one whose verse numbers open the verse's sheet.
+  await child.waitForURL(/\/workspace\/practice\//); await ui(child.locator('.study-verses [data-verse-ref="Genesis 1:1"] button[data-verse-number][aria-haspopup="dialog"]')).toBeVisible();
+  await openVerseTools(child, "Genesis 1:1"); await ui(detail(child)).toBeVisible(); await ui(child.getByRole("button", { name: /^Sources/ })).toHaveCount(0); await noAudio(child);
 });
 
 it("says how many sources a verse has, to a reader, who can look at them and browse related ones but change nothing; staff keep the bare control to add the first", async () => {
