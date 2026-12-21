@@ -25,7 +25,13 @@ const heldShortPages = new WeakMap<Page, ReturnType<typeof observeInitialShortPa
 const contexts: BrowserContext[] = [], cookies = new Map<string, Awaited<ReturnType<BrowserContext["cookies"]>>>();
 const safe = async <T>(action: () => Promise<T>): Promise<T> => { try { return await action(); } catch { throw new Error("Service UI browser operation failed; private details withheld"); } };
 const panel = (tab: Page) => tab.locator(".service-learning-panel");
-async function click(tab: Page, name: string) { await safe(() => tab.getByRole("button", { name, exact: true }).click()); }
+// A button is pressed from the keyboard once it is shown and enabled, as openPart does for hub cards (467012b3): the service panel's buttons sit
+// below the header's service line and the practice week, which answer after the panel is drawn, and a pointer press that lands as a button
+// moves releases on something else, so the press is lost and the next step waits out the test's time (CI, "retains choices", 32 s).
+async function click(tab: Page, name: string) {
+  const button = tab.getByRole("button", { name, exact: true });
+  await ui(button).toBeVisible({ timeout: 30_000 }); await ui(button).toBeEnabled({ timeout: 30_000 }); await safe(() => button.press("Enter"));
+}
 async function api(tab: Page, studentId: string, action = "", body?: unknown) {
   return safe(() => tab.evaluate(async ({ path, body }) => { const response = await fetch(path, { method: body === undefined ? "GET" : "POST", cache: "no-store", headers: body === undefined ? {} : { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); return { status: response.status, data: await response.json() }; }, { path: `/api/students/${studentId}/service-plan${action}`, body }));
 }
@@ -201,6 +207,7 @@ it("retains choices after an uncertain confirmation and requires authoritative r
   const tab = await page("admin"); await workspace(tab, "admin"); await click(tab, "Choose service parts");
   await safe(() => panel(tab).getByRole("checkbox", { name: /Synthetic part 1/ }).check());
   await click(tab, "Review service parts");
+  await ui(panel(tab).getByRole("button", { name: "Save service parts", exact: true })).toBeEnabled();
   const before = (await api(tab, fixture.student.id, "?mode=admin")).data;
   let confirmations = 0;
   await tab.route("**/service-plan/confirm", async route => { confirmations++; await route.fulfill({ status: 503, contentType: "application/json", body: "{}" }); });
