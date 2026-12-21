@@ -18,6 +18,7 @@ import { createTools } from "./tools";
 import { answerOpenDiscover, answerRpc } from "./transport";
 import { createDiscussionService } from "../discussions/service";
 import { createSefariaPinnedSourceReader, type PinnedSourceReader } from "../study/source-text";
+import { admitRequest, REQUEST_LIMITS } from "../data/request-limits";
 
 /**
  * The composed portal MCP, closed over its database: the HTTP layer sees only the OAuth steps,
@@ -47,6 +48,13 @@ export function createMcpEndpoint<Q extends PgQueryResultHKT>(input: {
   return Object.freeze({
     register: mcp.register, authorize: mcp.authorize, describe: mcp.describe, approve: mcp.approve, deny: mcp.deny,
     token: mcp.token, revoke: mcp.revoke, authenticate: mcp.authenticate,
+    /** One authenticated MCP request against its connection's cap and its account's (data/request-limits.ts); false when over either. */
+    admit: async (actor: McpActor) => {
+      const at = input.now?.() ?? Date.now();
+      const connection = await admitRequest(input.db, REQUEST_LIMITS.mcpConnection, actor.connectionId, at);
+      const account = await admitRequest(input.db, REQUEST_LIMITS.mcpAccount, actor.userId, at);
+      return connection && account;
+    },
     /** The one answer open to a caller without a valid bearer: a checked 2026-07-28 server/discover, or null. */
     discover: (body: unknown) => answerOpenDiscover(body, { instructions: INSTRUCTIONS, serverInfo: SERVER_INFO }),
     answer: (body: unknown, actor: McpActor, era: "legacy" | "modern", signal: AbortSignal) => answerRpc(body, { era, tools, instructions: INSTRUCTIONS, serverInfo: SERVER_INFO, signal,

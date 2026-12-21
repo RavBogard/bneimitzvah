@@ -12,6 +12,8 @@ export type SessionPhase = "checking" | "ready" | "signed-out" | "access-changed
 /** Coming back to a tab that was hidden or unfocused at least this long re-reads the session (a sign-out or role change in another tab). */
 export const RETURN_RECHECK_MS = 2_000;
 type Cause = "mount" | "return" | "denied" | "retry" | "refresh";
+// A 429 (a request cap, 2026-12-21) is never a refusal: on a check while the view is held the view stays, and only a first read
+// that is capped shows "unavailable" ("try again shortly"). Pages keep unsaved work on a 429 and call nothing here.
 const phaseOf = (status: number): SessionPhase => status === 401 ? "signed-out" : status === 403 || status === 404 ? "access-changed" : "unavailable";
 
 /**

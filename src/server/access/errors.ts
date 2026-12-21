@@ -11,3 +11,9 @@ export class AccessUnavailable extends Error {
   readonly status = 503;
   constructor() { super("Access service unavailable"); this.name = "AccessUnavailable"; }
 }
+
+/** Over a request cap (data/request-limits.ts): answered 429 with a plain message; the client keeps its work and tries later. */
+export class AccessLimited extends Error {
+  readonly status = 429;
+  constructor() { super("Too many requests"); this.name = "AccessLimited"; }
+}

@@ -1,5 +1,6 @@
 import "server-only";
-import { AccessDenied } from "../access/errors";
+import { AccessDenied, AccessLimited } from "../access/errors";
+import { LIMITED_MESSAGE } from "../data/request-limits";
 import { returnAddress } from "../../lib/site/return-address";
 import { causedBy, recordFailure, Unavailable } from "../logging/failure";
 
@@ -17,7 +18,8 @@ export function errorStatus(error: unknown): keyof typeof messages {
   let status: keyof typeof messages = 503;
   try {
     const candidate = error instanceof AccessDenied || error instanceof HttpBoundaryError ? error.status : undefined;
-    if (error instanceof AccessDenied && (candidate === 401 || candidate === 403 || candidate === 404)) status = candidate;
+    if (error instanceof AccessLimited) status = 429;
+    else if (error instanceof AccessDenied && (candidate === 401 || candidate === 403 || candidate === 404)) status = candidate;
     else if (error instanceof HttpBoundaryError && (candidate === 400 || candidate === 404 || candidate === 405 || candidate === 408 || candidate === 413 || candidate === 415)) status = candidate;
   } catch { /* Do not expose hostile accessors or diagnostic objects. */ }
   return status;
@@ -35,6 +37,7 @@ export function errorResponse(error: unknown): Response {
   // server-side; logging/redact.ts decides every field). The response below does not depend on it.
   if (status === 503 && error !== undefined) recordFailure(error, "http/error-response", 503);
   const headers = privateHeaders(); headers.set("content-type", "application/json; charset=utf-8");
+  if (status === 429) { headers.set("retry-after", "60"); return new Response(JSON.stringify({ error: messages[status], message: LIMITED_MESSAGE }), { status, headers }); }
   return new Response(JSON.stringify({ error: messages[status] }), { status, headers });
 }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };

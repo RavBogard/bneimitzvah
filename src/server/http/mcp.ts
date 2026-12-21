@@ -8,6 +8,7 @@ import { AccessDenied } from "../access/errors";
 import { authorizationMetadata, resourceMetadata, CLAUDE_ORIGINS, MCP_PATH, SCOPES } from "../mcp/oauth";
 import { classifyRequest, hasModernClaim } from "../mcp/era";
 import { createLogger, MCP_BODY_UNREAD } from "../logging/logger";
+import { LIMITED_MESSAGE } from "../data/request-limits";
 
 // Every method reaches the handler, which answers 404 while the MCP is disabled and 405 otherwise,
 // so a disabled deployment does not even reveal which methods the routes take.
@@ -74,6 +75,8 @@ export async function handleMcpRequest(request: Request, runtime: HttpRuntime): 
       if (origin !== null && !originAllowed(origin, resolved.origin)) return rpcRefusal(403, "Forbidden: this origin may not use the portal MCP.");
       uniqueQuery(request.url, []);
       const actor = await mcp.authenticate(request, resolved);
+      // Over the connection's or the account's cap: 429 with a plain JSON-RPC error and Retry-After, before the body is read.
+      if (actor && !await mcp.admit(actor)) return json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: LIMITED_MESSAGE } }, 429, { "retry-after": "60" });
       // Reading the body: an over-large one is 413, an unreadable one the JSON-RPC parse error, never a diagnostic.
       const read = async (profile: "mcp", deadlineMs: number): Promise<{ parsed: unknown } | Response> => {
         try { return { parsed: await readJsonBody(request, profile, deadlineMs) }; }

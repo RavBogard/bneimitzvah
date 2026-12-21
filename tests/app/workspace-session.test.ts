@@ -158,6 +158,16 @@ test("a late refusal for a view that has since been replaced cannot clear the vi
   expect(await second).toMatchObject({ status: 401 }); expect(host.portal).not.toHaveBeenCalled();
 });
 
+test("a 429 from a read, a write or the session check is \"try later\": nothing is cleared and the view stays", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] }); const { workspace, life } = await ready(); host.reading.mockRejectedValueOnce(new PortalRequestError(429));
+  await expect(workspace.read("student", studentId, new AbortController().signal)).rejects.toMatchObject({ status: 429 });
+  workspace.serviceAuthorityFailed(429);
+  await flush(); expect(life.clear).not.toHaveBeenCalled(); expect(render()).toBeDefined(); expect(sessionReads()).toBe(1);
+  host.portal.mockRejectedValueOnce(new PortalRequestError(429));
+  dispatch("blur"); vi.setSystemTime(Date.now() + RETURN_RECHECK_MS + 1); dispatch("focus"); await flush();
+  expect(life.clear).not.toHaveBeenCalled(); expect(render()).toBeDefined(); expect(shellState()).toBeUndefined();
+});
+
 test("coming back to the tab re-reads the session only after being away a while", async () => {
   vi.useFakeTimers({ toFake: ["Date"] }); await ready();
   dispatch("blur"); dispatch("focus"); await flush(); expect(sessionReads()).toBe(1);

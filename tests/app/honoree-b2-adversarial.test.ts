@@ -11,7 +11,7 @@ test("independent B2: runtime replacement or cloning cannot reuse private respon
   // This intentionally substitutes the trusted material seam to isolate the
   // dispatcher boundary; no database, real token or material is involved.
   const readForTransport = vi.fn(async () => ({ dto: value(), remainingMs: 5000 }));
-  const runtime = { origin, honoree: { readForTransport } } as unknown as HttpRuntime;
+  const runtime = { origin, honoree: { readForTransport, admitGuest: async () => true } } as unknown as HttpRuntime;
   for (const replace of [
     (response: Response) => response.clone(),
     async (response: Response) => new Response(await response.text(), { status: response.status, headers: response.headers }),

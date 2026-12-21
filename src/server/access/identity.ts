@@ -6,7 +6,8 @@ import { resolveTenantHost } from "../tenancy/resolve";
 import type { TenantHostLookup } from "../data/tenant-hosts";
 import { lockIdentityRecords } from "../data/authority";
 import { requireCookieMutation } from "../http/mutations";
-import { AccessDenied, AccessUnavailable } from "./errors";
+import { AccessDenied, AccessLimited, AccessUnavailable } from "./errors";
+import { admitRequest, REQUEST_LIMITS } from "../data/request-limits";
 import { causedBy } from "../logging/failure";
 import type { AccessDatabase, AccessRequest, AccessTransaction, DeploymentScope, LockIntent, VerifiedIdentity } from "./types";
 
@@ -29,6 +30,9 @@ export function createVerifiedIdentityAccess<Q extends PgQueryResultHKT>(input: 
       sessionHeaders.delete("forwarded");
       const proof = await input.auth.api.getSession({ headers: sessionHeaders, query: { disableCookieCache: true, disableRefresh: true } });
       if (!proof || proof.session.userId !== proof.user.id) throw new AccessDenied(401);
+      // Every signed-in write counts against its account's cap (data/request-limits.ts), outside the tenant transaction so a write
+      // that is refused or fails still counts. Reads are not capped here.
+      if ((options.intent !== "read" || options.mutation) && !await admitRequest(input.db, REQUEST_LIMITS.accountWrites, proof.user.id)) throw new AccessLimited();
       return await withTenantTransaction(input.db, resolved, async (tx) => {
         const records = await lockIdentityRecords(tx, resolved.tenantId, { id: proof.session.id, userId: proof.user.id, token: proof.session.token }, options.intent);
         const now = Date.now();
@@ -42,7 +46,7 @@ export function createVerifiedIdentityAccess<Q extends PgQueryResultHKT>(input: 
         return action(tx, identity);
       });
     } catch (error) {
-      if (error instanceof AccessDenied) throw error;
+      if (error instanceof AccessDenied || error instanceof AccessLimited) throw error;
       // Same fixed error and the same 503 for the client; the original rides along as a non-enumerable cause, so the
       // dispatcher's failure line (logging/redact.ts decides every field) names the real failure.
       throw causedBy(new AccessUnavailable(), error);

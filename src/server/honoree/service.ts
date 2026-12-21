@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { AccessDatabase, AccessRequest, AccessTransaction, DeploymentScope, StudentActor } from "../access/types";
 import type { createAccessService } from "../access/service";
@@ -14,6 +14,8 @@ import type { HonorsContextView, HonorsSpan } from "../../lib/honors/types";
 import { createHonoreeTokens, hardExpiry } from "./tokens";
 import * as validate from "./validation";
 import { material, unitPair, type GuestMaterial } from "./recipient-material";
+import { admitRequest, REQUEST_LIMITS } from "../data/request-limits";
+import { networkOf } from "../devices/codes";
 type Request = AccessRequest & { method?: string; signal?: AbortSignal };
 type Selection = Parameters<typeof validate.selection>[0];
 const unavailable = (): never => { throw new AccessDenied(404); };
@@ -178,7 +180,19 @@ export function createHonoreeService<Q extends PgQueryResultHKT>(input: { db: Ac
     return transport ? Object.freeze({ dto: result, assertReturnLive }) : result;
   }
 
+  /**
+   * The guest page's cap per network (data/request-limits.ts). The network is read only from the platform's own client address header
+   * (Vercel sets x-vercel-forwarded-for and a client cannot), an IPv6 address by its /64; without it every request shares one bucket.
+   * Only an HMAC of the network is stored.
+   */
+  async function admitGuest(request: Request): Promise<boolean> {
+    const address = networkOf((request.headers.get("x-vercel-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64));
+    const subject = createHmac("sha256", input.signingSecret).update(JSON.stringify(["honoree-guest-network/v1", address])).digest("hex");
+    return admitRequest(input.db, REQUEST_LIMITS.honoreeNetwork, subject);
+  }
+
   return Object.freeze({
+    admitGuest,
     read: (request: Request, token: unknown) => readGuest(request, token, false),
     readForTransport: (request: Request, token: unknown) => readGuest(request, token, true),
     mutate: (request: Request, selected: Selection, write: unknown) => mutate(request, selected, write, false),
