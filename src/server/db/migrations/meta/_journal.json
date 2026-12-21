@@ -498,6 +498,13 @@
       "when": 1797820203615,
       "tag": "0071_site_health",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797824103473,
+      "tag": "0072_function_search_paths",
+      "breakpoints": true
     }
   ]
 }

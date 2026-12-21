@@ -20,13 +20,13 @@ const allTables = [{ name: "student", enabled: true, forced: true }, { name: "si
 
 test("the journal lists every migration file in order, and pending is what drizzle would still apply", async () => {
   assert.ok(entries.length >= 71);
-  assert.equal(entries.at(-1).file, "0071_site_health.sql");
+  assert.equal(entries.at(-1).file, "0072_function_search_paths.sql");
   for (let index = 1; index < entries.length; index++) assert.ok(entries[index].file > entries[index - 1].file && entries[index].when > entries[index - 1].when);
   const all = entries.map(entry => entry.when);
   assert.deepEqual(migrationStatus(all, entries), { applied: entries.length, files: entries.length, pending: [], missing: [], stray: [] });
   assert.deepEqual(migrationStatus(all.slice(0, -2), entries).pending, entries.slice(-2).map(entry => entry.file));
   assert.deepEqual(await checkDatabase(fake({ applied: [], tables: [], missingLedger: true }), entries), { applied: 0, files: entries.length, pending: entries.map(entry => entry.file), missing: entries.map(entry => entry.file), stray: [] });
-  assert.deepEqual(formatCheck(migrationStatus(all.slice(0, -1), entries)), [`Applied migrations: ${entries.length - 1} of ${entries.length} files`, "Pending: 1", "  0071_site_health.sql"]);
+  assert.deepEqual(formatCheck(migrationStatus(all.slice(0, -1), entries)), [`Applied migrations: ${entries.length - 1} of ${entries.length} files`, "Pending: 1", "  0072_function_search_paths.sql"]);
 });
 
 test("verify passes only when every file is applied and every tenant table has row-level security enabled and forced", async () => {

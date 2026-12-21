@@ -84,7 +84,8 @@ test("real PostgreSQL: device codes and devices are tenant-isolated, column-gran
       const functions = (await query(owner, `SELECT p.proname, p.proconfig, has_function_privilege('public', p.oid, 'EXECUTE') AS public_execute FROM pg_proc p
         WHERE p.proname IN ('portal_child_device_code_guard','portal_child_device_guard','portal_child_device_session_end','portal_child_device_cascade') ORDER BY p.proname`)).rows;
       assert.equal(functions.length, 4);
-      for (const fn of functions) { assert.deepEqual(fn.proconfig, ["search_path=pg_catalog, public"], fn.proname); assert.equal(fn.public_execute, false, fn.proname); }
+      // Migration 0072 added pg_temp, searched last.
+      for (const fn of functions) { assert.deepEqual(fn.proconfig, ["search_path=pg_catalog, public, pg_temp"], fn.proname); assert.equal(fn.public_execute, false, fn.proname); }
       const known = (await query(owner, "SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'audit_action_known'")).rows[0].def;
       for (const action of ["device.issue", "device.redeem", "device.resume-refused", "device.remove"]) assert.match(known, new RegExp(action.replace(".", "\\.")));
     });
@@ -254,6 +255,11 @@ test("real PostgreSQL: device codes and devices are tenant-isolated, column-gran
         // The tables the triggers were on still change.
         await query(owner, "UPDATE student SET disabled_at = now() WHERE id = $1", [child]);
         await query(owner, "UPDATE student_identity SET revoked_at = now() WHERE student_id = $1 AND revoked_at IS NULL", [child]);
+        // And so do the ones 0072's triggers were on.
+        await query(owner, "UPDATE guardian SET revoked_at = now() WHERE parent_grant_id = $1 AND revoked_at IS NULL", [parent.grant]);
+        await query(owner, "UPDATE role_grant SET revoked_at = now() WHERE id = $1", [parent.grant]);
+        await query(owner, "UPDATE membership SET disabled_at = now() WHERE id = $1", [parent.member]);
+        await query(owner, "UPDATE student SET student_kind = 'adult', own_email = 'adult@example.test' WHERE id = $1", [child]);
       } finally { await query(owner, "ROLLBACK"); }
     });
   } finally {

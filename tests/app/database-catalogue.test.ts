@@ -217,7 +217,7 @@ const TRIGGERS: Record<string, string> = {
   course_text_lifecycle: "course_text_lifecycle_revision:portal_service_lifecycle_revision immutable_course_text_lifecycle_identity:portal_immutable_columns",
   curated_discussion: "curated_discussion_guard:portal_curated_discussion_guard",
   curated_discussion_source: "curated_source_guard:portal_curated_source_guard immutable_curated_source:portal_immutable_audit",
-  guardian: "immutable_guardian_pair:portal_immutable_columns immutable_tenant:portal_immutable_columns",
+  guardian: "child_device_guardian_deleted:portal_child_device_issuer_cascade child_device_guardian_revoked:portal_child_device_issuer_cascade immutable_guardian_pair:portal_immutable_columns immutable_tenant:portal_immutable_columns",
   honoree_group_epoch: "honoree_group_guard:portal_honoree_epoch_guard",
   honoree_link: "honoree_link_guard:portal_honoree_link_guard honoree_link_insert_guard:portal_honoree_link_insert_guard",
   honoree_material_release: "honoree_material_guard:portal_honoree_material_guard",
@@ -230,7 +230,7 @@ const TRIGGERS: Record<string, string> = {
   lesson_log: "immutable_lesson_identity:portal_immutable_columns lesson_log_version:portal_lesson_log_version",
   mcp_connection: "mcp_connection_set_once:portal_mcp_set_once",
   mcp_token: "mcp_token_set_once:portal_mcp_set_once",
-  membership: "child_device_membership_disabled:portal_child_device_cascade immutable_membership_identity:portal_immutable_columns immutable_tenant:portal_immutable_columns",
+  membership: "child_device_issuer_disabled:portal_child_device_issuer_cascade child_device_membership_disabled:portal_child_device_cascade immutable_membership_identity:portal_immutable_columns immutable_tenant:portal_immutable_columns",
   portion_summary: "portion_summary_guard:portal_portion_summary_guard",
   practice_context: "immutable_context:portal_immutable_columns immutable_tenant:portal_immutable_columns",
   practice_day: "immutable_practice_day:portal_immutable_columns",
@@ -238,7 +238,7 @@ const TRIGGERS: Record<string, string> = {
   private_pronouns: "immutable_private_pronouns:portal_immutable_columns",
   reference_review_batch: "reference_review_batch_immutable:reference_review_batch_immutable",
   reference_review_decision: "reference_review_decision_guard:reference_review_decision_guard",
-  role_grant: "child_device_student_grant_revoked:portal_child_device_cascade immutable_grant:portal_immutable_columns immutable_tenant:portal_immutable_columns",
+  role_grant: "child_device_parent_grant_revoked:portal_child_device_issuer_cascade child_device_student_grant_revoked:portal_child_device_cascade immutable_grant:portal_immutable_columns immutable_tenant:portal_immutable_columns",
   scheduled_job_run: "scheduled_job_run_guard:portal_scheduled_job_run_guard",
   service_catalog: "immutable_service_catalog:portal_immutable_service_catalog",
   service_catalog_lifecycle: "honoree_catalog_withdraw:portal_honoree_catalog_withdraw immutable_service_lifecycle_identity:portal_immutable_columns service_lifecycle_revision:portal_service_lifecycle_revision",
@@ -247,7 +247,7 @@ const TRIGGERS: Record<string, string> = {
   service_part_request: "immutable_service_request_identity:portal_immutable_columns",
   session: "immutable_session_google_authenticated_at:portal_immutable_columns",
   source_translation: "immutable_source_translation:portal_immutable_audit",
-  student: "child_device_student_disabled:portal_child_device_cascade honoree_student_epoch:portal_honoree_student_epoch immutable_tenant:portal_immutable_columns practice_ceremony_retention:portal_practice_ceremony_change recording_ceremony_retention:portal_recording_ceremony_change",
+  student: "child_device_student_adult:portal_child_device_issuer_cascade child_device_student_disabled:portal_child_device_cascade honoree_student_epoch:portal_honoree_student_epoch immutable_tenant:portal_immutable_columns practice_ceremony_retention:portal_practice_ceremony_change recording_ceremony_retention:portal_recording_ceremony_change",
   student_ceremony: "immutable_student_ceremony_identity:portal_immutable_columns",
   student_ceremony_done: "guard_student_ceremony_done:portal_ceremony_done_guard",
   student_identity: "child_device_identity_revoked:portal_child_device_cascade immutable_student_identity:portal_immutable_columns immutable_tenant:portal_immutable_columns",
@@ -296,24 +296,6 @@ const KNOWN_PUBLIC_EXECUTE = [
   "portal_practice_ceremony_change", "portal_preserve_ceremony_setlist", "portal_progress_version", "portal_recording_ceremony_change",
   "portal_service_lifecycle_revision", "portal_student_recording_transition", "portal_tutor_after_ceremony",
 ];
-// Known gap (STATE, "Small known follow-ups"; migration 0072 in the 2026-12-21 plan): trigger functions with no search_path at all.
-// Every trigger function from 0058 on sets one. When 0072 pins these, empty this list.
-const KNOWN_UNPINNED_TRIGGERS = [
-  "portal_account_final_state", "portal_ceremony_done_guard", "portal_first_version", "portal_immutable_audit", "portal_immutable_columns",
-  "portal_immutable_course_text", "portal_immutable_service_catalog", "portal_lesson_log_version", "portal_preserve_ceremony_setlist", "portal_progress_version",
-  "portal_service_lifecycle_revision", "portal_tutor_after_ceremony", "reference_review_batch_immutable", "reference_review_decision_guard",
-];
-// The same gap, narrower: a search_path that does not name pg_temp still searches temporary tables first, so a temporary table
-// could stand in for a table the trigger reads (0058's review fixed this for portal_study_guide_copy). Shrink with 0072.
-const KNOWN_TEMP_FIRST_TRIGGERS = [
-  "clear_service_plan_lesson_completion", "portal_child_device_cascade", "portal_child_device_code_guard", "portal_child_device_guard",
-  "portal_child_device_session_end", "portal_curated_discussion_guard", "portal_curated_source_guard", "portal_honoree_assignment_epoch",
-  "portal_honoree_catalog_withdraw", "portal_honoree_epoch_guard", "portal_honoree_group_epoch", "portal_honoree_link_guard",
-  "portal_honoree_link_insert_guard", "portal_honoree_material_guard", "portal_honoree_student_epoch", "portal_honoree_verse_epoch",
-  "portal_mcp_set_once", "portal_portion_summary_guard", "portal_practice_ceremony_change", "portal_recording_ceremony_change",
-  "portal_self_check_marked", "portal_source_identity_revoke_once", "portal_student_recording_transition", "portal_weekly_guide_correction_guard",
-];
-
 // Applied migrations never change: production's ledger records them by their position, and a fresh database built from an
 // edited file would differ from production without anything failing. sha256 of each file (line endings normalized), first
 // 16 hex digits. A new migration is added here when it is applied to production.
@@ -390,6 +372,7 @@ const APPLIED: Record<string, string> = {
   "0070_child_device": "41e0dcdae02e82f8",
   // Not yet on production when pinned (2026-12-21); pinned now so it cannot change once applied.
   "0071_site_health": "84974f78218b7bb7",
+  "0072_function_search_paths": "ed9cf864fa2da98b",
 };
 
 const TENANT = "(tenant_id = NULLIF(current_setting('app.tenant_id'::text, true), ''::text))";
@@ -511,10 +494,17 @@ describe("the catalogue", () => {
     expect(functions.filter(f => f.other.length).map(f => f.proname)).toEqual([]);
   });
 
-  it("pins search_path on every trigger function but the known older ones", async () => {
+  // Migration 0072 pinned every function; a path without pg_temp would search temporary tables first, so a caller's temporary table
+  // could stand in for a table the function reads.
+  it("pins search_path to pg_catalog, public, pg_temp on every trigger function", async () => {
     const triggers = await rows<{ proname: string; path: string | null }>(`select p.proname, (select c from unnest(p.proconfig) c where c like 'search_path=%') as path
       from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prorettype = 'trigger'::regtype order by 1`);
-    expect(triggers.filter(t => t.path === null).map(t => t.proname)).toEqual(KNOWN_UNPINNED_TRIGGERS);
-    expect(triggers.filter(t => t.path !== null && !/\bpg_temp\b/.test(t.path)).map(t => t.proname)).toEqual(KNOWN_TEMP_FIRST_TRIGGERS);
+    expect(triggers.filter(t => t.path !== "search_path=pg_catalog, public, pg_temp").map(t => t.proname)).toEqual([]);
+  });
+
+  it("gives portal_runtime no temporary tables and no CREATE on the database or schema public", async () => {
+    expect(await rows(`select has_database_privilege('portal_runtime', current_database(), 'TEMPORARY') as temp,
+      has_database_privilege('portal_runtime', current_database(), 'CREATE') as "create", has_schema_privilege('portal_runtime', 'public', 'CREATE') as schema`))
+      .toEqual([{ temp: false, create: false, schema: false }]);
   });
 });
