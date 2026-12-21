@@ -255,3 +255,5 @@ Report and plan: `2026-12-21-gap-analysis/REPORT.md` and `PLAN.md`. "Code only, 
 - Simplify all the way: tests, the duplicated stores and sync engines, and the hand-written validators.
 - A copy for another congregation can choose its calendar and time zone; the guide export trims instead of failing.
 - Notifications stay parked.
+- Later on 2026-12-21: haftarah joins the new chant path, with lessons for the rare signs and the aliyah and book endings ("Haftarah and rare signs approved"). The lead may build every wave of the plan and deploy at will. Old remote branches may be deleted.
+- Production migrations run from a GitHub Actions workflow started by hand, reading the owner connection from a repository secret that Daniel enters; no session ever holds it.

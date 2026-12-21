@@ -63,6 +63,11 @@ Two or three builders at a time. Each area is one builder, one set of commits, o
 - Calendar as a congregation setting: Israel or diaspora, annual or triennial. CRC's stays diaspora and annual, with two-day holidays. `DEPLOYING.md` updated.
 - Tenant-bound defaults, so a short adversarial pass on the settings read only.
 
+**G. Learn: haftarah and rare signs.** (Opus; approved by Daniel 2026-12-21)
+- Haftarah lessons join the new chant path at `/learn/chant`, in the same shape as its eleven Torah lessons, using verses that have word timing.
+- Lessons for the rare signs (shalshelet, telisha gedola, karnei farah, geresh and gershayim, legarmeh, mercha kefula, yerach ben yomo) and for the aliyah and book endings, each on a real verse with a recording.
+- Lesson text is Claude's and live at once, as ruled for Learn (2026-10-22).
+
 **F. Records.** (lead, or Sonnet for the string sweeps)
 - Version in `package.json`, a tag, and a short `CHANGELOG.md` kept from here on.
 - README and PRODUCT.md brought up to date.
