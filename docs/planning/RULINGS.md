@@ -223,7 +223,7 @@ Plan: `docs/planning/2026-12-19-whole-site-rethink/PLAN.md`. Daniel: "the entire
 - One guide per portion: the weekly guide is what any reading from that portion shows; an approved summary replaces its overview; a student's personal notes sit on top.
 - Approved small gaps: honorees get a link to the blessings lesson with audio; Email settings stops being a dead end while notifications are parked; the Claude consent line is corrected; Claude can invite families; the weekly guide goes in the offline pack; a short first-visit hint per role; a Claude tool to correct a weekly guide's notes and sources (not a Guides-page review, which stays declined).
 - Left for later, each needing its own decision: word and topic search, a calendar choice for other congregations, account deletion and data download, a web editor for per-student notes.
-- Another coder is redoing the Learn to chant lessons (Daniel, same day): this work does not touch the `/learn` pages or their components.
+- The Learn to chant redo by another coder is finished and on `main` (Daniel 2026-12-21: "I believe the learn redo is done"; confirmed against `codex/torah-chant-research-1219`). The `/learn` pages and components are open to this work again. Replaces the 2026-12-19 line that kept them untouched.
 
 ## Decided 2026-12-20 (Daniel, Read and Sources)
 

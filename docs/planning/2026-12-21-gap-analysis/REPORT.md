@@ -56,7 +56,7 @@ Production's log for the last three days, read today: nine requests on public pa
 | Holiday trope in the reader | A student assigned a High Holiday reading hears ordinary trope verse by verse. Shermet's holiday and Megillah recordings (601 items) play only in the Recordings library. | Open; one area |
 | Word timing | 63% of baseline verses have it (from docs). Elsewhere word taps and Learn's exercises are unavailable. | Open; a further timing pass |
 | Verses with no Shermet recording | 160, filled by PocketTorah where it exists (from docs). | Open; small |
-| Learn to chant | The new path is Torah only, 11 lessons. Haftarah is in the older course. Rare signs, aliyah and book endings, maftir and reading from the scroll have no lessons. Another coder is redoing Learn, so this is outside this work until that lands. | Waiting on the other coder |
+| Learn to chant | The redo is finished and on `main` (Daniel 2026-12-21). The new path is Torah only, 11 lessons. Haftarah is in the older course. Rare signs, aliyah and book endings, maftir and reading from the scroll have no lessons. | Open; Daniel to say if wanted |
 | Whether Learn teaches | Never tried with a learner. The comparison protocol is written and waits for the pilot. | Daniel |
 | Service course audio | 22 lessons play Shermet. Evening and Havdalah have none. Daniel's own recordings are the 2.1 plan. | Roadmap 2.1 |
 | Weekly guides | 60 guides, 787 sources, none reviewed and no reviewed mark exists. Corrections go through Claude one portion at a time. A Guides-page review was declined, so the open question is only whether a reviewed mark is wanted. | Daniel |

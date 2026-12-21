@@ -67,6 +67,7 @@ Two or three builders at a time. Each area is one builder, one set of commits, o
 - Version in `package.json`, a tag, and a short `CHANGELOG.md` kept from here on.
 - README and PRODUCT.md brought up to date.
 - The system wording that reaches families in honors and save recovery.
+- The places in Learn and the service course that still say "lein" in a visible label say "chant", as the rest of the site does.
 - The unused settings fields and signing purpose removed; the stale retention line in RULINGS corrected once a run is confirmed.
 - Remote branches older than December 1 are listed for Daniel; none is deleted without a yes.
 
@@ -78,7 +79,7 @@ Two or three builders at a time. Each area is one builder, one set of commits, o
 **E2. Duplicates.** (Opus, after E3 in the same files)
 - One per-member document store behind course progress, verse review and service learning; one client sync engine.
 - One `longDate`; `set_student_service` folded into `update_student` with the old tool name kept as an alias.
-- Learn is being redone by another coder (Daniel 2026-12-19), so Learn's own pages, components and `learn/progress-sync.ts` are not touched. The shared engine is built so Learn can move onto it later.
+- Learn is included: its redo is finished and on `main` (Daniel 2026-12-21; `/learn/chant` and the four-card front page), so `learn/progress-sync.ts` moves onto the shared engine with the other two.
 - Offline saved work passes through these files, so the offline and replay browser suites are the acceptance check, on all three device projects.
 
 ## Not in this plan
