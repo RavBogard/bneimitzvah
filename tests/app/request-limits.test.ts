@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { like } from "drizzle-orm";
 import * as s from "../../src/server/db/index";
-import { admitRequest, REQUEST_LIMITS } from "../../src/server/data/request-limits";
+import { admitRequest, REQUEST_LIMITS, sweepRequestLimits } from "../../src/server/data/request-limits";
 import { createHttpDispatcher } from "../../src/server/http/dispatch";
 import { portalRoutesFixture } from "./portal-routes-fixture";
 import { honoreeFixture } from "./honoree-fixture";
@@ -31,6 +31,23 @@ it("counts in a fixed window, atomically, and starts again in the next window", 
   expect(await admitRequest(f.db, limit, "subject-a", at + 60_000)).toBe(true);
   const keys = (await f.db.select({ key: s.rateLimit.key }).from(s.rateLimit).where(like(s.rateLimit.key, "portal:synthetic-test:%"))).map(row => row.key).sort();
   expect(keys).toEqual(["portal:synthetic-test:subject-a", "portal:synthetic-test:subject-b"]);
+  // Refused requests do not count: the window's count stops one past the cap.
+  for (let i = 0; i < 5; i++) expect(await admitRequest(f.db, limit, "subject-c", at)).toBe(i < 3);
+  const [row] = await f.db.select({ count: s.rateLimit.count }).from(s.rateLimit).where(like(s.rateLimit.key, "portal:synthetic-test:subject-c"));
+  expect(row.count).toBe(4);
+});
+
+it("sweeps rate_limit rows whose window is over a day old, the sign-in SDK's too, and keeps current ones", async () => {
+  const f = await portalRoutesFixture(); closers.push(() => f.client.close());
+  const limit = { name: "synthetic-sweep", max: 3, windowMs: 60_000 }, at = 1_800_000_000_000;
+  await admitRequest(f.db, limit, "old", at - 2 * 86_400_000);
+  await admitRequest(f.db, limit, "new", at - 60_000);
+  await f.db.insert(s.rateLimit).values({ id: "synthetic-sdk-row", key: "203.0.113.9/sign-in", count: 1, lastRequest: at - 3 * 86_400_000 });
+  expect(await sweepRequestLimits(f.db, at)).toBeGreaterThanOrEqual(2);
+  const keys = (await f.db.select({ key: s.rateLimit.key }).from(s.rateLimit)).map(row => row.key);
+  expect(keys).toContain("portal:synthetic-sweep:new");
+  expect(keys).not.toContain("portal:synthetic-sweep:old");
+  expect(keys).not.toContain("203.0.113.9/sign-in");
 });
 
 it("caps an account's signed-in writes with a 429 and a plain message, and leaves its reads and other accounts alone", async () => {
@@ -67,6 +84,9 @@ it("caps the honoree guest page per network, an IPv6 address by its /64, from th
   const keys = (await f.owner(() => f.db.select({ key: s.rateLimit.key }).from(s.rateLimit).where(like(s.rateLimit.key, "portal:honoree-network:%")))).map(row => row.key);
   expect(keys.length).toBe(3);
   for (const key of keys) expect(key).toMatch(/^portal:honoree-network:[a-f0-9]{64}$/);
+  // Off the platform (no platform header) the cap is skipped, never one shared bucket: a client's own x-forwarded-for is not read.
+  for (let i = 0; i < REQUEST_LIMITS.honoreeNetwork.max + 2; i++) expect(await f.honoree.admitGuest({ headers: new Headers({ "x-forwarded-for": "198.51.100.7" }) } as Request)).toBe(true);
+  expect((await f.owner(() => f.db.select({ key: s.rateLimit.key }).from(s.rateLimit).where(like(s.rateLimit.key, "portal:honoree-network:%")))).length).toBe(3);
 });
 
 it("caps the portal MCP per connection and per account with a 429 before the request is read", async () => {

@@ -182,11 +182,14 @@ export function createHonoreeService<Q extends PgQueryResultHKT>(input: { db: Ac
 
   /**
    * The guest page's cap per network (data/request-limits.ts). The network is read only from the platform's own client address header
-   * (Vercel sets x-vercel-forwarded-for and a client cannot), an IPv6 address by its /64; without it every request shares one bucket.
-   * Only an HMAC of the network is stored.
+   * (Vercel sets x-vercel-forwarded-for and a client cannot), an IPv6 address by its /64. Without it (off the platform) the cap is skipped:
+   * a route handler sees no connection address, and a client's own x-forwarded-for is never trusted, so the only other choice would be
+   * one bucket for every guest. Only an HMAC of the network is stored.
    */
   async function admitGuest(request: Request): Promise<boolean> {
-    const address = networkOf((request.headers.get("x-vercel-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64));
+    const platform = (request.headers.get("x-vercel-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64);
+    if (!platform) return true;
+    const address = networkOf(platform);
     const subject = createHmac("sha256", input.signingSecret).update(JSON.stringify(["honoree-guest-network/v1", address])).digest("hex");
     return admitRequest(input.db, REQUEST_LIMITS.honoreeNetwork, subject);
   }

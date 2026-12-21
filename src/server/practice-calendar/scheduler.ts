@@ -6,6 +6,7 @@ import { AccessDenied, AccessUnavailable } from "../access/errors";
 import type { AccessDatabase, AccessRequest, AccessTransaction } from "../access/types";
 import * as s from "../db/index";
 import { withTenantTransaction } from "../db/runtime";
+import { sweepRequestLimits } from "../data/request-limits";
 import { prunePracticeBatch } from "./maintenance";
 import { RAW_RETENTION_MS, serverInstant } from "./policy";
 
@@ -78,7 +79,10 @@ export function createPracticeSweep<Q extends PgQueryResultHKT>(input: {
       if (request.headers.has("cookie") || request.headers.has("X-Practice-Context")) throw new AccessDenied(403);
       const expected = Buffer.from(`Bearer ${input.cronSecret}`), actual = Buffer.from(request.headers.get("authorization") ?? "");
       if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new AccessDenied(401);
-      return run(hostTenant);
+      const result = await run(hostTenant);
+      // The daily job also clears request-limit rows over a day old (rate_limit is global, so outside the tenant transaction).
+      await sweepRequestLimits(input.db, now());
+      return result;
     },
   });
 }
