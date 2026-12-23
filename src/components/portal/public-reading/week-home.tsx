@@ -58,7 +58,7 @@ export const HOME_STRINGS = Object.freeze({
   /** The summary's closing paragraph, the threads a teacher might take up, in its own block (2026-12-20 B). */
   threads: "Threads to take up",
   /** Sources' two ways in (2026-12-20 B, review item 15). */
-  picked: "Picked for this portion",
+  picked: "Highlights",
   everything: "Everything linked",
 });
 

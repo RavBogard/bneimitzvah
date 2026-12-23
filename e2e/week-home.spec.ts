@@ -498,7 +498,7 @@ test("Everything linked pages a dense work through its last citation without pre
   });
   await page.goto(`${week}&step=sources`);
   await page.getByRole("button", { name: "Everything linked" }).click();
-  // Picked for this portion fetches its own five texts on entry. Count requests from the explorer once its metadata has arrived.
+  // Highlights fetches its own five texts on entry. Count requests from the explorer once its metadata has arrived.
   const dense = page.getByRole("button", { name: /Rashi.*216 citations/ });
   await expect(dense).toBeVisible();
   page.on("request", request => { if (new URL(request.url()).pathname === "/api/public/source") sourceRequests++; });
