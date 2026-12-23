@@ -116,7 +116,7 @@ test.describe("at 390x844", () => {
     await expect(lessons.getByRole("cell", { name: /Saturday, November 7, rehearsal/ })).toBeVisible();
     await lessons.getByRole("button", { name: "Next month", exact: true }).click();
     await expect(lessons.getByText("December 2026", { exact: true })).toBeVisible();
-    await expect(lessons.getByRole("cell", { name: /Saturday, December 12, ceremony/ })).toBeVisible();
+    await expect(lessons.getByRole("cell", { name: /Saturday, December 12, Beit Mitzvah/ })).toBeVisible();
     await expect(lessons.getByRole("button", { name: "Next month", exact: true })).toBeDisabled();
   });
 });

@@ -100,9 +100,15 @@ function replaceFilters(filters: GuideFilters) {
   history.replaceState({}, "", url);
 }
 
-const GUIDE_CHIP: Record<GuideRow["state"], [string, ChipTone]> = { reviewed: ["Reviewed", "done"], draft: ["Draft", "info"], held: ["Held", "attention"] };
-const SUMMARY_CHIP: Record<SummaryRow["status"], [string, ChipTone]> = { approved: ["Approved", "done"], draft: ["Draft", "attention"], withdrawn: ["Withdrawn", "neutral"] };
-const DISCUSSION_CHIP: Record<DiscussionRow["status"], [string, ChipTone]> = { published: ["Published", "done"], withdrawn: ["Withdrawn", "neutral"] };
+const GUIDE_CHIP: Record<GuideRow["state"], [string, ChipTone]> = { reviewed: ["Published · reviewed", "done"], draft: ["Published · not yet reviewed", "info"], held: ["Hidden", "attention"] };
+const SUMMARY_CHIP: Record<SummaryRow["status"], [string, ChipTone]> = { approved: ["Published", "done"], draft: ["Needs approval", "attention"], withdrawn: ["Hidden", "neutral"] };
+const DISCUSSION_CHIP: Record<DiscussionRow["status"], [string, ChipTone]> = { published: ["Published", "done"], withdrawn: ["Hidden", "neutral"] };
+/**
+ * The status filter's own words. One stored status can cover two kinds of content under different chips ("draft"), and one chip can cover
+ * two statuses ("Hidden"), so each option says which content it finds.
+ */
+const STATUS_OPTION: Record<ContentStatus, string> = { held: "Hidden guides", draft: "Not yet reviewed or approved", reviewed: "Published guides, reviewed",
+  approved: "Published summaries", published: "Published discussions", withdrawn: "Hidden summaries and discussions" };
 
 function GuideTextView({ text }: { text: GuideText }) {
   return <div className={styles.text} data-testid="guide-admin-text">
@@ -147,8 +153,8 @@ export function releaseDescription(row: GuideRow, rabbiName: string, shortName: 
   return `Readers then see ${readersSee(row.current, rabbiName, shortName)}${row.visible ? ` It takes the place of version ${row.visible.version}.` : ""}`;
 }
 export function holdDescription(row: GuideRow, rabbiName: string, shortName: string) {
-  return row.afterHold ? `Readers then see ${readersSee(row.afterHold, rabbiName, shortName)} Version ${row.current.version} stays held until it is released again.`
-    : `Readers then see no guide for this reading until version ${row.current.version} is released again.`;
+  return row.afterHold ? `Readers then see ${readersSee(row.afterHold, rabbiName, shortName)} Version ${row.current.version} stays hidden until it is published again.`
+    : `Readers then see no guide for this reading until version ${row.current.version} is published again.`;
 }
 
 /** A release is not destructive, so it does not take the danger tone; it asks in the same confirm sheet the destructive buttons use. */
@@ -177,18 +183,18 @@ function GuideItem({ row, rabbiName, actions }: { row: GuideRow; rabbiName: stri
   return <li className={styles.item} data-testid="guide-admin-guide" data-state={row.state} data-key={`${row.kind}:${row.readingKey}`} data-guide-scroll={itemKey({ type: "guide", row })}>
     <div className={styles.head}><p className={styles.title}>Study guide · {kindName(row.kind)}{row.reading ? ` · ${row.reading.name}` : ""}</p><Chip tone={tone}>{chip}</Chip></div>
     <p className={styles.meta}>Version {row.current.version} · {label} · changed {day(row.current.changedAt)}</p>
-    {row.state === "held" && <p className={styles.meta}>{row.visible ? `Readers see version ${row.visible.version} until this draft is released.` : "Readers see no guide for this reading until this draft is released."}</p>}
+    {row.state === "held" && <p className={styles.meta}>{row.visible ? `Readers see version ${row.visible.version} until version ${row.current.version} is published.` : `Readers see no guide for this reading until version ${row.current.version} is published.`}</p>}
     <GuideTextFold key={row.current.version} row={row} version={row.current.version} />
     <div className={styles.actions}>
       {row.href && <ButtonLink variant="quiet" href={row.href} data-testid="guide-admin-open">Open the study page</ButtonLink>}
       {/* Release and hold copy version N exactly as stored; neither changes its text or marks it reviewed. */}
       {row.state === "held"
         ? <ConfirmedButton data-testid="guide-admin-release"
-          confirm={{ title: `Release version ${row.current.version}?`, description: releaseDescription(row, rabbiName, shortName),
-            confirmLabel: "Release", cancelLabel: "Not now", onConfirm: () => actions.releaseGuide(row) }}>Release</ConfirmedButton>
+          confirm={{ title: `Publish version ${row.current.version}?`, description: releaseDescription(row, rabbiName, shortName),
+            confirmLabel: "Publish", cancelLabel: "Not now", onConfirm: () => actions.releaseGuide(row) }}>Publish</ConfirmedButton>
         : <Button destructive variant="secondary" data-testid="guide-admin-hold"
-          confirm={{ title: `Hold version ${row.current.version}?`, description: holdDescription(row, rabbiName, shortName),
-            confirmLabel: "Hold", cancelLabel: "Not now", onConfirm: () => actions.holdGuide(row) }}>Hold</Button>}
+          confirm={{ title: `Hide version ${row.current.version}?`, description: holdDescription(row, rabbiName, shortName),
+            confirmLabel: "Hide", cancelLabel: "Not now", onConfirm: () => actions.holdGuide(row) }}>Hide</Button>}
     </div>
   </li>;
 }
@@ -208,8 +214,8 @@ function SummaryItem({ row, actions }: { row: SummaryRow; actions: Actions }) {
       {row.status !== "withdrawn" && <div className={styles.actions}>
         {row.status === "draft" && <Button variant="primary" data-testid="guide-admin-approve" onClick={() => void actions.approveSummary(row)}>Approve revision {row.revision}</Button>}
         <Button destructive variant="secondary" data-testid="guide-admin-withdraw-summary"
-          confirm={{ title: `Withdraw revision ${row.revision}?`, description: row.status === "approved" ? "Readers stop seeing this summary within about ten minutes. It cannot be approved again; a new draft can." : "This draft is discarded and cannot be approved later.",
-            confirmLabel: "Withdraw", cancelLabel: "Keep it", onConfirm: () => actions.withdrawSummary(row) }}>Withdraw</Button>
+          confirm={{ title: `Hide revision ${row.revision}?`, description: row.status === "approved" ? "Readers stop seeing this summary within about ten minutes. It cannot be approved again; a new draft can." : "This draft is discarded and cannot be approved later.",
+            confirmLabel: "Hide", cancelLabel: "Keep it", onConfirm: () => actions.withdrawSummary(row) }}>Hide</Button>
       </div>}
     </details>
     {row.href && <div className={styles.actions}><ButtonLink variant="quiet" href={row.href} data-testid="guide-admin-open">Open the study page</ButtonLink></div>}
@@ -224,8 +230,8 @@ function DiscussionItem({ row, actions }: { row: DiscussionRow; actions: Actions
     {(row.href || row.status === "published") && <div className={styles.actions}>
       {row.href && <ButtonLink variant="quiet" href={row.href} data-testid="guide-admin-open">Open the study page</ButtonLink>}
       {row.status === "published" && <Button destructive variant="secondary" data-testid="guide-admin-withdraw-discussion"
-        confirm={{ title: "Withdraw this discussion?", description: "Readers stop seeing it within about five minutes. It cannot be published again; a new one can be added through Claude.",
-          confirmLabel: "Withdraw", cancelLabel: "Keep it", onConfirm: () => actions.withdrawDiscussion(row) }}>Withdraw</Button>}
+        confirm={{ title: "Hide this discussion?", description: "Readers stop seeing it within about five minutes. It cannot be published again; a new one can be added through Claude.",
+          confirmLabel: "Hide", cancelLabel: "Keep it", onConfirm: () => actions.withdrawDiscussion(row) }}>Hide</Button>}
     </div>}
   </li>;
 }
@@ -279,7 +285,7 @@ export function GuidesView({ overview, actions }: { overview: Overview; actions:
       <label>Content status
         <select value={filters.status} onChange={event => { const value = event.target.value; filter({ status: isStatus(value) ? value : "" }); }}>
           <option value="">All statuses</option>
-          {contentStatuses.map(status => <option key={status} value={status}>{status.charAt(0).toUpperCase() + status.slice(1)}</option>)}
+          {contentStatuses.map(status => <option key={status} value={status}>{STATUS_OPTION[status]}</option>)}
         </select>
       </label>
       <Button variant="quiet" disabled={!filters.query && !filters.status} onClick={() => change(initialFilters)}>Clear filters</Button>
@@ -288,7 +294,7 @@ export function GuidesView({ overview, actions }: { overview: Overview; actions:
     {!resultCount && <EmptyState title="No matching study content" description="Try another reading name or clear the filters." />}
     {waiting.length > 0 && <section className={styles.section} aria-labelledby="guide-admin-waiting" data-testid="guide-admin-waiting">
       <h2 id="guide-admin-waiting">Waiting for {overview.rabbiName}</h2>
-      <p className={styles.note}>Held guide drafts and unapproved portion summaries. Readers do not see these yet.</p>
+      <p className={styles.note}>Hidden study guides, and portion summaries that need approval. Readers do not see these yet.</p>
       <ul className={styles.items}>{waiting.slice(waitingPage.start, waitingPage.start + pageSize).map(item => <ItemView key={itemKey(item)} item={item} rabbiName={overview.rabbiName} actions={actions} />)}</ul>
       <ResultPages {...waitingPage} label="Waiting results pages" onPage={waitingPage => change({ ...filters, waitingPage })} />
     </section>}
@@ -308,11 +314,11 @@ const NOT_ALLOWED = "This is not allowed right now. You may need to sign in agai
 const REFUSED: Record<string, string> = {
   conflict: "This changed since the page loaded. The list now shows the latest.",
   "not-found": "That could not be found. The list now shows the latest.",
-  withdrawn: "That was already withdrawn. The list now shows the latest.",
-  "not-draft": "That revision is already approved. The list now shows the latest.",
+  withdrawn: "That is already hidden. The list now shows the latest.",
+  "not-draft": "That revision is already published. The list now shows the latest.",
   "no-credit": "This congregation has no portion summary credit set, so nothing can be approved yet.",
-  "not-held": "That version is no longer held. The list now shows the latest.",
-  "not-released": "That version is already held. The list now shows the latest.",
+  "not-held": "That version is no longer hidden. The list now shows the latest.",
+  "not-released": "That version is already hidden. The list now shows the latest.",
   invalid: "That version no longer meets the guide rules. Save a corrected version through Claude.",
 };
 
@@ -345,15 +351,15 @@ function GuideAdminPage() {
     await load();
   }
   const actions: Actions = {
-    releaseGuide: row => act(() => guideAdminApi.releaseGuide({ kind: row.kind, readingKey: row.readingKey, version: row.current.version }), "Guide released."),
-    holdGuide: row => act(() => guideAdminApi.holdGuide({ kind: row.kind, readingKey: row.readingKey, version: row.current.version }), "Guide held."),
-    withdrawDiscussion: row => act(() => guideAdminApi.withdrawDiscussion(row.slug, row.revision), "Discussion withdrawn. Readers stop seeing it within about five minutes."),
+    releaseGuide: row => act(() => guideAdminApi.releaseGuide({ kind: row.kind, readingKey: row.readingKey, version: row.current.version }), "Guide published."),
+    holdGuide: row => act(() => guideAdminApi.holdGuide({ kind: row.kind, readingKey: row.readingKey, version: row.current.version }), "Guide hidden."),
+    withdrawDiscussion: row => act(() => guideAdminApi.withdrawDiscussion(row.slug, row.revision), "Discussion hidden. Readers stop seeing it within about five minutes."),
     approveSummary: row => act(() => guideAdminApi.approveSummary(row.reading, row.revision), "Summary approved. Readers see it within about ten minutes."),
-    withdrawSummary: row => act(() => guideAdminApi.withdrawSummary(row.reading, row.revision), "Summary withdrawn."),
+    withdrawSummary: row => act(() => guideAdminApi.withdrawSummary(row.reading, row.revision), "Summary hidden."),
   };
   return <section className="role-workspace admin-workspace settings-workspace" data-testid="guide-admin">
     <PageHeader title="Guides" />
-    <p className={styles.note}>Study guides, discussions and portion summaries, as readers see them. Writing and editing happen through Claude; here you can release, hold, approve or withdraw.</p>
+    <p className={styles.note}>Study guides, discussions and portion summaries, as readers see them. Writing and editing happen through Claude; here you can publish, approve or hide.</p>
     {message && <p className={message.tone === "alert" ? "request-error roster-message" : "workspace-notice roster-message"} role={message.tone} data-testid="guide-admin-message">{message.text}</p>}
     {failed && !overview ? <div role="alert" className="request-error" data-testid="guide-admin-failed"><p>The guides could not be loaded.</p><Button onClick={() => { setFailed(false); void load(); }}>Try again</Button></div>
       : overview ? <GuidesView overview={overview} actions={actions} /> : <p className={styles.meta} role="status">Loading</p>}

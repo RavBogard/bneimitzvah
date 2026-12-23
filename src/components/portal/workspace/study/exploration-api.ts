@@ -14,8 +14,8 @@ export type ExplorationPreparation = PreparedExploration | Context & { status: "
   | Context & { status: "assigned"; assignment: { id: string; revision: number } };
 export const explorationReasons = {
   "unknown-slot": "Your rabbi needs to choose a service time before the Torah portion can be shown.",
-  "non-saturday": "Your rabbi will help choose the Torah reading for this ceremony date.",
-  "calendar-date-out-of-range": "The Torah portion is not available for this ceremony date.",
+  "non-saturday": "Your rabbi will help choose the Torah reading for this Beit Mitzvah date.",
+  "calendar-date-out-of-range": "The Torah portion is not available for this Beit Mitzvah date.",
   "calendar-source-unavailable": "The Torah portion couldn’t be loaded. Try again in a moment.",
   holiday: "This date has a special reading. Your rabbi will help choose the verses.",
   multiple: "This date has more than one possible reading. Your rabbi will help choose the verses.",

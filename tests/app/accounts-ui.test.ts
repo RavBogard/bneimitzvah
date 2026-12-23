@@ -20,7 +20,7 @@ describe("asking to be linked, on screen", () => {
     expect(form).not.toMatch(/translation and notes|keeps your saved readings|Ask for an account/);
     expect(form).toContain('<label for="req-name">Your name</label>');
     expect(form).toContain('value="Ruth"');
-    expect(form).toContain('<label for="req-purpose">Who you are (the student’s name and ceremony date, or whose parent you are)</label>');
+    expect(form).toContain('<label for="req-purpose">Who you are (the student’s name and Beit Mitzvah date, or whose parent you are)</label>');
     expect(form).toContain(">Send request</button>");
     expect(view({ status: "ready", state: "requestable", suggestedName: "", productName: "CRC Torah" }, null, 4)).toContain(">Ask to be linked</h4>");
     expect(view({ status: "ready", state: "requestable", suggestedName: "", productName: "CRC Torah" }, "rate-limited")).toContain("You’ve asked several times today. Try again tomorrow.");

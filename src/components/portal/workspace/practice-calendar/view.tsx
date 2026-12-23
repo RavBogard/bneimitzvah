@@ -52,7 +52,7 @@ export function StaffPracticeDays({ calendar, firstName }: { calendar: PracticeC
 
 /** A day the calendar marks apart from practice: a rehearsal or the ceremony (1.9 N11). The word is said to assistive technology and in the key. */
 export type CalendarMark = "rehearsal" | "ceremony";
-const markWords: Record<CalendarMark, string> = { rehearsal: "Rehearsal", ceremony: "Ceremony" };
+const markWords: Record<CalendarMark, string> = { rehearsal: "Rehearsal", ceremony: "Beit Mitzvah" };
 
 /**
  * The month view. By default it runs from the first day of the window to this month. `marks` names days to mark (a rehearsal, the
@@ -82,7 +82,7 @@ export function PracticeMonths({ today, first, practiced, marks, lastDay }: { to
         if (ordinal === null || ordinal === undefined) return <td key={column} />;
         const done = ordinal <= today && ordinal >= first && practiced(ordinal), mark = marks?.get(dayString(ordinal));
         return <td key={column} className={`${done ? "practice-cell-done" : ""}${ordinal === today ? " practice-cell-today" : ""}${ordinal > today ? " practice-cell-future" : ""}${mark ? ` practice-cell-${mark}` : ""}`.trim() || undefined}>
-          <span aria-hidden="true" className="practice-cell-mark">{parts(ordinal).day}</span><span className="sr-only">{spoken(ordinal)}{ordinal === today ? ", today" : ""}{done ? ", practiced" : ""}{mark ? `, ${markWords[mark].toLowerCase()}` : ""}</span>
+          <span aria-hidden="true" className="practice-cell-mark">{parts(ordinal).day}</span><span className="sr-only">{spoken(ordinal)}{ordinal === today ? ", today" : ""}{done ? ", practiced" : ""}{mark ? `, ${mark === "ceremony" ? markWords.ceremony : markWords[mark].toLowerCase()}` : ""}</span>
         </td>;
       })}</tr>)}</tbody>
     </table>

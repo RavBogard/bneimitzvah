@@ -162,7 +162,7 @@ function AssignmentContext({ row, current = false, staff }: { row: Reading; curr
     <p className={row.needsReview ? "reading-review status-chip status-chip-attention" : "field-help status-chip"} data-testid="reading-assignment-chip" data-needs-review={String(row.needsReview)} data-revision={row.revision}>{row.needsReview ? staff ? CHIP_TEXT["reading-review"] : "Needs review with your tutor or rabbi" : "Confirmed assignment"}</p>
     <details><summary>Assigned verse references ({row.verses.length})</summary><ol className="verse-references">{row.verses.map((verse, index) => <li key={`${index}:${verse}`}>{verse}</li>)}</ol>
       <p className="field-help">Calendar source: {row.source.attribution ? <a href={row.source.attribution.url} target="_blank" rel="noopener noreferrer">{row.source.attribution.name}</a> : "not recorded"}. {row.source.status === "unavailable" ? "The calendar couldn’t be checked when this reading was confirmed." : row.source.status === "unknown" ? "Whether the calendar was checked isn’t recorded." : "The calendar was checked when this reading was confirmed."}</p>
-      {row.confirmationDate && <p className="field-help">Ceremony date at confirmation: {row.confirmationDate}</p>}
+      {row.confirmationDate && <p className="field-help">Beit Mitzvah date at confirmation: {row.confirmationDate}</p>}
     </details>
   </article>;
 }
@@ -609,7 +609,7 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
       {!practiceOpen && !learner && readings.length > 0 && <AssignmentContext row={selectedReading} current staff={staff} />}
       </> : <>
       <h2 id="reading-heading"><bdi dir="auto">{student.firstName} {student.lastName}</bdi></h2>
-      <div className="reading-student-context"><p className="reading-date">Ceremony date: <time dateTime={student.ceremonyDate}>{student.ceremonyDate}</time></p>
+      <div className="reading-student-context"><p className="reading-date">Beit Mitzvah date: <time dateTime={student.ceremonyDate}>{student.ceremonyDate}</time></p>
       <button className="button-text" aria-label="Refresh reading" onClick={() => setRetry(value => value + 1)}>Refresh</button>
 </div>
       {current?.loading && <p role="status">Checking the current assignment…</p>}

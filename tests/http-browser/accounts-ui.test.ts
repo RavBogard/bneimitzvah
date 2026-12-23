@@ -53,7 +53,7 @@ it("a person asks, an admin sees the count and approves, and the new member save
   await signIn(asker, "ui-asker@example.test");
   await ui(asker.getByRole("heading", { name: "Ask to be linked", exact: true })).toBeVisible();
   await asker.getByLabel("Your name").fill("Synthetic Asker");
-  await asker.getByLabel("Who you are (the student’s name and ceremony date, or whose parent you are)").fill("Shabbat readings");
+  await asker.getByLabel("Who you are (the student’s name and Beit Mitzvah date, or whose parent you are)").fill("Shabbat readings");
   await asker.getByRole("button", { name: "Send request", exact: true }).click();
   await ui(asker.getByText("You’ll get one email when it’s been linked.", { exact: true })).toBeVisible();
   expect(await noHorizontalScroll(asker)).toBe(true);

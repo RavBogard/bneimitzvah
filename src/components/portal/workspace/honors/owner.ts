@@ -54,13 +54,13 @@ export function createHonorsOwner(api: HonorsClient, changed: (s: HonorsState) =
       adopt({ ok: true, studentId: value.currentContext.snapshot.studentId, currentVersion: value.committedVersion, currentContext: value.currentContext, saved: value.committed, needsReview: value.needsReview }); publish({ savedNotice: true }); return true;
     } catch (error) {
       if (disposed || request.signal.aborted || denied(error)) return false;
-      if (!wasUnknown && !check && error instanceof HonorsClientError && error.definite) publish({ pending: null, phase: "conflict", error: error.code === "stale-context" ? "The ceremony or reading changed. Reload to review it; your changes are kept." : "That did not save. Your changes are kept. Reload the form before trying again." });
+      if (!wasUnknown && !check && error instanceof HonorsClientError && error.definite) publish({ pending: null, phase: "conflict", error: error.code === "stale-context" ? "The Beit Mitzvah or reading changed. Reload to review it; your changes are kept." : "That did not save. Your changes are kept. Reload the form before trying again." });
       else publish({ phase: "unknown", error: "The save may not have gone through. Keep this sheet open and check that it saved." }); return false;
     } finally { if (mutation === request) mutation = undefined; } })(); settling = task; return task;
   }
   async function save() {
     if (disposed || state.phase !== "ready" || !state.current || state.pending || !state.dirty) return false;
-    if (!state.reviewed || state.draftContext?.hash !== state.current.currentContext.hash) { publish({ error: "Review the current ceremony and aliyot before saving." }); return false; }
+    if (!state.reviewed || state.draftContext?.hash !== state.current.currentContext.hash) { publish({ error: "Review the current Beit Mitzvah details and aliyot before saving." }); return false; }
     try {
       const form = captureHonorsForm(state.draft); let previous = -1;
       for (const group of form.aliyot) { const n = state.current.currentContext.spans.findIndex(s => s.startVerse === group.startVerse); if (n <= previous) throw Error("Review the current aliyot before saving."); previous = n; }

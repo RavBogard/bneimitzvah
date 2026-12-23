@@ -32,7 +32,7 @@ export const HUB_STRINGS = Object.freeze({
   noLessons: "No lesson notes yet.",
   beforeNext: "Before next time",
   noService: "No service parts yet.",
-  honorsLine: "Who takes part in the ceremony.",
+  honorsLine: "Who takes part in the Beit Mitzvah.",
   setupAdmin: "Details, people and access, and the setup checklist.",
   setupTutor: "The setup checklist.",
   peopleAccess: "People and access",

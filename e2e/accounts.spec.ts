@@ -28,7 +28,7 @@ test("a signed-in account with no role asks for one on the front door and on /ac
     await expect(page.getByText("Preparing a Beit Mitzvah at CRC? Ask the rabbi to connect this account to your student record.", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Your name")).toHaveValue("Ruth Synthetic");
     await expect(page.getByText("No congregation role is linked")).toHaveCount(0);
-    await page.getByLabel("Who you are (the student’s name and ceremony date, or whose parent you are)").fill("Learning\nthe haftarah");
+    await page.getByLabel("Who you are (the student’s name and Beit Mitzvah date, or whose parent you are)").fill("Learning\nthe haftarah");
     for (const name of ["Send request"]) { const box = await page.getByRole("button", { name, exact: true }).boundingBox(); expect(box && box.height >= 44).toBe(true); }
     expect(await noHorizontalScroll(page)).toBe(true);
     await page.getByRole("button", { name: "Send request", exact: true }).click();

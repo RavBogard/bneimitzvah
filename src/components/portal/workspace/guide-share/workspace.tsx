@@ -13,7 +13,7 @@ const REASONS: Record<string, string> = {
   "citations-unchecked": "Its sources could not be checked just now.",
   "invalid": "It does not meet this site’s guide rules.",
   "not-a-parashah": "Not a parashah this site has.",
-  "cannot-arrive-held": "Discussions cannot be held for review yet, so this one was not imported.",
+  "cannot-arrive-held": "Discussions cannot arrive hidden yet, so this one was not imported.",
 };
 const NOT_ALLOWED = "This isn’t allowed right now. You may need to sign in again.";
 
@@ -60,7 +60,7 @@ function GuideSharingPage() {
       const result = await guideShareApi.importFile(file);
       if (!result.ok) { setOutcome(result); setMessage({ text: "That file is not a guide export this site can read.", tone: "alert" }); return; }
       setOutcome(result); setDone(true); setFile(null);
-      setMessage({ text: "Import finished. Imported guides are held until you publish them.", tone: "status" });
+      setMessage({ text: "Import finished. Imported guides are hidden until you publish them.", tone: "status" });
       if (input.current) input.current.value = "";
     } catch (error) { setMessage({ text: statusOf(error) === 401 || statusOf(error) === 403 ? NOT_ALLOWED : "We couldn’t confirm the import. Check your guides before trying again.", tone: "alert" }); }
     finally { setPending(false); }
@@ -70,15 +70,15 @@ function GuideSharingPage() {
     <PageHeader title="Share guides" />
     <section className="people-card" aria-labelledby="guide-share-export-head">
       <div className="people-card-head"><h2 id="guide-share-export-head">Export</h2>
-        <p>Downloads one file with your reviewed guides, approved portion summaries and published discussions, each credited to its author. It never includes student guides, student or family details or held drafts, and includes guides not yet reviewed only if you choose.</p></div>
+        <p>Downloads one file with your reviewed guides, published portion summaries and published discussions, each credited to its author. It never includes student guides, student or family details or hidden drafts, and includes guides not yet reviewed only if you choose.</p></div>
       <div className="roster-field"><label className="email-choice"><input type="checkbox" checked={includeUnreviewed} onChange={event => setIncludeUnreviewed(event.target.checked)}
         aria-describedby="guide-share-unreviewed-help" data-testid="guide-share-include-unreviewed" />Include guides not yet reviewed</label>
-        <p className="field-help" id="guide-share-unreviewed-help">They are marked as not reviewed, and arrive held like every imported guide.</p></div>
+        <p className="field-help" id="guide-share-unreviewed-help">They are marked as not reviewed, and arrive hidden like every imported guide.</p></div>
       <p><a className="button" href={includeUnreviewed ? guideShareApi.exportAllHref : guideShareApi.exportHref} download="guide-export.json" data-testid="guide-share-export">{includeUnreviewed ? "Download guides" : "Download reviewed guides"}</a></p>
     </section>
     <section className="people-card" aria-labelledby="guide-share-import-head">
       <div className="people-card-head"><h2 id="guide-share-import-head">Import</h2>
-        <p>Choose a file another congregation exported. You see what it holds before anything is saved. Imported guides stay held until you publish them, credited to the authors the file names. Nothing you already have is changed.</p></div>
+        <p>Choose a file another congregation exported. You see what it holds before anything is saved. Imported guides stay hidden until you publish them, credited to the authors the file names. Nothing you already have is changed.</p></div>
       <div className="roster-field"><label htmlFor="guide-share-file">Guide export file</label>
         <input id="guide-share-file" ref={input} type="file" accept="application/json,.json" disabled={pending} onChange={event => void choose(event)} data-testid="guide-share-file" />
         {name && <p className="field-help">{name}</p>}</div>

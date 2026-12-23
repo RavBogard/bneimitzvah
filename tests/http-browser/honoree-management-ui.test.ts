@@ -179,7 +179,7 @@ it("unknown original action keeps exact UUID/body, receipts never recover URL, r
     await fixture.ownerDb.update(s.assignment).set({ aliyahStarts: ["Genesis 1:3"], revision: 2 }).where(eq(s.assignment.id, child.assignmentId));
     await removeEmpty(); const removeRecorded = await fakeStatus(tab, child, record);
     try {
-      await open(tab, child, "parent"); await ui(sheet(tab).getByRole("region", { name: "Review changed ceremony", exact: true })).toBeVisible();
+      await open(tab, child, "parent"); await ui(sheet(tab).getByRole("region", { name: "Review changed Beit Mitzvah details", exact: true })).toBeVisible();
       await button(tab, "Check link").click(); await ui(button(tab, "Revoke link…")).toBeEnabled(); await ui(button(tab, "Replace link…")).toBeDisabled();
       const recordedMetadata = group(tab).getByText(/with a recorded expiry of/); await ui(recordedMetadata).toBeVisible(); await ui(recordedMetadata).toContainText("That does not mean it still works."); await ui(group(tab).getByText(/works until/)).toHaveCount(0);
       await button(tab, "Revoke link…").click(); expect(bodies).toHaveLength(3); await button(tab, "Revoke the link").click(); await ui(group(tab).getByRole("status")).toHaveText("The link was revoked. It no longer works.");

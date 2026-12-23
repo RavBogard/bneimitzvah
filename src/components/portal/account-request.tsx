@@ -64,7 +64,7 @@ export function AccountRequestView({ view, level, name, purpose, problem, sendin
     <form aria-labelledby={`${formId}-title`} onSubmit={event => { event.preventDefault(); onSubmit(); }}>
       <label htmlFor={`${formId}-name`}>Your name</label>
       <input id={`${formId}-name`} name="name" value={name} maxLength={80} required autoComplete="name" disabled={sending} onChange={event => onName(event.target.value)} />
-      <label htmlFor={`${formId}-purpose`}>Who you are (the student’s name and ceremony date, or whose parent you are)</label>
+      <label htmlFor={`${formId}-purpose`}>Who you are (the student’s name and Beit Mitzvah date, or whose parent you are)</label>
       <textarea id={`${formId}-purpose`} name="purpose" value={purpose} maxLength={500} rows={3} disabled={sending} onChange={event => onPurpose(event.target.value)} />
       {problem && <p className="request-error" role="alert">{problems[problem]}</p>}
       <button type="submit" className="button-primary" disabled={sending}>{sending ? "Sending request…" : "Send request"}</button>

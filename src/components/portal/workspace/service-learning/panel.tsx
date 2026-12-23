@@ -123,7 +123,7 @@ export function ServiceLearningPanel({ id, headingId, mode, studentId, baseline,
       {assigned.state === "no-plan" && <p>{mode === "admin" || mode === "tutor" ? "No service parts have been assigned yet." : mode === "parent" && baseline ? <><bdi dir="auto">{baseline.student.firstName}</bdi> has no service parts yet.</> : "Your service parts will show up here soon. Nothing you've practiced is lost."}</p>}
       {assigned.state === "cleared" && <p>The service plan was explicitly cleared. No service parts are assigned.</p>}
       {assigned.state === "withdrawn" && <p>The assigned service material has been withdrawn. Ask your tutor or rabbi about a replacement.</p>}
-      {assigned.state !== "no-plan" && assigned.plan.needsReview && <p className="reading-review">Service parts need review with your tutor or rabbi. The ceremony date or service may have changed.</p>}
+      {assigned.state !== "no-plan" && assigned.plan.needsReview && <p className="reading-review">Service parts need review with your tutor or rabbi. The Beit Mitzvah date or service may have changed.</p>}
       {assigned.state === "assigned" && <>
         <p>Choose an assigned part to read. Only the chosen part opens here.</p>
         <ul className="service-part-choices">{assigned.units.map(unit => <li key={unit.id}><button type="button" className="button-secondary" aria-pressed={current.selected === unit.id} onClick={() => void select(unit.id)}>{unit.name}</button><SiddurPageLink siddurUrl={congregation.links.siddurUrl} page={unit.page}>Open in the siddur, page {unit.page}</SiddurPageLink></li>)}</ul>

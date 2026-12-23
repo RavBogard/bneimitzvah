@@ -8,7 +8,7 @@ export function HonoreeControls({ startVerse, owner, state, blocked }: { startVe
   const locked = blocked || owner.busy() || owner.uncertain(), issueReady = owner.canIssue(startVerse);
   return <div className={styles.honoree} aria-labelledby={id}>
     <h4 id={id}>Blessing link</h4><p className={styles.help}>For the people on this aliyah only. Nothing is sent: you copy the link and share it yourself. The full link is shown once, right after it’s created.</p>
-    {!issueReady && <p className={styles.help}>Save the names, and review any ceremony or reading change, before creating a link.</p>}
+    {!issueReady && <p className={styles.help}>Save the names, and review any Beit Mitzvah or reading change, before creating a link.</p>}
     {record && <p className={styles.help}>A link was created{record.issuedAt ? ` ${date(record.issuedAt)}` : ""}{record.expiresAt ? `, with a recorded expiry of ${date(record.expiresAt)}` : ""}. Its full address isn’t kept, so it can’t be shown again; replace it to get a new one. That does not mean it still works.</p>}
     {owner.known(startVerse) && record === null && <p className={styles.help}>This aliyah has no blessing link.</p>}
     <div className={styles.actions}>

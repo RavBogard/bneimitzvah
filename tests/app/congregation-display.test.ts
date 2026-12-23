@@ -53,8 +53,8 @@ test("the honors print names the congregation's service and time, and keeps the 
   const snapshot = { ceremonyDate: "2027-01-02", serviceSlot: "morning", torah: null };
   const read = { needsReview: false, saved: { version: 1, createdAt: "2026-10-01T00:00:00.000Z", reviewedContext: { snapshot, spans: [], status: "none", readingNeedsReview: false, unknownSlot: false },
     form: { openingArk: [], generationToGeneration: [], undressingTorah: [], aliyot: [], redressingTorah: [], closingArk: [], parentalBlessing: { participation: "undecided" } } } } as unknown as HonorsRead;
-  expect(savedHonorsPrint(read, "Synthetic Family")[0].lines[1]).toBe("Ceremony: 2027-01-02 · Morning");
-  expect(savedHonorsPrint(read, "Synthetic Family", services)[0].lines[1]).toBe("Ceremony: 2027-01-02 · Shabbat morning · 9:30 AM");
+  expect(savedHonorsPrint(read, "Synthetic Family")[0].lines[1]).toBe("Beit Mitzvah: 2027-01-02 · Morning");
+  expect(savedHonorsPrint(read, "Synthetic Family", services)[0].lines[1]).toBe("Beit Mitzvah: 2027-01-02 · Shabbat morning · 9:30 AM");
 });
 
 test("an assigned tutor's or admin's practice days render dates only, under a heading, and nothing for a parent's dashboard", async () => {

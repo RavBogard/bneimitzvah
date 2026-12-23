@@ -78,8 +78,8 @@ test("reading and status filters apply to both sections, and the catalog offers 
 test("the page's wording, pinned once", () => {
   const markup = render(parseOverview(answer));
   expect(markup).toContain("Waiting for Rabbi Synthetic");
-  expect(markup).toContain("Held guide drafts and unapproved portion summaries. Readers do not see these yet.");
-  expect(markup).toContain("Readers see version 1 until this draft is released.");
+  expect(markup).toContain("Hidden study guides, and portion summaries that need approval. Readers do not see these yet.");
+  expect(markup).toContain("Readers see version 1 until version 2 is published.");
   expect(markup).not.toContain("Release it through Claude");
   expect(markup).toContain("By reading");
   expect(markup).toContain("Approve revision 2");
@@ -89,6 +89,6 @@ test("the page's wording, pinned once", () => {
   // The release and hold confirmations say what readers will then see: version, writer, review state and label, or no guide.
   const [vayera, pekudei, noach] = parseOverview(answer).guides;
   expect(releaseDescription(pekudei, "Rabbi Synthetic", "CRC")).toBe('Readers then see version 2, written by Claude, not reviewed. Its label reads "Written by Claude for CRC · not yet reviewed by Rabbi Synthetic." It takes the place of version 1.');
-  expect(holdDescription(noach, "Rabbi Synthetic", "CRC")).toBe('Readers then see version 1, written by Claude, not reviewed. Its label reads "Written by Claude for CRC · not yet reviewed by Rabbi Synthetic." Version 3 stays held until it is released again.');
-  expect(holdDescription(vayera, "Rabbi Synthetic", "CRC")).toBe("Readers then see no guide for this reading until version 1 is released again.");
+  expect(holdDescription(noach, "Rabbi Synthetic", "CRC")).toBe('Readers then see version 1, written by Claude, not reviewed. Its label reads "Written by Claude for CRC · not yet reviewed by Rabbi Synthetic." Version 3 stays hidden until it is published again.');
+  expect(holdDescription(vayera, "Rabbi Synthetic", "CRC")).toBe("Readers then see no guide for this reading until version 1 is published again.");
 });

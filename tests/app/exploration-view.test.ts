@@ -32,7 +32,7 @@ test("reviewed proposed audio adds main verse controls and highlight without ass
   const markup = renderToStaticMarkup(createElement(ExplorationContent, { ...actions,
     state: { pending: false, result: explorationPrepared(), page: current },
     audio: { activeWord: { verse: 0, index: 0 }, onWord() {}, onVerse() {}, player } }));
-  expect(markup).toContain('aria-label="Reading playback"'); expect(markup).toContain("Whole verse"); expect(markup).toContain("Practice");
+  expect(markup).toContain('aria-label="Reading playback"'); expect(markup).toContain("Whole verse"); expect(markup).toContain(">Play</label>");
   expect(markup).toContain('data-reference-active="true"'); expect(markup).toContain('aria-label="Hear Genesis 1:1"');
   expect(markup).toContain(">Hear whole verse</span>"); expect(markup).not.toContain("select word for tools");
   expect(markup).toContain("Verses 1–100 of 146"); expect(markup).toContain("not an assigned reading yet"); expect(markup).toContain("CC-BY-SA-4.0");
