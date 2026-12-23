@@ -18,7 +18,7 @@ test("modal short controls preview current verse without loading or autoplay on 
     expect(markup).toContain(`${verses[index].ref}</bdi> \u00b7 Whole verse`);
     expect(markup).toContain(">Hear whole verse</span>");
     expect(markup).toContain('aria-label="Close practice view"');
-    expect(markup).toContain(">Play</label>"); expect(markup).toContain("Recording credit");
+    expect(markup).toContain(">Verse or word</label>"); expect(markup).toContain("Recording credit");
     expect(markup).not.toContain("Load recording"); expect(markup).not.toContain("for tools");
   }
   expect(load).not.toHaveBeenCalled();
