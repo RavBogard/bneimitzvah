@@ -1,6 +1,17 @@
 # State — CRC Torah
 
-Updated 2026-12-21. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+Updated 2026-12-23. This file is replaced, not appended: it says where the work stands today, in about a hundred lines. The full log up to 2026-11-16 (gate lines, merges, migrations, walk findings) is unchanged at `docs/archive/STATE-through-2026-11-16.md`. Daniel's binding rulings are indexed in `docs/planning/RULINGS.md`; `MISSION.md` beside this file is still the authority. Historical plans, returns and reviews are under `docs/archive/` with their old folder layout.
+
+## Wording pass, December 23
+
+Daniel renamed the Sources toggle "Picked for this portion" to "Highlights" and approved a shortlist from a read of every visible label. Live on main at 4fda7d27 ([CI](https://github.com/RavBogard/bneimitzvah/actions/runs/51247889976) green). Wording only; no behavior, data or migration.
+
+- **Reading page:** Highlights · All sources (was "Everything linked"); "Themes" (was "Threads to take up"); "Aliyot"; "Read this verse in context"; "Most discussed verses"; "Show commentaries" (was "Study notes"); "Practice this verse" (was "View … up close"); "Practice translating" / "Done"; "Whole portion"; "Letters only" in the tikkun menu; "Extra line spacing" on the print sheet; "Hasidic" in both source views.
+- **Signed-in pages:** "student" for "learner"; "link request" everywhere, the approver email included; "Reading needs review" and "Review the reading"; "No service time yet"; "Verses {name} knows"; Run-through marks are "Got it" / "Still working"; families read "Beit Mitzvah" on the parent week line and in the emails; a student's parts are "Your parts" / "{Name}'s parts", with "Parts you lead" inside; "Remove tutor"; "the site" or "this page" for "portal" and "workspace"; the messages that read like code (child practice, reading editor, honors groups, service card, word card, honoree page) rewritten in the house voice.
+
+Decided here (lead): "link request" is the term, not "account request", because everyone who signs in already has an account. The TorahHeatMap line stays as its only credit ("Link counts from TorahHeatMap."). The tutor's search is "Find someone to tutor", because "Find a student" is the roster search on the same admin page. "Show commentaries" rather than "Commentaries", which is the chooser beside it. The word card's CC BY change note reads "Adapted to show details for the chosen word." New test ids `sources-all`, `practice-verse`, `translate-drill-toggle` and `drill-end` replace wording locators.
+
+Left for later: "ceremony" still shows to families in the honors form, its printout and a few status lines; guide statuses (Held, Release, Published, Approved, Reviewed) are mixed on the admin Guides page; "· edit in Cowork" on the staff guide line; the player's "Practice" menu sits beside "Practice this verse".
 
 ## Gap analysis and plan, December 21
 
