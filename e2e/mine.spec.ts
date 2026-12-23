@@ -85,12 +85,12 @@ test("a tutor's Students: Your students, then Find a learner by name, Add to my 
   });
   await page.route(`**/api/saved/learner/readings?learner=${LEARNER}`, route => json(route, 200, { ok: true, readings: [row(1), row(2)] }));
   await page.goto("/workspace/tutor");
-  const students = page.getByRole("region", { name: "Your students" }), find = page.getByRole("region", { name: "Find a student" });
+  const students = page.getByRole("region", { name: "Your students" }), find = page.getByRole("region", { name: "Find someone to tutor" });
   await expect(students).toBeVisible();
   await expect(students.getByRole("link", { name: /Synthetic Student/ })).toHaveAttribute("href", "/workspace/tutor/00000000-0000-4000-8000-000000000088");
   await expect(page.getByTestId("mine-interim-tutor")).toHaveCount(0);
   expect(await students.evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(await find.evaluate(node => node.getBoundingClientRect().top));
-  await find.getByRole("searchbox", { name: "Find a student", exact: true }).fill("Synth");
+  await find.getByRole("searchbox", { name: "Find someone to tutor", exact: true }).fill("Synth");
   const learnerRowLocator = find.getByTestId("learner-row");
   await expect(learnerRowLocator).toHaveCount(1);
   await expect(learnerRowLocator).toContainText("No tutor yet");
