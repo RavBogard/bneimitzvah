@@ -47,7 +47,7 @@ test("the picker words are print's, with the triennial year", () => {
   const portions = week(FULL, triennial);
   expect(portionPicks(portions)).toContain("triennial");
   expect(portionLabel("triennial", portions)).toBe("Triennial portion (year 2)");
-  expect(portionLabel("full", portions)).toBe("Full calendar portion");
+  expect(portionLabel("full", portions)).toBe("Whole portion");
   expect(portionLabel("aliyah-4", portions)).toBe("Aliyah 4");
   expect(portionLabel("maftir", portions)).toBe("Maftir");
   expect(Object.keys(PORTION_LABELS)).toHaveLength(10);

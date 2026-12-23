@@ -15,11 +15,17 @@ import { APPROVER_HELP_LINE, APPROVER_PARENT_LINE } from "../../src/components/p
 const ID = "00000000-0000-4000-8000-000000000001", stamp = "2026-10-23T00:00:00.000Z";
 afterEach(() => { vi.unstubAllGlobals(); });
 const BANNED = /\b(correct|right|wrong|check|answer|score|try again|nice|great|done|streak|progress)\b|!/i;
+// The closing button's "Done" is Daniel's (2026-12-23 wording pass): a plain verb that ends the drill and counts nothing, so it alone is exempt from "done".
+const BANNED_EXCEPT = Object.freeze({ end: "Done" });
 
 describe("the translate drill", () => {
-  it("uses the plan's four control names, and no line grades, cheers or counts", () => {
-    expect([DRILL_STRINGS.control, DRILL_STRINGS.reveal, DRILL_STRINGS.next, DRILL_STRINGS.end]).toEqual(["Translate drill", "Reveal", "Next verse", "End drill"]);
-    for (const [key, value] of Object.entries(DRILL_STRINGS)) expect(typeof value === "function" ? value("3") : value, key).not.toMatch(BANNED);
+  it("uses the four approved control names, and no line grades, cheers or counts", () => {
+    expect([DRILL_STRINGS.control, DRILL_STRINGS.reveal, DRILL_STRINGS.next, DRILL_STRINGS.end]).toEqual(["Practice translating", "Reveal", "Next verse", "Done"]);
+    for (const [key, value] of Object.entries(DRILL_STRINGS)) {
+      const line = typeof value === "function" ? value("3") : value;
+      if ((BANNED_EXCEPT as Record<string, string>)[key] === line) continue;
+      expect(line, key).not.toMatch(BANNED);
+    }
     expect(DRILL_STRINGS.moved("3")).toBe("Verse 3. English hidden.");
   });
   it("moves within the text page, onto the next page, or stops at the reading's last verse", () => {
@@ -34,18 +40,18 @@ describe("the translate drill", () => {
   const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   it("hides the English behind one line until Reveal, with the prompt and, on the first verse, the hint", () => {
     const hidden = panel({ hint: true });
-    expect(plain(hidden)).toBe("English hidden Read the Hebrew aloud in your own English, then reveal. Tap a word for its meaning. Hear plays the verse. Reveal End drill");
+    expect(plain(hidden)).toBe("English hidden Read the Hebrew aloud in your own English, then reveal. Tap a word for its meaning. Hear plays the verse. Reveal Done");
     expect(hidden).not.toContain("Synthetic English two.");
-    expect(hidden).toContain('aria-label="Translate drill on Genesis 1:2"');
+    expect(hidden).toContain('aria-label="Practice translating Genesis 1:2"');
     expect(hidden).toContain('role="status" aria-live="polite"');
     expect(plain(panel())).not.toContain("Tap a word");
   });
-  it("reveals JPS, compares, and offers Next verse, Hide again and End drill; the last verse offers the first again", () => {
+  it("reveals JPS, compares, and offers Next verse, Hide again and Done; the last verse offers the first again", () => {
     const shown = panel({ revealed: true, announce: DRILL_STRINGS.shown });
-    expect(plain(shown)).toBe("JPS Synthetic English two. Compare it with what you said. Next verse Hide again End drill JPS translation shown.");
+    expect(plain(shown)).toBe("JPS Synthetic English two. Compare it with what you said. Next verse Hide again Done JPS translation shown.");
     expect(shown).toMatch(/<h5[^>]*tabindex="-1"[^>]*>JPS<\/h5>/);
     const last = panel({ revealed: true, last: true });
-    expect(plain(last)).toContain("That is the last verse of this reading. Start from the first verse Hide again End drill");
+    expect(plain(last)).toContain("That is the last verse of this reading. Start from the first verse Hide again Done");
     expect(plain(last)).not.toContain("Next verse");
     expect(plain(panel({ revealed: true, english: null }))).toContain("No JPS translation is available for this verse.");
   });

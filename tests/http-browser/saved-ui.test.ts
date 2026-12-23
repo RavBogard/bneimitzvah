@@ -343,8 +343,8 @@ it("on their own saved reading a member sees the stored note read-only in Yours 
   await tab.getByTestId("reading-tab-chant").click();
   // Read stays drawn (hidden) once opened, with its Commentaries' own verse rows, so the word is taken from the Chant panel.
   await tab.locator('[data-reading-panel="chant"] [data-testid="study-verses"] [data-verse-ref="Genesis 1:1"] [data-word-index="0"]').first().click();
-  await tab.getByRole("button", { name: "Translate drill", exact: true }).click();
-  const drill = tab.getByRole("region", { name: "Translate drill on Genesis 1:1", exact: true });
+  await tab.getByTestId("translate-drill-toggle").click();
+  const drill = tab.getByRole("region", { name: "Practice translating Genesis 1:1", exact: true });
   await drill.getByRole("button", { name: "Reveal", exact: true }).click();
   await ui(drill.getByRole("heading", { name: "JPS", exact: true })).toBeVisible();
   await ui(drill.getByText(/My translation|Synthetic own words|Write one|Yours/)).toHaveCount(0);

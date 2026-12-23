@@ -96,7 +96,7 @@ export function aliyahStartsIn(portions: WeekPortions, pick: PortionPick, verses
 }
 
 /** What each pick is called, on the print sheet's Portion control and on /read's (the same words in both). */
-export const PORTION_LABELS: Readonly<Record<PortionPick, string>> = Object.freeze({ full: "Full calendar portion", triennial: "Triennial portion", maftir: "Maftir",
+export const PORTION_LABELS: Readonly<Record<PortionPick, string>> = Object.freeze({ full: "Whole portion", triennial: "Triennial portion", maftir: "Maftir",
   "aliyah-1": "Aliyah 1", "aliyah-2": "Aliyah 2", "aliyah-3": "Aliyah 3", "aliyah-4": "Aliyah 4", "aliyah-5": "Aliyah 5", "aliyah-6": "Aliyah 6", "aliyah-7": "Aliyah 7" });
 /** A pick's label, with the triennial year when the calendar names it ("Triennial portion (year 2)"). */
 export const portionLabel = (pick: PortionPick, portions: WeekPortions | null): string =>

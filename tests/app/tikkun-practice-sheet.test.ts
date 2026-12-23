@@ -30,7 +30,7 @@ const refs = ["Genesis 1:1", "Genesis 1:2", "Genesis 1:3"];
 const verses = refs.map(ref => ({ ref, hebrew: (({ segments, ...rest }) => ({ ...rest, segments: [...segments] }))(normalizeHebrew(pointed)), english: `Synthetic English ${ref}` }));
 const assignment = { kind: "torah" as const, confirmed: true, verses: refs };
 
-const views = [["off", "Pointed text"], ["beside", "Side by side"], ["only", "Tikkun only"]] as const;
+const views = [["off", "Pointed text"], ["beside", "Side by side"], ["only", "Letters only"]] as const;
 type Tree = ReactElement<{ children?: ReactNode; onClick?(event: unknown): void; "data-tikkun-view"?: string }>;
 const elements = (node: ReactNode): Tree[] => Array.isArray(node) ? node.flatMap(elements) : isValidElement(node) ? [node as Tree, ...elements((node as Tree).props.children)] : [];
 /** The toolbar's element tree, rendered once so its hooks run, for invoking a menu choice's handler. */

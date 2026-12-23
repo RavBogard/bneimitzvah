@@ -19,7 +19,7 @@ export type TextSize = typeof textSizes[number]["id"];
 export const tikkunViews = [
   { id: "off", label: "Pointed text" },
   { id: "beside", label: "Side by side" },
-  { id: "only", label: "Tikkun only" },
+  { id: "only", label: "Letters only" },
 ] as const;
 export type TikkunView = typeof tikkunViews[number]["id"];
 export type ReadingPrefs = { colors: boolean; translation: boolean; size: TextSize; tikkunView: TikkunView };

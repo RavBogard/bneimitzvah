@@ -33,8 +33,8 @@ export function useAddressBack(onBack: (address: ReadAddress) => void) {
 
 /** The words of Overview and Sources (house voice; the lead's call). */
 export const HOME_STRINGS = Object.freeze({
-  aliyot: "Seven aliyot",
-  readAround: "Read around this verse",
+  aliyot: "Aliyot",
+  readAround: "Read this verse in context",
   sourcesLoading: "Loading sources…",
   sourcesFailed: "The sources didn’t load.",
   sourcesNone: "No sources are chosen for this portion yet.",
@@ -56,10 +56,10 @@ export const HOME_STRINGS = Object.freeze({
   chant: "Chant",
   chantAliyah: (n: string) => n === "M" ? "Chant the maftir" : `Chant aliyah ${n}`,
   /** The summary's closing paragraph, the threads a teacher might take up, in its own block (2026-12-20 B). */
-  threads: "Threads to take up",
+  threads: "Themes",
   /** Sources' two ways in (2026-12-20 B, review item 15). */
   picked: "Highlights",
-  everything: "Everything linked",
+  everything: "All sources",
 });
 
 /** The guide's one-sentence hook, when the answer carries one (read as optional: a guide without it shows no lede). */
@@ -99,7 +99,7 @@ export function usePortionGuide(slug: string | null, date: string | null, allVer
 export type PortionGuide = ReturnType<typeof usePortionGuide>;
 
 /**
- * Overview: the summary (an approved one, else the guide's labeled draft), "Threads to take up", then the seven aliyot at full width under them (Daniel,
+ * Overview: the summary (an approved one, else the guide's labeled draft), "Themes", then the seven aliyot at full width under them (Daniel,
  * 2026-12-20: never a side column), each opening Read there and offering Chant there. `hookInBand`: a Shabbat's page carries the hook on its band,
  * so the body does not say it again.
  */
@@ -179,7 +179,7 @@ export function Sources({ guide, picks, stars, onVerse, part, allVerses = [], sc
         : <GreatestHits identity={identity} answer={answer} picks={picks} stars={stars} onVerse={onVerse} kind={kind} onKind={setKind} kinds={kinds} />;
   if (!explorerVerses.length) return greatest;
   return <div className={styles.sourcePaths}>
-    <div className={styles.sourcePathTabs} role="group" aria-label="Sources"><button type="button" aria-pressed={view === "hits"} onClick={() => setView("hits")}>{HOME_STRINGS.picked}</button><button type="button" aria-pressed={view === "explore"} onClick={() => setView("explore")}>{HOME_STRINGS.everything}</button></div>
+    <div className={styles.sourcePathTabs} role="group" aria-label="Sources"><button type="button" aria-pressed={view === "hits"} onClick={() => setView("hits")}>{HOME_STRINGS.picked}</button><button type="button" aria-pressed={view === "explore"} data-testid="sources-all" onClick={() => setView("explore")}>{HOME_STRINGS.everything}</button></div>
     {view === "hits" ? greatest : <SourcesExplorer key={explorerVerses.join("\u0001")} verses={explorerVerses} scopes={scopes} onReadAround={onVerse} />}
   </div>;
 }

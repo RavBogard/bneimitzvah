@@ -4,18 +4,19 @@ import styles from "./translate-drill.module.css";
 
 /**
  * The translate drill's words, in one place so any line swaps here alone (accounts plan, "Changes from Daniel's
- * 2026-10-23 rulings", Decided here 3). "Translate drill", "Reveal", "Next verse" and "End drill" are the plan's;
+ * 2026-10-23 rulings", Decided here 3). "Reveal" and "Next verse" are the plan's; "Practice translating" and "Done" are Daniel's
+ * (2026-12-23 wording pass, replacing "Translate drill" and "End drill"; "Done" closes the drill and counts nothing);
  * every other line is the research report's proposal (docs/archive/superpowers/research/2026-10-23-cowork-offload/translate-drill.md),
  * which Daniel has not yet approved. No line may say correct, right, wrong, check, answer, score, try again, nice, great,
- * done, streak or progress, or count verses done.
+ * done (except the closing button's plain "Done"), streak or progress, or count verses done.
  */
 export const DRILL_STRINGS = Object.freeze({
-  control: "Translate drill",
+  control: "Practice translating",
   hidden: "English hidden",
   prompt: "Read the Hebrew aloud in your own English, then reveal.",
   hint: "Tap a word for its meaning. Hear plays the verse.",
   reveal: "Reveal",
-  end: "End drill",
+  end: "Done",
   jps: "JPS",
   compare: "Compare it with what you said.",
   next: "Next verse",
@@ -46,14 +47,14 @@ export function TranslateDrillPanel({ verseRef, english, revealed, hint, last, a
 }) {
   const s = DRILL_STRINGS;
   const escape = (event: KeyboardEvent<HTMLElement>) => { if (event.key === "Escape") { event.stopPropagation(); onEnd(); } };
-  return <section className={styles.drill} aria-label={`${s.control} on ${verseRef}`} data-translate-drill={verseRef} data-drill-revealed={revealed ? "true" : "false"} onKeyDown={escape}>
+  return <section className={styles.drill} aria-label={`${s.control} ${verseRef}`} data-translate-drill={verseRef} data-drill-revealed={revealed ? "true" : "false"} onKeyDown={escape}>
     {!revealed ? <>
       <p className={styles.hidden}>{s.hidden}</p>
       <p className={styles.prompt}>{s.prompt}</p>
       {hint && <p className={styles.hint} data-testid="drill-hint">{s.hint}</p>}
       <div className={styles.actions}>
         <button type="button" className="button-primary" ref={revealRef} onClick={onReveal}>{s.reveal}</button>
-        <button type="button" className={styles.quiet} onClick={onEnd}>{s.end}</button>
+        <button type="button" className={styles.quiet} data-testid="drill-end" onClick={onEnd}>{s.end}</button>
       </div>
     </> : <>
       <h5 className={styles.label} ref={jpsRef} tabIndex={-1}>{s.jps}</h5>
@@ -64,7 +65,7 @@ export function TranslateDrillPanel({ verseRef, english, revealed, hint, last, a
         {last ? <button type="button" className="button-primary" onClick={onRestart}>{s.restart}</button>
           : <button type="button" className="button-primary" onClick={onNext}>{s.next}</button>}
         <button type="button" className={styles.quiet} onClick={onHide}>{s.hide}</button>
-        <button type="button" className={styles.quiet} onClick={onEnd}>{s.end}</button>
+        <button type="button" className={styles.quiet} data-testid="drill-end" onClick={onEnd}>{s.end}</button>
       </div>
     </>}
     <p className="sr-only" role="status" aria-live="polite">{announce}</p>

@@ -831,7 +831,7 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
   useEffect(() => { if (page && pagerFocus.current !== null && pagerFocus.current === win) { pagerFocus.current = null; focusReading(); } }); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { registerStart(page ? () => start.current() : null); return () => registerStart(null); }, [page, registerStart]);
 
-  // The drill follows the selected verse. Reveal, Hide again and End drill never start or stop audio; Next verse stops the old verse's audio
+  // The drill follows the selected verse. Reveal, Hide again and Done never start or stop audio; Next verse stops the old verse's audio
   // (Play is then set to the new verse) and starts nothing. Study ends the drill.
   const drillVerse = !study && drill && focus !== null ? page?.verses[focus] ?? null : null;
   useEffect(() => { if (study) setDrill(null); }, [study]);
@@ -918,13 +918,13 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
         </> : <>
           {study ? <>
             <CommentaryStatus works={workStatuses(works, corpus)} /><ReadingPlace refs={allVerses} pageKey={textKey} onJump={jumpTo} onHere={choose?.onPlace ? ref => onPlace.current?.(ref) : undefined} />
-            {!choice.view?.choosing && <p className={styles.verseCue} data-testid="verse-cue">Select a Hebrew word to explore it.</p>}
+            {!choice.view?.choosing && <p className={styles.verseCue} data-testid="verse-cue">Tap a Hebrew word for help.</p>}
             <StudyRows verses={page.verses} assignment={assignment} group={group} showEnglish={lens.english} sections={labels}
               works={workStates} choice={choice.view}
               onPick={ref => { const at = page.verses.findIndex(row => row.ref === ref); if (at >= 0) release(() => setFocus(at)); }} />
           </> : <>
             {/* With recordings the dock's Hear verse teaches listening, so the line is only for a reading without them (2026-12-19 fix round). */}
-            {!choice.view?.choosing && !listening && <p className={styles.verseCue} data-testid="verse-cue">Select a Hebrew word to explore it.</p>}
+            {!choice.view?.choosing && !listening && <p className={styles.verseCue} data-testid="verse-cue">Tap a Hebrew word for help.</p>}
             <FlowingStudyText passageRef={listening ? passageRef : undefined} verses={page.verses} assignment={assignment} group={group} activeWord={playingWord} listening={listening} showEnglish={prefs.translation} englishHidden={drillVerse ? DRILL_STRINGS.hidden : undefined} tikkun={kind === "torah" ? prefs.tikkunView : "off"}
             sections={labels} linked={linkedVerse(leinLink, page.verses)} onVerse={listening ? at => hear(at) : undefined} onWord={chooseWord} choice={choice.view} />
           </>}
@@ -950,7 +950,7 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
           {!study && <div hidden={Boolean(drillVerse)}><VerseRashi key={focus !== null ? page.verses[focus]?.ref : "none"} verse={focus !== null ? page.verses[focus] ?? null : null} state={focus !== null && page.verses[focus] ? rashi.lookup.forVerse(page.verses[focus].ref) : { status: "none" }} link={leinLink} retry={rashi.retry} /></div>}
           {!study && verseExtra && focus !== null && page.verses[focus] && verseExtra(page.verses[focus].ref)}
           {!study && focus !== null && page.verses[focus] && <div className={drillStyles.control}>
-            <button type="button" ref={drillToggle} className={drillStyles.toggle} aria-pressed={Boolean(drillVerse)} onClick={() => drillVerse ? drillEnd() : drillStart()}>{DRILL_STRINGS.control}</button>
+            <button type="button" ref={drillToggle} className={drillStyles.toggle} data-testid="translate-drill-toggle" aria-pressed={Boolean(drillVerse)} onClick={() => drillVerse ? drillEnd() : drillStart()}>{DRILL_STRINGS.control}</button>
             {drillPanel}
           </div>}
           {/* Up close shows the English too, so it waits while the drill is on. */}

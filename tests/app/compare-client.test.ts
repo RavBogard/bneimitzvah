@@ -63,5 +63,5 @@ test("Works names the new commentators and says which cover only the Torah or on
 test("the public Tikkun menu explains its unpointed scroll-style text without changing its choices", () => {
   const markup = renderToStaticMarkup(createElement(StudyLensScope, { storageKey: null, query: "lein", children: createElement(ReadingToolbar, { tikkunAvailable: true }) }));
   expect(markup).toContain("Scroll-style Hebrew without vowel or chant marks.");
-  for (const view of ["Pointed text", "Side by side", "Tikkun only"]) expect(markup).toContain(`>${view}</button>`);
+  for (const view of ["Pointed text", "Side by side", "Letters only"]) expect(markup).toContain(`>${view}</button>`);
 });

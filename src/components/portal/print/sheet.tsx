@@ -333,7 +333,7 @@ export function PrintSheetPage() {
           <Choice legend="Orientation" name="orientation" value={format.orientation} onChange={value => set("orientation", value)} options={[["portrait", "Portrait"], ["landscape", "Landscape"]]} />
           <div className={styles.group}>
             <label className={styles.check}><input type="checkbox" checked={format.numbers} onChange={event => set("numbers", event.currentTarget.checked)} /> Verse numbers</label>
-            <label className={styles.check}><input type="checkbox" checked={format.spacing === "standing"} onChange={event => set("spacing", event.currentTarget.checked ? "standing" : "normal")} /> Stand-up spacing</label>
+            <label className={styles.check}><input type="checkbox" checked={format.spacing === "standing"} onChange={event => set("spacing", event.currentTarget.checked ? "standing" : "normal")} /> Extra line spacing</label>
             <p className={styles.help}>More room between lines and darker Hebrew, for a sheet read standing at the Torah.</p>
           </div>
           {sheet && <CommentaryChoices format={format} refs={sheet.text.verses.map(verse => verse.ref)} progress={appendix.progress} retry={appendix.retry}

@@ -93,7 +93,7 @@ test("the Portion picker offers Full, the triennial year, each aliyah and the Ma
   await reading(page, false);
   // The control is in Chant's row; choosing shows the reading chosen.
   const picker = (await chantTools(page)).getByLabel("Portion", { exact: true });
-  await expect(picker.locator("option")).toHaveText(["Full calendar portion", "Triennial portion (year 2)", "Aliyah 1", "Aliyah 2", "Aliyah 3", "Aliyah 4", "Aliyah 5", "Aliyah 6", "Aliyah 7", "Maftir"]);
+  await expect(picker.locator("option")).toHaveText(["Whole portion", "Triennial portion (year 2)", "Aliyah 1", "Aliyah 2", "Aliyah 3", "Aliyah 4", "Aliyah 5", "Aliyah 6", "Aliyah 7", "Maftir"]);
   await expect(picker).toHaveValue("full");
   await picker.selectOption("aliyah-6");
   await expect(tab(page, "Aliyah 6")).toHaveAttribute("aria-selected", "true");

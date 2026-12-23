@@ -202,11 +202,11 @@ it("the translate drill, signed out, on Chant only: hides every verse's English 
     const stored = await tab.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
     const api = seen.api.length;
 
-    const toggle = tab.getByRole("button", { name: "Translate drill", exact: true });
+    const toggle = tab.getByTestId("translate-drill-toggle");
     await ui(toggle).toHaveAttribute("aria-pressed", "false");
     await toggle.click();
     await ui(toggle).toHaveAttribute("aria-pressed", "true");
-    const drill = tab.getByRole("region", { name: "Translate drill on Genesis 1:1", exact: true });
+    const drill = tab.getByRole("region", { name: "Practice translating Genesis 1:1", exact: true });
     await ui(drill).toHaveAttribute("data-drill-revealed", "false");
     await ui(drill.getByText("English hidden", { exact: true })).toBeVisible();
     await ui(drill.getByTestId("drill-hint")).toHaveText("Tap a word for its meaning. Hear plays the verse.");
@@ -228,7 +228,7 @@ it("the translate drill, signed out, on Chant only: hides every verse's English 
     await ui(drill.getByRole("button", { name: "Reveal", exact: true })).toBeFocused();
     await drill.getByRole("button", { name: "Reveal", exact: true }).click();
     await drill.getByRole("button", { name: "Next verse", exact: true }).click();
-    const second = tab.getByRole("region", { name: "Translate drill on Genesis 1:2", exact: true });
+    const second = tab.getByRole("region", { name: "Practice translating Genesis 1:2", exact: true });
     await ui(second.getByRole("button", { name: "Reveal", exact: true })).toBeFocused();
     await ui(second.getByTestId("drill-hint")).toHaveCount(0);
     await second.getByRole("button", { name: "Reveal", exact: true }).click();
@@ -239,9 +239,9 @@ it("the translate drill, signed out, on Chant only: hides every verse's English 
     await tab.keyboard.press("Escape");
     await ui(toggle).toHaveAttribute("aria-pressed", "false"); await ui(toggle).toBeFocused();
     await ui(english).toHaveCount(shown); await ui(hidden).toHaveCount(0);
-    // On the verse it started on, End drill brings Rashi back as it was left: open.
+    // On the verse it started on, Done brings Rashi back as it was left: open.
     await toggle.click();
-    await tab.getByRole("region", { name: "Translate drill on Genesis 1:2", exact: true }).getByRole("button", { name: "End drill", exact: true }).click();
+    await tab.getByRole("region", { name: "Practice translating Genesis 1:2", exact: true }).getByTestId("drill-end").click();
     await ui(english).toHaveCount(shown);
     // Nothing was written: no request beyond the public reading's own, no storage, the English choice untouched.
     expect(seen.api.slice(api).every(publicApi)).toBe(true);
@@ -250,7 +250,7 @@ it("the translate drill, signed out, on Chant only: hides every verse's English 
     // Read has no drill, and a visitor has no Yours row or stars.
     await tab.getByTestId("reading-tab-read").click();
     await ui(tab.locator('[data-reading-panel="read"]')).toBeVisible();
-    await ui(tab.getByRole("button", { name: "Translate drill", exact: true })).toHaveCount(0);
+    await ui(tab.getByTestId("translate-drill-toggle")).toHaveCount(0);
     await ui(tab.locator("[data-yours-ref], [data-star]")).toHaveCount(0);
     expect(seen.privateApi).toBe(false); expect(seen.cookie).toBe(false);
   }
@@ -265,15 +265,15 @@ it("on a phone, Next verse brings Reveal into view, Play plays the verse the dri
   const player = tab.getByRole("region", { name: "Reading playback", exact: true });
   await word(tab, "Genesis 1:1", 1).click(); await playing(tab);
   await tab.getByRole("group", { name: "Verse playback", exact: true }).getByRole("button", { name: "Pause", exact: true }).click();
-  await tab.getByRole("button", { name: "Translate drill", exact: true }).click();
+  await tab.getByTestId("translate-drill-toggle").click();
   // While the drill hides the English, the button says so: not pressed, and not working, with its reason.
   await ui(english).toHaveAttribute("aria-pressed", "false"); await ui(english).toHaveAttribute("aria-disabled", "true");
   await ui(english).not.toHaveAccessibleDescription("");
   await english.click({ force: true }); await ui(english).toHaveAttribute("aria-pressed", "false"); // a click does nothing (Playwright treats aria-disabled as not enabled)
-  const first = tab.getByRole("region", { name: "Translate drill on Genesis 1:1", exact: true });
+  const first = tab.getByRole("region", { name: "Practice translating Genesis 1:1", exact: true });
   await first.getByRole("button", { name: "Reveal", exact: true }).click();
   await first.getByRole("button", { name: "Next verse", exact: true }).click();
-  const reveal = tab.getByRole("region", { name: "Translate drill on Genesis 1:2", exact: true }).getByRole("button", { name: "Reveal", exact: true });
+  const reveal = tab.getByRole("region", { name: "Practice translating Genesis 1:2", exact: true }).getByRole("button", { name: "Reveal", exact: true });
   await ui(reveal).toBeFocused();
   // Reveal is on the screen (the scroll may still be settling), not below it.
   await expect.poll(() => reveal.evaluate(node => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; })).toBe(true);
@@ -284,7 +284,7 @@ it("on a phone, Next verse brings Reveal into view, Play plays the verse the dri
   await selection(player, "Genesis 1:2", "verse");
   await tab.getByRole("group", { name: "Verse playback", exact: true }).getByRole("button", { name: "Pause", exact: true }).click();
   // Ending the drill gives the English button its own state back.
-  await tab.getByRole("button", { name: "End drill", exact: true }).click();
+  await tab.getByTestId("drill-end").click();
   await ui(english).toHaveAttribute("aria-pressed", "true"); await ui(english).not.toHaveAttribute("aria-disabled", "true");
 });
 
@@ -297,9 +297,9 @@ it("ending the drill on the verse it began shows Rashi as it was left", async ()
   await tab.getByRole("button", { name: "Rashi (1)", exact: true }).click();
   const comment = tab.getByRole("region", { name: "Rashi on Genesis 1:1", exact: true }).getByText("SYNTHETIC LEMMA", { exact: false }).first();
   await ui(comment).toBeVisible();
-  await tab.getByRole("button", { name: "Translate drill", exact: true }).click();
+  await tab.getByTestId("translate-drill-toggle").click();
   await ui(comment).toBeHidden();
-  await tab.getByRole("button", { name: "End drill", exact: true }).click();
+  await tab.getByTestId("drill-end").click();
   await ui(comment).toBeVisible();
   await ui(tab.getByRole("button", { name: "Rashi (1)", exact: true })).toHaveAttribute("aria-expanded", "true");
 });

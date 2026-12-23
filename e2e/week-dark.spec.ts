@@ -91,7 +91,7 @@ test("Sources in dark mode: card text, Hebrew, muted lines, links, chips and the
   await atLeast(card.locator('[data-source-language="en"]').first(), 4.5, "a source's English");
   await atLeast(card.getByRole("heading").first(), 4.5, "a card title");
   await atLeast(card.locator("p").first(), 4.5, "the card's meta line");
-  await atLeast(card.getByTestId("week-source-read"), 4.5, "Read around this verse");
+  await atLeast(card.getByTestId("week-source-read"), 4.5, "Read this verse in context");
   await atLeast(card.getByTestId("week-source-star"), 3, "the star, unpressed");
   await card.getByTestId("week-source-star").click();
   await expect(card.getByTestId("week-source-star")).toHaveAttribute("aria-pressed", "true");

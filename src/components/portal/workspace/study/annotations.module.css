@@ -51,7 +51,7 @@
   .flowParagraph:has(.flowEnglish) .flowHebrew { display: block; direction: rtl; text-align: start; }
   .flowParagraph:has(.flowEnglish) .flowEnglish { margin-block: 0.6rem 0; padding-inline-start: 1rem; border-inline-start: 2px solid var(--color-rule); }
 }
-/* Tikkun: the same verse as the scroll writes it. "Tikkun only" reads it in place of the pointed text;
+/* Tikkun: the same verse as the scroll writes it. "Letters only" reads it in place of the pointed text;
    "Side by side" gives it its own column on every screen, verse by verse, on the left of the pointed text. */
 .flowTikkunInline { font-size: 1.08em; }
 .flowParagraph:has(.flowTikkun) { display: grid; row-gap: 0; }

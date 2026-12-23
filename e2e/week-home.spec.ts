@@ -469,11 +469,11 @@ test("week arrows step to the next and previous Shabbat in the same step, This w
   await expect(page).toHaveURL(/\/read$/);
 });
 
-test("Everything linked focuses a verse, finds a work across the reading, and opens its citation", async ({ page }) => {
+test("All sources focuses a verse, finds a work across the reading, and opens its citation", async ({ page }) => {
   await mock(page, fullerGuide);
   await page.route("**/api/public/related?*", route => route.fulfill(reply(related(new URL(route.request().url()).searchParams.get("verse")!))));
   await page.goto(`${week}&step=sources`);
-  await page.getByRole("button", { name: "Everything linked" }).click();
+  await page.getByTestId("sources-all").click();
   await page.getByRole("group", { name: "Most discussed verses" }).getByRole("button").first().click();
   await expect(page.getByRole("heading", { name: /Genesis/ }).last()).toBeVisible();
   const search = page.getByRole("searchbox", { name: "Find a source" });
@@ -488,7 +488,7 @@ test("Everything linked focuses a verse, finds a work across the reading, and op
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("Everything linked pages a dense work through its last citation without preloading source text", async ({ page }) => {
+test("All sources pages a dense work through its last citation without preloading source text", async ({ page }) => {
   await mock(page, fullerGuide);
   let sourceRequests = 0;
   await page.route("**/api/public/related?*", route => {
@@ -497,7 +497,7 @@ test("Everything linked pages a dense work through its last citation without pre
     return route.fulfill(reply({ verse, sefariaUrl: shelfSefariaUrl(verse), productName: "Synthetic Portal", groups: [{ key: "commentary", label: "Commentary", count: 216, works: [{ title: "Rashi", heTitle: "רש״י", dates: null, category: "Commentary", curated: true, items, more: 0 }] }] }));
   });
   await page.goto(`${week}&step=sources`);
-  await page.getByRole("button", { name: "Everything linked" }).click();
+  await page.getByTestId("sources-all").click();
   // Highlights fetches its own five texts on entry. Count requests from the explorer once its metadata has arrived.
   const dense = page.getByRole("button", { name: /Rashi.*216 citations/ });
   await expect(dense).toBeVisible();

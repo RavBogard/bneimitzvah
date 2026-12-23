@@ -287,7 +287,7 @@ export function ReadingEditor({ mode, baseline, reload, onBusy, active: open, de
   </section>;
 }
 
-const basisLabels = { full: "Full calendar portion", triennial: "Triennial portion", selection: "Calendar selection", custom: "Verses you chose" } as const;
+const basisLabels = { full: "Whole portion", triennial: "Triennial portion", selection: "Calendar selection", custom: "Verses you chose" } as const;
 // The congregation's own name and start time when its settings give either; otherwise the standard labels.
 const slotLabel = (slot: "morning" | "havdalah" | "unknown", services: ServiceSettings = {}) => {
   if (slot === "unknown") return "Service not set";

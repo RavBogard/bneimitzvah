@@ -228,7 +228,7 @@ export function AnnotatedStudyVerse({ verse, assignment, group, number, showEngl
       {number !== undefined && <span className="verse-number" aria-hidden="true">{number}</span>}
       <h4><bdi dir="ltr">{verse.ref}</bdi></h4>
       {mark}
-      {onLift && <button type="button" className="verse-lift" onClick={onLift} aria-label={`Practice ${verse.ref} up close`}>
+      {onLift && <button type="button" className="verse-lift" onClick={onLift} aria-label={`Practice ${verse.ref}`}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>}
     </div>

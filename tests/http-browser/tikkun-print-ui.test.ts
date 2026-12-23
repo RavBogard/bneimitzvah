@@ -47,8 +47,8 @@ async function loaded(tab: Page, ref: string) { await showReading(tab, tab.locat
 const textMenu = (tab: Page) => tab.getByTestId("dock-text-menu");
 const tikkunRows = (tab: Page) => tab.locator('[data-testid="dock-text-menu"] [data-tikkun-view]');
 async function openText(tab: Page) { if (!(await textMenu(tab).isVisible())) await safe(() => tab.getByTestId("dock-text").click()); await ui(textMenu(tab)).toBeVisible(); }
-async function expectTikkun(tab: Page, view: "Pointed text" | "Side by side" | "Tikkun only") { await ui(tab.locator('[data-testid="dock-text-menu"] [data-tikkun-view][aria-pressed="true"]')).toHaveText(view); }
-async function chooseTikkun(tab: Page, view: "Pointed text" | "Side by side" | "Tikkun only") {
+async function expectTikkun(tab: Page, view: "Pointed text" | "Side by side" | "Letters only") { await ui(tab.locator('[data-testid="dock-text-menu"] [data-tikkun-view][aria-pressed="true"]')).toHaveText(view); }
+async function chooseTikkun(tab: Page, view: "Pointed text" | "Side by side" | "Letters only") {
   await openText(tab);
   await safe(() => textMenu(tab).getByRole("group", { name: "Tikkun view", exact: true }).getByRole("button", { name: view, exact: true }).click());
   await ui(textMenu(tab)).toBeHidden(); await expectTikkun(tab, view);
@@ -163,7 +163,7 @@ it("on a phone keeps both columns side by side, or shows the tikkun in place of 
   }
   await safe(() => tab.setViewportSize({ width: 390, height: 844 }));
   await capture(tab, "tikkun-phone-beside");
-  await chooseTikkun(tab, "Tikkun only");
+  await chooseTikkun(tab, "Letters only");
   await ui(flow.locator("[data-tikkun-ref]")).toHaveCount(3);
   await ui(flow).toHaveAttribute("data-tikkun", "only");
   expect(await flow.locator(".study-hebrew").count()).toBe(0);
