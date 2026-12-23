@@ -214,8 +214,8 @@ function SummaryItem({ row, actions }: { row: SummaryRow; actions: Actions }) {
       {row.status !== "withdrawn" && <div className={styles.actions}>
         {row.status === "draft" && <Button variant="primary" data-testid="guide-admin-approve" onClick={() => void actions.approveSummary(row)}>Approve revision {row.revision}</Button>}
         <Button destructive variant="secondary" data-testid="guide-admin-withdraw-summary"
-          confirm={{ title: `Hide revision ${row.revision}?`, description: row.status === "approved" ? "Readers stop seeing this summary within about ten minutes. It cannot be approved again; a new draft can." : "This draft is discarded and cannot be approved later.",
-            confirmLabel: "Hide", cancelLabel: "Keep it", onConfirm: () => actions.withdrawSummary(row) }}>Hide</Button>
+          confirm={{ title: `${row.status === "approved" ? "Hide" : "Discard"} revision ${row.revision}?`, description: row.status === "approved" ? "Readers stop seeing this summary within about ten minutes. It cannot be approved again; a new draft can." : "This draft is discarded and cannot be approved later.",
+            confirmLabel: row.status === "approved" ? "Hide" : "Discard", cancelLabel: "Keep it", onConfirm: () => actions.withdrawSummary(row) }}>{row.status === "approved" ? "Hide" : "Discard"}</Button>
       </div>}
     </details>
     {row.href && <div className={styles.actions}><ButtonLink variant="quiet" href={row.href} data-testid="guide-admin-open">Open the study page</ButtonLink></div>}

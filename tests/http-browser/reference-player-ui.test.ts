@@ -176,7 +176,7 @@ it("toggles adjacent English during main playback without replacing its owner or
     await sameOwner(tab, owner); await playing(tab);
     expect((await native(tab)).src).toBe(current.src);
     await ui(player(tab)).toContainText("Genesis 1:1");
-    await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("verse");
+    await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("verse");
     // The native clock/index may advance or wrap. Highlighting must remain on this verse's actual words.
     await ui.poll(() => tab.locator('.study-verses [data-reference-active="true"]').evaluateAll(nodes => nodes.length > 0 && nodes.every(node => node.closest('[data-verse-ref]')?.getAttribute('data-verse-ref') === 'Genesis 1:1' && ['0', '1'].includes(node.getAttribute('data-word-index') ?? '')))).toBe(true);
   };
@@ -187,7 +187,7 @@ it("toggles adjacent English during main playback without replacing its owner or
   await toggle.click(); await ui(toggle).toHaveAttribute("aria-pressed", initial!);
   await stillSelected();
   expect({ body: state.shortRequests, archive: state.archiveRequests, pages: state.pageRequests }).toEqual(counts);
-  await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("verse");
+  await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("verse");
 });
 
 it("plays whole verses from main-text words, verifies explicit word offsets/loops/pitch and reuses one adjacent-verse asset", async () => {
@@ -201,11 +201,11 @@ it("plays whole verses from main-text words, verifies explicit word offsets/loop
   expect(typeof firstNativeSrc === "string" && firstNativeSrc.startsWith("blob:")).toBe(true);
   expect(Math.round((await native(tab)).duration! * 24000)).toBe(96000); expect((await native(tab)).kind).toBe("verse");
   expect((await native(tab)).currentTime).toBeGreaterThanOrEqual(0); expect((await native(tab)).currentTime).toBeLessThan(1);
-  await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("verse"); await ui(word(tab, 1, 0)).toHaveAttribute("data-reference-active", "true");
+  await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("verse"); await ui(word(tab, 1, 0)).toHaveAttribute("data-reference-active", "true");
   await tab.getByRole("button", { name: "Word tools", exact: true }).click(); await ui(tab.getByText("Genesis 1:1 · Word 2 of 2", { exact: true })).toBeVisible(); await tab.getByRole("button", { name: "Word tools", exact: true }).click();
   expect(state.sawCookie || state.sawReferer).toBe(false); await ui(tab.getByRole("dialog")).toHaveCount(0);
   await player(tab).getByLabel("Speed", { exact: true }).selectOption("0.5"); expect(await native(tab)).toMatchObject({ rate: 0.5, preservesPitch: true });
-  await player(tab).getByRole("combobox", { name: "Play", exact: true }).selectOption("1"); await playing(tab); expect((await native(tab)).currentTime).toBeGreaterThanOrEqual(0); expect((await native(tab)).currentTime).toBeLessThan(1);
+  await player(tab).getByRole("combobox", { name: "Verse or word", exact: true }).selectOption("1"); await playing(tab); expect((await native(tab)).currentTime).toBeGreaterThanOrEqual(0); expect((await native(tab)).currentTime).toBeLessThan(1);
   expect(Math.round((await native(tab)).duration! * 24000)).toBe(48000); expect((await native(tab)).kind).toBe("word"); await sameOwner(tab, owner); await transport(tab).getByRole("button", { name: "Repeat", exact: true }).click();
   await tab.evaluate(() => { (window as TrackedWindow).referenceAudios.at(-1)!.currentTime = 1.96; });
   await expect.poll(async () => { const time = (await native(tab)).currentTime ?? 9; return time >= 0 && time < 0.6; }, POLL_OPTIONS).toBe(true);
@@ -282,7 +282,7 @@ it("held tutor text takes focus after the Service parts section and practice sta
 it("advances synthetic main-text highlights on the native verse clock and repeats whole verses after native EOF", async () => {
   const { tab, state, owner } = await page();
   await word(tab, 1, 1).click(); await playing(tab); await sameOwner(tab, owner);
-  await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("verse");
+  await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("verse");
   await ui(transport(tab).getByRole("button", { name: "Repeat", exact: true })).toHaveAttribute("aria-pressed", "false");
   const prepared = await native(tab), preparedRequests = state.pageRequests;
   expect(prepared.kind).toBe("verse"); expect(Math.round(prepared.duration! * 24000)).toBe(96000);
@@ -372,13 +372,13 @@ it("supports colors-off qere/maqaf and keyboard whole-verse playback in the phon
   await tab.getByRole("button", { name: "Colors", exact: true }).dispatchEvent("click"); /* no bottom tab bar now: the dev indicator sits over the toolbar */ await ui(tab.locator(".study-verses [data-family]")).toHaveCount(0);
   const qere = tab.locator('.study-verses [data-verse-ref="Genesis 1:1"] .study-read-alternative [data-word-index="1"]');
   expect(await described(qere)).toBe("Hear whole verse; select word for tools");
-  await qere.focus(); await qere.press("Enter"); await playing(tab); await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("verse");
+  await qere.focus(); await qere.press("Enter"); await playing(tab); await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("verse");
   expect((await native(tab)).currentTime).toBeGreaterThanOrEqual(0); expect((await native(tab)).currentTime).toBeLessThan(1);
   await tab.evaluate(() => { const audio = (window as TrackedWindow).referenceAudios.at(-1)!; audio.currentTime = 2.2; audio.dispatchEvent(new Event("timeupdate")); }); await ui(qere).toHaveAttribute("data-reference-active", "true");
   await qere.press("Space"); await playing(tab); expect((await native(tab)).currentTime).toBeLessThan(1);
   await ui(tab.locator('.study-verses .study-alternative .study-ketiv [data-word-index]')).toHaveCount(0);
   expect(await tab.locator('.study-verses [data-verse-ref="Genesis 1:1"]').innerText()).toContain("־");
-  await tab.getByRole("button", { name: "Hear Genesis 1:2", exact: true }).click(); await playing(tab); await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("verse");
+  await tab.getByRole("button", { name: "Hear Genesis 1:2", exact: true }).click(); await playing(tab); await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("verse");
   await sameOwner(tab, owner); expect(state.requests).toBe(1); expect(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const grouped = await player(tab).getByLabel("Speed", { exact: true }).evaluate(node => {
     const label = document.querySelector(`label[for="${node.id}"]`)!;
@@ -388,7 +388,7 @@ it("supports colors-off qere/maqaf and keyboard whole-verse playback in the phon
 it("latest held selection wins; changed page and corrupt bytes never create or revive obsolete media", async () => {
   const { tab, state, hold, owner } = await page(false, "admin", contexts[0]), held = hold();
   await word(tab, 1, 0).click(); await held.started; await word(tab, 2, 1).click(); held.release(); await playing(tab);
-  await ui(player(tab)).toContainText("Genesis 1:2"); await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("verse"); await sameOwner(tab, owner); expect((await native(tab)).currentTime).toBeLessThan(2);
+  await ui(player(tab)).toContainText("Genesis 1:2"); await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("verse"); await sameOwner(tab, owner); expect((await native(tab)).currentTime).toBeLessThan(2);
   await tab.reload(); await ui(tab.locator(".study-verses")).toBeVisible(); state.held = null; state.corrupt = true; const corruptOwner = await settledOwner(tab);
   await word(tab, 1, 0).click(); await ui(player(tab).getByText("The recording couldn’t be loaded. Try again.", { exact: true })).toBeVisible(); expect(await native(tab)).toMatchObject({ ...corruptOwner, paused: true, src: null, mediaBlobs: 0, retiredClean: true });
 });
@@ -424,13 +424,13 @@ it("plays main verses without word timing but refuses explicit untimed word dril
   const { tab } = await page(false, "admin", contexts[0]);
   await tab.route("**/reference-audio/short/page?**", async route => { const actual = await privateRouteFetch(route, tab); if (!actual) return; const body = await actual.json(); for (const reference of body.page.references) reference.verse.words = { status: "unavailable", reason: "no-words" }; await route.fulfill({ response: actual, json: body }); });
   await tab.reload(); await ui(tab.locator(".study-verses")).toBeVisible(); const untimedOwner = await settledOwner(tab); // Install the control before the new owner's optional metadata preparation.
-  await word(tab, 1, 1).click(); await playing(tab); await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("verse");
+  await word(tab, 1, 1).click(); await playing(tab); await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("verse");
   await ui(tab.locator('.study-verses [data-reference-active="true"]')).toHaveCount(0);
-  await player(tab).getByRole("combobox", { name: "Play", exact: true }).selectOption("1"); await ui(player(tab).getByText(/Choose Whole verse to listen/)).toBeVisible(); expect((await native(tab)).paused).toBe(true);
+  await player(tab).getByRole("combobox", { name: "Verse or word", exact: true }).selectOption("1"); await ui(player(tab).getByText(/Choose Whole verse to listen/)).toBeVisible(); expect((await native(tab)).paused).toBe(true);
   await ui(transport(tab).getByRole("button", { name: "Play", exact: true })).toBeDisabled(); await ui(transport(tab).getByRole("button", { name: "Repeat", exact: true })).toBeDisabled();
-  await player(tab).getByRole("combobox", { name: "Play", exact: true }).selectOption("verse"); await playing(tab);
+  await player(tab).getByRole("combobox", { name: "Verse or word", exact: true }).selectOption("verse"); await playing(tab);
   await tab.getByRole("button", { name: "Word tools", exact: true }).click(); await tab.getByRole("button", { name: "Hear this word", exact: true }).click();
-  await expect.poll(async () => (await native(tab)).paused, POLL_OPTIONS).toBe(true); await ui(player(tab).getByRole("combobox", { name: "Play", exact: true })).toHaveValue("1"); await ui(transport(tab).getByRole("button", { name: "Play", exact: true })).toBeDisabled(); await sameOwner(tab, untimedOwner);
+  await expect.poll(async () => (await native(tab)).paused, POLL_OPTIONS).toBe(true); await ui(player(tab).getByRole("combobox", { name: "Verse or word", exact: true })).toHaveValue("1"); await ui(transport(tab).getByRole("button", { name: "Play", exact: true })).toBeDisabled(); await sameOwner(tab, untimedOwner);
 });
 
 
@@ -445,7 +445,7 @@ it("keeps one playback owner for the assigned reader and Practice, with explicit
   const halfway = 0.5; await tab.evaluate(value => { window.referenceAudios.at(-1)!.currentTime = value; }, halfway);
   await transport(tab).getByRole("button", { name: "Play", exact: true }).click(); await playing(tab);
   expect((await native(tab)).currentTime).toBeGreaterThanOrEqual(halfway);
-  await player(tab).getByRole("combobox", { name: "Play", exact: true }).selectOption("1"); await playing(tab);
+  await player(tab).getByRole("combobox", { name: "Verse or word", exact: true }).selectOption("1"); await playing(tab);
   expect(Math.round((await native(tab)).duration! * 24000)).toBe(48000);
   await practice.getByTestId("close-assigned-practice").click(); await ui(practice).toHaveCount(0);
   await sameOwner(tab, owner); expect(state.archiveRequests).toBe(0);
