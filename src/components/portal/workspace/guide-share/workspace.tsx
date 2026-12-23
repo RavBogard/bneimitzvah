@@ -8,11 +8,11 @@ import { Button, PageHeader } from "../../../ui";
 const REASONS: Record<string, string> = {
   "already-imported": "Already imported.",
   "has-guide": "You already have a guide for this reading, so it was left alone.",
-  "not-in-catalog": "This portal has no such reading.",
+  "not-in-catalog": "This site has no such reading.",
   "verse-outside-reading": "A note sits on a verse outside this reading.",
   "citations-unchecked": "Its sources could not be checked just now.",
-  "invalid": "It does not meet this portal’s guide rules.",
-  "not-a-parashah": "Not a parashah this portal has.",
+  "invalid": "It does not meet this site’s guide rules.",
+  "not-a-parashah": "Not a parashah this site has.",
   "cannot-arrive-held": "Discussions cannot be held for review yet, so this one was not imported.",
 };
 const NOT_ALLOWED = "This isn’t allowed right now. You may need to sign in again.";
@@ -28,7 +28,7 @@ function Group({ id, title, items }: { id: string; title: string; items: Item[] 
       {item.credit ? ` — From ${item.credit}` : ""}
       {item.notReviewed && <> · <span data-testid="guide-share-not-reviewed">Not reviewed by its author</span></>}
       {item.status === "skipped" && item.reason ? ` — ${REASONS[item.reason] ?? "Not imported."}` : ""}
-      {item.dropped > 0 ? ` — ${item.dropped} source${item.dropped === 1 ? "" : "s"} this portal could not confirm will be left out.` : ""}</li>)}</ul>
+      {item.dropped > 0 ? ` — ${item.dropped} source${item.dropped === 1 ? "" : "s"} this site could not confirm will be left out.` : ""}</li>)}</ul>
   </section>;
 }
 
@@ -48,7 +48,7 @@ function GuideSharingPage() {
     setPending(true);
     try {
       const result = await guideShareApi.preview(parsed);
-      if (!result.ok) { setMessage({ text: "That file is not a guide export this portal can read.", tone: "alert" }); setOutcome(result); return; }
+      if (!result.ok) { setMessage({ text: "That file is not a guide export this site can read.", tone: "alert" }); setOutcome(result); return; }
       setFile(parsed); setOutcome(result);
     } catch (error) { setMessage({ text: statusOf(error) === 401 || statusOf(error) === 403 ? NOT_ALLOWED : "The file could not be checked. Try again.", tone: "alert" }); }
     finally { setPending(false); }
@@ -58,7 +58,7 @@ function GuideSharingPage() {
     setPending(true); setMessage(null);
     try {
       const result = await guideShareApi.importFile(file);
-      if (!result.ok) { setOutcome(result); setMessage({ text: "That file is not a guide export this portal can read.", tone: "alert" }); return; }
+      if (!result.ok) { setOutcome(result); setMessage({ text: "That file is not a guide export this site can read.", tone: "alert" }); return; }
       setOutcome(result); setDone(true); setFile(null);
       setMessage({ text: "Import finished. Imported guides are held until you publish them.", tone: "status" });
       if (input.current) input.current.value = "";
@@ -92,7 +92,7 @@ function GuideSharingPage() {
       <Group id="discussions" title="Discussions" items={ok.discussions} />
       {ok.imported && <p data-testid="guide-share-result">{ok.imported.guides} guide{ok.imported.guides === 1 ? "" : "s"} and {ok.imported.summaries} summar{ok.imported.summaries === 1 ? "y" : "ies"} imported.</p>}
       {!done && <div className="form-actions settings-actions">
-        <Button variant="primary" disabled={pending || ready === 0} onClick={() => void confirm()} data-testid="guide-share-confirm">{pending ? "Working…" : "Import into this portal"}</Button></div>}
+        <Button variant="primary" disabled={pending || ready === 0} onClick={() => void confirm()} data-testid="guide-share-confirm">{pending ? "Working…" : "Import into this site"}</Button></div>}
       {done && <p><WorkspaceLink href="/workspace/admin/guides">Back to Guides</WorkspaceLink></p>}
     </>}
   </section>;

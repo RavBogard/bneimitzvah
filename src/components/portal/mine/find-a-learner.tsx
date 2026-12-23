@@ -10,8 +10,8 @@ import styles from "./shelf.module.css";
  * claim; each tutor removes only their own claim and the rabbi selects individual claims.
  */
 export const FIND_STRINGS = Object.freeze({
-  title: "Find a learner", claim: "Add to my students", removeClaim: "Remove from my students", noTutor: "No tutor yet", tutor: "Tutor: ", next: "next ", hasTutorShort: "Has a tutor", yours: "Your student",
-  claimed: (name: string) => `${name} was added to your students.`, hasTutor: "This learner already has a tutor.", failed: "That didn’t work. Try again.", none: "No learners found.",
+  title: "Find a student", claim: "Add to my students", removeClaim: "Remove from my students", noTutor: "No tutor yet", tutor: "Tutor: ", next: "next ", hasTutorShort: "Has a tutor", yours: "Your student",
+  claimed: (name: string) => `${name} was added to your students.`, hasTutor: "This student already has a tutor.", failed: "That didn’t work. Try again.", none: "No students found.",
 });
 export { learnerShelfHref } from "./student-rows";
 import { learnerShelfHref } from "./student-rows";

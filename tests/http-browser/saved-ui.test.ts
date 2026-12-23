@@ -240,7 +240,7 @@ it("an independent account can rehearse, resume after fresh sign-in, and share o
   await tab.getByRole("button", { name: "Start Run-through" }).click();
   for (const ref of ["Genesis 1:1", "Genesis 1:2"]) {
     await ui(tab.locator(`[data-verse="${ref}"]`)).toBeVisible();
-    await tab.getByRole("button", { name: "Stumbled" }).click();
+    await tab.getByRole("button", { name: "Still working", exact: true }).click();
   }
   await ui(tab.getByRole("button", { name: "Resume with marked verses" })).toBeVisible();
   expect(await noHorizontalScroll(tab)).toBe(true);
@@ -253,11 +253,11 @@ it("an independent account can rehearse, resume after fresh sign-in, and share o
   await fresh.getByRole("button", { name: "Resume with marked verses" }).click();
   await ui(fresh.locator('[data-verse="Genesis 1:1"]')).toBeVisible();
   await post(fresh, "/api/saved/readings/update", { id: reading.id, revision: reading.revision, name, date, ranges: "Genesis 1:2-3" });
-  await fresh.getByRole("button", { name: "Clean" }).click();
+  await fresh.getByRole("button", { name: "Got it", exact: true }).click();
   await ui(fresh.getByRole("status").filter({ hasText: "Run-through now uses the current verses" })).toBeVisible();
   await fresh.getByRole("button", { name: "Resume with marked verses" }).click();
   await ui(fresh.locator('[data-verse="Genesis 1:2"]')).toBeVisible();
-  await fresh.getByRole("button", { name: "Clean" }).click();
+  await fresh.getByRole("button", { name: "Got it", exact: true }).click();
   await ui(fresh.getByRole("status").filter({ hasText: "Run-through complete." })).toBeVisible();
   await ui(fresh.getByRole("button", { name: "Resume with marked verses" })).toHaveCount(0);
 

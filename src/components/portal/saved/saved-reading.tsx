@@ -380,10 +380,10 @@ export function SavedReadingPage({ id, verse, learner = null, step }: { id: stri
     controls: sharing ? shareId : undefined, onClick: () => setSharing(value => !value) } : null;
   const pills = [editPill, sharePill].filter((pill): pill is Pill => pill !== null);
   // The private name stays on the page; the tab title (and so browser history) only ever says "My reading", or "A learner's reading" for a staff viewer; the header line says whose it is.
-  return <MoreScope><Shell title={viewing ? "A learner’s reading" : "My reading"} signedIn={header.status === "ready"}>
+  return <MoreScope><Shell title={viewing ? "A student’s reading" : "My reading"} signedIn={header.status === "ready"}>
     <ReadHeader name={reading ? reading.name : header.status === "loading" ? (viewing ? "Loading the reading" : "Loading your reading") : "Reading unavailable"} loading={header.status === "loading"} pills={pills}
       note={reading?.date && !viewing && <a className={styles.rehearsalLink} href={savedRehearsalHref(reading.id)}>Run-through</a>}
-      line={reading ? <>{viewing && <>{learnerName && learnerName !== NAMELESS_LEARNER ? <><bdi dir="auto">{learnerName}</bdi>’s</> : "A learner’s"} reading · </>}{reading.date ? <time dateTime={reading.date}>{longDate(reading.date)}</time> : "No date"} · {kindName(reading.kind)} <bdi dir="ltr">{displayRange([reading.ranges])}</bdi></> : ""} />
+      line={reading ? <>{viewing && <>{learnerName && learnerName !== NAMELESS_LEARNER ? <><bdi dir="auto">{learnerName}</bdi>’s</> : "A student’s"} reading · </>}{reading.date ? <time dateTime={reading.date}>{longDate(reading.date)}</time> : "No date"} · {kindName(reading.kind)} <bdi dir="ltr">{displayRange([reading.ranges])}</bdi></> : ""} />
     {reading && canShare && sharing && <SharePassage key={JSON.stringify([reading.kind, reading.ranges, reading.date])}
       id={shareId} kind={reading.kind} ranges={reading.ranges} date={reading.date} />}
     {reading && !viewing && (edit === "choices" || edit === "confirm" || edit === "removing"

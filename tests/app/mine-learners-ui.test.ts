@@ -148,7 +148,7 @@ describe("what the site says it records (plan D8)", () => {
 });
 
 describe("the Tutor line and a learner's shelf", () => {
-  it("shows Tutor: name with Not my tutor for a claim only, then Your tutor was removed., and nothing without a tutor", () => {
+  it("shows Tutor: name with Remove tutor for a claim only, then Your tutor was removed., and nothing without a tutor", () => {
     const view = (state: Parameters<typeof MyTutorView>[0]["state"]) => renderToStaticMarkup(createElement(MyTutorView, { state, pending: false, notice: null, onRemove: () => {} }));
     const claimed = view({ status: "ready", tutors: [{ name: "Synthetic Tutor", claimed: true, claimId: R1 }] });
     expect(claimed).toContain("Tutor: <bdi dir=\"auto\">Synthetic Tutor</bdi>");

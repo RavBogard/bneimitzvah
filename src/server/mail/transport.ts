@@ -220,8 +220,8 @@ const plainName = (value: unknown) => typeof value === "string" && value.length 
 export function accountMailText(kind: AccountMailKind, origin: string, tenant: Readonly<{ name: string; productName: string }>) {
   const link = `${origin}${ACCOUNT_LINKS[kind]}`;
   return kind === "account-request"
-    ? { subject: `An account request for ${tenant.productName}`,
-      text: `Someone has asked for a ${tenant.productName} account.\n\nReview account requests: ${link}\n\nYou receive this because you approve accounts for ${tenant.name}.` }
+    ? { subject: `A link request for ${tenant.productName}`,
+      text: `Someone has asked to be linked to a student record on ${tenant.productName}.\n\nReview link requests: ${link}\n\nYou receive this because you approve link requests for ${tenant.name}.` }
     : kind === "account-linked"
       // Readings for everyone (plan D6): approved with a target, the account is linked to the student record. Lead's wording, listed as a gap.
       ? { subject: `Your ${tenant.productName} account is linked`,

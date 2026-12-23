@@ -44,10 +44,10 @@ describe("the Run-through", () => {
     expect(textOf(marks)).toContain(A.etnachta);
     expect(textOf(tikkun)).toMatch(/^[א-ת ]+$/);
   });
-  it("asks the student to chant each verse with Clean and Stumbled, colours off, and nothing to play", () => {
+  it("asks the student to chant each verse with Got it and Still working, colours off, and nothing to play", () => {
     const verses = ["Genesis 23:1", "Genesis 23:2"].map(ref => ({ id: verseCardId("torah", ref), ref, kind: "torah" as const, hebrew: source(threePhrases()) }));
     const html = renderToStaticMarkup(createElement(VerseRunView, { verses, review: null, mode: "run-through", onAnswer: () => {}, onDone: () => {}, frame }));
-    expect(html).toContain("Chant this verse"); expect(html).toContain(">Clean<"); expect(html).toContain(">Stumbled<");
+    expect(html).toContain("Chant this verse"); expect(html).toContain(">Got it<"); expect(html).toContain(">Still working<");
     expect(html).toContain('data-help="marks"'); expect(html).not.toContain("--phrase-color");
     expect(html).not.toMatch(NO_AUDIO);
     expect(textOf(html)).not.toMatch(/!|\bof 2\b|\d+ of \d+/);
@@ -119,7 +119,7 @@ describe("the Got it and Solid criteria", () => {
 describe("N19's words", () => {
   const sources = ["src/components/learn/verse-run.tsx", "src/components/learn/run-through.tsx", "src/lib/learn/verse-review.ts", "src/components/portal/workspace/progress/marks.tsx"].map(read).join("\n");
   it("carry Daniel's approved strings word for word, and no tally", () => {
-    for (const line of ["Run-through", "Chant this verse", "Clean", "Stumbled", "Help: ", "Colors", "Marks only", "Tikkun", "Try it in the tikkun.", "Practice ", " again.",
+    for (const line of ["Run-through", "Chant this verse", "Got it", "Still working", "Help: ", "Colors", "Marks only", "Tikkun", "Try it in the tikkun.", "Practice ", " again.",
       "Got it means you chanted this verse twice without the recording and it matched the reader.", "Solid means ${store.studentName} chanted it to you without help."]) expect(sources).toContain(line);
     expect(sources).not.toMatch(/Clean: |of \$\{|Colours →/);
   });

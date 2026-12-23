@@ -27,8 +27,8 @@ describe("the account mail transport", () => {
     const [request, approval, linked] = calls.map(call => ({ url: call.url, headers: call.init.headers as Record<string, string>, body: JSON.parse(call.init.body as string) }));
     expect(request.url).toBe("https://api.resend.com/emails");
     expect(request.headers["idempotency-key"]).toBe(KEY);
-    expect(request.body).toEqual({ from: "torah@example.test", to: ["approver@example.test"], subject: "An account request for CRC Torah",
-      text: "Someone has asked for a CRC Torah account.\n\nReview account requests: https://torah.centralreform.org/workspace/accounts\n\nYou receive this because you approve accounts for Central Reform Congregation." });
+    expect(request.body).toEqual({ from: "torah@example.test", to: ["approver@example.test"], subject: "A link request for CRC Torah",
+      text: "Someone has asked to be linked to a student record on CRC Torah.\n\nReview link requests: https://torah.centralreform.org/workspace/accounts\n\nYou receive this because you approve link requests for Central Reform Congregation." });
     expect(approval.body).toEqual({ from: "torah@example.test", to: ["member@example.test"], subject: "Your CRC Torah account is ready",
       text: "Your account request was approved. Sign in with this email address to save readings. https://torah.centralreform.org/mine. To follow a student's preparation, ask the congregation for a parent invitation. If you did not ask for an account, you can ignore this email." });
     // Plan D6: approved with a target student, the email says the account is linked (lead's wording, a gap).
@@ -43,7 +43,7 @@ describe("the account mail transport", () => {
       expect(subject).toContain("Synthetic Torah");
       expect(`${subject}\n${text}`).not.toContain("CRC Torah");
     }
-    expect(accountMailText("account-request", ORIGIN, other).text).toContain("Someone has asked for a Synthetic Torah account.");
+    expect(accountMailText("account-request", ORIGIN, other).text).toContain("Someone has asked to be linked to a student record on Synthetic Torah.");
   });
   it("refuses any other kind, recipient, name or key before the provider", async () => {
     const { send, calls } = transport(true);

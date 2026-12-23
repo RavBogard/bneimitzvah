@@ -84,16 +84,16 @@ function LessonFlow({ lesson }: { lesson: Lesson }) {
   return <div className={`portal-shell ${learn.shell}`}>
     <a className="skip-link" href="#lesson-main">{COPY.frame.skip}</a>
     <header className={learn.bar}>
-      <a className={learn.close} href={assigned?.back ?? "/learn/service"} aria-label={assigned ? "Back to My assigned parts" : COPY.frame.close}>{icons.close}</a>
+      <a className={learn.close} href={assigned?.back ?? "/learn/service"} aria-label={assigned ? "Back to your parts" : COPY.frame.close}>{icons.close}</a>
       <p className={learn.barTitle}>{lesson.title}</p>
       <ol className={learn.rail} aria-label={fill(COPY.frame.rail, { n: index + 1, total: steps.length })}>{steps.map((_, i) => <li key={i} data-state={i < index ? "past" : i === index ? "current" : undefined} />)}</ol>
     </header>
     <main id="lesson-main" ref={main} tabIndex={-1} className={learn.lesson} data-step={step} data-lesson={lesson.id} data-text={lesson.read ? state.status : undefined}>
       {assigned && assigned.status.state !== "ready" ? <div className={learn.state}>
         <p role="status">{assigned.status.state === "loading" ? "Checking this assigned part…" : assigned.status.state === "changed"
-          ? "This part has changed. Return to My assigned parts for the current lesson." : "The assigned part couldn’t be checked."}</p>
+          ? "This part has changed. Go back to your parts for the current lesson." : "The assigned part couldn’t be checked."}</p>
         {assigned.status.state === "failed" && <button type="button" className="button-secondary" onClick={assigned.retry}>Try again</button>}
-        <a className={learn.backLink} href={assigned.back}>My assigned parts</a>
+        <a className={learn.backLink} href={assigned.back}>Your parts</a>
       </div> : <LessonWords lesson={lesson} text={text}>
         {step === "about" ? <><About lesson={lesson} slot={slot} /><LessonRecording lesson={lesson.id} morning={slot !== "havdalah"} />{forward()}</>
           : step === "where" ? <><Where lesson={lesson} slot={slot} />{forward()}</>
@@ -179,11 +179,11 @@ function Done({ lesson, state, complete, progress, pathView, slot, assignedBack,
     {/* 2.0 SC5: on an assigned part's Done screen, the student is told their tutor can see it (A7 tu.student.line). */}
     {!assignedBack && pathView.status === "ready" && pathView.path.state === "assigned" && pathView.path.items.some(item => item.lesson === lesson.id) && <p className={learn.doneLine} data-finished-line>{COPY.tutor.studentLine}</p>}
     {assignedBack && partSave && <p role="status">{partSave === "saving" ? "Saving this part…" : partSave === "saved" ? "Lesson finished."
-      : partSave === "changed" ? "This part changed before the lesson finished. Check My assigned parts." : "This part couldn’t be saved. Try again."}</p>}
+      : partSave === "changed" ? "This part changed before the lesson finished. Check your parts." : "This part couldn’t be saved. Try again."}</p>}
     <Footer>
       {partSave === "failed" && <button type="button" className="button-secondary" onClick={complete}>Try again</button>}
       {next && <a className="button-start" href={`/learn/service/${next.id}`}>{COPY.done.startNext}</a>}
-      <a className={learn.backLink} href={assignedBack ?? "/learn/service"}>{assignedBack ? "My assigned parts" : COPY.done.back}</a>
+      <a className={learn.backLink} href={assignedBack ?? "/learn/service"}>{assignedBack ? "Your parts" : COPY.done.back}</a>
     </Footer>
   </>;
 }

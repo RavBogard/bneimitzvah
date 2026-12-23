@@ -84,7 +84,7 @@ function PrivateRehearsal({ snapshot, frame, onChanged, onRefused }: {
         onRefused(result.code === "signed-out" ? 401 : result.code === "not-eligible" ? 403 : 404);
       else if (result.code === "conflict" && result.current) {
         updateMark(result.current);
-        setNotice("This verse was updated elsewhere. Choose Clean or Stumbled again.");
+        setNotice("This verse was updated elsewhere. Choose Got it or Still working again.");
       } else setNotice("This answer couldn’t be saved. Try again.");
       return false;
     }).finally(() => { pending.current = null; request.current = null; });

@@ -84,11 +84,11 @@ export function weekCards(students: readonly NeedsYouStudent[], statuses: Readon
 }
 
 /** A chip's words, and where it leads. */
-export const CHIP_TEXT: Record<ChipCondition, string> = { "no-tutor": "Needs a tutor", "behind": "Behind on practice", "needs-parent": "Needs a parent", "reading-review": "Reading to confirm" };
+export const CHIP_TEXT: Record<ChipCondition, string> = { "no-tutor": "Needs a tutor", "behind": "Behind on practice", "needs-parent": "Needs a parent", "reading-review": "Reading needs review" };
 /** What a setup line says, then its one verb: "Honors not started" with its verb inline after it, "Open the honors form". */
 export const TASK_TEXT: Record<TaskCondition, { text: string; verb: string }> = {
   "no-reading": { text: "No reading yet", verb: "Assign the reading" },
-  "no-service": { text: "No service date yet", verb: "Set the service" },
+  "no-service": { text: "No service time yet", verb: "Set the service" },
   "honors": { text: "Honors not started", verb: "Open the honors form" },
 };
 
@@ -104,7 +104,7 @@ export function statusChips(student: Pick<NeedsYouStudent, "serviceSlot" | "disa
   if (status.family === "expiring") chips.push("Expires tomorrow");
   if (status.reading === "none") chips.push("No reading yet");
   if (status.reading === "review") chips.push("Reading needs review");
-  if (student.serviceSlot === "unknown") chips.push("No service date yet");
+  if (student.serviceSlot === "unknown") chips.push("No service time yet");
   return chips;
 }
 /** "Tutor: Dana Walkman" or "No tutor yet" (a second tutor adds "and 1 more"). */

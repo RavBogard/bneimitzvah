@@ -75,7 +75,7 @@ test("an overlapping admin walks through all five sample views on the existing s
   await expect(preview.locator("[data-tikkun-ref]")).toHaveCount(2);
 
   await group.getByRole("button", { name: "Parent", exact: true }).click();
-  await expect(preview.getByText("Verses Noa has got: 1 of 2")).toBeVisible();
+  await expect(preview.getByText("Verses Noa knows: 1 of 2")).toBeVisible();
   await preview.getByRole("button", { name: "Open", exact: true }).click();
   await expect(preview.getByRole("heading", { level: 1, name: "Noa Example" })).toBeFocused();
   await expect(preview.getByTestId("hub-card-honors")).toBeVisible();

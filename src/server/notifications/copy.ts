@@ -39,7 +39,7 @@ function digestBlock(student: DigestStudent): string[] {
   const lines = [student.firstName];
   if (student.practicedDays !== null) lines.push(student.practicedDays === 0 ? "- No practice was recorded in the last 7 days." : `- Practiced on ${days(student.practicedDays)} of the last 7.`);
   if (student.ceremonyDate) {
-    lines.push(`- Ceremony: ${longDate(student.ceremonyDate)}${student.serviceLine ? ` · ${student.serviceLine}` : ""}`);
+    lines.push(`- Beit Mitzvah: ${longDate(student.ceremonyDate)}${student.serviceLine ? ` · ${student.serviceLine}` : ""}`);
   }
   if (student.rehearsals.length) lines.push(`- Rehearsal${student.rehearsals.length === 1 ? "" : "s"}: ${student.rehearsals.map(longDate).join("; ")}`);
   if (student.lessons.length) {
@@ -63,7 +63,7 @@ export function weeklyDigestMessage(input: { product: string; recipientName: str
 export function practiceReminderMessage(input: { product: string; studentFirstName: string; practicedDays: number | null; ceremonyDate: string | null; weekday: number; links: Links }): Message {
   const lines = [greeting(input.studentFirstName), "", "This is your weekly reminder to practice your reading. A few minutes counts."];
   if (input.practicedDays) lines.push("", `You practiced on ${days(input.practicedDays)} of the last 7.`);
-  if (input.ceremonyDate) lines.push("", `Your ceremony is on ${longDate(input.ceremonyDate)}.`);
+  if (input.ceremonyDate) lines.push("", `Your Beit Mitzvah is on ${longDate(input.ceremonyDate)}.`);
   lines.push("", `Open your reading: ${input.links.portal}`, "",
     footer(`You're getting this because you asked ${input.product} for a practice reminder every ${WEEKDAYS[input.weekday]}.`, "Stop reminders", input.links));
   return { subject: "Your weekly practice reminder", text: lines.join("\n") };

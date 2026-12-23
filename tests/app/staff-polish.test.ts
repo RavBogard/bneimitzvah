@@ -16,5 +16,5 @@ test("the settings view carries the operator's email switch", () => {
 test("the Claude connections empty state names this portal's connector address in Daniel's approved line (the one wording test)", () => {
   expect(connectorAddress("https://torah.centralreform.org")).toBe("https://torah.centralreform.org/api/mcp");
   expect(connectLine(connectorAddress("https://torah.centralreform.org"))).toBe(
-    "To connect, add this portal as a connector in Claude (Settings -> Connectors) using https://torah.centralreform.org/api/mcp, then sign in here when Claude asks.");
+    "To connect, add this site as a connector in Claude (Settings -> Connectors) using https://torah.centralreform.org/api/mcp, then sign in here when Claude asks.");
 });

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { fetchMyTutor, removeMyTutor, type MyTutor } from "./api";
 import styles from "./shelf.module.css";
 
-export const MY_TUTOR_STRINGS = Object.freeze({ label: "Tutor: ", undo: "Not my tutor", removed: "Your tutor was removed.", failed: "The tutor wasn't removed. Try again." });
+export const MY_TUTOR_STRINGS = Object.freeze({ label: "Tutor: ", undo: "Remove tutor", removed: "Your tutor was removed.", failed: "The tutor wasn't removed. Try again." });
 type State = Readonly<{ status: "loading" } | { status: "ready"; tutors: readonly MyTutor[] } | { status: "hidden" }>;
 
 export function MyTutorView({ state, pending, notice, onRemove }: { state: State; pending: boolean; notice: string | null; onRemove: (claimId: string) => void }) {

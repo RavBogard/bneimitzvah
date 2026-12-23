@@ -69,7 +69,7 @@ async function captures(tab:Page){
 }
 it("shows ceremony and individual parts on a phone, opens exact approved Hebrew, saves progress and sends a per-part request",async()=>{
   const tab=await page("student"),region=tab.locator("[data-my-service]");
-  await ui(region.getByRole("heading",{name:"My assigned parts",exact:true})).toBeVisible();await ui(region.getByText("Practice this synthetic phrase.",{exact:true}).first()).toBeVisible();
+  await ui(region.getByRole("heading",{name:"Parts you lead",exact:true})).toBeVisible();await ui(region.getByText("Practice this synthetic phrase.",{exact:true}).first()).toBeVisible();
   expect(await region.getByRole("button",{name:/Listen/}).count()).toBe(0);await region.getByRole("button",{name:"Read Synthetic opening part",exact:true}).first().click();
   await ui(region.locator(".service-unit-hebrew").first()).toBeVisible();await tab.getByLabel("Progress for Synthetic opening part",{exact:true}).first().selectOption("ready");
   await ui(tab.getByLabel("Progress for Synthetic opening part",{exact:true}).first()).toHaveValue("ready");
@@ -100,7 +100,7 @@ it("opens the lesson from its exact part, saves completion there, and returns to
   await next.click();
   await next.click();
   await ui(tab.getByRole("status").filter({ hasText: "Lesson finished." })).toBeVisible();
-  await tab.getByRole("link", { name: "My assigned parts", exact: true }).click();
+  await tab.getByRole("link", { name: "Your parts", exact: true }).click();
   await ui(part.getByText("Lesson finished.")).toBeVisible();
   await ui(part.getByRole("heading", { name: "Synthetic closing part" })).toBeFocused();
   await ui(tab.locator('[data-service-row="synthetic-opening"]').getByText("Lesson finished.")).toHaveCount(0);
@@ -115,7 +115,7 @@ it("lets staff answer a request without claiming a source edit and removes revok
 });
 it("opens My service in selected child practice on a phone with guardian requests and no progress/private feedback controls",async()=>{
   revoked=false;const tab=await page("parent"),region=tab.locator("[data-my-service]");
-  await ui(region.getByRole("heading",{name:"My assigned parts",exact:true})).toBeVisible();expect(await region.getByText("Synthetic feedback for the student.",{exact:false}).count()).toBe(0);expect(await region.getByLabel("Progress for Synthetic opening part",{exact:true}).count()).toBe(0);expect(await region.getByRole("button",{name:/Listen/}).count()).toBe(0);
+  await ui(region.getByRole("heading",{name:"Parts you lead",exact:true})).toBeVisible();expect(await region.getByText("Synthetic feedback for the student.",{exact:false}).count()).toBe(0);expect(await region.getByLabel("Progress for Synthetic opening part",{exact:true}).count()).toBe(0);expect(await region.getByRole("button",{name:/Listen/}).count()).toBe(0);
   await ui(tab.getByText("Additional practice",{exact:true})).toHaveCount(0);
   await region.getByRole("button",{name:"Read Synthetic opening part",exact:true}).first().click();await ui(region.locator(".service-unit-hebrew").first()).toBeVisible();
   await region.getByText("Ask about this part",{exact:true}).first().click();await region.getByLabel("What would you like to change?",{exact:true}).first().fill("Synthetic guardian question");await region.getByRole("button",{name:"Send request",exact:true}).first().click();await ui(region.getByText("Part requests (1 pending)",{exact:true})).toBeVisible();
@@ -138,7 +138,7 @@ it("saves the fallback tutor-plan part through its scoped lesson and returns to 
   await next.click();
   expect((await completed).status()).toBe(200);
   await ui(tab.getByRole("status").filter({ hasText: "Lesson finished." })).toBeVisible();
-  await tab.getByRole("link", { name: "My assigned parts", exact: true }).click();
+  await tab.getByRole("link", { name: "Your parts", exact: true }).click();
   await ui(part.getByRole("heading")).toBeFocused();
   await ui(part.getByText("Lesson finished.")).toBeVisible();
   const [stored] = await fixture.ownerDb.select().from(s.studentServicePlan).where(eq(s.studentServicePlan.id, plan.id));

@@ -10,7 +10,7 @@ import styles from "../saved/saved.module.css";
 import { NAMELESS_LEARNER } from "../../../lib/learner-name";
 
 /** A learner's shelf as the tutor who claims them, or the rabbi, sees it (plan D7): the same "Also working on" list, read-only. */
-export const LEARNER_SHELF_STRINGS = Object.freeze({ title: "Also working on", fallback: NAMELESS_LEARNER, missing: "This learner isn’t yours to see.", failed: "The readings didn’t load.", none: "Nothing is saved yet." });
+export const LEARNER_SHELF_STRINGS = Object.freeze({ title: "Also working on", fallback: NAMELESS_LEARNER, missing: "You’re not this student’s tutor.", failed: "The readings didn’t load.", none: "Nothing is saved yet." });
 /** "{Name}’s readings": the shelf says whose it is (tutor walk 2026-10-28, finding 10). */
 export const learnerReadingsTitle = (name: string) => `${name}’s readings`;
 const displayRange = (ranges: string) => ranges.replace(/(\d)-(\d)/g, "$1–$2");

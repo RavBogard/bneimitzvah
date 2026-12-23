@@ -37,7 +37,7 @@ const unavailable = cause => {
   if (content) { content.hidden = true; content.replaceChildren(); }
   const listen = document.getElementById("listen"); if (listen) { listen.hidden = true; listen.replaceChildren(); }
   const heading = document.getElementById("heading"), status = document.getElementById("status");
-  if (heading) heading.textContent = ended === "away" ? "Your blessings were closed for privacy" : "This invitation is unavailable";
+  if (heading) heading.textContent = ended === "away" ? "The blessings closed when you left this page" : "This invitation is unavailable";
   if (status) { status.hidden = false; status.textContent = ended === "away" ? "This page closes the blessings whenever you switch to another app or tab. That doesn’t cancel your invitation. To read them again, open the original invitation link again. If it doesn’t open, ask the person who sent it for a new link." : "Reopen the original invitation. If it is still unavailable, ask the person who sent it for a new link."; }
 };
 const away = () => unavailable("away");

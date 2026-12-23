@@ -59,7 +59,7 @@ export function partFromLocation(search: string, hash: string): { part: HubPart 
   const tab = params.get("tab"); if (tab && Object.hasOwn(TAB_PARTS, tab)) return { part: TAB_PARTS[tab], keepHash: false };
   let anchor = hash.replace(/^#/, ""); try { anchor = decodeURIComponent(anchor); } catch { /* the raw anchor */ }
   if (anchor === "up-close" || anchor.startsWith("up-close:")) return { part: "reading", keepHash: true };
-  // A service lesson's "My assigned parts" comes back to #service-parts?source=…&part=… (service-course/assigned-parts.ts): the anchor stays for the part's focus.
+  // A service lesson's "Your parts" link comes back to #service-parts?source=…&part=… (service-course/assigned-parts.ts): the anchor stays for the part's focus.
   if (anchor.startsWith("service-parts?")) return { part: "service", keepHash: true };
   if (Object.hasOwn(ANCHOR_PARTS, anchor)) return { part: ANCHOR_PARTS[anchor], keepHash: anchor === "practice" || anchor === "edit-verses" };
   return { part: null, keepHash: true };

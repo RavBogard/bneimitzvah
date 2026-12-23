@@ -141,7 +141,7 @@ export function ParentStudySummary({ store, baseline, scope, notice = null, acti
       </>
         : dates.dates.length ? <WeekDots serverDay={dates.serverDay} dates={dates.dates} name={first} /> : <p>No practice dates recorded in these seven days.</p>}
     </div>
-    {got && <p className="parent-summary-got" data-testid="parent-got">Verses <bdi dir="auto">{first}</bdi> has got: <span>{got.got} of {got.total}</span></p>}
+    {got && <p className="parent-summary-got" data-testid="parent-got">Verses <bdi dir="auto">{first}</bdi> knows: <span>{got.got} of {got.total}</span></p>}
     {action && <div className="parent-summary-action">{action}</div>}
     {notice && <p className="parent-consent-notice" dir="auto">{notice}</p>}
   </section>;

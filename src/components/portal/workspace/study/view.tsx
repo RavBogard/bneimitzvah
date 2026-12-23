@@ -405,12 +405,12 @@ export function AssignedStudyText({ baseline, register, reloadMetadata, authorit
     <WordPanelSource host={wordHost} />
     {/* On a learner's phone the switch waits under the passage, so the first verse stays above the fold. */}
     {(baseline.readings.length > 1 || lens.available) && <div className="reading-lens-row" data-learner={learner ? "" : undefined}>
-      {baseline.readings.length > 1 && <div className="study-kind-choice" role="group" aria-label="Reading text selection">{baseline.readings.map(row => <button key={row.kind} className="button-secondary" aria-label={row.kind === "torah" ? "Torah text" : "Haftarah text"} aria-pressed={kind === row.kind} disabled={current?.loading} onClick={() => void explicitLoad(row.kind, 0)}>{row.kind === "torah" ? "Torah" : "Haftarah"}</button>)}{serviceHref && <a className="button-secondary service-entry" href={serviceHref}>Service parts</a>}</div>}
+      {baseline.readings.length > 1 && <div className="study-kind-choice" role="group" aria-label="Reading text selection">{baseline.readings.map(row => <button key={row.kind} className="button-secondary" aria-label={row.kind === "torah" ? "Torah text" : "Haftarah text"} aria-pressed={kind === row.kind} disabled={current?.loading} onClick={() => void explicitLoad(row.kind, 0)}>{row.kind === "torah" ? "Torah" : "Haftarah"}</button>)}{serviceHref && <a className="button-secondary service-entry" href={serviceHref}>{learner ? "Your parts" : <><bdi dir="auto">{baseline.student.firstName}</bdi>’s parts</>}</a>}</div>}
       {!practiceSurface && <LensSwitch />}
     </div>}
-    {/* The section chips (N3): a tab for each recorded aliyah, and "Service parts" last. In the sticky bar above the text, for every role: a learner's page tabs sit under the reading. */}
+    {/* The section chips (N3): a tab for each recorded aliyah, and the parts chip ("Your parts", or "{Name}’s parts") last. In the sticky bar above the text, for every role: a learner's page tabs sit under the reading. */}
     {sections.length > 0 && <SectionTabs sticky label="Reading sections" current={sectionNow >= 0 ? sections[sectionNow].n : null}
-      tabs={[...sections.map(row => ({ id: row.n, label: row.label })), ...onService ? [{ id: SERVICE_CHIP, label: "Service parts" }] : []]}
+      tabs={[...sections.map(row => ({ id: row.n, label: row.label })), ...onService ? [{ id: SERVICE_CHIP, label: learner ? "Your parts" : `${baseline.student.firstName}’s parts` }] : []]}
       onSelect={id => { if (id === SERVICE_CHIP) onService?.(); else goSection(sections.findIndex(row => row.n === id)); }} />}
     {/* Study's About card (v6) is the one overview: the guide's, else the approved portion summary's text. The old summary block and its outline are gone. */}
     {study && renderIntro && <div className="study-intro">{renderIntro(kind)}</div>}
@@ -423,7 +423,7 @@ export function AssignedStudyText({ baseline, register, reloadMetadata, authorit
       {runState === "failed" && <p role="status">Playback stopped. Try this verse again or restart from the first verse.</p>}
     </div>}
     {!current || current.loading ? <p role="status">Loading the assigned text…</p> : current.error ? <div role="status" data-testid="study-text-state" data-text-state={current.error === 409 ? "assignment-changed" : [401, 403, 404].includes(current.error) ? "access-changed" : "unavailable"}><h4>{current.error === 409 ? "Assignment changed" : [401, 403, 404].includes(current.error) ? "Text access changed" : "Text unavailable"}</h4>
-      <p>{current.error === 409 ? learner ? "Your reading was just updated. Load the new version to keep going." : "Refresh the reading metadata before loading this assignment’s text again." : learner ? "The verses didn’t load. Check your connection and try again." : "No previous text is being shown. Confirmed references and the reading review form remain separate."}</p>
+      <p>{current.error === 409 ? learner ? "Your reading was just updated. Load the new version to keep going." : "This reading was just changed. Refresh it to load the current text." : learner ? "The verses didn’t load. Check your connection and try again." : "The text didn’t load. Try again."}</p>
       <button className="button-secondary" onClick={() => { if (current.error === 409) void reloadMetadata().catch(() => undefined); else void explicitLoad(kind, selection.current?.offset ?? 0); }}>{current.error === 409 ? "Refresh reading and text" : "Reload assigned text"}</button>
       {renderActiveWork?.()}
     </div> : livePage && <>

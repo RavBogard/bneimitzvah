@@ -161,7 +161,7 @@ function AssignmentContext({ row, current = false, staff }: { row: Reading; curr
     <p className="reading-reference">{row.ranges.join("; ")}</p>
     <p className={row.needsReview ? "reading-review status-chip status-chip-attention" : "field-help status-chip"} data-testid="reading-assignment-chip" data-needs-review={String(row.needsReview)} data-revision={row.revision}>{row.needsReview ? staff ? CHIP_TEXT["reading-review"] : "Needs review with your tutor or rabbi" : "Confirmed assignment"}</p>
     <details><summary>Assigned verse references ({row.verses.length})</summary><ol className="verse-references">{row.verses.map((verse, index) => <li key={`${index}:${verse}`}>{verse}</li>)}</ol>
-      <p className="field-help">Calendar source: {row.source.attribution ? <a href={row.source.attribution.url} target="_blank" rel="noopener noreferrer">{row.source.attribution.name}</a> : "not recorded"}. {row.source.status === "unavailable" ? "Calendar source was unavailable when this assignment was confirmed." : row.source.status === "unknown" ? "Source availability is not recorded." : "Calendar source was available at confirmation."}</p>
+      <p className="field-help">Calendar source: {row.source.attribution ? <a href={row.source.attribution.url} target="_blank" rel="noopener noreferrer">{row.source.attribution.name}</a> : "not recorded"}. {row.source.status === "unavailable" ? "The calendar couldn’t be checked when this reading was confirmed." : row.source.status === "unknown" ? "Whether the calendar was checked isn’t recorded." : "The calendar was checked when this reading was confirmed."}</p>
       {row.confirmationDate && <p className="field-help">Ceremony date at confirmation: {row.confirmationDate}</p>}
     </details>
   </article>;
@@ -578,7 +578,7 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
       {!practiceOpen && authorizedReading && !practicingMode && guideLink}
       {!practiceOpen && !learner && otherReadings.length > 0 && <details className="reading-other-assignments"><summary>Other confirmed reading details</summary>{otherReadings.map(row => <AssignmentContext key={row.id} row={row} staff={staff} />)}</details>}
       {/* The parent's text already ends in Trope chart and Print practice sheet: one foot row, not two (finding 16). */}
-      {!practiceOpen && student && song && authorizedReading && mode !== "parent" && <ReadingFoot printLast print={printSheetHref ?? undefined} lead={practicingMode ? undefined : <><PartLink part="service" onOpen={openPart}>Service parts</PartLink><PartLink part="lessons" onOpen={openPart}>Lessons</PartLink></>} more={mode === "student" ? <StudentFootLinks readings={readings} /> : undefined} />}</>;
+      {!practiceOpen && student && song && authorizedReading && mode !== "parent" && <ReadingFoot printLast print={printSheetHref ?? undefined} lead={practicingMode ? undefined : <><PartLink part="service" onOpen={openPart}>{learner ? "Your parts" : <><bdi dir="auto">{student.firstName}</bdi>’s parts</>}</PartLink><PartLink part="lessons" onOpen={openPart}>Lessons</PartLink></>} more={mode === "student" ? <StudentFootLinks readings={readings} /> : undefined} />}</>;
   const stateBlock = <div className={`workspace-state${current?.error ? "" : " reading-loading-space"}`} aria-live="polite"><StateHeading>{current?.error ? "Reading unavailable" : "Loading the assigned reading"}</StateHeading>
         <p>{current?.error === 404 || current?.error === 403 ? "This reading is no longer available in the selected role. Choose another available student." : current?.error && mode === "parent" && childName ? <><bdi dir="auto">{childName}</bdi>’s reading didn’t load.</> : current?.error ? "We couldn’t load the confirmed assignment. No previous student’s reading is being shown." : "Checking the selected student and confirmed references."}</p>
         {current?.error && <button className="button-secondary" onClick={() => setRetry(value => value + 1)}>{mode === "parent" ? "Try again" : "Reload reading"}</button>}</div>;
@@ -622,7 +622,7 @@ export function ReadingPanel({ mode, studentId, onStudentReload, honors, service
       <p>The confirmed assignment appears here. Use the review form below to propose and confirm changes.</p>
       <p>{listeningEnabled ? "Click a word or verse control to listen. Translation and notes stay beside the reading." : "Translation, word tools and notes stay beside the reading."}</p>
       <p><WorkspaceLink href="/trope-chart">Open the printable trope chart</WorkspaceLink></p>
-      <p className="field-help">Unsent work stays only in this tab. Controlled workspace changes ask you to review it.</p>
+      <p className="field-help">Work you haven’t saved stays only in this tab. Before you switch students or roles, you’ll be asked what to do with it.</p>
     </aside>}
   </div>
   </>;

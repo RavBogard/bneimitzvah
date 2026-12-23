@@ -48,10 +48,10 @@ describe("This week's cards and the roster chips (N14)", () => {
     expect(nodes(items[0]).filter(node => attr(node, "data-task"))).toHaveLength(2);
     // The one deliberate wording check for these cards: the chips, the setup lines as one sentence, the date line and the facts.
     expect(nodes(items[0]).filter(node => attr(node, "data-chip")).map(text)).toEqual(["Needs a tutor", "Behind on practice"]);
-    expect(nodes(items[0]).filter(node => attr(node, "data-task")).map(text)).toEqual(["No service date yet Set the service", "Honors not started Open the honors form"]);
+    expect(nodes(items[0]).filter(node => attr(node, "data-task")).map(text)).toEqual(["No service time yet Set the service", "Honors not started Open the honors form"]);
     expect(text(nodes(items[0]).find(node => attr(node, "data-testid") === "week-date")!)).toBe("Beit Mitzvah in 12 days · Sat, Nov 7, 2026");
     expect(nodes(items[0]).filter(node => attr(node, "data-testid") === "student-fact").map(text)).toEqual(["2 of 12 verses got"]);
-    expect(statusChips(students[1], statuses.get(id(2)))).toEqual(["Reading needs review", "No service date yet"]);
+    expect(statusChips(students[1], statuses.get(id(2)))).toEqual(["Reading needs review", "No service time yet"]);
     expect(statusChips(students[0], { id: id(1), ...ready, family: "expiring", reading: "none", tutors: 0 })).toEqual(["Expires tomorrow", "No reading yet"]);
     expect(statusChips(students[3], statuses.get(id(4)))).toEqual([]);
   });
@@ -209,10 +209,10 @@ describe("The Manage sheet (Readings for everyone E3)", () => {
   });
   it("names each reading that needs review, Torah or Haftarah, only when there are two; a reading that does not need it has no row", () => {
     const both = render("tutor", [reading("torah", true), reading("haftarah", true)]);
-    expect(both.match(/Confirm reading is still right/g)).toHaveLength(2);
+    expect(both.match(/Review the reading/g)).toHaveLength(2);
     expect(both).toContain(">Torah<"); expect(both).toContain(">Haftarah<");
     const one = render("tutor", [reading("torah", true)]);
-    expect(one.match(/Confirm reading is still right/g)).toHaveLength(1);
-    expect(render("tutor", [reading("torah", false)])).not.toContain("Confirm reading is still right");
+    expect(one.match(/Review the reading/g)).toHaveLength(1);
+    expect(render("tutor", [reading("torah", false)])).not.toContain("Review the reading");
   });
 });

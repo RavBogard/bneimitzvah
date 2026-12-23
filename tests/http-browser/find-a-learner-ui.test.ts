@@ -56,11 +56,11 @@ it("searches first, never lists a colleague, offers Add for a learner with anoth
   await safe(() => tab.goto("/workspace/tutor", { waitUntil: "domcontentloaded" }));
   const find = tab.getByTestId("mine-find"), students = tab.getByTestId("mine-students"), rows = find.getByTestId("learner-row");
   const row = (id: string) => find.locator(`[data-learner="${id}"]`), studentLink = (id: string) => students.locator(`a[href="/mine/learner/${id}"]`);
-  await ui(find.getByRole("searchbox", { name: "Find a learner", exact: true })).toBeVisible();
+  await ui(find.getByRole("searchbox", { name: "Find a student", exact: true })).toBeVisible();
   await ui(students).toBeVisible();
   // Nothing is listed before anything is typed.
   await ui(rows).toHaveCount(0);
-  await safe(() => find.getByRole("searchbox", { name: "Find a learner", exact: true }).fill("Synthetic"));
+  await safe(() => find.getByRole("searchbox", { name: "Find a student", exact: true }).fill("Synthetic"));
   await ui(row(people.avi)).toBeVisible(); await ui(row(people.gil)).toBeVisible();
   await ui(row(people.colleague)).toHaveCount(0);
   // Gil has a tutor: no Add button, a plain state instead.

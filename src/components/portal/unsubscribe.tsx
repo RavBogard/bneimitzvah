@@ -32,7 +32,7 @@ export function UnsubscribePage() {
     <main id="portal-main" className="entry-layout">
       <section className="entry-task" aria-labelledby="unsubscribe-title" aria-busy={view.kind === "pending"}>
         <h1 id="unsubscribe-title" ref={heading} tabIndex={-1}>{title}</h1>
-        {(view.kind === "ready" || view.kind === "pending") && <><p>You’ll stop getting this kind of email from the portal. Other portal emails, and sign-in links you ask for, are not affected.</p>
+        {(view.kind === "ready" || view.kind === "pending") && <><p>You’ll stop getting this kind of email from the site. Other emails from the site, and sign-in links you ask for, are not affected.</p>
           <button type="button" className="button-primary" disabled={view.kind === "pending"} onClick={() => void confirm()}>{view.kind === "pending" ? "Unsubscribing…" : "Unsubscribe"}</button></>}
         {view.kind === "done" && <p role="status">You won’t get {names[view.stopped]} any more. You can turn them back on any time in your email settings after you sign in.</p>}
         {(view.kind === "missing" || view.kind === "invalid") && <p>Open the link from the email again, or sign in and change your email settings.</p>}

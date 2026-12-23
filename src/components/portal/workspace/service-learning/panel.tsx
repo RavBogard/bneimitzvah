@@ -91,12 +91,12 @@ export function ServiceLearningPanel({ id, headingId, mode, studentId, baseline,
   async function confirmed() { await reloadReading(); if (!metadata.current) throw new Error("Service plan reload unavailable"); return metadata.current; }
   const unavailable = !current || current.loading ? <p role="status">Checking assigned service parts…</p> : current.error ? <div role="status"><p>{current.error === 409 ? "The service plan changed. Reload it before choosing a part." : [401, 403, 404].includes(current.error) ? "Service parts are no longer available in this view." : "Service parts are unavailable. Your scripture reading is separate."}</p><button className="button-secondary" onClick={() => void reloadReading().catch(() => undefined)}>Reload service parts</button></div> : null;
   return <section id={id} className="service-learning-panel" aria-labelledby={headingId ?? `${id}-heading`}>
-    <h2 id={headingId ?? `${id}-heading`} tabIndex={-1}>Service parts</h2>
+    <h2 id={headingId ?? `${id}-heading`} tabIndex={-1}>{learner || !baseline ? "Your parts" : <><bdi dir="auto">{baseline.student.firstName}</bdi>’s parts</>}</h2>
     {assigned?.state === "assigned" && <SiddurPageLink siddurUrl={congregation.links.siddurUrl} page={assigned.serviceStart} block>Your whole service in the siddur, from page {assigned.serviceStart}</SiddurPageLink>}
     <MyServicePanel mode={mode} studentId={studentId} baseline={baseline} onConnected={connectionChanged} />
     {(mode === "admin" || mode === "tutor") && baseline && current && !current.loading && !current.error && assigned && <FinishedParts key={`${scope}|${servicePlanKey(assigned)}`} mode={mode} studentId={studentId} firstName={baseline.student.firstName} />}
     {learnerPlan && <div ref={planList}>
-      <h3 data-assigned-parts-heading tabIndex={-1}>My assigned parts</h3>
+      <h3 data-assigned-parts-heading tabIndex={-1}>Parts you lead</h3>
       {unavailable ?? (assigned?.state === "assigned" ? <>
         {assigned.plan.needsReview && <p className="reading-review">Service parts need review with your tutor or rabbi.</p>}
         <ol className={styles.parts}>{assigned.units.map(unit => {

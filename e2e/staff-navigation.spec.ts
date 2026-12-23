@@ -107,7 +107,7 @@ test("a pending review keeps the native sheet and its focus in place", async ({ 
   await page.goto(`${adminReading}?part=reading`);
   await page.getByRole("button", { name: "Manage reading", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Manage reading", exact: true });
-  const confirm = sheet.getByRole("button", { name: "Confirm reading is still right", exact: true });
+  const confirm = sheet.getByRole("button", { name: "Review the reading", exact: true });
   try {
     await confirm.click();
     await expect(confirm).toBeDisabled();

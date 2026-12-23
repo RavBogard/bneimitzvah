@@ -118,7 +118,7 @@ for (const reason of ["departure", "timeout"] as const) {
     await page.goto("/honoree"); await arrived;
     if (reason === "timeout") await page.clock.fastForward(12001);
     else await page.evaluate(() => { window.dispatchEvent(new PageTransitionEvent("pagehide")); window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
-    const heading = reason === "timeout" ? undefined : "Your blessings were closed for privacy";
+    const heading = reason === "timeout" ? undefined : "The blessings closed when you left this page";
     await cleared(page, heading); release(); await finished; await cleared(page, heading);
   });
 }

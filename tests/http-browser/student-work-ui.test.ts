@@ -53,7 +53,7 @@ async function refreshReading(tab: Page) { if (await tab.getByRole("dialog", { n
 async function loaded(tab: Page, ref = "Genesis 1:1") {
   try { await showReading(tab, tab.locator(".study-verses").getByRole("heading", { name: ref, level: 4, exact: true })); }
   catch {
-    const states = await tab.evaluate(() => { const labels = ["Reading unavailable", "Text unavailable", "Checking your access", "Workspace unavailable", "Loading the assigned reading", "Checking the current assignment, text and saved work", "Sign in to continue", "No reading has been assigned yet"]; return labels.filter(label => document.body.innerText.includes(label)); });
+    const states = await tab.evaluate(() => { const labels = ["Reading unavailable", "Text unavailable", "Checking your access", "This page is unavailable", "Loading the assigned reading", "Checking the current assignment, text and saved work", "Sign in to continue", "No reading has been assigned yet"]; return labels.filter(label => document.body.innerText.includes(label)); });
     const directory = join(process.cwd(), ".local-logs"); await mkdir(directory, { recursive: true }); await tab.screenshot({ path: join(directory, "student-work-load-failure.png"), fullPage: true }).catch(() => undefined);
     throw new Error(`Assigned reading not visible; HTTP ${httpEvidence.get(tab)?.join(",")}; fixed states ${states.join(",") || "none"}; page error count ${browserErrors.get(tab) ?? 0}`);
   }

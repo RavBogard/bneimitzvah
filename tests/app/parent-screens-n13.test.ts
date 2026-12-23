@@ -10,8 +10,8 @@ test("the next date is said in relative words, the rehearsal first while one is 
   expect(relativeDay(6)).toBe("6 days to go"); expect(relativeDay(1)).toBe("Tomorrow"); expect(relativeDay(0)).toBe("Today"); expect(relativeDay(-2)).toBeNull();
   expect(nextDateLine(dates, "2026-10-25")).toBe("Next rehearsal: Sat, Oct 31 · 6 days to go");
   expect(nextDateLine(dates, "2026-10-31")).toBe("Rehearsal today");
-  expect(nextDateLine(dates, "2026-11-01")).toBe("Ceremony: Sat, Nov 14 · 13 days to go");
-  expect(nextDateLine(dates, "2026-11-14")).toBe("Ceremony: Sat, Nov 14 · Today");
+  expect(nextDateLine(dates, "2026-11-01")).toBe("Beit Mitzvah: Sat, Nov 14 · 13 days to go");
+  expect(nextDateLine(dates, "2026-11-14")).toBe("Beit Mitzvah: Sat, Nov 14 · Today");
   expect(nextDateLine(dates, "2026-11-15")).toBeNull();
   expect(weekdayShort("2026-10-24")).toBe("Sat");
 });

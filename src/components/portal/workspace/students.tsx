@@ -158,7 +158,7 @@ function StudentSelection({ mode, switching = false, routeStudentId }: { mode: "
 export function PracticeWorkspace({ studentId }: { studentId: string }) {
   const { context, busy } = useWorkspace(), router = useRouter();
   useEffect(() => { if (!context && !busy) router.replace("/mine"); }, [context, busy, router]);
-  if (!context || context.studentId !== studentId) return <section className="workspace-state"><h1>Open your child’s reading</h1><p>This tab does not have a matching practice selection. Reloading never restores a practice handle.</p><Link href="/mine">Open your child’s reading</Link></section>;
+  if (!context || context.studentId !== studentId) return <section className="workspace-state"><h1>Open your child’s reading</h1><p>This tab isn’t set to a child anymore. Choose a child from My Readings.</p><Link href="/mine">Open your child’s reading</Link></section>;
   return <RequireRole role="parent"><section className="role-workspace">
     <StudentSelection mode="parent" switching />
     <nav className="reading-foot" aria-label="Practice activities">

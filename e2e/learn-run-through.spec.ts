@@ -51,7 +51,7 @@ test("Noa runs through her reading with the colours off and nothing playing, and
       await page.getByRole("button", { name: "Colors" }).click(); await expect(page.locator("[data-help]")).toHaveAttribute("data-help", "colors");
       await page.getByRole("button", { name: "Tikkun" }).click(); await expect(page.locator("[data-help]")).toHaveAttribute("data-help", "tikkun");
     }
-    await page.getByRole("button", { name: i === 1 ? "Stumbled" : "Clean", exact: true }).click();
+    await page.getByRole("button", { name: i === 1 ? "Still working" : "Got it", exact: true }).click();
   }
   await expect(page.locator("[data-run-summary]")).toHaveText("Practice verse 2 again.");
   await expect(page.getByText(/Clean: | of 3/)).toHaveCount(0);

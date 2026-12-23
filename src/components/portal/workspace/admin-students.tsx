@@ -8,6 +8,6 @@ import { StaffStudentSections } from "./staff-students";
 export function AdminStudentsWorkspace() {
   return <>
     <AdminWorkspace view="students" />
-    <RequireRole role="admin"><section className="role-workspace" aria-label="Learners" data-testid="admin-learners"><StaffStudentSections /></section></RequireRole>
+    <RequireRole role="admin"><section className="role-workspace" aria-label="Students" data-testid="admin-learners"><StaffStudentSections /></section></RequireRole>
   </>;
 }

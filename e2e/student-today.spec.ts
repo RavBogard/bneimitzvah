@@ -29,11 +29,11 @@ test.describe("at 390x844", () => {
     await expect(card(page).getByTestId("rehearsal-line")).toHaveText("Next: Beit Mitzvah Sat, Dec 12");
   });
 
-  test("it says what the student has, as a position: Verses you've got and 9 of the reading", async ({ page }) => {
+  test("it says what the student has, as a position: Verses you know and 9 of the reading", async ({ page }) => {
     await mock(page, { got: [0, 1, 2, 3, 4, 5, 6, 7, 8] });
     await page.goto("/mine");
     const total = verseTotal;
-    await expect(card(page).getByText("Verses you’ve got", { exact: true })).toBeVisible();
+    await expect(card(page).getByText("Verses you know", { exact: true })).toBeVisible();
     await expect(card(page).getByText(`9 of ${total}`, { exact: true })).toBeVisible();
   });
 

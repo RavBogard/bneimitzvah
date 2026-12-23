@@ -56,7 +56,7 @@ test("with none saved the shelf says so and offers the first reading; a person w
 });
 
 // Readings for everyone, plan D7: a tutor finds a learner by name, claims in one tap, opens the shelf and sees the readings; the learner sees
-// "Tutor: {name}" and "Not my tutor" undoes it. Synthetic people; the learner routes are route fulfilments like the rest.
+// "Tutor: {name}" and "Remove tutor" undoes it. Synthetic people; the learner routes are route fulfilments like the rest.
 const LEARNER = "00000000-0000-4000-8000-000000000077";
 const learnerRow = (claimed: boolean) => ({ tutors: claimed ? [{ name: "Synthetic Tutor", claimed: true, mine: true, claimId: LEARNER }] : [], membershipId: LEARNER, name: "Synthetic Learner", readings: 2, nearest: { name: "Synthetic reading 1", date: "2026-10-24" },
   tutor: claimed ? { name: "Synthetic Tutor", claimed: true, mine: true } : null, student: null });
@@ -85,12 +85,12 @@ test("a tutor's Students: Your students, then Find a learner by name, Add to my 
   });
   await page.route(`**/api/saved/learner/readings?learner=${LEARNER}`, route => json(route, 200, { ok: true, readings: [row(1), row(2)] }));
   await page.goto("/workspace/tutor");
-  const students = page.getByRole("region", { name: "Your students" }), find = page.getByRole("region", { name: "Find a learner" });
+  const students = page.getByRole("region", { name: "Your students" }), find = page.getByRole("region", { name: "Find a student" });
   await expect(students).toBeVisible();
   await expect(students.getByRole("link", { name: /Synthetic Student/ })).toHaveAttribute("href", "/workspace/tutor/00000000-0000-4000-8000-000000000088");
   await expect(page.getByTestId("mine-interim-tutor")).toHaveCount(0);
   expect(await students.evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(await find.evaluate(node => node.getBoundingClientRect().top));
-  await find.getByRole("searchbox", { name: "Find a learner", exact: true }).fill("Synth");
+  await find.getByRole("searchbox", { name: "Find a student", exact: true }).fill("Synth");
   const learnerRowLocator = find.getByTestId("learner-row");
   await expect(learnerRowLocator).toHaveCount(1);
   await expect(learnerRowLocator).toContainText("No tutor yet");
@@ -110,7 +110,7 @@ test("a tutor's Students: Your students, then Find a learner by name, Add to my 
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-test("the learner's shelf says Tutor: name, and Not my tutor removes the claim; a rabbi's assignment has no undo", async ({ page }) => {
+test("the learner's shelf says Tutor: name, and Remove tutor removes the claim; a rabbi's assignment has no undo", async ({ page }) => {
   let tutor: { name: string; claimed: boolean } | null = { name: "Synthetic Tutor", claimed: true }; const posted: string[] = [];
   await session(page, []);
   await page.route("**/api/saved/readings", route => json(route, 200, { ok: true, readings: [row(1)] }));
@@ -120,14 +120,14 @@ test("the learner's shelf says Tutor: name, and Not my tutor removes the claim; 
   const line = page.getByTestId("mine-tutor");
   await expect(line).toContainText("Tutor: Synthetic Tutor");
   await expect(page.getByTestId("mine-find")).toHaveCount(0); await expect(page.getByTestId("mine-students")).toHaveCount(0);
-  await line.getByRole("button", { name: "Not my tutor: Synthetic Tutor", exact: true }).click();
+  await line.getByRole("button", { name: "Remove tutor: Synthetic Tutor", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Your tutor was removed." })).toBeVisible();
   expect(posted).toEqual(["POST"]);
   await expect(page.getByRole("link", { name: "What the site records about you", exact: true })).toHaveAttribute("href", "/about#accounts");
   tutor = { name: "Synthetic Tutor", claimed: false };
   await page.reload();
   await expect(page.getByTestId("mine-tutor")).toContainText("Tutor: Synthetic Tutor");
-  await expect(page.getByRole("button", { name: "Not my tutor: Synthetic Tutor", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove tutor: Synthetic Tutor", exact: true })).toHaveCount(0);
 });
 
 test("signed out, /mine shows the sign-in step under the same bar and asks for no saved readings", async ({ page }) => {

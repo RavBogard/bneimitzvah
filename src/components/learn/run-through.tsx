@@ -12,7 +12,7 @@ import styles from "./learn.module.css";
 
 /**
  * 1.9 N19: the Run-through. A signed-in student chants their own reading verse by verse with no audio and the colours off,
- * and marks each verse Clean or Stumbled. A stumble feeds review (the verse becomes a card, or its card drops); the summary
+ * and marks each verse Got it or Still working. A stumble feeds review (the verse becomes a card, or its card drops); the summary
  * names the stumbled verses, "Practice verses 3 and 8 again.", with no tally. Nothing here plays, and nothing is shown to
  * a tutor or the parent view: the results live in the student's own verse cards.
  * Anyone without an own reading (signed out, a tutor, a parent, an admin) sees only the way back.

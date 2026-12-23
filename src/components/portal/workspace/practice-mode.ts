@@ -84,7 +84,7 @@ export function usePracticeMode({ router, pathname, currentPath, clearWork, bump
     setBusy(true); setContext(null); bump();
     let closed = false;
     try { await practice.exit(); closed = true; if (currentPath.current === from) setNotice(child ? `You’ve finished practicing with ${child.firstName}.` : ""); }
-    catch { if (currentPath.current === from) setNotice("This tab no longer has an active practice view. Its server closure could not be confirmed; choose a child again if needed."); }
+    catch { if (currentPath.current === from) setNotice("This tab is no longer practicing as a child. Choose a child again if needed."); }
     finally {
       const target = closed && child ? `/mine/child/${encodeURIComponent(child.id)}` : "/mine";
       // The sitting's page would send a closed sitting to the shelf as soon as it is no longer busy; it stays busy until the child's page is reached.

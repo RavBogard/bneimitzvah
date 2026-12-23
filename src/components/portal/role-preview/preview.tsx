@@ -187,7 +187,7 @@ function SampleWorkspace({ role, setRole }: { role: Role; setRole(role: Role): v
           <p className={shelfStyles.childHead}><Chip tone="attention">{`Beit Mitzvah · ${SAMPLE_DATE_LABEL}`}</Chip></p>
           <h3 className={shelfStyles.childName}><bdi>{SAMPLE_STUDENT}</bdi></h3>
           <p className={shelfStyles.childRanges}>{SAMPLE_PORTION} · Torah {SAMPLE_RANGE}</p>
-          <p className={shelfStyles.childGot}>Verses Noa has got: {got.size} of {SAMPLE_VERSES.length}</p>
+          <p className={shelfStyles.childGot}>Verses Noa knows: {got.size} of {SAMPLE_VERSES.length}</p>
           <p className={shelfStyles.childAsk}><span className={shelfStyles.childAskLabel}>{HUB_STRINGS.beforeNext}</span>{SAMPLE_NOTE}</p>
           <div className={shelfStyles.childActions}>
             <Button variant="primary" onClick={() => go("hub")}>Open</Button>

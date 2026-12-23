@@ -69,15 +69,15 @@ describe("Find a learner", () => {
     const list = await t.call("/api/learners", "multi");
     expect(list.status).toBe(200);
     // The rabbi (admin) and the other tutor are staff, never learners (tutor walk A1).
-    expect(list.json.learners.map((row: { name: string }) => row.name)).toEqual(["A learner (no name yet)", "Synthetic Bare"]);
+    expect(list.json.learners.map((row: { name: string }) => row.name)).toEqual(["A student (no name yet)", "Synthetic Bare"]);
     expect(JSON.stringify(list.json)).not.toContain("@");
     expect(learnerOf(list, t.extra.bare.membershipId)).toEqual({ membershipId: t.extra.bare.membershipId, name: "Synthetic Bare", readings: 3, nearest: { name: "Lech Lecha", date: "2099-10-31" }, tutor: null, tutors: [], student: null });
     // The fixture's learner is students[0]'s student, assigned to multi by the rabbi: that tutor shows, unclaimed, and is "mine" to multi.
-    expect(learnerOf(list, t.f.learnerMember.id)).toEqual({ membershipId: t.f.learnerMember.id, name: "A learner (no name yet)", readings: 1, nearest: null, tutor: { name: "Synthetic Tutor", claimed: false, mine: true }, tutors: [{ name: "Synthetic Tutor", claimed: false, mine: true, claimId: null }],
+    expect(learnerOf(list, t.f.learnerMember.id)).toEqual({ membershipId: t.f.learnerMember.id, name: "A student (no name yet)", readings: 1, nearest: null, tutor: { name: "Synthetic Tutor", claimed: false, mine: true }, tutors: [{ name: "Synthetic Tutor", claimed: false, mine: true, claimId: null }],
       student: { id: t.f.students[0].id, firstName: "Synthetic", lastName: "Sibling A", ceremonyDate: "2027-01-02" } });
     expect(learnerOf(await t.call("/api/learners", "second"), t.f.learnerMember.id)).toMatchObject({ tutor: { name: "Synthetic Tutor", claimed: false, mine: false } });
     // The rabbi lists too (never "mine": an admin without a tutor grant claims nothing); the prefix search is case-insensitive; the cursor continues.
-    expect((await t.call("/api/learners", "admin")).json.learners.map((row: { name: string }) => row.name)).toEqual(["A learner (no name yet)", "Synthetic Bare"]);
+    expect((await t.call("/api/learners", "admin")).json.learners.map((row: { name: string }) => row.name)).toEqual(["A student (no name yet)", "Synthetic Bare"]);
     expect((await t.call("/api/learners?q=synthetic%20b", "multi")).json.learners.map((row: { name: string }) => row.name)).toEqual(["Synthetic Bare"]);
     expect((await t.call("/api/learners?q=%25", "multi")).json.learners).toEqual([]);
     expect((await t.call(`/api/learners?after=${t.f.learnerMember.id}`, "multi")).json.learners.map((row: { name: string }) => row.name)).toEqual(["Synthetic Bare"]);

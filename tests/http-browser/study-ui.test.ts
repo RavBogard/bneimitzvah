@@ -210,7 +210,7 @@ it("shows escaped structured Hebrew, qere/ketiv, paragraph and partial-English c
   studentTab = learner;
   expect(await learner.getByTestId("aliyah-unrecorded").count()).toBe(0);
   expect(await learner.getByTestId("student-aliyah").count()).toBe(0);
-  for (const prose of ["Confirmed assignment", "Calendar source", "Selected English edition available.", "Unsent work stays only in this tab"]) expect(await learner.getByText(prose).count(), prose).toBe(0);
+  for (const prose of ["Confirmed assignment", "Calendar source", "Selected English edition available.", "Work you haven’t saved stays only in this tab"]) expect(await learner.getByText(prose).count(), prose).toBe(0);
   await ui(await readingTool(learner, "Colors")).toHaveAttribute("aria-pressed", "true"); await closeTextMenu(learner);
   await ui(learner.getByRole("button", { name: "Hear verse", exact: true })).toHaveCount(0); await heldReading(learner);
   await firstHebrewInViewport(learner);

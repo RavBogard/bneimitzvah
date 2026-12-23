@@ -54,7 +54,7 @@ export function AccountRequestView({ view, level, name, purpose, problem, sendin
   const identity = useIdentity();
   const Heading = level === 3 ? "h3" : "h4";
   if (view.status === "loading") return <div className="account-request" aria-busy="true"><p role="status">Checking your account…</p></div>;
-  if (view.status === "failed") return <div className="account-request"><p role="status">Account requests aren’t available right now.</p><button type="button" className="button-secondary" onClick={onRetry}>Try again</button></div>;
+  if (view.status === "failed") return <div className="account-request"><p role="status">Link requests aren’t available right now.</p><button type="button" className="button-secondary" onClick={onRetry}>Try again</button></div>;
   // Readings for everyone (plan D6): an approved Member role leaves nothing to ask for here; the shelf is everyone's already.
   if (view.state === "member") return null;
   if (view.state === "pending") return <div className="account-request" data-request-state="pending"><Heading>Your request is in</Heading>

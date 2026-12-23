@@ -11,7 +11,7 @@ export function relativeDay(days: number): string | null {
 
 /**
  * The next date that matters, in relative words: "Rehearsal today" (or "Next rehearsal: Sat, Oct 31 · 6 days to go") for the
- * nearest rehearsal still to come, or "Ceremony: Sat, Nov 14 · 20 days to go" when the ceremony is nearer or no rehearsal is
+ * nearest rehearsal still to come, or "Beit Mitzvah: Sat, Nov 14 · 20 days to go" when the ceremony is nearer or no rehearsal is
  * left. Nothing once every date has passed. A day that is the ceremony and a rehearsal says the ceremony.
  */
 export function nextDateLine(student: Pick<Student, "ceremonyDate" | "rehearsal1" | "rehearsal2">, today: string): string | null {
@@ -27,7 +27,7 @@ export function nextDateLine(student: Pick<Student, "ceremonyDate" | "rehearsal1
     const line = rehearsalLine({ rehearsal1: next.date, rehearsal2: null }, today);
     return line === "Rehearsal today" || !phrase ? line : `${line} · ${phrase}`;
   }
-  return `Ceremony: ${shortDay(next.date)}${phrase ? ` · ${phrase}` : ""}`;
+  return `Beit Mitzvah: ${shortDay(next.date)}${phrase ? ` · ${phrase}` : ""}`;
 }
 
 /** "Sat" for a calendar date: the weekday of a practice day, said short. */

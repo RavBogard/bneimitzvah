@@ -176,7 +176,7 @@ it("previews a staff whole portion across pages and chapters while preserving cu
     if (path.endsWith("/reading/preview/page")) tokens.push(request.postDataJSON().binding);
   });
   await click(tab, "Preview whole Torah portion"); await ui(panel(tab).getByText(/Preview page 1 of 2\./)).toBeVisible();
-  await ui(panel(tab).getByText("Calendar aliyah 1 starts here · orientation only", { exact: true })).toBeVisible();
+  await ui(panel(tab).getByText("Calendar aliyah 1 starts here · for reference", { exact: true })).toBeVisible();
   await ui(panel(tab).getByText(/Calendar maftir, shown separately: Numbers 28:9-10/)).toBeVisible();
   expect(await panel(tab).locator(".study-verses").getByRole("heading", { name: /Numbers/ }).count()).toBe(0);
   await click(tab, "Next preview page"); await ui(panel(tab).getByText(/Preview page 2 of 2\./)).toBeVisible();

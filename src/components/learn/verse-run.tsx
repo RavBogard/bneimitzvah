@@ -15,7 +15,7 @@ import stamStyles from "../../styles/stam-font.module.css";
 /**
  * 1.9 N19: a student's own verses, one at a time, with no audio at all (the G3 gate; a structural test holds that this
  * module and the Run-through import no player, no phrase audio and no recording). The student chants the verse from the
- * text and answers Clean or Stumbled; nothing is scored and nothing is counted.
+ * text and answers Got it or Still working; nothing is scored and nothing is counted.
  */
 const LEVEL_LABEL: Record<HelpLevel, string> = { colors: "Colors", marks: "Marks only", tikkun: "Tikkun" };
 /** "Help: Colors → Marks only → Tikkun" (Daniel, 2026-10-24). The fade is a suggestion: every level stays one tap away. */
@@ -37,7 +37,7 @@ export function VerseText({ verseRef, kind, hebrew, level }: { verseRef: string;
 }
 
 export type RunVerse = Readonly<{ id: VerseCardId; ref: string; kind: Melody; hebrew: HebrewSource }>;
-/** One verse of a run: "Chant this verse", the help line, the text, then Clean or Stumbled in the footer. */
+/** One verse of a run: "Chant this verse", the help line, the text, then Got it or Still working in the footer. */
 export function VerseRunView({ verses, review, mode, onAnswer, onDone, frame }: { verses: readonly RunVerse[]; review: VerseReview | null; mode: "review" | "run-through";
   onAnswer(id: VerseCardId, clean: boolean): void | Promise<boolean>; onDone(run: VerseRun): void; frame(body: ReactNode, footer?: ReactNode): ReactElement }) {
   const [run, setRun] = useState<VerseRun>(() => startVerseRun(verses.map(verse => verse.id)));
@@ -64,8 +64,8 @@ export function VerseRunView({ verses, review, mode, onAnswer, onDone, frame }: 
     {suggestion === "tikkun" && level !== "tikkun" && <p className={styles.runNote}>Try it in the tikkun.</p>}
     <VerseText verseRef={verse.ref} kind={verse.kind} hebrew={verse.hebrew} level={level} />
   </section>, <div className={styles.verseAnswers}>
-    <button type="button" className="button-secondary" disabled={saving} onClick={() => answer(true)}>Clean</button>
-    <button type="button" className="button-secondary" disabled={saving} onClick={() => answer(false)}>Stumbled</button>
+    <button type="button" className="button-secondary" disabled={saving} onClick={() => answer(true)}>Got it</button>
+    <button type="button" className="button-secondary" disabled={saving} onClick={() => answer(false)}>Still working</button>
   </div>);
 }
 
@@ -92,7 +92,7 @@ export function useVerseTexts(ids: readonly VerseCardId[] | null, retry = 0): Lo
   return loaded;
 }
 
-/** Due verse cards inside Review: each answer moves its card (up once per review when Clean, down when Stumbled). */
+/** Due verse cards inside Review: each answer moves its card (up once per review on Got it, down on Still working). */
 export function VerseReviewStage({ ids, review, until, update, onDone, frame }: { ids: readonly VerseCardId[]; review: VerseReview | null; until: string | null;
   update(change: (value: VerseReview) => VerseReview): void; onDone(): void; frame(body: ReactNode, footer?: ReactNode): ReactElement }) {
   const completeDay = usePracticeCompleted();

@@ -65,7 +65,7 @@ async function workspace(tab: Page, role: "admin" | "tutor" | "student" | "paren
   // Signed-in homes (2026-12-19): the page opens on its hub; Service and Reading are each a part, opened from their cards.
   if (view === "reading") { await openReadingPart(tab); return; }
   await safe(() => toSection(tab, "service"));
-  await ui(panel(tab).getByRole("heading", { name: "Service parts", exact: true })).toBeVisible();
+  await ui(panel(tab).getByRole("heading", { level: 2, name: /^(Your parts|.+’s parts)$/ })).toBeVisible();
   await ui(panel(tab).getByText("Checking assigned service parts…", { exact: true })).toBeHidden();
 }
 async function assign(tab: Page, studentId: string, selectedIds: string[]) {
@@ -244,7 +244,7 @@ it("keeps a tutor's service parts in their own part, keeping open material and a
   // Signed-in homes (2026-12-19): the text is the Reading part and Service parts its own part, both on the student's one address.
   await ui(tab.locator(".assigned-study")).toBeVisible(); expect(await tab.getByRole("tablist", { name: "Student page" }).count()).toBe(0);
   await safe(() => openPart(tab, "service"));
-  await ui(panel(tab).getByRole("heading", { name: "Service parts", exact: true })).toBeVisible();
+  await ui(panel(tab).getByRole("heading", { level: 2, name: /^(Your parts|.+’s parts)$/ })).toBeVisible();
   await ui(panel(tab).getByText("Checking assigned service parts…", { exact: true })).toBeHidden();
   await click(tab, "Synthetic part 0"); await ui(panel(tab).locator(".service-unit")).toContainText("Synthetic translation 0");
   await capture(tab, "tutor-service-tab");

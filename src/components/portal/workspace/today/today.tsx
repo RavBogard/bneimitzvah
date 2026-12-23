@@ -30,7 +30,7 @@ export const PINNED_HREF = "/mine/reading?part=reading";
 /** A part of the student's reading, opened directly from the pinned card. */
 export const PINNED_PART_HREF = (part: "lessons" | "service") => `/mine/reading?part=${part}`;
 /** Each card's one line on the pinned card (house voice; the lead's call). */
-export const PINNED_LINES = Object.freeze({ lessons: "Lesson notes and the days you practiced", service: "Your parts of the service", booklet: "Your reading, ready to print" });
+export const PINNED_LINES = Object.freeze({ lessons: "Lesson notes and the days you practiced", service: "Your parts", booklet: "Your reading, ready to print" });
 export const noteDay = (date: string) => { const [year, month, day] = date.split("-").map(Number); return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(Date.UTC(year, month - 1, day)); };
 
 /** Every page of the student's marks for one reading (at most a thousand verses, a hundred to a page). */
@@ -155,7 +155,7 @@ function PinnedReady({ slices, assigned, headingId }: { slices: TodaySlices; ass
     {rehearsal && <p className={styles.rehearsal} data-testid="rehearsal-line" data-nobreak>{rehearsal}</p>}
     {readings.length === 0 ? <p className={styles.empty}>Your tutor or rabbi will add your verses here.</p>
       : <div className={styles.got} data-testid="pinned-progress">
-        <p className={styles.gotLabel}>Verses you’ve got</p>
+        <p className={styles.gotLabel}>Verses you know</p>
         <div className={styles.bar} aria-hidden="true"><span style={{ inlineSize: count && count.total ? `${Math.round(count.got * 100 / count.total)}%` : "0%" }} /></div>
         <p className={styles.gotCount}>{count ? `${count.got} of ${count.total}` : " "}</p>
       </div>}

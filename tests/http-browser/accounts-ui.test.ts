@@ -149,7 +149,7 @@ it("an admin designates a tutor, who then sees and approves requests from the tu
 
   await admin.reload({ waitUntil: "domcontentloaded" });
   await approvers.getByRole("button", { name: /^Remove approver: / }).click();
-  await ui(admin.getByRole("status").filter({ hasText: "no longer approves account requests." })).toBeVisible();
+  await ui(admin.getByRole("status").filter({ hasText: "no longer approves link requests." })).toBeVisible();
   await tutor.reload({ waitUntil: "domcontentloaded" });
   await ui(tutor.getByRole("heading", { level: 1, name: "Role unavailable", exact: true })).toBeVisible();
 }, 300_000);

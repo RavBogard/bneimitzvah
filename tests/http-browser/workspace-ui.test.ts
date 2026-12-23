@@ -257,7 +257,7 @@ it("keeps sibling tab handles isolated, rejects a copied practice URL and discar
   await safe(() => tab.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
   // One menu (2026-12-19): the tutor role opens Program's Students, and the late exit does not move the page.
   await ui(tab).toHaveURL(`${BROWSER_ORIGIN}/workspace/tutor`);
-  expect(await tab.locator("#workspace-main").getByText(/finished practicing|server closure could not be confirmed/).count()).toBe(0);
+  expect(await tab.locator("#workspace-main").getByText(/finished practicing|no longer practicing as a child/).count()).toBe(0);
   await safe(() => tab.locator(`a[href="/workspace/tutor/${fixture.student.id}"]`).click()); await safe(() => openReadingPart(tab));
   await ui(tab.getByRole("region", { name: "Assigned reading", exact: true }).locator(".reading-reference").getByText("Genesis 1:1-3", { exact: true })).toBeVisible();
   await capture(tab, "workspace-tutor-reading");

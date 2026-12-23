@@ -91,7 +91,7 @@ describe("The pinned reading card", () => {
     const markup = card(slices());
     expect(markup).toContain('data-testid="mine-pinned"');
     expect(markup).toContain("Beit Mitzvah · Sat, May 1, 2027");
-    expect(markup).toContain("Verses you’ve got");
+    expect(markup).toContain("Verses you know");
     expect(markup).toContain("2 of 4");
     // Student gaps A3: the primary action names the first verse not marked Got it and opens it Up close; the whole reading is the second way in.
     expect(markup).toMatch(/<a data-testid="pinned-next"[^>]*href="\/mine\/reading#up-close:torah:Genesis%201%3A2">/);
@@ -111,7 +111,7 @@ describe("The pinned reading card", () => {
     expect(card(slices({ note: false }))).not.toContain('data-testid="today-note"');
     const empty = card(slices({ empty: true, note: false }));
     expect(empty).toContain("Your tutor or rabbi will add your verses here.");
-    expect(empty).not.toContain("Verses you’ve got");
+    expect(empty).not.toContain("Verses you know");
   });
   it("counts what the student marked got it against the verses of the reading, and is silent about a score", () => {
     const value = slices();
@@ -184,7 +184,7 @@ describe("A parent's cards, one for each child (Readings for everyone E3)", () =
     expect(markup).toContain("Beit Mitzvah · Sat, Dec 12, 2026");
     expect(markup).toContain("46 days");
     expect(markup).toContain("Torah Genesis 1:1–1:4");
-    expect(markup).toMatch(/Verses <bdi dir="auto">Noa<\/bdi> has got: <span>2 of 4<\/span>/);
+    expect(markup).toMatch(/Verses <bdi dir="auto">Noa<\/bdi> knows: <span>2 of 4<\/span>/);
     expect(markup).toContain("Synthetic first line.");
     expect(markup).toMatch(new RegExp(`<a [^>]*href="/mine/child/${SID}"[^>]*>Open</a>`));
     expect(markup).toContain(`href="/mine/child/${SID}?part=service"`);
@@ -193,7 +193,7 @@ describe("A parent's cards, one for each child (Readings for everyone E3)", () =
   });
   it("leaves out what is not known: a child with no reading has no ranges or got line, and a note-less child no note", () => {
     const markup = view([childCard(kid("Eli", "2027-03-06"), { readings: [], marks: { status: "ready", value: new Map() }, note: null }, now)]);
-    expect(markup).not.toContain("has got");
+    expect(markup).not.toContain("knows:");
     expect(markup).not.toContain("Torah");
     expect(markup).toContain("Open");
   });

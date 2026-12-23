@@ -9,7 +9,7 @@ import styles from "./manage-sheet.module.css";
 
 /** The owner runs each reading action. This sheet owns confirmation, the one action that writes. */
 export const MANAGE_STRINGS = Object.freeze({
-  title: "Manage reading", close: "Close", confirm: "Confirm reading is still right", edit: "Edit verses and aliyot",
+  title: "Manage reading", close: "Close", confirm: "Review the reading", edit: "Edit verses and aliyot",
   printPractice: "Print practice sheet", printWhole: "Print the whole reading", printBooklet: "Print booklet", writeNote: "Add lesson note", refresh: "Refresh reading",
   changed: "The reading changed. Refresh it to continue.", failed: "Couldn't confirm the reading. Try again.",
 });

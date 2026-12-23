@@ -110,7 +110,7 @@ it(`keeps a tutor's lessons in their own part and returns from Practice and the 
   expect(await returned.evaluate(node => node.matches(".reading-practice-action") || !!node.closest('[data-verse-ref="Genesis 1:1"]'))).toBe(true);
   expect((await serviceRead).status()).toBe(200);
   await openPart(tab, "service");
-  const serviceParts = tab.getByRole("region", { name: "Service parts", exact: true });
+  const serviceParts = tab.getByRole("region", { name: /^(Your parts|.+’s parts)$/ });
   await ui(serviceParts).toBeVisible();
   await ui(serviceParts.getByText("Checking assigned service parts…", { exact: true })).toHaveCount(0);
   await openPart(tab, "lessons");

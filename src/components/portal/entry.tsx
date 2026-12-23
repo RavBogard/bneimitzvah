@@ -192,7 +192,7 @@ export function PortalEntry({ invitation = false, authenticationError = false, i
         {message && <p className="request-error" role="alert">{message}</p>}
         {view.kind === "sign-in" && deviceSignInEnded() && <p role="status" data-testid="device-ended">Ask a parent, tutor or the rabbi for a new code.</p>}
         {view.kind === "loading" && <p role="status">One moment while we check your access.</p>}
-        {view.kind === "unavailable" && <><p>The portal isn’t ready to sign you in right now. Your reading remains private.</p><p>Please try again shortly. If this continues, ask your tutor or the congregation for help.</p><button type="button" className="button-primary" onClick={retry}>Try again</button></>}
+        {view.kind === "unavailable" && <><p>The site isn’t ready to sign you in right now. Your reading remains private.</p><p>Please try again shortly. If this continues, ask your tutor or the congregation for help.</p><button type="button" className="button-primary" onClick={retry}>Try again</button></>}
         {view.kind === "sign-in" && (linkRequested ? <><p role="status">{SIGN_IN_CODE_COPY.sent}</p>
             <form method="post" onSubmit={submitCode}>
               <label htmlFor="entry-code" className="entry-code-label">{SIGN_IN_CODE_COPY.label}</label>

@@ -7,7 +7,7 @@ import { Button, EmptyState, PageHeader } from "../../../ui";
 /** The portal's MCP address, as Claude's connector form takes it. */
 export const connectorAddress = (origin: string) => `${origin}/api/mcp`;
 /** G22 (TP-21), Daniel's approved line, with the address filled in. */
-export const connectLine = (address: string) => `To connect, add this portal as a connector in Claude (Settings -> Connectors) using ${address}, then sign in here when Claude asks.`;
+export const connectLine = (address: string) => `To connect, add this site as a connector in Claude (Settings -> Connectors) using ${address}, then sign in here when Claude asks.`;
 
 const accessNames: Record<ConnectionAccess, string> = { read: "Read", study: "Study guides", roster: "Roster" };
 const when = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
@@ -48,7 +48,7 @@ function ConnectionsPage({ admin }: { admin: boolean }) {
       const { ended } = await connectionsApi.revoke(connection.id);
       if (!alive.current) return;
       setConfirming(null);
-      setMessage({ text: ended ? `Connection ended. ${connection.client} can no longer reach the portal through it.` : "That connection had already ended.", tone: "status" });
+      setMessage({ text: ended ? `Connection ended. ${connection.client} can no longer reach the site through it.` : "That connection had already ended.", tone: "status" });
       await load();
     } catch (error) {
       if (!alive.current) return;
@@ -72,7 +72,7 @@ function ConnectionsPage({ admin }: { admin: boolean }) {
       <div className="people-body">
         <h3><bdi dir="auto">{c.client}</bdi>{!c.mine && <span className="connection-staff"> · <bdi dir="auto">{c.staffName}</bdi></span>}</h3>
         <p className="people-status">Approved <time dateTime={c.approvedAt}>{when(c.approvedAt)}</time> · ends <time dateTime={c.expiresAt}>{day(c.expiresAt)}</time></p>
-        <p className="people-status connection-access">{c.access.map(a => <span key={a} className="roster-chip">{accessNames[a]}</span>)}{c.routine && <span className="roster-chip">Scheduled routine</span>}</p>
+        <p className="people-status connection-access">{c.access.map(a => <span key={a} className="roster-chip">{accessNames[a]}</span>)}{c.routine && <span className="roster-chip">Scheduled task</span>}</p>
       </div>
       <div className="people-actions">
         {confirming === c.id ? <>
@@ -84,7 +84,7 @@ function ConnectionsPage({ admin }: { admin: boolean }) {
   };
 
   return <section className="role-workspace admin-workspace connections-workspace">
-    <PageHeader title="Claude connections" description="Claude reaches the portal as the person who connected it, with that person’s access. Ending a connection stops it at once; to use Claude again, connect it again from Claude." />
+    <PageHeader title="Claude connections" description="Claude reaches the site as the person who connected it, with that person’s access. Ending a connection stops it at once; to use Claude again, connect it again from Claude." />
     {message && <p className={message.tone === "alert" ? "request-error roster-message" : "workspace-notice roster-message"} role={message.tone}>{message.text}</p>}
     {message?.signIn && <p><WorkspaceLink href="/account">Check account and sign in again</WorkspaceLink></p>}
     {loading && !view ? <p role="status">Loading connections…</p>

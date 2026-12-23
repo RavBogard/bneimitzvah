@@ -124,7 +124,7 @@ function AccountsPage({ mode }: { mode: ApproverMode }) {
     const result = await accountsApi.removeTutor(row.id);
     return result.ok ? { text: removedTutorLine(row.name), tone: "status" } : { text: result.code === "self" ? SELF_TUTOR_LINE : notTutorLine(row.name), tone: "alert" };
   }, REMOVE_TUTOR_SIGN_IN, "remove the tutor");
-  const remove = (id: string, name: string) => act(async () => { await accountsApi.removeApprover(id); return { text: `${name} no longer approves account requests.`, tone: "status" }; }, "remove the approver");
+  const remove = (id: string, name: string) => act(async () => { await accountsApi.removeApprover(id); return { text: `${name} no longer approves link requests.`, tone: "status" }; }, "remove the approver");
   async function add() {
     if (!candidate) return;
     if (gate.current) return;
@@ -192,7 +192,7 @@ function AccountsPage({ mode }: { mode: ApproverMode }) {
           <p>Admins approve requests. You can also choose tutors to approve them.</p></div>
           {approvers.designated.length ? <ul className="people-list">{approvers.designated.map(row => <li key={row.id} className="people-row">
             <span className="people-avatar" aria-hidden="true">{initial(row.name)}</span>
-            <div className="people-body"><h3><bdi dir="auto">{row.name}</bdi></h3><p className="people-status">Tutor · approves account requests</p></div>
+            <div className="people-body"><h3><bdi dir="auto">{row.name}</bdi></h3><p className="people-status">Tutor · approves link requests</p></div>
             <div className="people-actions"><button type="button" className="roster-action people-danger" aria-label={`Remove approver: ${row.name}`} disabled={pending} onClick={() => void remove(row.id, row.name)}>Remove</button></div>
           </li>)}</ul> : <p className="people-empty">No tutor approves requests yet.</p>}
           {approvers.candidates.length > 0 && <form className="accounts-add" onSubmit={event => { event.preventDefault(); void add(); }}>

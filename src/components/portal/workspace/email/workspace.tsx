@@ -37,10 +37,10 @@ export function EmailSettingsWorkspace() {
   }
 
   return <section className="role-workspace email-workspace">
-    <PageHeader title="Email settings" description="Choose which emails the portal sends you. Every email also has a link to stop it." />
+    <PageHeader title="Email settings" description="Choose which emails the site sends you. Every email also has a link to stop it." />
     {failure ? <div className="admin-state" role="alert"><p>Your email settings couldn’t be loaded.</p><Button onClick={() => void load()}>Reload</Button></div>
       : !options ? <p role="status">Loading email settings…</p>
-      : !options.length ? <p>There are no portal emails for your account.</p>
+      : !options.length ? <p>There are no emails from the site for your account.</p>
       : options.map(option => {
         const day = days[option.kind] ?? option.weekday ?? 0, busy = pending !== null;
         return <section className="people-card" key={option.kind} aria-labelledby={`email-${option.kind}`}>

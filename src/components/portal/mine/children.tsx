@@ -15,7 +15,7 @@ import { lessonDay } from "../workspace/lessons/panel";
 import styles from "./shelf.module.css";
 
 /** A parent's shelf (Readings for everyone E3): one card for each child, each with the reading, what the child has got, the latest note and the way in. */
-export const CHILDREN_STRINGS = Object.freeze({ title: "Your children", titleOne: "Your child", open: "Open", beforeNext: "Before next time", serviceParts: "Service parts", honors: "Honors form", booklet: "Print booklet", failed: "Your children didn’t load.", none: "No children are linked to this account yet." });
+export const CHILDREN_STRINGS = Object.freeze({ title: "Your children", titleOne: "Your child", open: "Open", beforeNext: "Before next time", serviceParts: "’s parts", honors: "Honors form", booklet: "Print booklet", failed: "Your children didn’t load.", none: "No children are linked to this account yet." });
 
 export type ChildCard = Readonly<{
   id: string; first: string; name: string; date: string;
@@ -58,7 +58,7 @@ export function ChildCardView({ card, onPractice, onRetry, busy = false }: { car
     <p className={styles.childHead}><Chip tone="attention">{`Beit Mitzvah · ${card.dateLabel}`}</Chip>{card.days && <span className={styles.childDays}>{card.days}</span>}</p>
     <h3 className={styles.childName}><bdi dir="auto">{card.name}</bdi></h3>
     {card.ranges && <p className={styles.childRanges}>{card.readingName ? `${card.readingName} · ` : ""}{card.ranges}</p>}
-    {card.got && <p className={styles.childGot}>Verses <bdi dir="auto">{card.first}</bdi> has got: <span>{card.got.got} of {card.got.total}</span></p>}
+    {card.got && <p className={styles.childGot}>Verses <bdi dir="auto">{card.first}</bdi> knows: <span>{card.got.got} of {card.got.total}</span></p>}
     {card.failed && <div className={styles.childFailed} data-testid="child-card-failed"><p role="status"><bdi dir="auto">{card.first}</bdi>’s reading didn’t load.</p>
       {onRetry && <button type="button" className="button-secondary" onClick={onRetry}>Try again</button>}</div>}
     {/* What the tutor asked for, dated, when the newest note has it (parent walk 2026-10-28, finding 2); otherwise the note's first line. */}
@@ -69,7 +69,7 @@ export function ChildCardView({ card, onPractice, onRetry, busy = false }: { car
       <button type="button" className="button-secondary" disabled={busy} onClick={onPractice}>{busy ? "Opening practice…" : <span>Practice with <bdi dir="auto">{card.first}</bdi></span>}</button>
     </div>
     <ul className={styles.childLinks} aria-label={`${card.first}’s reading`}>
-      <li><a className={styles.childLink} href={`${href}?part=service`}>{CHILDREN_STRINGS.serviceParts}</a></li>
+      <li><a className={styles.childLink} href={`${href}?part=service`}><bdi dir="auto">{card.first}</bdi>{CHILDREN_STRINGS.serviceParts}</a></li>
       <li><button type="button" className={styles.childLink} onClick={() => setHonors(true)}>{CHILDREN_STRINGS.honors}</button></li>
       <li><a className={styles.childLink} href={bookletHref(card.id)} data-testid="print-booklet">{CHILDREN_STRINGS.booklet}</a></li>
     </ul>

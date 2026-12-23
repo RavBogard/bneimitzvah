@@ -105,7 +105,7 @@ export function ServiceHome() {
           <h1 className={learn.title}>{COPY.home.title}</h1>
           <p className={learn.intro}>{evening.length ? COPY.home.introWithEvening : COPY.home.intro}</p>
           {identity.cantorRecordings && <p><a href="/recordings?category=blessing">Listen to Cantor Wendy Shermet’s blessings and prayers</a></p>}
-          {view.status === "ready" && <p><a href={assignedPartsHref(child?.selection.context.studentId)}>My assigned parts</a></p>}
+          {view.status === "ready" && <p><a href={assignedPartsHref(child?.selection.context.studentId)}>Your parts</a></p>}
           {view.status === "ready" && !child && <PersonalStudyLink course="service" />}
           {!ready ? <p role="status" className={learn.state}>{COPY.state.homeLoading}</p>
             : courseDone(progress) ? <section className={learn.next} aria-labelledby="service-next"><h2 id="service-next" className={learn.nextTitle}>{COPY.home.done}</h2></section>

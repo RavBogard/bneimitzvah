@@ -143,7 +143,7 @@ it("admin original fake URL requires explicit copy and edits suppress a late cli
     await ui(secret).toHaveValue(fakeURL); await ui(secret).toHaveAttribute("readonly", ""); await ui(sheet(tab).locator('a[href*="#token="]')).toHaveCount(0);
     expect(await tab.evaluate(() => (window as unknown as { honoreeClipboard: ClipboardProbe }).honoreeClipboard.writes)).toBe(0);
     await button(tab, "Copy link").click(); await ui(button(tab, "Copied")).toBeVisible();
-    await button(tab, "Replace link…").click(); await button(tab, "Replace recorded link").click(); await ui(secret).toHaveValue(fakeURL); await ui(group(tab).getByRole("status")).toContainText("Copy this link now.");
+    await button(tab, "Replace link…").click(); await button(tab, "Replace the link").click(); await ui(secret).toHaveValue(fakeURL); await ui(group(tab).getByRole("status")).toContainText("Copy this link now.");
     await tab.evaluate(() => { (window as unknown as { honoreeClipboard: ClipboardProbe }).honoreeClipboard.hold = true; });
     await button(tab, "Copy link").click(); await ui.poll(() => tab.evaluate(() => (window as unknown as { honoreeClipboard: ClipboardProbe }).honoreeClipboard.writes)).toBe(2);
     await group(tab).getByLabel("English name", { exact: true }).fill("Synthetic Draft Clears URL"); await ui(tab.locator("[data-honoree-secret]")).toHaveCount(0);
@@ -172,8 +172,8 @@ it("unknown original action keeps exact UUID/body, receipts never recover URL, r
     expect(Object.keys(JSON.parse(bodies[0])).sort()).toEqual(["contextHash", "expectedVersion", "linkId", "mode", "mutationId", "operation", "startVerse"].sort());
     expect(JSON.parse(bodies[0])).toMatchObject({ mode: "parent", operation: "issue", expectedVersion: 1, contextHash: JSON.parse(saveBody).contextHash, startVerse, linkId: null });
     await ui(tab.locator("[data-honoree-secret]")).toHaveCount(0); await ui(group(tab).getByRole("status")).toContainText("can’t be shown again");
-    await button(tab, "Replace link…").click(); await ui(button(tab, "Replace recorded link")).toBeVisible(); expect(bodies).toHaveLength(2);
-    await button(tab, "Keep current link").click(); expect(bodies).toHaveLength(2); await button(tab, "Replace link…").click(); await button(tab, "Replace recorded link").click();
+    await button(tab, "Replace link…").click(); await ui(button(tab, "Replace the link")).toBeVisible(); expect(bodies).toHaveLength(2);
+    await button(tab, "Keep current link").click(); expect(bodies).toHaveLength(2); await button(tab, "Replace link…").click(); await button(tab, "Replace the link").click();
     await ui(group(tab).getByLabel("New blessing link · copy it now", { exact: true })).toHaveValue(fakeURL); expect(bodies).toHaveLength(3); expect(JSON.parse(bodies[2])).toMatchObject({ operation: "reissue", linkId: fakeId }); expect(JSON.parse(bodies[2]).mutationId).not.toBe(JSON.parse(bodies[0]).mutationId);
     await sheet(tab).getByRole("button", { name: "Close family honors", exact: true }).click(); await ui(sheet(tab)).toHaveCount(0);
     await fixture.ownerDb.update(s.assignment).set({ aliyahStarts: ["Genesis 1:3"], revision: 2 }).where(eq(s.assignment.id, child.assignmentId));
@@ -182,7 +182,7 @@ it("unknown original action keeps exact UUID/body, receipts never recover URL, r
       await open(tab, child, "parent"); await ui(sheet(tab).getByRole("region", { name: "Review changed ceremony", exact: true })).toBeVisible();
       await button(tab, "Check link").click(); await ui(button(tab, "Revoke link…")).toBeEnabled(); await ui(button(tab, "Replace link…")).toBeDisabled();
       const recordedMetadata = group(tab).getByText(/with a recorded expiry of/); await ui(recordedMetadata).toBeVisible(); await ui(recordedMetadata).toContainText("That does not mean it still works."); await ui(group(tab).getByText(/works until/)).toHaveCount(0);
-      await button(tab, "Revoke link…").click(); expect(bodies).toHaveLength(3); await button(tab, "Revoke recorded link").click(); await ui(group(tab).getByRole("status")).toHaveText("The link was revoked. It no longer works.");
+      await button(tab, "Revoke link…").click(); expect(bodies).toHaveLength(3); await button(tab, "Revoke the link").click(); await ui(group(tab).getByRole("status")).toHaveText("The link was revoked. It no longer works.");
       await ui(group(tab).getByText("This aliyah has no blessing link.", { exact: true })).toBeVisible();
       expect(bodies).toHaveLength(4); expect(JSON.parse(bodies[3])).toMatchObject({ operation: "revoke", linkId: fakeId, startVerse }); expect(JSON.parse(bodies[3]).mutationId).not.toBe(JSON.parse(bodies[2]).mutationId);
       await ui(tab.locator("[data-honoree-secret]")).toHaveCount(0); expect(await counts(child)).toEqual({ forms: 1, links: 0, operations: 0, audits: 0 });

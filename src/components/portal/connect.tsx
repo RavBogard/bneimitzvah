@@ -35,7 +35,7 @@ const safeRedirect = (value: unknown) => {
 // so the second line says to sign out first.
 const PHONE_HELP = [
   "On a phone, if Google won’t open inside Claude, use the ⋮ menu to open this page in Chrome (or Safari), then continue there.",
-  "Or, in Chrome, sign out of the portal and sign in again with Google, then come back to Claude and choose Connect again within 15 minutes.",
+  "Or, in Chrome, sign out of this site and sign in again with Google, then come back to Claude and choose Connect again within 15 minutes.",
 ] as const;
 
 export function ConnectClaude() {
@@ -91,7 +91,7 @@ export function ConnectClaude() {
     <main id="portal-main" className="entry-layout">
       <div className="entry-introduction">
         <h1>Connect Claude</h1>
-        <p>Let Claude work in the portal as you, with exactly your access, for up to 30 days.</p>
+        <p>Let Claude work in {identity.productName} as you, with exactly your access, for up to 30 days.</p>
         <div className="entry-notes"><p>For {identity.shortName} clergy, staff and tutors.</p><p>You can disconnect it any time in Claude’s connector settings.</p></div>
       </div>
       <section className="entry-task" data-testid="connect-task" data-connect-state={view.kind} aria-labelledby="connect-title" aria-busy={view.kind === "loading" || busy}>
