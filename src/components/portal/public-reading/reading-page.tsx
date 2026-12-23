@@ -26,7 +26,7 @@ import styles from "./week-home.module.css";
 export const TAB_LABELS: Readonly<Record<ReadTab, string>> = Object.freeze({ overview: "Overview", sources: "Sources", read: "Read", chant: "Chant" });
 const TAB_HELP: Readonly<Record<ReadTab, string>> = Object.freeze({
   overview: "Start with the story, then explore each section, or aliyah.",
-  sources: "Browse the guide’s picks or explore all sources by verse.",
+  sources: "Browse the highlights or explore all sources by verse.",
   read: "Tap a Hebrew word for help or the book beside a verse for commentary.",
   chant: "Try “Hear verse” when available.",
 });
