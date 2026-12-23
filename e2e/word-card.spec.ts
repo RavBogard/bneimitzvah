@@ -109,7 +109,7 @@ test("on a small phone Practice up close sets a long verse so all of it shows on
   await mock(page, 9);
   await page.goto("/read?step=chant");
   await page.locator('.study-verses [data-verse-ref="Genesis 1:2"] [data-word-index="0"]').first().click();
-  await page.getByRole("button", { name: /^View Genesis 1:2 up close$/ }).click();
+  await page.locator('[data-testid="practice-verse"][data-verse-ref="Genesis 1:2"]').click();
   const stage = page.locator(".lift-stage");
   await expect(stage).toBeVisible();
   // The verse itself ends inside the stage (the notes under it may scroll).
@@ -121,7 +121,7 @@ test("the legacy practice dismiss button sits at the top right and Escape restor
   await mock(page);
   await page.goto("/read?step=chant");
   await page.locator('.study-verses [data-verse-ref="Genesis 1:2"] [data-word-index="0"]').first().click();
-  const open = page.getByRole("button", { name: "View Genesis 1:2 up close", exact: true });
+  const open = page.locator('[data-testid="practice-verse"][data-verse-ref="Genesis 1:2"]');
   await open.click();
   const lift = page.locator("dialog.lift");
   const close = lift.getByRole("button", { name: "Close practice view", exact: true });

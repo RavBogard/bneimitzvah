@@ -213,7 +213,7 @@ it("the translate drill, signed out, on Chant only: hides every verse's English 
     // Every verse's English is hidden, not only this one's, and Rashi is closed away.
     await ui(english).toHaveCount(0); await ui(hidden).toHaveCount(shown);
     await ui(tab.locator("[data-verse-rashi]")).toBeHidden();
-    await ui(tab.getByRole("button", { name: /up close$/ })).toHaveCount(0);
+    await ui(tab.getByTestId("practice-verse")).toHaveCount(0);
     await drill.getByRole("button", { name: "Reveal", exact: true }).click();
     await ui(drill).toHaveAttribute("data-drill-revealed", "true");
     await ui(drill.getByRole("heading", { name: "JPS", exact: true })).toBeFocused();

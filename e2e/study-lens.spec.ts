@@ -187,9 +187,9 @@ test("in Lein a commentary outage shows nothing under the selected verse, and Up
   await mock(page, { commentary: "fail" });
   await page.goto("/read?step=chant");
   await page.locator('[data-hebrew-ref="Genesis 1:1"] [data-word-index="0"]').click();
-  const up = page.getByRole("button", { name: "View Genesis 1:1 up close", exact: true });
+  const up = page.locator('[data-testid="practice-verse"][data-verse-ref="Genesis 1:1"]');
   await expect(up).toBeVisible();
-  expect(await up.evaluate(node => (node as HTMLElement).innerText.trim())).toBe("View Genesis 1:1 up close"); // as laid out: no line breaks or lost spaces between the parts
+  expect(await up.evaluate(node => (node as HTMLElement).innerText.trim())).toBe("Practice this verse"); // as laid out: no line breaks or lost spaces between the parts
   await page.waitForTimeout(300); // let the failed commentary settle
   await expect(page.getByRole("button", { name: /^Rashi/ })).toHaveCount(0);
   await expect(page.getByText("Rashi isn’t available right now.")).toHaveCount(0);

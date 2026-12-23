@@ -306,7 +306,7 @@ for (const dark of [false, true]) {
   test(`D9: in Practice up close every dimmed word is at least 4.5:1 on the sheet (${dark ? "dark" : "light"})`, async ({ page }) => {
     await open(page, gen18, { width: 412, size: "standard", colors: true, dark });
     await page.locator('[data-hebrew-ref="Genesis 18:1"] [data-word-index="0"]').click();
-    await page.getByRole("button", { name: "View Genesis 18:1 up close", exact: true }).click();
+    await page.locator('[data-testid="practice-verse"][data-verse-ref="Genesis 18:1"]').click();
     const lift = page.locator("dialog.lift[open]");
     await expect(lift).toBeVisible();
     await expect(lift.locator(".lift-phrasing")).toBeVisible();

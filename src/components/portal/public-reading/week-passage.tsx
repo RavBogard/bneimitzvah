@@ -323,7 +323,7 @@ function Chosen({ id, kind, scope, readingDate, linkFor, passage, source, allVer
           </div>
           <div role="group" aria-label={READING_STRINGS.options} className={styles.menuActions}>
             {compare && <button type="button" data-testid="week-compare" onClick={() => closeOptions(() => { const button = optionsButton.current; if (button) compare(verseInView(), "compare", button); })}>{READING_STRINGS.compare}</button>}
-            <button type="button" aria-pressed={notes} data-testid="week-commentaries" onClick={() => closeOptions(() => setNotes(value => !value))}>Study notes</button>
+            <button type="button" aria-pressed={notes} data-testid="week-commentaries" onClick={() => closeOptions(() => setNotes(value => !value))}>Show commentaries</button>
             <div className={styles.menuSave} onClickCapture={event => { if ((event.target as Element).closest("button")) closeOptions(); }}>{saveButton(ranges, line)}</div>
             <button type="button" data-testid="week-copy-link" onClick={() => closeOptions(() => void copyLink())}>{READING_STRINGS.copyLink}</button>
           </div>

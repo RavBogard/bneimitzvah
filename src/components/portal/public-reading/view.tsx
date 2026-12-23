@@ -954,8 +954,8 @@ export function PassageReading({ sources, index, verse, onVerseLeft, registerSta
             {drillPanel}
           </div>}
           {/* Up close shows the English too, so it waits while the drill is on. */}
-          {!drillVerse && focus !== null && page.verses[focus] && <p className={styles.upClose}><button type="button" className="button-secondary" onClick={() => release(() => setLift({ index: focus, opening: ++openings.current, navigation: 0 }))}>{/* One span: the button is a flex box, which would drop the spaces between separate text items. */}<span>View <bdi dir="ltr">{page.verses[focus].ref}</bdi> up close</span></button>
-            <span className="field-help">Up close shows each phrase of trope by name.</span></p>}
+          {!drillVerse && focus !== null && page.verses[focus] && <p className={styles.upClose}><button type="button" className="button-secondary" data-testid="practice-verse" data-verse-ref={page.verses[focus].ref} onClick={() => release(() => setLift({ index: focus, opening: ++openings.current, navigation: 0 }))}>Practice this verse</button>
+            <span className="field-help">Practice shows each phrase of trope by name.</span></p>}
           {sections.length === 0 && (previousWin !== undefined || nextWin !== null) && <>
             <p className="study-page-position" data-testid="page-position" data-page-first={page.offset + 1} data-page-last={page.offset + page.verses.length} data-page-total={page.totalVerses}>Verses {page.offset + 1}–{page.offset + page.verses.length} of {page.totalVerses}</p>
             <nav className="study-pages" aria-label="Text pages"><button type="button" className="button-secondary" disabled={previousWin === undefined} onClick={() => previousWin !== undefined && pagerTo(previousWin)}>Previous text page</button>
