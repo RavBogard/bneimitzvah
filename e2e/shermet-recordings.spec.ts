@@ -60,7 +60,7 @@ for (const [kind, ref] of [['torah', 'Exodus 35:1'], ['haftarah', 'Micah 7:18']]
     await expect(source).toHaveValue('shermet');
     await expect(page.getByRole("group", { name: "Verse playback", exact: true }).getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await expect(player.getByTestId('player-selection')).toHaveAttribute('data-selected-ref', ref);
-    await expect(player.getByRole('combobox', { name: 'Practice', exact: true })).toHaveValue('verse');
+    await expect(player.getByRole('combobox', { name: 'Verse or word', exact: true })).toHaveValue('verse');
     const rate = () => page.evaluate(() => (window as unknown as { shermetAudio: HTMLMediaElement }).shermetAudio.playbackRate);
     const speed = player.getByRole('combobox', { name: 'Speed', exact: true });
     await expect.poll(rate).toBe(1.25);

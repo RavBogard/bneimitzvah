@@ -178,7 +178,7 @@ it("admin sees the status line and a newer draft waiting, while students keep th
   await ui(status).toHaveAttribute("data-guide-status", "reviewed"); await ui(status).toHaveAttribute("data-guide-themes", "2"); await ui(status).toHaveAttribute("data-guide-held", "true");
   await ui(status).toContainText("Study guide: Reviewed · 2 themes · updated");
   await ui(status).toContainText("newer draft waiting");
-  await ui(status).toContainText("edit in Cowork");
+  await ui(status).toContainText("edit through Claude");
   // The card below the status line is the student preview: the reviewed version, not the held one.
   await ui(card(tab).locator('[data-guide-label="reviewed"]')).toBeVisible();
   await ui(card(tab).getByText("A held invented revision.", { exact: true })).toHaveCount(0);
